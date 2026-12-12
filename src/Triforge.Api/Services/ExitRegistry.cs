@@ -7,9 +7,10 @@ namespace Triforge.Api;
 
 /// <summary>
 /// Exits: where Link lands on the overworld when he leaves a room outdoors, or where a warp puts him (kExitData:
-/// area, Link, scroll, camera). The game has 79 (ids 0-78); mods add more with <see cref="Add"/>, as many as they
-/// like. Use one with <see cref="Room.Exit"/>, <see cref="ModWorldRegistry.AddWarp"/> or <see cref="ModWorldRegistry.Warp(ModWorld, int)"/>;
-/// change where one puts Link with <see cref="Exit.Set"/> (<c>Game.World.Exits[5]</c>).
+/// area, Link, scroll, camera). The game has 79, each the way out of one of its rooms
+/// (<c>Game.World.Exits[RoomId.Sanctuary]</c>); mods add more with <see cref="Add"/>, as many as they
+/// like. Use one with <see cref="Room.Exit"/>, <see cref="ModWorldRegistry.AddWarp"/> or <see cref="ModWorldRegistry.Warp(ModWorld, Exit)"/>;
+/// change where one puts Link with <see cref="Exit.Set"/>.
 /// </summary>
 public sealed partial class ExitRegistry
 {
@@ -20,8 +21,23 @@ public sealed partial class ExitRegistry
 
     private readonly Dictionary<int, Exit> _exits = new();
 
-    /// <summary>An exit by id (the game's 0-78, or a mod's).</summary>
-    public Exit this[int id] => (uint)id < (uint)Count ? _exits.TryGetValue(id, out var e) ? e : _exits[id] = new Exit(id)
+    /// <summary>The game's exit out of one of its rooms (throws when the room has none: <see cref="Find"/>).</summary>
+    public Exit this[RoomId room] => Find(room) ?? throw new KeyNotFoundException($"no exit out of {room}");
+
+    /// <summary>The game's exit out of one of its rooms, or null.</summary>
+    public Exit Find(RoomId room)
+    {
+        var rooms = GameData.Instance.Assets.Get("kExitDataRooms");
+        for (int i = 0; i < rooms.Length / 2; i++)
+            if ((rooms[i * 2] | rooms[i * 2 + 1] << 8) == (int)room)
+                return this[i];
+        return null;
+    }
+
+    /// <summary>Every exit: the game's, then the mods'.</summary>
+    public IEnumerable<Exit> All { get { for (int i = 0; i < Count; i++) yield return this[i]; } }
+
+    internal Exit this[int id] => (uint)id < (uint)Count ? _exits.TryGetValue(id, out var e) ? e : _exits[id] = new Exit(id)
         : throw new ArgumentOutOfRangeException(nameof(id), $"no exit {id}");
 
     /// <summary>Number of exits (the game's and the mods').</summary>
@@ -30,9 +46,9 @@ public sealed partial class ExitRegistry
     /// <summary>
     /// Adds an exit putting Link at tile (tileX, tileY) of an area (16-pixel tiles from the area's top left, like
     /// <see cref="WorldRegistry.Overworld"/>; area 0x40 and up: the Dark World; for a large area, its top left area index),
-    /// facing down, with the view around him. Returns its id.
+    /// facing down, with the view around him.
     /// </summary>
-    public int Add(AreaId area, int tileX, int tileY)
+    public Exit Add(AreaId area, int tileX, int tileY)
     {
         if ((int)area < 0 || (int)area > 0x7f)
             throw new ArgumentOutOfRangeException(nameof(area));
@@ -40,7 +56,7 @@ public sealed partial class ExitRegistry
         var baseX = GameData.Instance.Tables.Get<ushort>("kOverworld_OffsetBaseX");
         var baseY = GameData.Instance.Tables.Get<ushort>("kOverworld_OffsetBaseY");
         int size = ModWorldRegistry.Instance.IsLarge(a) ? 1024 : 512;
-        return AddAt((int)area, baseX[a], baseY[a], size, size, tileX, tileY);
+        return this[AddAt((int)area, baseX[a], baseY[a], size, size, tileX, tileY)];
     }
 
     // An exit at a tile of an area whose top left is world pixel (ox, oy), sizeX x sizeY pixels (a mod's world gives
@@ -162,10 +178,21 @@ public sealed partial class ExitRegistry
 /// </summary>
 public sealed class Exit
 {
-    internal Exit(int id) => Id = id;
+    internal Exit(int id) => Number = id;
 
-    /// <summary>Its id (the game's 0-78, or a mod's).</summary>
-    public int Id { get; }
+    internal int Number { get; }
+    private int Id => Number;
+
+    /// <summary>The room of the game's it is the way out of; null: none (a mod's exit).</summary>
+    public RoomId? Room
+    {
+        get
+        {
+            var rooms = GameData.Instance.Assets.Get("kExitDataRooms");
+            int r = rooms[Number * 2] | rooms[Number * 2 + 1] << 8;
+            return r < 0x1000 ? (RoomId)r : null;
+        }
+    }
 
     /// <summary>Its 12 values now (a copy).</summary>
     public IReadOnlyList<int> Values => ExitRegistry.Instance.GetRow(Id);
@@ -182,5 +209,5 @@ public sealed class Exit
     /// <summary>The game's own values back.</summary>
     public void Reset() => ExitRegistry.Instance.RestoreRow(Id);
 
-    public override string ToString() => $"exit {Id} (area 0x{(int)Area:X2})";
+    public override string ToString() => Room is { } r ? $"exit of {r} ({Area})" : $"exit {Id} ({Area})";
 }

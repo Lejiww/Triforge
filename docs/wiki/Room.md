@@ -19,7 +19,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `IReadOnlyList<RoomChest> Chests { get; }` | Its chests and what they hold (a copy). |
 | `RoomDefinition Definition { get; }` | What the game loads for it now (a copy; [Room.Change](Room) or [Room.Set](Room) to change it). |
 | `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `int? Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (the game's 0-78, or one made with [WorldRegistry.Exits](WorldRegistry)), instead of the overworld door he came in by; null: that door. |
+| `Exit Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (one of the game's, or one made with [ExitRegistry.Add](ExitRegistry)), instead of the overworld door he came in by; null: that door. |
 | `int Flags { get; set; }` | The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen). |
 | `RoomId Id { get; }` | Which room it is: one of the game's by its name, or a mod's ([RoomRegistry.NewId](RoomRegistry)). |
 | `bool IsChanged { get; }` | A mod set it ([Room.Set](Room), [Room.Change](Room)). |
@@ -46,4 +46,4 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `int WorldX(int x)` | The world x of the room's pixel column `x` (what actors' X are indoors). |
 | `int WorldY(int y)` | The world y of the room's pixel row `y` (what actors' Y are indoors). |
 
-**Types used here:** [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [RoomChest](RoomChest), [RoomDefinition](RoomDefinition), [RoomId](RoomId), [RoomSprite](RoomSprite)
+**Types used here:** [Exit](Exit), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [RoomChest](RoomChest), [RoomDefinition](RoomDefinition), [RoomId](RoomId), [RoomSprite](RoomSprite)

@@ -152,9 +152,9 @@ public abstract partial class Sprite
     /// <summary>The player's bee may go for it even though it is <see cref="Harmless"/>.</summary>
     public bool BeeTarget { get => Has(sprite_bump_damage, 0x40); set => Put(sprite_bump_damage, 0x40, value); }
 
-    /// <summary>The shape of its body for touching: one of the game's 32 hit boxes (0-31; 0 with no other flag: the
+    /// <summary>The shape of its body for touching: one of the game's 32 hit boxes (the first with no other flag: the
     /// game's fixed small box for Link's touch). <see cref="Actor.HitBox"/> is the box now.</summary>
-    public int HitBoxShape { get => Field(sprite_flags4, 0x1f, 0); set => PutField(sprite_flags4, 0x1f, 0, Math.Clamp(value, 0, 31)); }
+    public HitBoxShape HitBoxShape { get => (HitBoxShape)Field(sprite_flags4, 0x1f, 0); set => PutField(sprite_flags4, 0x1f, 0, Math.Clamp((int)value, 0, 31)); }
 
     // ---------------------------------------------------------------- dying
 

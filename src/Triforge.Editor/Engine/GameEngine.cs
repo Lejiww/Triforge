@@ -708,7 +708,7 @@ public static partial class GameEngine
     {
         d.Floor1 = shape.FloorByte & 15;
         d.Floor2 = shape.FloorByte >> 4;
-        d.Layout = shape.LayoutByte >> 2;
+        d.Layout = (RoomLayout)(shape.LayoutByte >> 2);
         d.StartQuadrant = shape.LayoutByte & 3;
         for (int l = 0; l < 3; l++)
         {

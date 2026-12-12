@@ -16,3 +16,6 @@ The game file's words by offset ([GameFile.Words](GameFile)).
 | Member | What it does |
 |---|---|
 | `int this[int offset] { get; set; }` | The word at an offset (0x000-0x4FE). |
+| `int this[FileField field] { get; set; }` | The word of a field by its name. |
+
+**Types used here:** [FileField](FileField)

@@ -28,9 +28,9 @@ look at the game.
     { "area": "LinksHouse", "type": "Slime", "x": 360, "y": 260 },
     { "room": "LinksHouse", "type": "Octorok", "x": 300, "y": 300 }
   ],
-  "texts": { "0x5C": "Ah, [Name]!" },
+  "texts": { "SignLostWoods": "Ah, [Name]!" },
   "engineTexts": { "pause.continue": "Back to it" },
-  "palettes": { "kPalette_MainSpr": { "3": "#FF0000" } }
+  "palettes": { "MainSprites": { "3": "#FF0000" } }
 }
 ```
 
@@ -39,10 +39,10 @@ look at the game.
 | `types` | Changes a type that exists: a sprite of the game (by its name), an ancilla, or a mod's own. `health`, `touchDamage`, `look`, `behavior`. |
 | `enemies` | New enemies of this mod, made from the file. Give a `look`: the type draws nothing itself. With no `behavior` it stays in place. |
 | `spawns` | Puts a type in a room or an area, by their names, each time Link comes in (`x`, `y` in the place's pixels). |
-| `texts` | The messages of the text box, by number. |
+| `texts` | The messages of the text box, by name ([MessageId](MessageId)). |
 | `engineTexts` | The engine's own texts, by key. |
-| `palettes` | Colors of a palette, by name then by color number. |
-| `sheets` | A graphics sheet replaced by a picture and its colors (`"sprite 0x20"`, `"background 0x10"`). |
+| `palettes` | Colors of a palette, by name ([PaletteId](PaletteId)) then by color number. |
+| `sheets` | A graphics sheet replaced by a picture and its colors (`"sprite Moldorm"`, `"background KakarikoArea1"`: [SpriteSheetId](SpriteSheetId), [BackgroundSheetId](BackgroundSheetId)). |
 
 ## Behaviors, in a file
 

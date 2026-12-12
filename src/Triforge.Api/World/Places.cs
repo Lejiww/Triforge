@@ -162,13 +162,13 @@ public sealed class Room : IPlace
     public int WorldY(int y) => RoomRegistry.Instance.WorldY(Number, y);
 
     /// <summary>
-    /// Where leaving this new room outdoors puts Link: an exit (the game's 0-78, or one made with
-    /// <see cref="WorldRegistry.Exits"/>), instead of the overworld door he came in by; null: that door.
+    /// Where leaving this new room outdoors puts Link: an exit (one of the game's, or one made with
+    /// <see cref="ExitRegistry.Add"/>), instead of the overworld door he came in by; null: that door.
     /// </summary>
-    public int? Exit
+    public Exit Exit
     {
-        get => RoomRegistry.Instance.ExitOf(Number);
-        set => RoomRegistry.Instance.SetExit(Number, value ?? -1);
+        get => RoomRegistry.Instance.ExitOf(Number) is int e ? ExitRegistry.Instance[e] : null;
+        set => RoomRegistry.Instance.SetExit(Number, value?.Number ?? -1);
     }
 
     /// <summary>The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen).</summary>

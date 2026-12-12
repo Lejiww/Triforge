@@ -110,9 +110,9 @@ public sealed class ProbeMod : Mod
         if (p.StartsWith("layout:"))
         {
             var d = new RoomDefinition();
-            d.Layout = int.Parse(p[7..]);
+            d.Layout = (RoomLayout)(int.Parse(p[7..]));
             d.Floor1 = 1; d.Floor2 = 14;
-            var g = Game.World.Rooms[(RoomId)0x0f2].Definition;
+            var g = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;
             Array.Copy(g.Header, d.Header, 14);
             foreach (var s in (Game.Launch.Get("PDOORS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
@@ -297,7 +297,7 @@ public sealed class ProbeMod : Mod
             {
                 if (warped || !Game.World.IsPlaying || Game.World.IsIndoors || Game.World.ModWorlds.All.Count == 0) return;
                 warped = true;
-                if (n < 0) Game.World.ModWorlds.Warp(Game.World.ModWorlds.All[0], 0);
+                if (n < 0) Game.World.ModWorlds.Warp(Game.World.ModWorlds.All[0], RoomNumbers.ExitAt(0));
                 else { var w = Game.World.ModWorlds.All[n]; Game.World.ModWorlds.Warp(w, w.IsArea(0x2c) ? 0x2c : 0x00, 11, 18); }
             });
         }
@@ -323,8 +323,8 @@ public sealed class ProbeMod : Mod
         if (p == "chests")
         {
             var d = new RoomDefinition();
-            Game.World.Rooms[(RoomId)0x0f2].Definition.Header.CopyTo(d.Header, 0);
-            d.Layout = 7; d.Floor1 = 1; d.Floor2 = 14;
+            Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header.CopyTo(d.Header, 0);
+            d.Layout = RoomLayout.OneRoom; d.Floor1 = 1; d.Floor2 = 14;
             d.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0x00)); d.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
             for (int k = 0; k < 10; k++) { d.Objects[2].Add(RoomObject.Chest(18 + k % 5 * 6, 40 + k / 5 * 7)); d.Chests.Add(new RoomChest(ReceiptId.TwentyRupees)); }
             Game.World.Rooms[(RoomId)0x2111].Set(d);
@@ -605,8 +605,8 @@ public sealed class ProbeMod : Mod
                 if (st == 30) Game.World.ModWorlds.Warp(null, Game.World.Exits.Add(0x00, 30, 25), Facing.Up);   // the Lost Woods, below its place
                 if (st == 300) { Game.Items[ItemId.Mushroom].Level = 0; Try("none held"); }
                 if (st == 320) { Game.Items[ItemId.Mushroom].Level = 1; Try("held"); }
-                if (st == 340) { Game.Items[ItemId.Mushroom].Level = 0; Game.World.Rooms[(RoomId)0x109].Flags |= 0x80; Try("given to the witch"); }
-                if (st == 360) { Game.World.Rooms[(RoomId)0x109].Flags &= ~0x80; Game.Items[ItemId.Mushroom].Level = 2; Try("powder"); }
+                if (st == 340) { Game.Items[ItemId.Mushroom].Level = 0; Game.World.Rooms[RoomId.PotionShop].Flags |= 0x80; Try("given to the witch"); }
+                if (st == 360) { Game.World.Rooms[RoomId.PotionShop].Flags &= ~0x80; Game.Items[ItemId.Mushroom].Level = 2; Try("powder"); }
             });
         }
         // PACHSOUND=1: three achievements of the Probe unlocked once in play, 5 s apart (their cards then show 4 s each):
@@ -936,7 +936,7 @@ public sealed class ProbeMod : Mod
                 foreach (var (m, f) in shows)
                     if (f == tf)
                     {
-                        Game.Texts[m].Show();
+                        Game.Texts[(MessageId)m].Show();
                         ctx.Log($"text {m} shown");
                     }
             });
@@ -1522,7 +1522,7 @@ public sealed class ProbeMod : Mod
             if (Game.Launch.Get("PCAPAREA") is string ca)
             {
                 var q = ca.Split(':');
-                int exitA = Game.World.Exits.Add((AreaId)(Convert.ToInt32(q[0], 16)), int.Parse(q[1]), int.Parse(q[2]));
+                var exitA = Game.World.Exits.Add((AreaId)(Convert.ToInt32(q[0], 16)), int.Parse(q[1]), int.Parse(q[2]));
                 Game.Story.WorldStepRule = () => StoryProgress.ZeldaRescued;
                 Game.Story.SetRule(StoryRule.Intro, () => false);
                 Game.Story.HideNpc(StoryNpc.Uncle);
@@ -1607,7 +1607,7 @@ public sealed class ProbeMod : Mod
                 for (int sh = 0; sh < 128; sh++)
                 {
                     byte[] b;
-                    try { b = Game.Graphics.SpriteSheets[sh].Indexes; } catch { b = new byte[128 * 32]; }
+                    try { b = Game.Graphics.SpriteSheets[(SpriteSheetId)sh].Indexes; } catch { b = new byte[128 * 32]; }
                     f.Write(b, 0, b.Length);
                 }
             foreach (var n2 in new[] { "kPalette_MainSpr", "kPalette_SpriteAux1", "kPalette_SpriteAux3", "kPalette_MiscSprite_Indoors" })
@@ -1731,7 +1731,7 @@ public sealed class ProbeMod : Mod
             if (Game.Launch.Get("PWARP") is string pw)
             {
                 var a = pw.Split(':');
-                int exit = Game.World.Exits.Add((AreaId)(Convert.ToInt32(a[0], 16)), int.Parse(a[1]), int.Parse(a[2]));
+                var exit = Game.World.Exits.Add((AreaId)(Convert.ToInt32(a[0], 16)), int.Parse(a[1]), int.Parse(a[2]));
                 int wt = -1;
                 Game.Events.Frame.Ended.Subscribe(_ =>
                 {
@@ -2037,6 +2037,18 @@ public sealed class ProbeMod : Mod
         // every event on the way (logged "api:").
         if (p == "api")
         {
+            // the game's things by name: messages, sheets, palettes, exits, the file's fields
+            try
+            {
+                var sign = Triforge.Api.Game.Texts[Triforge.Api.MessageId.SignLostWoods];
+                var way = Triforge.Api.Game.World.Exits[Triforge.Api.RoomId.EasternPalace1FEntrance];
+                ctx.Log($"api names: message {sign.Id} = {(int)sign.Id}, {sign.Original.Length} letters; " +
+                        $"{Triforge.Api.Game.Graphics.SpriteSheets[Triforge.Api.SpriteSheetId.Menu2].Name}, {Triforge.Api.Game.Graphics.SpriteSheets.Count} + {Triforge.Api.Game.Graphics.BackgroundSheets.Count} sheets, " +
+                        $"found {Triforge.Api.Game.Graphics.BackgroundSheets.Find("HyruleCastleArea1")?.Name}; palette {Triforge.Api.Game.Graphics.Palettes[Triforge.Api.PaletteId.MainSprites].Name}, " +
+                        $"found {Triforge.Api.Game.Graphics.Palettes.Find("Shield")?.Id}; exit of {way.Room} in {way.Area}, {System.Linq.Enumerable.Count(Triforge.Api.Game.World.Exits.All)} exits; " +
+                        $"set 1: {string.Join(",", Triforge.Api.Game.Graphics.SpriteSets.Get(1))}; sign of {Triforge.Api.AreaId.LostWoods}: {Triforge.Api.Game.World.Areas[Triforge.Api.AreaId.LostWoods].SignMessage?.Id}");
+            }
+            catch (Exception e) { ctx.Log("api names: FAILED " + e); }
             ctx.Log($"api: {Triforge.Api.Game.Sprites.Count} sprite types, {Triforge.Api.Game.Enemies.Count} enemies, {Triforge.Api.Game.Bosses.Count} bosses, " +
                     $"{Triforge.Api.Game.Npcs.Count} people, {Triforge.Api.Game.Pickups.Count} pickups, {Triforge.Api.Game.Props.Count} props, " +
                     $"{Triforge.Api.Game.Hazards.Count} hazards, {Triforge.Api.Game.Projectiles.Count} projectiles, {Triforge.Api.Game.Ancillas.Count} ancilla types, " +
@@ -2331,7 +2343,7 @@ public sealed class ProbeMod : Mod
                     int n = A.Game.Texts.GameCount, refBad = 0, encBad = 0;
                     for (int i = 0; i < n; i++)
                     {
-                        string text = A.Game.Texts[i].Original;
+                        string text = A.Game.Texts[(MessageId)i].Original;
                         // the reference's lines are "N: text", message i on line N = i + 1
                         string expected = reference != null && i < reference.Length ? reference[i][(reference[i].IndexOf(": ") + 2)..] : null;
                         if (reference != null && expected != text && refBad++ < 5)
@@ -2354,19 +2366,19 @@ public sealed class ProbeMod : Mod
                             ctx.Log($"texts: 0x{i:X3} encoded back differs: \"{text}\" game {BitConverter.ToString(game.ToArray())} mine {BitConverter.ToString(mine)}");
                     }
                     ctx.Log($"texts: {n} game messages; against the reference {(reference == null ? "not given" : $"{refBad} differ")}; encoded back {encBad} differ");
-                    ctx.Log($"texts: 0x1F original: {A.Game.Texts[0x1F].Original}");
-                    ctx.Log($"texts: 0x001 asks {A.Game.Texts[1].HasChoice}, 0x1F asks {A.Game.Texts[0x1F].HasChoice}");
+                    ctx.Log($"texts: 0x1F original: {A.Game.Texts[MessageId.ZeldaTelepathyHelp].Original}");
+                    ctx.Log($"texts: 0x001 asks {A.Game.Texts[MessageId.ChoiceTwoLower].HasChoice}, 0x1F asks {A.Game.Texts[MessageId.ZeldaTelepathyHelp].HasChoice}");
                     ctx.Log($"texts: search \"Master Sword\": {string.Join(", ", A.Game.Texts.Search("Master Sword").Take(4).Select(m => m.Name))}");
                 }
                 if (frame == 560)
                 {
-                    A.Game.Texts[0x1F].Text = "The message 0x1F changed by a mod, for [Name].";
-                    A.Game.Texts[0x1F].Show();
+                    A.Game.Texts[MessageId.ZeldaTelepathyHelp].Text = "The message 0x1F changed by a mod, for [Name].";
+                    A.Game.Texts[MessageId.ZeldaTelepathyHelp].Show();
                 }
                 if (frame == 700)
                 {
-                    A.Game.Texts[0x1F].Reset();
-                    ctx.Log($"texts: 0x1F reset: changed {A.Game.Texts[0x1F].IsChanged}");
+                    A.Game.Texts[MessageId.ZeldaTelepathyHelp].Reset();
+                    ctx.Log($"texts: 0x1F reset: changed {A.Game.Texts[MessageId.ZeldaTelepathyHelp].IsChanged}");
                 }
                 if (frame == 760) hello.Show();
                 if (frame == 960) counter.Show();
@@ -2374,7 +2386,7 @@ public sealed class ProbeMod : Mod
                 {
                     A.Game.Texts.Show("A one-off line, then [Name]'s name.");
                 }
-                if (frame == 1360) A.Game.Texts[0x1F].Show();
+                if (frame == 1360) A.Game.Texts[MessageId.ZeldaTelepathyHelp].Show();
                 if (frame == 1260)
                 {
                     var q = A.Game.Texts.Add("Which one?[2]  > First[3]    Second[Choose]");
@@ -2425,11 +2437,11 @@ public sealed class ProbeMod : Mod
             }
             // a sheet's picture back into it (the colors given are told apart): the game's bytes again
             var colors8 = new uint[] { 0, 0xff000010, 0xff002000, 0xff300000, 0xff404040, 0xff505000, 0xff006060, 0xff707070 };
-            var probeSheet = gfx.SpriteSheets[0x20];
+            var probeSheet = gfx.SpriteSheets[SpriteSheetId.Sheet032];
             probeSheet.Replace(probeSheet.Picture(colors8), colors8);
             ctx.Log($"gfx: {probeSheet.Name} from its own picture: the game's bytes {probeSheet.Raw.SequenceEqual(probeSheet.OriginalRaw)}");
             probeSheet.Reset();
-            var pal = gfx.Palettes["kPalette_MainSpr"];
+            var pal = gfx.Palettes[PaletteId.MainSprites];
             uint before = pal[3];
             pal[3] = A.Colors.Rgb(255, 0, 0);
             ctx.Log($"gfx: {pal}: color 3 {before:X8} -> {pal[3]:X8}, changed {pal.IsChanged}; original {pal.Original[3]:X8}");
@@ -2551,12 +2563,12 @@ public sealed class ProbeMod : Mod
                 System.IO.File.Copy(extra, ctx.PathOf("Data/extra.json"), true);   // another file to check (the reference's example)
             System.IO.File.WriteAllText(defs, Json(12, "Message 0x1F from a JSON file.", "{ \"wander\": { \"speed\": 8, \"radius\": 40 } }", true));
             A.Game.Data.Definitions.Applied.Subscribe(d => ctx.Log($"world: applied {System.IO.Path.GetFileName(d.Path)}: {d.Problems.Count} problems{(d.Problems.Count > 0 ? ": " + string.Join(" | ", d.Problems) : "")}; " +
-                $"Octorok health {A.Game.Enemies[A.EnemyId.Octorok].Health}, 0x1F changed {A.Game.Texts[0x1F].IsChanged}, pause.continue \"{A.Game.Texts.Engine["pause.continue"].Text}\", " +
-                $"MainSpr[3] {A.Game.Graphics.Palettes["kPalette_MainSpr"][3]:X8}, Slime {A.Game.ModTypes.Find("Probe.Slime")?.Behavior?.GetType().Name}"));
+                $"Octorok health {A.Game.Enemies[A.EnemyId.Octorok].Health}, 0x1F changed {A.Game.Texts[MessageId.ZeldaTelepathyHelp].IsChanged}, pause.continue \"{A.Game.Texts.Engine["pause.continue"].Text}\", " +
+                $"MainSpr[3] {A.Game.Graphics.Palettes[PaletteId.MainSprites][3]:X8}, Slime {A.Game.ModTypes.Find("Probe.Slime")?.Behavior?.GetType().Name}"));
 
             // the world: a cucco put in Link's house, a tile and a sprite by it outdoors
             var w = A.Game.World;
-            var house = w.Rooms[(RoomId)0x104];
+            var house = w.Rooms[RoomId.LinksHouse];
             ctx.Log($"world: {house}: {house.Sprites.Count} sprites, {house.Chests.Count} chests, game room {house.IsGame}");
             house.Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
             ctx.Log($"world: {house} now {house.Sprites.Count} sprites, changed {house.IsChanged}");
@@ -2588,7 +2600,7 @@ public sealed class ProbeMod : Mod
                     items.Pendants[0].Give();
                     DungeonPrize.Crystal(3).Give();
                     ctx.Log($"world: file {file.Number}: rupees {A.Game.Link.Rupees}, health {A.Game.Link.Health}/{A.Game.Link.MaxHealth}, pendant 1 {hadCourage} -> {items.Pendants[0].Has}, crystal 3 {DungeonPrize.Crystal(3).Has}, progress {A.Game.Story.Progress}, " +
-                            $"house flags {A.Game.World.Rooms[(RoomId)0x104].Flags:X4}, area 0x2C flags {A.Game.World.Areas[AreaId.LinksHouse].Flags:X2}");
+                            $"house flags {A.Game.World.Rooms[RoomId.LinksHouse].Flags:X4}, area 0x2C flags {A.Game.World.Areas[AreaId.LinksHouse].Flags:X2}");
                     var eastern = w.Dungeons[DungeonId.EasternPalace];
                     eastern.HasBigKey = true;
                     eastern.Keys = 2;
@@ -2611,7 +2623,7 @@ public sealed class ProbeMod : Mod
                     System.IO.File.WriteAllText(defs, Json(20, "", "\"still\"", false));
                 }
                 if (n == 1000)
-                    ctx.Log($"world: after: 0x1F changed {A.Game.Texts[0x1F].IsChanged}, pause.continue \"{A.Game.Texts.Engine["pause.continue"].Text}\", Octorok health {A.Game.Enemies[A.EnemyId.Octorok].Health}");
+                    ctx.Log($"world: after: 0x1F changed {A.Game.Texts[MessageId.ZeldaTelepathyHelp].IsChanged}, pause.continue \"{A.Game.Texts.Engine["pause.continue"].Text}\", Octorok health {A.Game.Enemies[A.EnemyId.Octorok].Health}");
             });
         }
 
@@ -3777,11 +3789,11 @@ public sealed class ProbeMod : Mod
         }
         if (p == "bigroom" && Game.Launch.Get("PBIGT") is { Length: > 0 } bigT)
         {
-            var g0 = Game.World.Rooms[(RoomId)0x0f2].Definition;
+            var g0 = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;
             RoomDefinition NewPart()
             {
                 var d = new RoomDefinition();
-                d.Layout = 7;
+                d.Layout = RoomLayout.OneRoom;
                 d.Floor1 = 1; d.Floor2 = 1;
                 Array.Copy(g0.Header, d.Header, 14);
                 d.Header[5] = d.Header[6] = 0;
@@ -4117,11 +4129,11 @@ public sealed class ProbeMod : Mod
             string pcarve = Game.Launch.Get("PCARVE");
             bool helper = pcarve == null;
             bool carve = pcarve == "1";
-            var g = Game.World.Rooms[(RoomId)0x0f2].Definition;
+            var g = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;
             RoomDefinition Part(bool l, bool r, bool u, bool dn)
             {
                 var d = new RoomDefinition();
-                d.Layout = lay;
+                d.Layout = (RoomLayout)(lay);
                 d.Floor1 = 1; d.Floor2 = int.Parse(Game.Launch.Get("PBFLOOR2") ?? "1");
                 Array.Copy(g.Header, d.Header, 14);
                 d.Header[5] = d.Header[6] = 0;   // no room tags
@@ -4673,7 +4685,7 @@ public sealed class ProbeMod : Mod
         {
             var a = p.Split(':');
             int area = Convert.ToInt32(a[1], 16), ax = int.Parse(a[2]), ay = int.Parse(a[3]);
-            int exit = Game.World.Exits.Add((AreaId)area, ax, ay);
+            var exit = Game.World.Exits.Add((AreaId)area, ax, ay);
             bool warped = false;
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
@@ -4773,13 +4785,13 @@ public sealed class ProbeMod : Mod
             if (_pendingRoom >= 0 && Game.Launch.Get("PQUAD") is { Length: 2 } quad)
             {
                 bool right = quad[1] == 'r', bottom = quad[0] == 'b';
-                int layout = Game.World.Rooms[(RoomId)_pendingRoom].Definition.Layout, source = -1;
+                int layout = (int)Game.World.Rooms[(RoomId)_pendingRoom].Definition.Layout, source = -1;
                 var px = Game.Data.Assets.Get("kEntranceData_playerX");
                 var py = Game.Data.Assets.Get("kEntranceData_playerY");
                 for (int i = 0; i < 0x84 && source < 0; i++)
                 {
                     int r = (int)(Game.World.Entrances.RoomOf((EntranceId)i)), ex = BitConverter.ToUInt16(px, i * 2) & 0x1ff, ey = BitConverter.ToUInt16(py, i * 2) & 0x1ff;
-                    if (r < 0x128 && Game.World.Rooms[(RoomId)r].Definition.Layout == layout && ex >= 256 == right && ey >= 256 == bottom)
+                    if (r < 0x128 && Game.World.Rooms[(RoomId)r].Definition.Layout == (RoomLayout)layout && ex >= 256 == right && ey >= 256 == bottom)
                         source = i;
                 }
                 for (int i = 0; i < 0x84 && source < 0; i++)   // (none of that layout: any room's)

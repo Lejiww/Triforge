@@ -53,7 +53,7 @@ var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header; 
 
 var room = new RoomDefinition();
 header.CopyTo(room.Header, 0);
-room.Layout = 7;
+room.Layout = RoomLayout.OneRoom;
 room.Floor1 = 1;
 room.Floor2 = 14;
 room.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));

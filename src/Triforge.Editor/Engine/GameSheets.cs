@@ -54,8 +54,8 @@ public sealed class GameSheets
         var g = new GameSheets();
         foreach (var s in Game.Graphics.SpriteSheets) g.Sprites.Add(Read(s));
         foreach (var s in Game.Graphics.BackgroundSheets) g.Scenery.Add(Read(s));
-        foreach (var p in Game.Graphics.Palettes) g.Palettes.Add(new PaletteColours { Name = p.Name, Colors = p.All.ToArray(), Saved = p.All.ToArray() });
-        for (int i = 0; i < Game.Graphics.SpriteSets.Count; i++) g.SpriteSets.Add(Game.Graphics.SpriteSets.Get(i).ToArray());
+        foreach (var p in Game.Graphics.Palettes) g.Palettes.Add(new PaletteColours { Name = p.Asset, Colors = p.All.ToArray(), Saved = p.All.ToArray() });
+        for (int i = 0; i < Game.Graphics.SpriteSets.Count; i++) g.SpriteSets.Add(Game.Graphics.SpriteSets.GetNumbers(i).ToArray());
         return g;
     });
 
@@ -64,7 +64,7 @@ public sealed class GameSheets
         Kind = s.Kind, Index = s.Index, Bits = s.Bits, Height = s.Height, Indexes = s.Indexes.ToArray(), Raw = s.Raw.ToArray(), SavedRaw = s.Raw.ToArray(),
     };
 
-    private static GraphicsSheet Live(SheetPicture p) => p.Kind == SheetKind.Sprite ? Game.Graphics.SpriteSheets[p.Index] : Game.Graphics.BackgroundSheets[p.Index];
+    private static GraphicsSheet Live(SheetPicture p) => p.Kind == SheetKind.Sprite ? Game.Graphics.SpriteSheets.At(p.Index) : Game.Graphics.BackgroundSheets.At(p.Index);
 
     /// <summary>New pixels for a sheet (colour numbers, 128 x its height): given to the game, its bytes kept.</summary>
     public Task Set(SheetPicture p, byte[] indexes) => GameEngine.Run(() =>

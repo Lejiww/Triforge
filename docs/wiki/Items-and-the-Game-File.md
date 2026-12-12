@@ -121,13 +121,14 @@ The game's own shops are stocked with `Game.Shops.SetStock`.
 
 ## The game file
 
-`Game.File` ([GameFile](GameFile)) is the game file being played, as the game keeps it: bytes by offset, words
-with `Words`. What has a name in the API is better reached by its name (`Game.Link.Rupees`,
+`Game.File` ([GameFile](GameFile)) is the game file being played, as the game keeps it: its fields by name
+([FileField](FileField)), any other byte by its offset, words with `Words`. What has a name in the API is better reached by its name (`Game.Link.Rupees`,
 `Game.Story.Progress`); the bytes are for the rest.
 
 ```csharp
 context.Log($"file {Game.File.Number}, {Game.File.Size} bytes");
-int word = Game.File.Words[0x360];               // a word of the file, by its offset
+int rupees = Game.File.Words[FileField.Rupees];  // a word of the file
+int bombs = Game.File[FileField.Bombs];          // a byte of the file
 ```
 
 A mod's own progress goes in `context.FileData`, saved with the file ([Your first mod](Your-First-Mod)).

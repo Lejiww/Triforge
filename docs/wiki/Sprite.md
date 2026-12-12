@@ -44,7 +44,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `int HeadDirection { get; set; }` | The way its head faces, for the sprites that turn it apart from the body (soldiers); scratch for others. |
 | `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
 | `override Box HitBox { get; }` | Its body, in world pixels. |
-| `int HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (0-31; 0 with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](Actor) is the box now. |
+| `HitBoxShape HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (the first with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](Actor) is the box now. |
 | `int HitFlash { get; set; }` | Its hurt flash: frames left (0-127); while it runs, Link's sword does not hit it again. |
 | `int Home { get; set; }` | The room (indoors) or the overworld area it belongs to; outdoors it goes when Link leaves that area. |
 | `bool IgnoresFloor { get; set; }` | The floor's kinds do nothing to it (no pits, water ripples or conveyors): a flier. |
@@ -144,4 +144,4 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 
 **From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 
-**Types used here:** [ActorKind](ActorKind), [ActorType](ActorType), [Box](Box), [CreatureType](CreatureType), [Facing](Facing), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [SoundEffect](SoundEffect), [SpriteDrop](SpriteDrop), [SpriteField](SpriteField), [SpriteId](SpriteId), [SpriteState](SpriteState), [SpriteType](SpriteType), [WallSides](WallSides), [Weapon](Weapon)
+**Types used here:** [ActorKind](ActorKind), [ActorType](ActorType), [Box](Box), [CreatureType](CreatureType), [Facing](Facing), [HitBoxShape](HitBoxShape), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [SoundEffect](SoundEffect), [SpriteDrop](SpriteDrop), [SpriteField](SpriteField), [SpriteId](SpriteId), [SpriteState](SpriteState), [SpriteType](SpriteType), [WallSides](WallSides), [Weapon](Weapon)

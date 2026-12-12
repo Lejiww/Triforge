@@ -16,7 +16,7 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 | Member | What it does |
 |---|---|
 | `IEnumerable<IGraphic> All { get; }` | Every graphic: the sheets, the palettes, Link, the font, the buttons' pictures. |
-| `IReadOnlyList<GraphicsSheet> BackgroundSheets { get; }` | The scenery's sheets (the rooms', the world's), by number: the same number in every version of the game; a few hold a version's own pictures (its title's logo and words, the name screen's, a few signs: sheets 22-30, 57, 63-65, 75-91 and 113-114 here and there). |
+| `SheetList<BackgroundSheetId> BackgroundSheets { get; }` | The scenery's sheets (the rooms', the world's), by name: the same sheets in every version of the game; a few hold a version's own pictures (its title's logo and words, the name screen's, a few signs: sheets 22-30, 57, 63-65, 75-91 and 113-114 here and there). |
 | `ButtonGraphics Buttons { get; }` | The controller buttons' pictures (the engine's HD screens, the item menu's pages). |
 | `FontGraphics Font { get; }` | The text box's letters. |
 | `ScreenGrade Grade { get; }` | The color grade over the game's picture: tint, night, fog, seasons. |
@@ -28,7 +28,7 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 | `Sky Sky { get; }` | The sky over the game's picture: clouds, wind, rain or snow, lightning. |
 | `SpritePalettes SpritePalettes { get; }` | The sprites' colors: the eight sprite palettes, by type, area and room. |
 | `SpriteSets SpriteSets { get; }` | The game's sprite graphics sets (the sheets loaded for an area or a room). |
-| `IReadOnlyList<GraphicsSheet> SpriteSheets { get; }` | The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by number: the same number in every version of the game. A few hold a version's own pictures (its letters and kana, its title, "The End", some of the ending's pieces: sheets 0, 8, 41, 43, 45, 50, 97 and 105-107); for a sprite of the game, its pictures by name ([SpriteType.Pictures](SpriteType)) are made by that version's own code. |
+| `SheetList<SpriteSheetId> SpriteSheets { get; }` | The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by name: the same sheets in every version of the game. A few hold a version's own pictures (its letters and kana, its title, "The End", some of the ending's pieces: sheets 0, 8, 41, 43, 45, 50, 97 and 105-107); for a sprite of the game, its pictures by name ([SpriteType.Pictures](SpriteType)) are made by that version's own code. |
 | `GameView View { get; }` | The picture's shape as it changes the game (wide view, taller screen, wide camera): imposing one. |
 
 **Methods**
@@ -58,4 +58,4 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 | `ModImage Tile(AreaId area, int tile, bool transparent = true)` | The tile as a picture (see [GraphicsRegistry.TilePixels](GraphicsRegistry)). |
 | `uint[] TilePixels(AreaId area, int tile, bool transparent = true)` | The pixels (RGBA 0xAABBGGRR, 16 x 16) of map16 tile `tile` as game area `area` (0x00-0x7F, + 0x40 the Dark World) draws it; `transparent`: its color 0 (the ground's backdrop) left out (alpha 0), else the area's backdrop color. |
 
-**Types used here:** [AreaId](AreaId), [ButtonGraphics](ButtonGraphics), [Facing](Facing), [FontGraphics](FontGraphics), [GameView](GameView), [GraphicsSheet](GraphicsSheet), [IGraphic](IGraphic), [LinkGraphics](LinkGraphics), [ModImage](ModImage), [PaletteRegistry](PaletteRegistry), [PersonId](PersonId), [PersonPicture](PersonPicture), [RoomId](RoomId), [RoomObjectPicture](RoomObjectPicture), [ScreenColors](ScreenColors), [ScreenGrade](ScreenGrade), [Sky](Sky), [SpritePalettes](SpritePalettes), [SpriteSets](SpriteSets)
+**Types used here:** [AreaId](AreaId), [BackgroundSheetId](BackgroundSheetId), [ButtonGraphics](ButtonGraphics), [Facing](Facing), [FontGraphics](FontGraphics), [GameView](GameView), [IGraphic](IGraphic), [LinkGraphics](LinkGraphics), [ModImage](ModImage), [PaletteRegistry](PaletteRegistry), [PersonId](PersonId), [PersonPicture](PersonPicture), [RoomId](RoomId), [RoomObjectPicture](RoomObjectPicture), [ScreenColors](ScreenColors), [ScreenGrade](ScreenGrade), [SheetList&lt;TId&gt;](SheetList-TId), [Sky](Sky), [SpritePalettes](SpritePalettes), [SpriteSets](SpriteSets), [SpriteSheetId](SpriteSheetId)

@@ -466,7 +466,7 @@ public sealed class ModWorld
     /// </summary>
     public void AddWhirlpool(int area, int x, int y, ModWorld to, int toArea, int tileX, int tileY)
     {
-        int exit = to != null ? to.AddExit(toArea, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)toArea, tileX, tileY);
+        int exit = to != null ? to.AddExitNumber(toArea, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)toArea, tileX, tileY).Number;
         AddWarp(area, x, y, 2, 2, to, exit);
     }
 
@@ -502,7 +502,8 @@ public sealed class ModWorld
     /// <see cref="AddExit"/> for a place of a mod's world). <paramref name="when"/>: the warp only works while it
     /// returns true (e.g. once a quest step is done).
     /// </summary>
-    public void AddWarp(int area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)
+    public void AddWarp(int area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null) => AddWarp(area, x, y, width, height, to, exit.Number, when);
+    internal void AddWarp(int area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)
     {
         CheckArea(area);
         Warps.Add(new Warp(Head[area], x, y, width, height, to, exit, when));
@@ -510,9 +511,10 @@ public sealed class ModWorld
 
     /// <summary>
     /// An exit (a place a warp or a room's way out puts Link) at tile (x, y) of an area of this world (16-pixel
-    /// tiles from its top left), Link facing down with the view around him. The same place gives the same id.
+    /// tiles from its top left), Link facing down with the view around him. The same place gives the same exit.
     /// </summary>
-    public int AddExit(int area, int tileX, int tileY)
+    public Exit AddExit(int area, int tileX, int tileY) => ExitRegistry.Instance[AddExitNumber(area, tileX, tileY)];
+    internal int AddExitNumber(int area, int tileX, int tileY)
     {
         CheckArea(area);
         int h = Head[area];

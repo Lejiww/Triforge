@@ -9,13 +9,15 @@ public sealed class Exit
 
 An exit ([WorldRegistry.Exits](WorldRegistry)): where it puts Link on the overworld, as the game stores it - 12 values (Archipelago's door_addresses order without the room): area, map16 load offset, scroll y, scroll x, Link's y, Link's x, camera y, camera x, the two map loading counters (unknown 1, 2), the doors drawn opened (door 1, 2).
 
+**Reached with** `Game.Events.Bosses.Defeated[...].Room.Exit`
+
 **Properties**
 
 | Member | What it does |
 |---|---|
 | `AreaId Area { get; }` | The overworld area it puts Link in. |
-| `int Id { get; }` | Its id (the game's 0-78, or a mod's). |
 | `bool IsChanged { get; }` | A mod changed it ([Exit.Set](Exit)). |
+| `RoomId? Room { get; }` | The room of the game's it is the way out of; null: none (a mod's exit). |
 | `IReadOnlyList<int> Values { get; }` | Its 12 values now (a copy). |
 
 **Methods**
@@ -26,4 +28,4 @@ An exit ([WorldRegistry.Exits](WorldRegistry)): where it puts Link on the overwo
 | `void Set(IReadOnlyList<int> values)` | Makes it put Link elsewhere (its 12 values); the rooms leading to it stay the same. |
 | `override string ToString()` |  |
 
-**Types used here:** [AreaId](AreaId)
+**Types used here:** [AreaId](AreaId), [RoomId](RoomId)

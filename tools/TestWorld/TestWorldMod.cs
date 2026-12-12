@@ -35,12 +35,13 @@ public sealed class TestWorldMod : Mod
 
     internal const AreaId HouseArea = AreaId.LinksHouse;
     internal const int CaveX = 8, CaveY = 21, PortalX = 19, PortalY = 18;
-    internal const int Grid = 0x2000, HouseExit = 0;
+    internal const int Grid = 0x2000;
+    internal static Exit HouseExit => Game.World.Exits[RoomId.LinksHouse];
     internal const EntranceId BigRoomEntrance = EntranceId.DesertPalaceMain;
 
     // Sides of RoomDoor.Make and the door positions in the middle of the room's outer walls.
     private const Facing Top = Facing.Up, Bottom = Facing.Down, Left = Facing.Left, Right = Facing.Right;
-    private const int Layout = 7;
+    private const RoomLayout Layout = RoomLayout.OneRoom;
     private const RoomDoorType NormalDoor = RoomDoorType.Normal, ExitDoor = RoomDoorType.ExitToOverworld, KeyDoor = RoomDoorType.SmallKey;
     private const int SmallKey = 0x24, BigKey = 0x32, ThreeHundredRupees = 0x46, TwentyRupees = 0x36;
 
@@ -260,8 +261,8 @@ public sealed class TestWorldMod : Mod
         for (int n = 1; n <= 24; n++)
             items.Add(ctx.RegisterItem(new NumberedItem(n)));
         // A welcome in French, each time (accented letters: made from the game's own).
-        int welcome = Game.Texts.Add("Bienvenue dans la grille d'essai, [Name] ! Ici : clés, trésor, épreuves… "
-            + "À gauche la grosse clé, à droite le coffre. Ça marche ? Où êtes-vous ? Noël, maïs, cœur, Ÿ, ñ.").Id;
+        var welcome = Game.Texts.Add("Bienvenue dans la grille d'essai, [Name] ! Ici : clés, trésor, épreuves… "
+            + "À gauche la grosse clé, à droite le coffre. Ça marche ? Où êtes-vous ? Noël, maïs, cœur, Ÿ, ñ.");
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
             if ((int)e.Room.Id != RoomAt(2, 1))
@@ -269,7 +270,7 @@ public sealed class TestWorldMod : Mod
             foreach (var it in items)
                 if (!Game.Items.Mods.Has(it))
                     Game.Items.Mods.Give(it);
-            Game.Texts[welcome].Show();
+            welcome.Show();
         });
     }
 
@@ -395,7 +396,7 @@ public sealed class TestWorldMod : Mod
 
     private void BuildGrid(ModContext ctx)
     {
-        var header = Game.World.Rooms[(RoomId)0x0f2].Definition.Header;
+        var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 3; col++)
             {
@@ -452,7 +453,7 @@ public sealed class TestWorldMod : Mod
                 _dungeon.AddRoom((RoomId)RoomAt(row, col), floor: -1);   // B1, as entrance 9; shown on its map screen (X) once Link has its map
         var entrance = Game.World.Entrances.AddLike(BigRoomEntrance, (RoomId)RoomAt(2, 1), dungeon: _dungeon.DungeonId);   // entrance 9: a full 512 x 512 room, by its bottom door
         Game.World.Entrances.AddOverworldDoor(HouseArea, CaveX, CaveY + 1, entrance);
-        int exit = Game.World.Exits.Add(HouseArea, CaveX, CaveY + 2);
+        var exit = Game.World.Exits.Add(HouseArea, CaveX, CaveY + 2);
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 3; col++)
                 Game.World.Rooms[(RoomId)RoomAt(row, col)].Exit = exit;

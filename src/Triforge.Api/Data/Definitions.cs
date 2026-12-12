@@ -22,10 +22,10 @@ namespace Triforge.Api;
 ///   "enemies": { "Slime": { "health": 5, "contactDamage": 1, "look": { "image": "Content/slime.png", "frameWidth": 16 },
 ///                           "behavior": { "wander": { "speed": 8, "radius": 48 } } } },
 ///   "spawns":  [ { "room": "LinksHouse", "type": "Slime", "x": 120, "y": 140 }, { "area": "LinksHouse", "type": "Octorok", "x": 300, "y": 200 } ],
-///   "texts":   { "0x5C": "Ah, [Name]!" },
+///   "texts":   { "SignLostWoods": "Ah, [Name]!" },
 ///   "engineTexts": { "pause.continue": "Back to it" },
-///   "palettes": { "kPalette_MainSpr": { "3": "#FF0000" } },
-///   "sheets":  { "sprite 0x20": { "image": "Content/sheet.png", "colors": ["#000000", "#202020", "..."] } }
+///   "palettes": { "MainSprites": { "3": "#FF0000" } },
+///   "sheets":  { "sprite Moldorm": { "image": "Content/sheet.png", "colors": ["#000000", "#202020", "..."] } }
 /// }
 /// </code>
 /// See the modding reference ("JSON definitions") for every key.
@@ -234,7 +234,7 @@ internal static class Definitions
         type.HealthValue = Int(o["health"], 4);
         type.Damage = Int(o["contactDamage"], 1);
         type.Rules = o["rulesFrom"] == null ? (byte)0x8f : (byte)Id<SpriteId>(o["rulesFrom"]);
-        type.Shape = Int(o["hitBoxShape"], -1);
+        type.Shape = o["hitBoxShape"] is { } shape ? Id<HitBoxShape>(shape) : (HitBoxShape?)null;
         type.Away = Bool(o["staysOffScreen"], false);
         var actorType = Game.ModTypes.Of(type);
         if (o["look"] is { } look)
@@ -247,7 +247,8 @@ internal static class Definitions
     private sealed class JsonEnemyType : ModSpriteType
     {
         private readonly string _id;
-        public int HealthValue = 4, Damage = 1, Shape = -1;
+        public int HealthValue = 4, Damage = 1;
+        public HitBoxShape? Shape;
         public byte Rules = 0x8f;
         public bool Away;
 
@@ -257,7 +258,7 @@ internal static class Definitions
         public override int Health => HealthValue;
         public override int ContactDamage => Damage;
         public override SpriteId RulesFrom => (SpriteId)Rules;
-        public override int HitBoxShape => Shape;
+        public override HitBoxShape? HitBoxShape => Shape;
         public override bool StaysOffScreen => Away;
 
         // with no behavior: it stays, it hurts and is hurt as the game's
@@ -417,7 +418,7 @@ internal static class Definitions
 
     private static void TextEntry(FileState f, string id, JsonNode v)
     {
-        var m = Game.Texts.Find(Int(JsonValue.Create(id))) ?? throw new FormatException($"no message {id}");
+        var m = Game.Texts.Find((int)Id<MessageId>(JsonValue.Create(id))) ?? throw new FormatException($"no message {id}");
         string before = m.IsChanged ? m.Text : null;
         m.Text = (string)v;
         f.Undo.Add(() => { if (before == null) m.Reset(); else m.Text = before; });
@@ -450,9 +451,9 @@ internal static class Definitions
     {
         var parts = name.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length != 2 || parts[0] is not ("sprite" or "background"))
-            throw new FormatException("a sheet is named \"sprite 0x20\" or \"background 0x10\"");
-        var list = parts[0] == "sprite" ? Game.Graphics.SpriteSheets : Game.Graphics.BackgroundSheets;
-        int n = Int(JsonValue.Create(parts[1]));
+            throw new FormatException("a sheet is named \"sprite Moldorm\" or \"background KakarikoArea1\"");
+        IReadOnlyList<GraphicsSheet> list = parts[0] == "sprite" ? Game.Graphics.SpriteSheets : Game.Graphics.BackgroundSheets;
+        int n = parts[0] == "sprite" ? (int)Id<SpriteSheetId>(JsonValue.Create(parts[1])) : (int)Id<BackgroundSheetId>(JsonValue.Create(parts[1]));
         if (n < 0 || n >= list.Count)
             throw new FormatException($"no {name}");
         var sheet = list[n];

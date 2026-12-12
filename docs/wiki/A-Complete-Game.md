@@ -71,7 +71,7 @@ public sealed class SmallQuestMod : Mod
     {
         var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;     // the look of a plain room of the game
 
-        var first = new RoomDefinition { Layout = 7, Floor1 = 1, Floor2 = 14 };
+        var first = new RoomDefinition { Layout = RoomLayout.OneRoom, Floor1 = 1, Floor2 = 14 };
         header.CopyTo(first.Header, 0);
         first.Doors[2].Add(new RoomDoor(Facing.Up, 1, RoomDoorType.Normal));
         first.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));
@@ -80,7 +80,7 @@ public sealed class SmallQuestMod : Mod
         first.Chests.Add(new RoomChest(_bell));
         Game.World.Rooms[FirstRoom].Set(first);
 
-        var boss = new RoomDefinition { Layout = 7, Floor1 = 1, Floor2 = 14 };
+        var boss = new RoomDefinition { Layout = RoomLayout.OneRoom, Floor1 = 1, Floor2 = 14 };
         header.CopyTo(boss.Header, 0);
         boss.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));
         boss.ModSprites.Add(new RoomModSprite(warden, 248, 160));
@@ -94,7 +94,7 @@ public sealed class SmallQuestMod : Mod
 
         var entrance = Game.World.Entrances.Add(FirstRoom, 15, 26, dungeon: hollow.DungeonId, music: MusicTrack.Cave);
         _meadow.AddDoor(Cell, 8, 22, entrance);
-        int exit = _meadow.AddExit(Cell, 8, 24);
+        Exit exit = _meadow.AddExit(Cell, 8, 24);
         Game.World.Rooms[FirstRoom].Exit = exit;
         Game.World.Rooms[BossRoom].Exit = exit;
 
@@ -172,7 +172,7 @@ public sealed class Warden : ModSpriteType
     public override string Id => "Warden";
     public override int Health => Full;
     public override int ContactDamage => 2;
-    public override int HitBoxShape => 19;              // 32 x 28
+    public override HitBoxShape? HitBoxShape => Triforge.Api.HitBoxShape.Box32x28;
     public override bool StaysOffScreen => true;
 
     public event Action Beaten;

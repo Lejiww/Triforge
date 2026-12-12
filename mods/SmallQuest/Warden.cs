@@ -19,7 +19,7 @@ internal sealed class Warden : ModSpriteType
     public override string Id => "Warden";
     public override int Health => Full;
     public override int ContactDamage => 2;
-    public override int HitBoxShape => 19;   // 32 x 28, the picture's
+    public override HitBoxShape? HitBoxShape => Triforge.Api.HitBoxShape.Box32x28;
     public override bool StaysOffScreen => true;
 
     /// <summary>The Warden beaten (its explosions over).</summary>

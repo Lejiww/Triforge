@@ -95,7 +95,7 @@ internal static class RoomArrival
         int rx = (room & 15) * 512, ry = (RoomStore.Grid(room) >> 4) * 512;
         int qx = px >= 256 ? 1 : 0, qy = py >= 256 ? 1 : 0;
         // the part of the room Link is in: whole width, whole height?
-        int layout = Game.World.Rooms[room].Definition.Layout & 7;
+        int layout = (int)Game.World.Rooms[room].Definition.Layout & 7;
         bool fullX = layout is 4 or 7 || layout == 5 && qy == 1 || layout == 6 && qy == 0;
         bool fullY = layout is 1 or 7 || layout == 2 && qx == 1 || layout == 3 && qx == 0;
         int sx = Math.Clamp(px - 128, fullX ? 0 : qx * 256, fullX ? 256 : qx * 256);

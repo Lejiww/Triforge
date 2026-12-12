@@ -26,7 +26,7 @@ What shows is, from the first: this showing's text ([Message.Showing](Message)),
 |---|---|
 | `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
 | `bool HasChoice { get; }` | It asks something: [Choose], [Choose2], [Choose3], an [Item] choice. |
-| `int Id { get; }` | Its number: the game's (0x000-0x18D) or a mod's (from 0x1000). |
+| `MessageId Id { get; }` | Which message of the game it is (a mod's own message has none of these names: keep the [Message](Message) itself). |
 | `bool IsChanged { get; }` | A mod changed it ([Message.Text](Message) or [Message.SetText](Message)). |
 | `bool IsGame { get; }` | One of the game's own messages (else a mod's). |
 | `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
@@ -45,4 +45,4 @@ What shows is, from the first: this showing's text ([Message.Showing](Message)),
 | `void Show()` | Opens the text box with it as the game's people do (as soon as Link walks around). |
 | `override string ToString()` |  |
 
-**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [MessageShowingArgs](MessageShowingArgs), [PropertyBag](PropertyBag)
+**Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [MessageId](MessageId), [MessageShowingArgs](MessageShowingArgs), [PropertyBag](PropertyBag)

@@ -26,23 +26,24 @@ public sealed class Message : IGameObject, Triforge.Presentation.Ui.IText
 
     internal Message(int id, bool isGame, string original)
     {
-        Id = id;
+        Number = id;
         IsGame = isGame;
         _original = original;
     }
 
-    /// <summary>Its number: the game's (0x000-0x18D) or a mod's (from 0x1000).</summary>
-    public int Id { get; }
+    /// <summary>Which message of the game it is (a mod's own message has none of these names: keep the <see cref="Message"/> itself).</summary>
+    public MessageId Id => (MessageId)Number;
+    internal int Number { get; }
 
     /// <summary>One of the game's own messages (else a mod's).</summary>
     public bool IsGame { get; }
 
-    public string Name => IsGame ? $"message 0x{Id:X3}" : $"text 0x{Id:X4}";
+    public string Name => IsGame && Enum.IsDefined(Id) ? Id.ToString() : IsGame ? $"message 0x{Number:X3}" : $"text 0x{Number:X4}";
     public bool Exists => true;
     public PropertyBag Properties { get; } = new();
 
     /// <summary>The text as made: the game's in its files (its language), a mod's as first given.</summary>
-    public string Original => _original ??= IsGame ? TextRegistry.Instance.GameMessage(Id) ?? "" : "";
+    public string Original => _original ??= IsGame ? TextRegistry.Instance.GameMessage(Number) ?? "" : "";
 
     /// <summary>
     /// The text shown now (made now when one is made each time). Set: a mod's own, everywhere it shows; null gives
@@ -88,7 +89,7 @@ public sealed class Message : IGameObject, Triforge.Presentation.Ui.IText
     }
 
     /// <summary>Opens the text box with it as the game's people do (as soon as Link walks around).</summary>
-    public void Show() => TextRegistry.Instance.Show(Id);
+    public void Show() => TextRegistry.Instance.Show(Number);
 
     /// <summary>
     /// It is about to show (in play): change <see cref="MessageShowingArgs.Text"/> for this showing only, or skip it.

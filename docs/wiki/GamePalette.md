@@ -7,7 +7,7 @@
 public sealed class GamePalette : IGraphic, IReadOnlyList<uint>, IReadOnlyCollection<uint>, IEnumerable<uint>, IEnumerable
 ```
 
-One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgMain, kHudPalData...): its colors, as RGBA (0xAABBGGRR), each to read and change. The game loads them when a place comes in: a change shows from the next place, room or area loaded (the colors on the screen now: [ScreenColors](ScreenColors)).
+One of the game's palettes as it stores them ([PaletteId](PaletteId): the sprites' main colors, the rooms', the HUD's...): its colors, as RGBA (0xAABBGGRR), each to read and change. The game loads them when a place comes in: a change shows from the next place, room or area loaded (the colors on the screen now: [ScreenColors](ScreenColors)).
 
 **Properties**
 
@@ -15,9 +15,10 @@ One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgM
 |---|---|
 | `uint[] All { get; }` | All its colors. |
 | `int Count { get; }` | How many colors it holds. |
+| `PaletteId Id { get; }` | Which palette it is. |
 | `bool IsChanged { get; }` | A mod changed it. |
 | `uint this[int i] { get; set; }` | A color as RGBA; set: the nearest the game can show (5 bits a channel). |
-| `string Name { get; }` | The game's name of it (zelda3's). |
+| `string Name { get; }` | Its name ([GamePalette.Id](GamePalette)'s). |
 | `uint[] Original { get; }` | The game's own colors. |
 
 **Methods**
@@ -29,3 +30,5 @@ One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgM
 | `void Set(int first, params uint[] colors)` | Changes colors from color `first` on (RGBA, 0xAABBGGRR). |
 | `uint[] SpriteRow(int first)` | Several colors at once, from color `first`. |
 | `override string ToString()` |  |
+
+**Types used here:** [PaletteId](PaletteId)

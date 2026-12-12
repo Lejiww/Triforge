@@ -251,7 +251,7 @@ internal static partial class ModHooks
                 else ModWorldRegistry.Instance.Warp(a.WarpWorld, a.WarpExit);
                 return -2;
             }
-            return a.Message?.Id ?? -1;
+            return a.Message?.Number ?? -1;
         };
         ModHost.Menus.MapOpening = () =>
         {

@@ -19,14 +19,20 @@ public sealed partial class SpriteSets
     public int Count => 144;
     private byte[,] s_game;
 
-    /// <summary>Set <paramref name="set"/>'s four subsets as the game has them.</summary>
-    public int[] Original(int set) => Read(s_game ?? LoadGfx.kSpriteTilesets, set);
+    /// <summary>Set <paramref name="set"/>'s four sheets as the game has them (null: the sheet loaded before stays).</summary>
+    public SpriteSheetId?[] Original(int set) => Sheets(OriginalNumbers(set));
+    internal int[] OriginalNumbers(int set) => Read(s_game ?? LoadGfx.kSpriteTilesets, set);
 
-    /// <summary>Set <paramref name="set"/>'s four subsets now.</summary>
-    public int[] Get(int set) => Read(LoadGfx.kSpriteTilesets, set);
+    /// <summary>Set <paramref name="set"/>'s four sheets now (null: the sheet loaded before stays).</summary>
+    public SpriteSheetId?[] Get(int set) => Sheets(GetNumbers(set));
+    internal int[] GetNumbers(int set) => Read(LoadGfx.kSpriteTilesets, set);
 
-    /// <summary>A set's four sheets.</summary>
-    public void Set(int set, int s0, int s1, int s2, int s3)
+    private static SpriteSheetId?[] Sheets(int[] n) => System.Array.ConvertAll(n, v => v == 0 ? (SpriteSheetId?)null : (SpriteSheetId)v);
+
+    /// <summary>A set's four sheets (null: the sheet loaded before stays).</summary>
+    public void Set(int set, SpriteSheetId? s0, SpriteSheetId? s1, SpriteSheetId? s2, SpriteSheetId? s3) =>
+        Set(set, (int)(s0 ?? 0), (int)(s1 ?? 0), (int)(s2 ?? 0), (int)(s3 ?? 0));
+    internal void Set(int set, int s0, int s1, int s2, int s3)
     {
         if (set < 0 || set >= Count)
             throw new System.ArgumentOutOfRangeException(nameof(set));

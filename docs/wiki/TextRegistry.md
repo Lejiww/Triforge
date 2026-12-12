@@ -25,9 +25,8 @@ Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == 0x5C) e.Text += " 
 |---|---|
 | `IEnumerable<IText> All { get; }` | Every text there is: the game's messages, the mods' texts, then the engine's (each an [IText](IText)). |
 | `EngineTextRegistry Engine { get; }` | Every text of the engine's own screens, by key ([EngineTextRegistry](EngineTextRegistry)). |
-| `int FirstId { get; }` | First id given to mods' texts (the game's own go up to about 400). |
 | `int GameCount { get; }` | How many messages the game has (its files' language): numbers 0 to GameCount - 1. |
-| `Message this[int id] { get; }` | A message by number: the game's (0x000-0x18D) or a mod's. |
+| `Message this[MessageId id] { get; }` | A message of the game's. |
 | `int LastChoice { get; }` | The answer picked in the last text with [Choose] / [Choose2] / [Choose3] (0 = first). |
 | `int LineLength { get; }` | Characters on a line of the text box. |
 
@@ -39,12 +38,12 @@ Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == 0x5C) e.Text += " 
 | `Message Add(Func<string> make)` | A mod's new text made each time it shows. |
 | `void AddLetter(char c, byte[] pixels8x16, int width)` | Adds a letter for `c`: 8 x 16 pixels (row by row, values 0 empty, 1-3 the text's colors as the game's letters use them: 1 is the letter's color), `width` 1-8 pixels of advance. |
 | `bool Ask(string question, IReadOnlyList<string> answers, Action<int> answered)` | Asks a question in the game's text box, with two or three answers (the game's arrow to choose); once the box is closed, `answered` gets the answer picked (0 = the first). With three answers the question shows first, then the answers in a box of their own, as the game's questions of three. Only while Link walks around: false otherwise (ask again later). |
-| `Message Find(int id)` | A message by number, or null. |
-| `string GameMessage(int message)` | One of the game's own messages as written in its files, in the notation of the texts here (zelda3 assets/dialogue.txt: letters, [commands] with their two-digit numbers, the symbols); null past the last. |
+| `Message Find(MessageId id)` | A message of the game's, or null (a version of the game without it). |
+| `string GameMessage(MessageId message)` | One of the game's own messages as written in its files, in the notation of the texts here (zelda3 assets/dialogue.txt: letters, [commands] with their two-digit numbers, the symbols); null past the last. |
 | `IEnumerator<Message> GetEnumerator()` | The game's messages, then the mods'. |
 | `ModImage Picture(string text, uint rgba = 0xFFF8F8F8)` | A line of text drawn in the text box's own letters (the game's font, its widths; the accented and the mods' letters too), as a picture: the letters in `rgba` with the game's dark outline. 16 pixels high. For a mod's own boxes that must look like the game's. |
 | `IEnumerable<Message> Search(string words)` | The messages whose text (as shown now) holds these words, any case. |
-| `void Show(int id)` | Opens the text box with a message (a mod's id, or one of the game's own message numbers) as the game's people do; the game pauses until the player has read it. Asked while Link cannot be talked to (a transition, a menu, another text), it opens as soon as he walks around again. |
 | `void Show(string text)` | Opens the text box with a text, once (as soon as Link walks around). |
+| `void Show(MessageId id)` | Opens the text box with a message (a mod's id, or one of the game's own message numbers) as the game's people do; the game pauses until the player has read it. Asked while Link cannot be talked to (a transition, a menu, another text), it opens as soon as he walks around again. |
 
-**Types used here:** [EngineTextRegistry](EngineTextRegistry), [IText](IText), [Message](Message), [ModImage](ModImage)
+**Types used here:** [EngineTextRegistry](EngineTextRegistry), [IText](IText), [Message](Message), [MessageId](MessageId), [ModImage](ModImage)

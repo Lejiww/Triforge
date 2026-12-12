@@ -468,7 +468,7 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `string Name { get; }` | Its name in the API ("LinksHouse"; "area 0x83" for one with none). |
 | `Biome OriginalBiome { get; }` | The area's own biome in the game ([Area.Biome](#area) before a mod changed it). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](#propertykey-t)). |
-| `int SignMessage { get; set; }` | The message its signs show when Link reads them (a game message's number, or a mod's: [Message.Id](#message)). |
+| `Message SignMessage { get; set; }` | The message its signs show when Link reads them: one of the game's (`Game.Texts[MessageId.SignLostWoods]`) or a mod's ([TextRegistry.Add](#textregistry)). Null: the special areas have no signs of their own. |
 
 **Methods**
 
@@ -715,6 +715,133 @@ A sprite the game places in an overworld area: its tile (16 pixels) from the are
 | `SpriteId Type { get; init; }` | Its type: a game sprite type, or an overlord (0xF3 on). |
 | `int X { get; init; }` | Its place, x (16-pixel tiles from the area's top left). |
 | `int Y { get; init; }` | Its place, y. |
+
+<a id="backgroundsheetid"></a>
+## BackgroundSheetId
+
+```csharp
+public enum BackgroundSheetId
+```
+
+The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). `SheetNNN`: a sheet with no name yet (its number in the game's data).
+
+| Value | | |
+|---|---|---|
+| `DungeonCommon1` | 0 |  |
+| `DungeonCommon2` | 1 |  |
+| `CaveCommon1` | 2 |  |
+| `CaveCommon2` | 3 |  |
+| `SpecialHouses1` | 4 |  |
+| `SpecialHouses2` | 5 |  |
+| `HyruleCastle1` | 6 |  |
+| `SanctuaryAndHouses` | 7 |  |
+| `SwampPalaceAndSewers1` | 8 |  |
+| `LightWorldPalaces1` | 9 |  |
+| `IcePalaceAndMiseryMire` | 10 |  |
+| `TurtleRockAndCaves` | 11 |  |
+| `DarkWorldPalaces` | 12 |  |
+| `GanonsTower1` | 13 |  |
+| `DungeonCommon3` | 14 |  |
+| `DungeonCommon4` | 15 |  |
+| `LightWorldDungeons` | 16 |  |
+| `DarkWorldDungeons` | 17 |  |
+| `Caves1` | 18 |  |
+| `Houses1` | 19 |  |
+| `IcePalace1` | 20 |  |
+| `GanonsTower2` | 21 |  |
+| `TurtleRock1` | 22 |  |
+| `GanonsRoom` | 23 |  |
+| `CastleAndTowers` | 24 |  |
+| `Palaces` | 25 |  |
+| `Caves2` | 26 |  |
+| `SwampPalaceAndSewers2` | 27 |  |
+| `Houses2` | 28 |  |
+| `IcePalace2` | 29 |  |
+| `MiseryMire1` | 30 |  |
+| `HyruleCastle2` | 31 |  |
+| `LightWorldPalaces2` | 32 |  |
+| `CavesAndSewers` | 33 |  |
+| `SwampPalaceAndSewers3` | 34 |  |
+| `Houses3` | 35 |  |
+| `PalaceOfDarkness` | 36 |  |
+| `SkullWoods` | 37 |  |
+| `ThievesTown` | 38 |  |
+| `IcePalace3` | 39 |  |
+| `MiseryMire2` | 40 |  |
+| `TurtleRock2` | 41 |  |
+| `GanonsTower3` | 42 |  |
+| `DarkWorldAreas` | 43 |  |
+| `PalaceOfDarknessArea` | 44 |  |
+| `SkullWoodsArea1` | 45 |  |
+| `SkullWoodsArea2` | 46 |  |
+| `VillageOfOutcastsArea1` | 47 |  |
+| `VillageOfOutcastsArea2` | 48 |  |
+| `MiseryMireAndIcePalaceArea1` | 49 |  |
+| `MiseryMireAndIcePalaceArea2` | 50 |  |
+| `DarkDeathMountainArea1` | 51 |  |
+| `DarkDeathMountainArea2` | 52 |  |
+| `PyramidArea1` | 53 |  |
+| `PyramidArea2` | 54 |  |
+| `DarkWetlandsArea1` | 55 |  |
+| `DarkWetlandsArea2` | 56 |  |
+| `TitleScreen` | 57 |  |
+| `LightWorldCommon1` | 58 |  |
+| `LightWorldCommon2` | 59 |  |
+| `LightWorldCommon3` | 60 |  |
+| `LightWorldWoodsAndMountain1` | 61 |  |
+| `LightWorldWoodsAndMountain2` | 62 |  |
+| `DarkWorldWoodsAndMountain1` | 63 |  |
+| `TitleLogo1` | 64 |  |
+| `TitleLogo2` | 65 |  |
+| `DarkWorldCommon1` | 66 |  |
+| `DarkWorldCommon2` | 67 |  |
+| `DarkWorldCommon3` | 68 |  |
+| `DarkWorldWoodsAndMountain2` | 69 |  |
+| `Sheet070` | 70 |  |
+| `Sheet071` | 71 |  |
+| `Sheet072` | 72 |  |
+| `HyruleCastleArea1` | 73 |  |
+| `EasternPalaceArea` | 74 |  |
+| `SanctuaryAndGraveyardArea1` | 75 |  |
+| `LostWoodsArea1` | 76 |  |
+| `KakarikoArea1` | 77 |  |
+| `LakeHyliaArea1` | 78 |  |
+| `DeathMountainArea1` | 79 |  |
+| `SanctuaryAndGraveyardArea2` | 80 |  |
+| `LakeHyliaArea2` | 81 |  |
+| `HyruleCastleArea2` | 82 |  |
+| `KakarikoArea2` | 83 |  |
+| `DesertArea` | 84 |  |
+| `EasternPalaceAndDesertArea` | 85 |  |
+| `DeathMountainArea2` | 86 |  |
+| `LostWoodsArea2` | 87 |  |
+| `Sheet088` | 88 |  |
+| `DarkWorldCommon4` | 89 |  |
+| `Sheet090` | 90 |  |
+| `LightWorldCommon4` | 91 |  |
+| `AnimatedTiles1` | 92 |  |
+| `AnimatedTiles2` | 93 |  |
+| `AnimatedTiles3` | 94 |  |
+| `AnimatedTiles4` | 95 |  |
+| `TurtleRockArea` | 96 |  |
+| `Empty097` | 97 |  |
+| `Empty098` | 98 |  |
+| `Empty099` | 99 |  |
+| `Empty100` | 100 |  |
+| `Empty101` | 101 |  |
+| `Empty102` | 102 |  |
+| `Empty103` | 103 |  |
+| `Empty104` | 104 |  |
+| `Empty105` | 105 |  |
+| `Empty106` | 106 |  |
+| `Empty107` | 107 |  |
+| `Empty108` | 108 |  |
+| `Empty109` | 109 |  |
+| `Empty110` | 110 |  |
+| `Empty111` | 111 |  |
+| `Empty112` | 112 |  |
+| `Sheet113` | 113 |  |
+| `Sheet114` | 114 |  |
 
 <a id="behavior"></a>
 ## Behavior
@@ -1417,8 +1544,8 @@ One cutscene runs at a time; starting one while another runs queues it after.
 | `Cutscene Do(Action action)` | Runs an action of the mod (spawn a sprite, play a sound, give an item...). |
 | `Cutscene Face(Facing facing)` | Link turns to face a direction. |
 | `Cutscene Press(Buttons buttons, int frames = 1)` | Holds buttons for a few frames (B: a sword swing, A: talk or lift, Y: the item...). |
-| `Cutscene Say(int message)` | Shows a text (a game message's number or a mod's text's Id, [Message.Id](#message)) and waits until the player closed it. |
 | `Cutscene Say(string text)` | Shows a text of the mod's own (registered once) and waits until it is closed. |
+| `Cutscene Say(MessageId message)` | Shows a text (a game message's number or a mod's text's Id, [Message.Id](#message)) and waits until the player closed it. |
 | `void Start()` | Runs the cutscene from its first step (after the one running, if any); it can be run again later. |
 | `Cutscene Wait(int frames)` | Waits `frames` frames (60 a second). |
 | `Cutscene WaitUntil(Func<bool> condition)` | Waits until a condition holds (checked every frame). |
@@ -1904,8 +2031,8 @@ Link at an overworld door: [WorldEvents.EntranceEntering](#eventhub-worldevents)
 
 | | |
 |---|---|
-| `void WarpTo(ModWorld world, int exit, string label = null)` | The door takes Link to a world's exit instead (its iris and load, as a door's). `label` names the place in the menu shown when another mod uses the same door (else the mod's name). |
-| `void WarpTo(ModWorld world, int exit, Facing facing, string label = null)` | As [EntranceArgs.WarpTo](#entranceargs), Link arriving facing that way and free at once (no walk out of a door: a passage, a hollow tree's far side). |
+| `void WarpTo(ModWorld world, Exit exit, string label = null)` | The door takes Link to a world's exit instead (its iris and load, as a door's). `label` names the place in the menu shown when another mod uses the same door (else the mod's name). |
+| `void WarpTo(ModWorld world, Exit exit, Facing facing, string label = null)` | As [EntranceArgs.WarpTo](#entranceargs), Link arriving facing that way and free at once (no walk out of a door: a passage, a hollow tree's far side). |
 
 <a id="entranceid"></a>
 ## EntranceId
@@ -2652,8 +2779,8 @@ An exit ([WorldRegistry.Exits](#worldregistry)): where it puts Link on the overw
 | | |
 |---|---|
 | `AreaId Area { get; }` | The overworld area it puts Link in. |
-| `int Id { get; }` | Its id (the game's 0-78, or a mod's). |
 | `bool IsChanged { get; }` | A mod changed it ([Exit.Set](#exit)). |
+| `RoomId? Room { get; }` | The room of the game's it is the way out of; null: none (a mod's exit). |
 | `IReadOnlyList<int> Values { get; }` | Its 12 values now (a copy). |
 
 **Methods**
@@ -2671,20 +2798,22 @@ An exit ([WorldRegistry.Exits](#worldregistry)): where it puts Link on the overw
 public sealed class ExitRegistry
 ```
 
-Exits: where Link lands on the overworld when he leaves a room outdoors, or where a warp puts him (kExitData: area, Link, scroll, camera). The game has 79 (ids 0-78); mods add more with [ExitRegistry.Add](#exitregistry), as many as they like. Use one with [Room.Exit](#room), [ModWorldRegistry.AddWarp](#modworldregistry) or [ModWorldRegistry.Warp](#modworldregistry); change where one puts Link with [Exit.Set](#exit) (`Game.World.Exits[5]`).
+Exits: where Link lands on the overworld when he leaves a room outdoors, or where a warp puts him (kExitData: area, Link, scroll, camera). The game has 79, each the way out of one of its rooms (`Game.World.Exits[RoomId.Sanctuary]`); mods add more with [ExitRegistry.Add](#exitregistry), as many as they like. Use one with [Room.Exit](#room), [ModWorldRegistry.AddWarp](#modworldregistry) or [ModWorldRegistry.Warp](#modworldregistry); change where one puts Link with [Exit.Set](#exit).
 
 **Properties**
 
 | | |
 |---|---|
+| `IEnumerable<Exit> All { get; }` | Every exit: the game's, then the mods'. |
 | `int Count { get; }` | Number of exits (the game's and the mods'). |
-| `Exit this[int id] { get; }` | An exit by id (the game's 0-78, or a mod's). |
+| `Exit this[RoomId room] { get; }` | The game's exit out of one of its rooms (throws when the room has none: [ExitRegistry.Find](#exitregistry)). |
 
 **Methods**
 
 | | |
 |---|---|
-| `int Add(AreaId area, int tileX, int tileY)` | Adds an exit putting Link at tile (tileX, tileY) of an area (16-pixel tiles from the area's top left, like [WorldRegistry.Overworld](#worldregistry); area 0x40 and up: the Dark World; for a large area, its top left area index), facing down, with the view around him. Returns its id. |
+| `Exit Add(AreaId area, int tileX, int tileY)` | Adds an exit putting Link at tile (tileX, tileY) of an area (16-pixel tiles from the area's top left, like [WorldRegistry.Overworld](#worldregistry); area 0x40 and up: the Dark World; for a large area, its top left area index), facing down, with the view around him. |
+| `Exit Find(RoomId room)` | The game's exit out of one of its rooms, or null. |
 
 <a id="facing"></a>
 ## Facing
@@ -2745,6 +2874,69 @@ A game file copied over another one. `From`: The game file copied, 1-3. `To`: Th
 | `int From { get; init; }` | The game file copied, 1-3. |
 | `int To { get; init; }` | The game file it was copied over, 1-3. |
 
+<a id="filefield"></a>
+## FileField
+
+```csharp
+public enum FileField
+```
+
+The fields of the game file that have a name ([GameFile](#gamefile): `Game.File[FileField.Bombs]`, `Game.File.Words[FileField.Rupees]`). The API's objects cover them (`Game.Link`, `Game.Items`, `Game.Story`): these are for reading or writing the file itself.
+
+| Value | | |
+|---|---|---|
+| `Bow` | 832 | The bow and arrows Link has (none, bow, bow and arrows, silver bow, silver bow and arrows). |
+| `Boomerang` | 833 | The boomerang (none, blue, red). |
+| `Hookshot` | 834 | The hookshot. |
+| `Bombs` | 835 | How many bombs. |
+| `MushroomOrPowder` | 836 | The mushroom or the magic powder. |
+| `FireRod` | 837 | The fire rod. |
+| `IceRod` | 838 | The ice rod. |
+| `Bombos` | 839 | The Bombos medallion. |
+| `Ether` | 840 | The Ether medallion. |
+| `Quake` | 841 | The Quake medallion. |
+| `Lamp` | 842 | The lamp. |
+| `Hammer` | 843 | The hammer. |
+| `ShovelOrFlute` | 844 | The shovel or the flute. |
+| `BugNet` | 845 | The bug net. |
+| `Book` | 846 | The Book of Mudora. |
+| `SelectedBottle` | 847 | The bottle chosen in the menu. |
+| `Somaria` | 848 | The Cane of Somaria. |
+| `Byrna` | 849 | The Cane of Byrna. |
+| `Cape` | 850 | The magic cape. |
+| `Mirror` | 851 | The magic mirror. |
+| `Gloves` | 852 | The gloves (none, power glove, titan's mitt). |
+| `Boots` | 853 | The Pegasus boots. |
+| `Flippers` | 854 | The flippers. |
+| `MoonPearl` | 855 | The Moon Pearl. |
+| `Sword` | 857 | The sword (none, fighter's, master, tempered, golden). |
+| `Shield` | 858 | The shield (none, fighter's, fire, mirror). |
+| `Armor` | 859 | The mail (green, blue, red). |
+| `Bottle1` | 860 | The first bottle and what it holds. |
+| `Bottle2` | 861 | The second bottle and what it holds. |
+| `Bottle3` | 862 | The third bottle and what it holds. |
+| `Bottle4` | 863 | The fourth bottle and what it holds. |
+| `Rupees` | 864 | The rupees (a word: [GameFile.Words](#gamefile)). |
+| `Compasses` | 868 | The compasses, a bit for each dungeon (a word). |
+| `BigKeys` | 870 | The big keys, a bit for each dungeon (a word). |
+| `Maps` | 872 | The dungeon maps, a bit for each dungeon (a word). |
+| `HeartPieces` | 875 | The pieces of heart of the next heart (0-3). |
+| `HealthCapacity` | 876 | The health Link can have (8 for a heart). |
+| `Health` | 877 | The health Link has (8 for a heart). |
+| `Magic` | 878 | The magic Link has. |
+| `Keys` | 879 | The small keys of the dungeon Link is in. |
+| `BombCapacityUpgrades` | 880 | How many times the bombs Link can carry were raised. |
+| `ArrowCapacityUpgrades` | 881 | How many times the arrows Link can carry were raised. |
+| `Pendants` | 884 | The pendants won, a bit for each. |
+| `Arrows` | 887 | How many arrows. |
+| `Crystals` | 890 | The crystals won, a bit for each. |
+| `MagicUse` | 891 | What magic costs (0 the whole price, 1 half, 2 a quarter). |
+| `StoryProgress` | 965 | How far the story is ([FileField.StoryProgress](#filefield)). |
+| `ProgressFlags` | 966 | The story's flags (the uncle met, the priest visited...). |
+| `MapMarker` | 967 | What the world map marks ([FileField.MapMarker](#filefield)). |
+| `StartPlaces` | 968 | Where a game goes on from. |
+| `Follower` | 972 | Who follows Link. |
+
 <a id="fileselectscreen"></a>
 ## FileSelectScreen
 
@@ -2786,6 +2978,7 @@ The game file's words by offset ([GameFile.Words](#gamefile)).
 | | |
 |---|---|
 | `int this[int offset] { get; set; }` | The word at an offset (0x000-0x4FE). |
+| `int this[FileField field] { get; set; }` | The word of a field by its name. |
 
 <a id="follower"></a>
 ## Follower
@@ -3231,16 +3424,17 @@ One kind of event. Mods subscribe with [GameEvent.Subscribe](#gameevent-t); the 
 public sealed class GameFile
 ```
 
-The game file played ([Game.File](#game)): which one, and its bytes for what the objects do not cover (Link's counters are [Game.Link](#game)'s, his items [Game.Items](#game)', the story's step [Game.Story](#game)'s, a room's or an area's flags and a room's chests [Room](#room)'s and [Area](#area)'s). The game file being played as the game keeps it (WRAM 0x7EF000-0x7EF4FF, written to SRAM when the game saves): what Link has and what he did, by offset. For the values the properties do not cover. Some offsets: 0x340-0x35B the items (bow, boomerang, hookshot, bombs, mushroom / powder, fire rod, ice rod, Bombos, Ether, Quake, lamp, hammer, shovel / flute, net, book, bottle, Somaria, Byrna, cape, mirror, gloves, boots, flippers, pearl, -, sword, shield, armor), 0x35C-0x35F the bottles, 0x360 rupees (word), 0x364 / 0x366 / 0x368 compasses, big keys, maps (words, a bit per dungeon), 0x36B heart pieces, 0x36C health capacity, 0x36F keys, 0x370 / 0x371 bomb and arrow capacity upgrades, 0x374 pendants, 0x37A crystals, 0x37B magic use (0 normal, 1 half, 2 quarter), 0x3C5 story progress (0 start, 1 sword from the uncle, 2 Zelda rescued, 3 Agahnim beaten), 0x3C6 progress flags, 0x3C7 map marker, 0x3C8 start places, 0x3CC follower.
+The game file played ([Game.File](#game)): which one, and its bytes for what the objects do not cover (Link's counters are [Game.Link](#game)'s, his items [Game.Items](#game)', the story's step [Game.Story](#game)'s, a room's or an area's flags and a room's chests [Room](#room)'s and [Area](#area)'s). The game file being played as the game keeps it (WRAM 0x7EF000-0x7EF4FF, written to SRAM when the game saves): what Link has and what he did. For the values the properties do not cover: by name ([FileField](#filefield)) or by offset. Some offsets: 0x340-0x35B the items (bow, boomerang, hookshot, bombs, mushroom / powder, fire rod, ice rod, Bombos, Ether, Quake, lamp, hammer, shovel / flute, net, book, bottle, Somaria, Byrna, cape, mirror, gloves, boots, flippers, pearl, -, sword, shield, armor), 0x35C-0x35F the bottles, 0x360 rupees (word), 0x364 / 0x366 / 0x368 compasses, big keys, maps (words, a bit per dungeon), 0x36B heart pieces, 0x36C health capacity, 0x36F keys, 0x370 / 0x371 bomb and arrow capacity upgrades, 0x374 pendants, 0x37A crystals, 0x37B magic use (0 normal, 1 half, 2 quarter), 0x3C5 story progress (0 start, 1 sword from the uncle, 2 Zelda rescued, 3 Agahnim beaten), 0x3C6 progress flags, 0x3C7 map marker, 0x3C8 start places, 0x3CC follower.
 
 **Properties**
 
 | | |
 |---|---|
-| `int this[int offset] { get; set; }` | A byte of the file (0x000-0x4FF: see the offsets above), for what the API's objects do not cover. |
+| `int this[int offset] { get; set; }` | A byte of the file by its offset (0x000-0x4FF), for what has no name ([FileField](#filefield)) and the API's objects do not cover. |
+| `int this[FileField field] { get; set; }` | A field of the file by its name. |
 | `int Number { get; }` | The file (1-3) played, 0 for none. |
 | `int Size { get; }` | The file's size: 0x500 bytes. |
-| `FileWords Words { get; }` | The file's words (two bytes, the low one first), by offset: `Game.File.Words[0x360]`. |
+| `FileWords Words { get; }` | The file's words (two bytes, the low one first): `Game.File.Words[FileField.Rupees]`. |
 
 **Methods**
 
@@ -5793,7 +5987,7 @@ The game over (Game.Ui.GameOver): Link's death, then the choice of continuing or
 public sealed class GamePalette : IGraphic, IReadOnlyList<uint>, IReadOnlyCollection<uint>, IEnumerable<uint>, IEnumerable
 ```
 
-One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgMain, kHudPalData...): its colors, as RGBA (0xAABBGGRR), each to read and change. The game loads them when a place comes in: a change shows from the next place, room or area loaded (the colors on the screen now: [ScreenColors](#screencolors)).
+One of the game's palettes as it stores them ([PaletteId](#paletteid): the sprites' main colors, the rooms', the HUD's...): its colors, as RGBA (0xAABBGGRR), each to read and change. The game loads them when a place comes in: a change shows from the next place, room or area loaded (the colors on the screen now: [ScreenColors](#screencolors)).
 
 **Properties**
 
@@ -5801,9 +5995,10 @@ One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgM
 |---|---|
 | `uint[] All { get; }` | All its colors. |
 | `int Count { get; }` | How many colors it holds. |
+| `PaletteId Id { get; }` | Which palette it is. |
 | `bool IsChanged { get; }` | A mod changed it. |
 | `uint this[int i] { get; set; }` | A color as RGBA; set: the nearest the game can show (5 bits a channel). |
-| `string Name { get; }` | The game's name of it (zelda3's). |
+| `string Name { get; }` | Its name ([GamePalette.Id](#gamepalette)'s). |
 | `uint[] Original { get; }` | The game's own colors. |
 
 **Methods**
@@ -6294,7 +6489,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | | |
 |---|---|
 | `IEnumerable<IGraphic> All { get; }` | Every graphic: the sheets, the palettes, Link, the font, the buttons' pictures. |
-| `IReadOnlyList<GraphicsSheet> BackgroundSheets { get; }` | The scenery's sheets (the rooms', the world's), by number: the same number in every version of the game; a few hold a version's own pictures (its title's logo and words, the name screen's, a few signs: sheets 22-30, 57, 63-65, 75-91 and 113-114 here and there). |
+| `SheetList<BackgroundSheetId> BackgroundSheets { get; }` | The scenery's sheets (the rooms', the world's), by name: the same sheets in every version of the game; a few hold a version's own pictures (its title's logo and words, the name screen's, a few signs: sheets 22-30, 57, 63-65, 75-91 and 113-114 here and there). |
 | `ButtonGraphics Buttons { get; }` | The controller buttons' pictures (the engine's HD screens, the item menu's pages). |
 | `FontGraphics Font { get; }` | The text box's letters. |
 | `ScreenGrade Grade { get; }` | The color grade over the game's picture: tint, night, fog, seasons. |
@@ -6306,7 +6501,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `Sky Sky { get; }` | The sky over the game's picture: clouds, wind, rain or snow, lightning. |
 | `SpritePalettes SpritePalettes { get; }` | The sprites' colors: the eight sprite palettes, by type, area and room. |
 | `SpriteSets SpriteSets { get; }` | The game's sprite graphics sets (the sheets loaded for an area or a room). |
-| `IReadOnlyList<GraphicsSheet> SpriteSheets { get; }` | The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by number: the same number in every version of the game. A few hold a version's own pictures (its letters and kana, its title, "The End", some of the ending's pieces: sheets 0, 8, 41, 43, 45, 50, 97 and 105-107); for a sprite of the game, its pictures by name ([SpriteType.Pictures](#spritetype)) are made by that version's own code. |
+| `SheetList<SpriteSheetId> SpriteSheets { get; }` | The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by name: the same sheets in every version of the game. A few hold a version's own pictures (its letters and kana, its title, "The End", some of the ending's pieces: sheets 0, 8, 41, 43, 45, 50, 97 and 105-107); for a sprite of the game, its pictures by name ([SpriteType.Pictures](#spritetype)) are made by that version's own code. |
 | `GameView View { get; }` | The picture's shape as it changes the game (wide view, taller screen, wide camera): imposing one. |
 
 **Methods**
@@ -6520,6 +6715,50 @@ Health in eighths of a heart (8 = one heart). Amount is how much was lost or gai
 | `int Amount { get; init; }` | How much was lost or gained. |
 | `int Health { get; init; }` | Link's health now. |
 | `int MaxHealth { get; init; }` | His health capacity. |
+
+<a id="hitboxshape"></a>
+## HitBoxShape
+
+```csharp
+public enum HitBoxShape
+```
+
+The body shapes the game has for its sprites ([Sprite.HitBoxShape](#sprite), [ModSpriteType.HitBoxShape](#modspritetype)): a box by its width and height in pixels, placed from the sprite's position (each member says where).
+
+| Value | | |
+|---|---|---|
+| `Box12x14` | 0 | 12 x 14 pixels, from (2, 0) of the sprite's position. |
+| `Box1x1` | 1 | 1 x 1 pixels, from (3, 3) of the sprite's position. |
+| `Box16x16` | 2 | 16 x 16 pixels, from (0, 4) of the sprite's position. |
+| `Box20x21` | 3 | 20 x 21 pixels, from (-3, -4) of the sprite's position. |
+| `Box20x24` | 4 | 20 x 24 pixels, from (-6, -8) of the sprite's position. |
+| `Box8x4` | 5 | 8 x 4 pixels, from (0, 2) of the sprite's position. |
+| `Box4x8` | 6 | 4 x 8 pixels, from (2, 0) of the sprite's position. |
+| `Box32x40` | 7 | 32 x 40 pixels, from (-8, -16) of the sprite's position. |
+| `Box48x20` | 8 | 48 x 20 pixels, from (0, 12) of the sprite's position. |
+| `Box24x24` | 9 | 24 x 24 pixels, from (-4, -4) of the sprite's position. |
+| `Box32x40B` | 10 | 32 x 40 pixels, from (-8, -8) of the sprite's position. |
+| `Box32x29` | 11 | 32 x 29 pixels, from (0, 0) of the sprite's position. |
+| `Box32x36` | 12 | 32 x 36 pixels, from (-8, -10) of the sprite's position. |
+| `Box48x48` | 13 | 48 x 48 pixels, from (-16, -16) of the sprite's position. |
+| `Box12x60` | 14 | 12 x 60 pixels, from (2, 2) of the sprite's position. |
+| `Box12x124` | 15 | 12 x 124 pixels, from (2, 2) of the sprite's position. |
+| `Box60x12` | 16 | 60 x 12 pixels, from (2, 2) of the sprite's position. |
+| `Box124x12` | 17 | 124 x 12 pixels, from (2, 2) of the sprite's position. |
+| `Box12x17` | 18 | 12 x 17 pixels, from (2, -3) of the sprite's position. |
+| `Box32x28` | 19 | 32 x 28 pixels, from (-8, -12) of the sprite's position. |
+| `Box4x4` | 20 | 4 x 4 pixels, from (2, 2) of the sprite's position. |
+| `Box12x2` | 21 | 12 x 2 pixels, from (2, 10) of the sprite's position. |
+| `Box48x28` | 22 | 48 x 28 pixels, from (-16, 0) of the sprite's position. |
+| `Box32x20` | 23 | 32 x 20 pixels, from (-8, -12) of the sprite's position. |
+| `Box40x10` | 24 | 40 x 10 pixels, from (-12, 16) of the sprite's position. |
+| `Box8x4B` | 25 | 8 x 4 pixels, from (4, 4) of the sprite's position. |
+| `Box24x24B` | 26 | 24 x 24 pixels, from (-4, -4) of the sprite's position. |
+| `Box24x16` | 27 | 24 x 16 pixels, from (-12, -12) of the sprite's position. |
+| `Box5x5` | 28 | 5 x 5 pixels, from (5, 3) of the sprite's position. |
+| `Box80x48` | 29 | 80 x 48 pixels, from (-32, -16) of the sprite's position. |
+| `Box4x8B` | 30 | 4 x 8 pixels, from (-2, -8) of the sprite's position. |
+| `Box8x12` | 31 | 8 x 12 pixels, from (4, 10) of the sprite's position. |
 
 <a id="huddrawings"></a>
 ## HudDrawings
@@ -7779,7 +8018,7 @@ What shows is, from the first: this showing's text ([Message.Showing](#message))
 |---|---|
 | `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
 | `bool HasChoice { get; }` | It asks something: [Choose], [Choose2], [Choose3], an [Item] choice. |
-| `int Id { get; }` | Its number: the game's (0x000-0x18D) or a mod's (from 0x1000). |
+| `MessageId Id { get; }` | Which message of the game it is (a mod's own message has none of these names: keep the [Message](#message) itself). |
 | `bool IsChanged { get; }` | A mod changed it ([Message.Text](#message) or [Message.SetText](#message)). |
 | `bool IsGame { get; }` | One of the game's own messages (else a mod's). |
 | `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
@@ -7813,6 +8052,415 @@ A text box closed ([TextEvents.Closed](#eventhub-textevents)).
 |---|---|
 | `int Answer { get; }` | The answer chosen when it asked something (0 = the first choice); -1 for a text that asks nothing. |
 | `Message Message { get; }` | The text's message. |
+
+<a id="messageid"></a>
+## MessageId
+
+```csharp
+public enum MessageId
+```
+
+The game's messages ([TextRegistry](#textregistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](#message) that [TextRegistry.Add](#textregistry) gives.
+
+| Value | | |
+|---|---|---|
+| `Empty` | 0 |  |
+| `ChoiceTwoLower` | 1 |  |
+| `ChoiceTwoUpper` | 2 |  |
+| `SaveAndContinueChoice` | 3 |  |
+| `NumberedChoice` | 4 |  |
+| `CantEnterWithFollower` | 5 |  |
+| `ChoiceThreeFirst` | 6 |  |
+| `ChoiceThreeSecond` | 7 |  |
+| `ChoiceThreeThird` | 8 |  |
+| `ChoiceTwoFirst` | 9 |  |
+| `ChoiceTwoSecond` | 10 |  |
+| `SelectionLower` | 11 |  |
+| `SelectionUpper` | 12 |  |
+| `UncleLeavesHouse` | 13 |  |
+| `UncleDying` | 14 |  |
+| `GuardGoHome` | 15 |  |
+| `GuardMapTip` | 16 |  |
+| `GuardLiftTip` | 17 |  |
+| `GuardSwordTip` | 18 |  |
+| `GuardMapMarkTip` | 19 |  |
+| `GuardChestTip` | 20 |  |
+| `GuardSoldiersTip` | 21 |  |
+| `PriestMeetElder` | 22 |  |
+| `PriestZeldaSafe` | 23 |  |
+| `PriestWizardEvil` | 24 |  |
+| `PriestSeekPendants` | 25 |  |
+| `PriestTakePendantsToWoods` | 26 |  |
+| `PriestDying` | 27 |  |
+| `ZeldaThanksAtSanctuary` | 28 |  |
+| `ZeldaTellsPriest` | 29 |  |
+| `ZeldaBeCareful` | 30 |  |
+| `ZeldaTelepathyHelp` | 31 |  |
+| `ZeldaTelepathySecretPath` | 32 |  |
+| `ZeldaThroneRoomPassage` | 33 |  |
+| `ZeldaOrnamentalShelf` | 34 |  |
+| `ZeldaPullLever` | 35 |  |
+| `ZeldaLetsEscape` | 36 |  |
+| `ZeldaInSanctuary` | 37 |  |
+| `ZeldaFollowMapMarks` | 38 |  |
+| `ZeldaYouAreWonderful` | 39 |  |
+| `ZeldaSoldiersComing` | 40 |  |
+| `ZeldaSewersNearSanctuary` | 41 |  |
+| `ZeldaSanctuaryDoor` | 42 |  |
+| `ElderWifeGreeting` | 43 |  |
+| `ElderWifeLegend` | 44 |  |
+| `ElderWifeLookForElder` | 45 |  |
+| `VillagerYouChanged` | 46 |  |
+| `VillagerWantedMan` | 47 |  |
+| `SahasrahlaThreePendants` | 48 |  |
+| `SahasrahlaTooOld` | 49 |  |
+| `SahasrahlaIntroduction` | 50 |  |
+| `SahasrahlaPendantTest` | 51 |  |
+| `SahasrahlaFindWiseMen` | 52 |  |
+| `SahasrahlaTelepathyDarkWorld` | 53 |  |
+| `SahasrahlaFindMoonPearl` | 54 |  |
+| `SahasrahlaLakeCaveHint` | 55 |  |
+| `SahasrahlaLegend` | 56 |  |
+| `SahasrahlaYouAreCorrect` | 57 |  |
+| `SignKingsReward` | 58 |  |
+| `SignWanted` | 59 |  |
+| `SignDeathMountainDanger` | 60 |  |
+| `SignLostWoods` | 61 |  |
+| `SignZoraDanger` | 62 |  |
+| `SignMagicShop` | 63 |  |
+| `SignCaveToKakariko` | 64 |  |
+| `SignLakeHyliaShop` | 65 |  |
+| `SignKakarikoLeft` | 66 |  |
+| `SignDesert` | 67 |  |
+| `SignMagicShopWaterfall` | 68 |  |
+| `SignEasternPalaceCastle` | 69 |  |
+| `SignLakeHylia` | 70 |  |
+| `SignLeaveManAlone` | 71 |  |
+| `SignLumberjacksHouse` | 72 |  |
+| `SignKakarikoDown` | 73 |  |
+| `WitchBrewing` | 74 |  |
+| `WitchThanksForMushroom` | 75 |  |
+| `WitchWantsMushroom` | 76 |  |
+| `PotionShopBringBottle` | 77 |  |
+| `PotionShopExplains` | 78 |  |
+| `PotionShopNoBottle` | 79 |  |
+| `PotionShopFullBottle` | 80 |  |
+| `GotLamp` | 81 |  |
+| `GotBoomerang` | 82 |  |
+| `GotBow` | 83 |  |
+| `GotShovel` | 84 |  |
+| `GotMagicCape` | 85 |  |
+| `GotMagicPowder` | 86 |  |
+| `GotFlippers` | 87 |  |
+| `GotPowerGlove` | 88 |  |
+| `GotPendantOfCourage` | 89 |  |
+| `GotPendantOfPower` | 90 |  |
+| `GotPendantOfWisdom` | 91 |  |
+| `GotMushroom` | 92 |  |
+| `GotBookOfMudora` | 93 |  |
+| `GotMoonPearl` | 94 |  |
+| `GotCompass` | 95 |  |
+| `GotMap` | 96 |  |
+| `GotIceRod` | 97 |  |
+| `GotFireRod` | 98 |  |
+| `GotEtherMedallion` | 99 |  |
+| `GotBombosMedallion` | 100 |  |
+| `GotQuakeMedallion` | 101 |  |
+| `GotMagicHammer` | 102 |  |
+| `GotFlute` | 103 |  |
+| `GotCaneOfSomaria` | 104 |  |
+| `GotHookshot` | 105 |  |
+| `GotBombs` | 106 |  |
+| `GotBottle` | 107 |  |
+| `GotBigKey` | 108 |  |
+| `GotTitansMitt` | 109 |  |
+| `GotMagicMirror` | 110 |  |
+| `FakeMasterSword` | 111 |  |
+| `SahasrahlaAfterMasterSword` | 112 |  |
+| `GotRedPotion` | 113 |  |
+| `GotGreenPotion` | 114 |  |
+| `GotBluePotion` | 115 |  |
+| `GotBugNet` | 116 |  |
+| `GotBlueMail` | 117 |  |
+| `GotRedMail` | 118 |  |
+| `GotTemperedSwordPower` | 119 |  |
+| `GotMirrorShield` | 120 |  |
+| `GotCaneOfByrna` | 121 |  |
+| `BigChestLocked` | 122 |  |
+| `NotEnoughMagic` | 123 |  |
+| `GotPegasusShoes` | 124 |  |
+| `DarkWorldTalkerGreeting` | 125 |  |
+| `DarkWorldTalkerGargoyle` | 126 |  |
+| `DarkWorldTalkerGanonsWish` | 127 |  |
+| `DarkWorldTalkerLostWoods` | 128 |  |
+| `DarkWorldTalkerHinoxBombs` | 129 |  |
+| `DarkWorldTalkerQuitBothering` | 130 |  |
+| `GotPendantOfPowerLast` | 131 |  |
+| `GotPendantOfWisdomSecond` | 132 |  |
+| `ArcheryGameOffer` | 133 |  |
+| `ArcheryGameStart` | 134 |  |
+| `ArcheryGameLeave` | 135 |  |
+| `ArcheryGameAgain` | 136 |  |
+| `PondOfHappinessOffer` | 137 |  |
+| `ThrowItemPrompt` | 138 |  |
+| `FairyDidYouDropThis` | 139 |  |
+| `FairyHonestReward` | 140 |  |
+| `FairyAreYouSure` | 141 |  |
+| `FairyDontLie` | 142 |  |
+| `GotMagicalBoomerang` | 143 |  |
+| `GotBetterShield` | 144 |  |
+| `GotSilverArrows` | 145 |  |
+| `FairyFilledBottle` | 146 |  |
+| `GotStrongerSword` | 147 |  |
+| `PondHappinessIncreased` | 148 |  |
+| `PondWishChoice` | 149 |  |
+| `PondMoreBombs` | 150 |  |
+| `PondMoreArrows` | 151 |  |
+| `PondNoMoreWishes` | 152 |  |
+| `OldManWatchStep` | 153 |  |
+| `OldManHeartInBottle` | 154 |  |
+| `OldManGranddaughter` | 155 |  |
+| `OldManTakeMeWithYou` | 156 |  |
+| `OldManMaidensAlive` | 157 |  |
+| `OldManWizardDeceivedKing` | 158 |  |
+| `OldManMoonPearl` | 159 |  |
+| `OldManComfortsYou` | 160 |  |
+| `FluteBoyFatherMumbles` | 161 |  |
+| `FluteBoyFatherSeesFlute` | 162 |  |
+| `FluteBoyFatherKeepFlute` | 163 |  |
+| `Snoring` | 164 |  |
+| `VillagerStillTrustsYou` | 165 |  |
+| `RunningManCaught` | 166 |  |
+| `SignRaceGoal` | 167 |  |
+| `SignCapeHeartPiece` | 168 |  |
+| `SignCircleOfStonesCurse` | 169 |  |
+| `SignSkullWoodsOutcasts` | 170 |  |
+| `SignCave` | 171 |  |
+| `SignPalaceOfDarkness` | 172 |  |
+| `SignBombShop` | 173 |  |
+| `SignSwampOfEvil` | 174 |  |
+| `SignVillageOfOutcasts` | 175 |  |
+| `SignWaterfallOfWishing` | 176 |  |
+| `SignLakeOfIllOmen` | 177 |  |
+| `CastleGuardActingStrangely` | 178 |  |
+| `CastleGuardNotAllowed` | 179 |  |
+| `SahasrahlaTileHint` | 180 |  |
+| `SahasrahlaTowerMoonPearl` | 181 |  |
+| `HylianTabletGlyphs1` | 182 |  |
+| `HylianTabletMasterSword` | 183 |  |
+| `SahasrahlaSpectacleRock` | 184 |  |
+| `SahasrahlaBothWorlds` | 185 |  |
+| `ZeldaBlindWarning` | 186 |  |
+| `SahasrahlaFourTorches` | 187 |  |
+| `HylianTabletGlyphs2` | 188 |  |
+| `HylianTabletMakeWish` | 189 |  |
+| `SahasrahlaSilverArrowHint` | 190 |  |
+| `ZeldaInTurtleRock` | 191 |  |
+| `SahasrahlaFindAllTreasures` | 192 |  |
+| `SahasrahlaWizardHint` | 193 |  |
+| `SahasrahlaMagicWarning` | 194 |  |
+| `SahasrahlaMedicineOfMagic` | 195 |  |
+| `SahasrahlaMagicFlames` | 196 |  |
+| `SahasrahlaSkeletonKnight` | 197 |  |
+| `SahasrahlaMirrorInDungeons` | 198 |  |
+| `ChrisHoulihan` | 199 |  |
+| `CaughtBeeChoice` | 200 |  |
+| `CaughtFairyChoice` | 201 |  |
+| `NoEmptyBottle` | 202 |  |
+| `MazeRaceTime` | 203 |  |
+| `MazeRaceStart` | 204 |  |
+| `MazeRaceQualified` | 205 |  |
+| `MazeRaceNotQualified` | 206 |  |
+| `MazeRaceNothingMore` | 207 |  |
+| `MazeRaceWrongEntrance` | 208 |  |
+| `BottleVendorOffer` | 209 |  |
+| `BottleVendorSold` | 210 |  |
+| `BottleVendorBroke` | 211 |  |
+| `BottleVendorSoldOut` | 212 |  |
+| `BottleVendorBuysBug` | 213 |  |
+| `BottleVendorBuysFish` | 214 |  |
+| `HoboGift` | 215 |  |
+| `SmithyGreetingChoice` | 216 |  |
+| `SmithyPriceChoice` | 217 |  |
+| `SmithyConfirmChoice` | 218 |  |
+| `SmithyCantImprove` | 219 |  |
+| `SmithyDropByAgain` | 220 |  |
+| `SmithyKeepsSword` | 221 |  |
+| `SmithySwordTempered` | 222 |  |
+| `SmithyPartnerMissing` | 223 |  |
+| `SmithyPartnerFound` | 224 |  |
+| `FrogSmithGreeting` | 225 |  |
+| `SmithyNotDoneYet` | 226 |  |
+| `SmithyThankYou` | 227 |  |
+| `SmithyAmateurs` | 228 |  |
+| `FluteBoyStory` | 229 |  |
+| `FluteBoyLendsShovel` | 230 |  |
+| `FluteBoyWontAsk` | 231 |  |
+| `FluteBoyKeepLooking` | 232 |  |
+| `FluteBoyGivesFlute` | 233 |  |
+| `FortuneSahasrahla` | 234 |  |
+| `FortuneDesertLock` | 235 |  |
+| `FortuneWiseManInDesert` | 236 |  |
+| `FortuneMushroomLover` | 237 |  |
+| `FortuneZora` | 238 |  |
+| `FortuneMoonPearl` | 239 |  |
+| `FortuneWizardsBody` | 240 |  |
+| `FortuneWell` | 241 |  |
+| `FortuneTellerUnwell` | 242 |  |
+| `FortuneTellerOffer` | 243 |  |
+| `FortuneTellerTakesRupees` | 244 |  |
+| `FortuneTellerRefused` | 245 |  |
+| `FortuneStrangeMan` | 246 |  |
+| `FortuneGossipShop` | 247 |  |
+| `FortuneSmithsPartner` | 248 |  |
+| `FortuneGraveyard` | 249 |  |
+| `FortuneBombShop` | 250 |  |
+| `FortunePyramid` | 251 |  |
+| `FortuneGanonsTowerBarrier` | 252 |  |
+| `FortuneSilverArrows` | 253 |  |
+| `StorytellerOffer` | 254 |  |
+| `StorytellerCircleOfRocks` | 255 |  |
+| `StorytellerNoRupees` | 256 |  |
+| `StorytellerThief` | 257 |  |
+| `StorytellerPyramid` | 258 |  |
+| `StorytellerSwampRain` | 259 |  |
+| `SickKidWantsBottle` | 260 |  |
+| `SickKidCantGoOut` | 261 |  |
+| `SickKidGetWell` | 262 |  |
+| `Silence` | 263 |  |
+| `SignManAngry` | 264 |  |
+| `LocksmithOffer` | 265 |  |
+| `LocksmithRefused` | 266 |  |
+| `LocksmithPromise` | 267 |  |
+| `LocksmithOpensChest` | 268 |  |
+| `HylianTabletGlyphs3` | 269 |  |
+| `TabletEther` | 270 |  |
+| `TabletBombos` | 271 |  |
+| `MadBatterWoken` | 272 |  |
+| `MadBatterHalfMagic` | 273 |  |
+| `IntroLegend` | 274 |  |
+| `IntroAgahnim` | 275 |  |
+| `IntroWiseMenVanish` | 276 |  |
+| `IntroZeldasDestiny` | 277 |  |
+| `PurpleChestCantOpen` | 278 |  |
+| `BombShopOffer` | 279 |  |
+| `BombShopSuperBombOffer` | 280 |  |
+| `BombShopThanks` | 281 |  |
+| `BombShopSuperBombSold` | 282 |  |
+| `KikiOpenEntranceOffer` | 283 |  |
+| `KikiOpenRefused` | 284 |  |
+| `KikiOpenAccepted` | 285 |  |
+| `KikiFollowOffer` | 286 |  |
+| `KikiFollowAccepted` | 287 |  |
+| `KikiFollowRefused` | 288 |  |
+| `KikiWontGoThere` | 289 |  |
+| `BlindMaidenThanks` | 290 |  |
+| `BlindMaidenTooBright` | 291 |  |
+| `BlindMaidenDontGoThisWay` | 292 |  |
+| `AginahIntroduction` | 293 |  |
+| `AginahThreePendants` | 294 |  |
+| `AginahBookOfMudora` | 295 |  |
+| `AginahTrueHero` | 296 |  |
+| `AginahDesertTrial` | 297 |  |
+| `SleepingTreeGift` | 298 |  |
+| `SleepingTreeNoMoreGifts` | 299 |  |
+| `LumberjackFog` | 300 |  |
+| `LumberjackStrangeTree` | 301 |  |
+| `LumberjackFogCleared` | 302 |  |
+| `OlderBrotherQuarrel` | 303 |  |
+| `OlderBrotherDoorOpen` | 304 |  |
+| `YoungerBrotherAsks` | 305 |  |
+| `MaidenRescued1` | 306 |  |
+| `MaidenRescued2` | 307 |  |
+| `MaidenRescued3` | 308 |  |
+| `MaidenRescued4` | 309 |  |
+| `MaidenRescued5` | 310 |  |
+| `MaidenRescued6` | 311 |  |
+| `ZeldaRescuedInTurtleRock` | 312 |  |
+| `MaidenWayOfTheHero` | 313 |  |
+| `MaidenDoYouUnderstandChoice` | 314 |  |
+| `MaidensBreakBarrier` | 315 |  |
+| `ZeldaRescuedAgain` | 316 |  |
+| `AgahnimAltarGreeting` | 317 |  |
+| `AgahnimSealBroken` | 318 |  |
+| `AgahnimBeforeFight` | 319 |  |
+| `AgahnimDefeated` | 320 |  |
+| `AgahnimGanonsTowerGreeting` | 321 |  |
+| `ZoraGreetingChoice` | 322 |  |
+| `ZoraPriceChoice` | 323 |  |
+| `ZoraSellsFlippers` | 324 |  |
+| `ZoraNotEnoughRupees` | 325 |  |
+| `ZoraGoodbye` | 326 |  |
+| `KakarikoBoyAboutElder` | 327 |  |
+| `KakarikoBoyAfterElder` | 328 |  |
+| `DarkWorldNewcomer` | 329 |  |
+| `MysteriousPondOffer` | 330 |  |
+| `MysteriousPondDontDoIt1` | 331 |  |
+| `MysteriousPondDontDoIt2` | 332 |  |
+| `MysteriousPondGivesBack` | 333 |  |
+| `PondRupeesChoice` | 334 |  |
+| `FairyGivesSilverArrows` | 335 |  |
+| `LuckGreat` | 336 |  |
+| `LuckGood` | 337 |  |
+| `LuckLittle` | 338 |  |
+| `LuckBigTrouble` | 339 |  |
+| `LuckToday` | 340 |  |
+| `HeartPiece1` | 341 |  |
+| `HeartPiece2` | 342 |  |
+| `HeartPiece3` | 343 |  |
+| `HeartPiece4` | 344 |  |
+| `GotHeartContainer` | 345 |  |
+| `BigFairyHeals` | 346 |  |
+| `BunnyTalkerGreeting` | 347 |  |
+| `BunnyTalkerNoChange` | 348 |  |
+| `DarkWorldTalkerSillyRabbit` | 349 |  |
+| `DarkWorldTalkerMoonPearl` | 350 |  |
+| `ShopSelectSomething` | 351 |  |
+| `ChestGameOffer` | 352 |  |
+| `ChestGameGoodbye` | 353 |  |
+| `ChestGamePayFirst` | 354 |  |
+| `ChestGameOver` | 355 |  |
+| `ChestGameChoose` | 356 |  |
+| `ShopPricesAsMarked` | 357 |  |
+| `ShopDontNeedItem` | 358 |  |
+| `ShopSoldShield` | 359 |  |
+| `ShopSoldRedPotion` | 360 |  |
+| `ShopSoldArrows` | 361 |  |
+| `ShopSoldBombs` | 362 |  |
+| `ShopSoldBee` | 363 |  |
+| `ShopSoldHeart` | 364 |  |
+| `ShopNoEmptyBottle` | 365 |  |
+| `ShopCantCarryMore` | 366 |  |
+| `GanonGreeting` | 367 |  |
+| `GanonSecondPhase` | 368 |  |
+| `ThiefHideoutWarning` | 369 |  |
+| `ThiefHideoutBlind` | 370 |  |
+| `TriforceEssence` | 371 |  |
+| `ThiefTakeIt` | 372 |  |
+| `DrunkardWaterfallLady` | 373 |  |
+| `ThiefSecretRupees` | 374 |  |
+| `VillagerLakeCaveHint` | 375 |  |
+| `VillagerRupeesTip` | 376 |  |
+| `VillagerFrozenEnemiesTip` | 377 |  |
+| `SingerLookForSahasrahla` | 378 |  |
+| `SingerFoundSahasrahla` | 379 |  |
+| `NotEnoughRupees` | 380 |  |
+| `CuccoTurnedHuman` | 381 |  |
+| `ChestGame20Offer` | 382 |  |
+| `ChestGameOpenOne` | 383 |  |
+| `ChestGameNoRupees` | 384 |  |
+| `ChestGame100Offer` | 385 |  |
+| `HedgeHouseGreeting` | 386 |  |
+| `HedgeHouseStory` | 387 |  |
+| `StartPlaceChoiceTwo` | 388 |  |
+| `StartPlaceChoiceThree` | 389 |  |
+| `ContinueOrSaveChoice` | 390 |  |
+| `DiggingGameOffer` | 391 |  |
+| `DiggingGameLendsShovel` | 392 |  |
+| `DiggingGameRefused` | 393 |  |
+| `DiggingGameTimeUp` | 394 |  |
+| `DiggingGameGoodbye` | 395 |  |
+| `DiggingGameNotNow` | 396 |  |
 
 <a id="messageshowingargs"></a>
 ## MessageShowingArgs
@@ -8400,7 +9048,7 @@ A kind of sprite added by a mod (an enemy, a boss, a person, an object). Derive 
 | `virtual int ContactDamage { get; }` | Damage dealt to Link on contact, as the game's damage classes: 0 = none... 1 = half a heart (green soldier), 2 = one heart, 3 = two hearts, 4 = four hearts... Lowered by Link's mail like the game's enemies. |
 | `string FullId { get; }` | "ModId.TypeId". |
 | `virtual int Health { get; }` | Health when spawned (the fighter sword takes 2, the master sword 4...). |
-| `virtual int HitBoxShape { get; }` | The game hit box shape (0-31) instead of the borrowed type's: 2 is 16 x 16 on the body, 9 is 24 x 24 around it, 19 is 32 x 28 (a 32 x 32 picture drawn by Sprite.Draw), 13 is 48 x 48 (the game's hit box shapes). -1: keep it. |
+| `virtual HitBoxShape? HitBoxShape { get; }` | The game hit box shape instead of the borrowed type's: [HitBoxShape.Box16x16](#hitboxshape) on the body, [HitBoxShape.Box24x24](#hitboxshape) around it, [HitBoxShape.Box32x28](#hitboxshape) (a 32 x 32 picture drawn by Sprite.Draw), [HitBoxShape.Box48x48](#hitboxshape). Null: keep it. |
 | `abstract string Id { get; }` | Name of the type inside its mod (letters, digits, '_'). Its full id is "ModId.Id". |
 | `Mod Mod { get; }` | The mod that registered this type. |
 | `virtual SpriteId RulesFrom { get; }` | The game sprite type whose rules this one borrows: how much each weapon hurts it, what it drops, its hit box size. A blob (0x8F) by default; any type 0x00-0xD7 works, its own behavior and look are never used. A few game rules still follow the type itself: avoid the bosses' (Mothula and the like: a boss's death, a heart container), 0x13 / 0x26 (a front guard), 0x0D (a sword hit zaps Link), 0x53 / 0x54 / 0x92 / 0x4A (their own death). When the sprite dies its drop takes the slot: from then on it is the game's sprite. |
@@ -8509,12 +9157,12 @@ A new overworld made by a mod, on the game's grid of 512-pixel cells (cell = are
 | | |
 |---|---|
 | `void AddDoor(int area, int x, int y, EntranceId entrance)` | A door of this world: the tile at (x, y) of an area leads to an entrance (see Game.World.Entrances). |
-| `int AddExit(int area, int tileX, int tileY)` | An exit (a place a warp or a room's way out puts Link) at tile (x, y) of an area of this world (16-pixel tiles from its top left), Link facing down with the view around him. The same place gives the same id. |
+| `Exit AddExit(int area, int tileX, int tileY)` | An exit (a place a warp or a room's way out puts Link) at tile (x, y) of an area of this world (16-pixel tiles from its top left), Link facing down with the view around him. The same place gives the same exit. |
 | `void AddFluteSpot(string name, int area, int tileX, int tileY)` | A place the flute takes Link to inside this world (its name in the choice, an area and a tile): with one or more, the flute played here asks where to fly and takes him there (the game's bird flies over the game's own overworld only). |
 | `void AddSecret(int area, int x, int y, SecretKind what)` | A secret under the 16-pixel tile (x, y) of an area (from its top left): what lifting, cutting or bombing what is there reveals - an item drop (`(SecretKind)code`, the game's codes 0x01-0x16) or a [SecretKind](#secretkind) (a hole, a staircase, a warp...), as the game's own areas' secrets. |
 | `void AddSprite(int area, int x, int y, SpriteId type)` | Places a game sprite of type `type` (0x00-0xF2; 0xF3 + n - 1: the game's overlord n) on tile (x, y) of an area (16-pixel tiles from its top left, as [ModWorld.SetTile](#modworld)). The game loads it as its own areas' sprites: when Link comes near (the view's edge), anywhere in an area of any size; it goes when far out of the view and comes back when Link returns, until killed for good (as the game's). Its graphics must be in the area's sprite set ([ModWorld.SetLookFrom](#modworld)). Set the area's shape first. |
 | `void AddSprite(int area, int x, int y, ModSpriteType type)` | A mod's own sprite type put at tile (x, y) of an area (16-pixel tiles from its top left): spawned each time Link comes into the area, then loaded again as he comes near as the game's own. |
-| `void AddWarp(int area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)` | A warp: when Link steps into the rectangle (tiles) of an area of this world, he goes to another world (null: the game's own) and arrives where game exit `exit` puts him (see Game.World.ModWorlds.Exits, or [ModWorld.AddExit](#modworld) for a place of a mod's world). `when`: the warp only works while it returns true (e.g. once a quest step is done). |
+| `void AddWarp(int area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null)` | A warp: when Link steps into the rectangle (tiles) of an area of this world, he goes to another world (null: the game's own) and arrives where game exit `exit` puts him (see Game.World.ModWorlds.Exits, or [ModWorld.AddExit](#modworld) for a place of a mod's world). `when`: the warp only works while it returns true (e.g. once a quest step is done). |
 | `void AddWhirlpool(int area, int x, int y, ModWorld to, int toArea, int tileX, int tileY)` | A whirlpool (or any 2 x 2 tiles to step on) at tile (x, y) of an area: Link is taken to a tile of an area of a world (to: null, the game's overworld). |
 | `(int, int) AreaSize(int area)` | The size in cells (width, height) of the area a cell belongs to. |
 | `Biome BiomeOf(int area)` | The kind of land an area is (Game.World.Biome there); not set: the one of the game area it looks like. |
@@ -8578,11 +9226,11 @@ The mods' worlds: creating them, warps from the game's overworld, which world Li
 
 | | |
 |---|---|
-| `void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)` | A warp in the game's own overworld: stepping into the rectangle (tiles) of a game area takes Link to a world (null: stays in the game's), arriving where exit `exit` puts him. `when`: the warp only works while it returns true. |
+| `void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null)` | A warp in the game's own overworld: stepping into the rectangle (tiles) of a game area takes Link to a world (null: stays in the game's), arriving where exit `exit` puts him. `when`: the warp only works while it returns true. |
 | `ModWorld CreateForData(string id, string name)` | A world of the game data's own, of no mod (a map made in the GD Editor; a mod makes its own with ModContext.CreateWorld). |
 | `void RemoveWarp(AreaId area, int x, int y)` | Takes away the game overworld's warps (AddWarp) whose rectangle holds tile (x, y) of an area. |
-| `void Warp(ModWorld to, int exit)` | Takes Link to a world (null: the game's) at an exit, now (he must be walking around outdoors). |
-| `void Warp(ModWorld to, int exit, Facing facing)` | As [ModWorldRegistry.Warp](#modworldregistry), Link arriving facing `facing` and free at once, as at the edge of an area, instead of walking out of a door (e.g. a gate or a passage between worlds). |
+| `void Warp(ModWorld to, Exit exit)` | Takes Link to a world (null: the game's) at an exit, now (he must be walking around outdoors). |
+| `void Warp(ModWorld to, Exit exit, Facing facing)` | As [ModWorldRegistry.Warp](#modworldregistry), Link arriving facing `facing` and free at once, as at the edge of an area, instead of walking out of a door (e.g. a gate or a passage between worlds). |
 | `void Warp(ModWorld to, int area, int tileX, int tileY)` | Takes Link to tile (x, y) of an area of a mod's world (or of the game's overworld: to = null), now. |
 
 <a id="movebehavior"></a>
@@ -9236,6 +9884,33 @@ The overworld's 16 x 16 tiles of a game data (the running game's, [GameData.Asse
 | `int[] Types(int tile)` | The four types of a tile (top left, top right, bottom left, bottom right). |
 | `void WriteTo(IGameTables file)` | The tables into the game data (the game's own bytes when nothing changed). |
 
+<a id="paletteid"></a>
+## PaletteId
+
+```csharp
+public enum PaletteId
+```
+
+The game's palettes ([PaletteRegistry](#paletteregistry): `Game.Graphics.Palettes[PaletteId.MainSprites]`).
+
+| Value | | |
+|---|---|---|
+| `Hud` | 0 | The HUD's and the menus' colors. |
+| `WorldMap` | 1 | The world map's colors (the light world's, then the dark world's). |
+| `ArmorAndGloves` | 2 | Link's colors: his three mails, then his gloves. |
+| `DungeonBackground` | 3 | The rooms' scenery colors, a block for each room palette. |
+| `MainSprites` | 4 | The sprites' main colors (the light world's rows, then the dark world's). |
+| `MiscSprites` | 5 | The colors of the sprites every place shows (items, effects, pots and bushes thrown). |
+| `OverworldBackgroundAux12` | 6 | The areas' own scenery colors, first and second part. |
+| `OverworldBackgroundAux3` | 7 | The areas' own scenery colors, third part (the animated tiles'). |
+| `OverworldBackgroundMain` | 8 | The overworld's main scenery colors. |
+| `DungeonMapBackground` | 9 | The dungeon map's background colors. |
+| `DungeonMapSprites` | 10 | The dungeon map's sprite colors. |
+| `Shield` | 11 | The shields' colors. |
+| `SpriteAux1` | 12 | The colors an area or a room gives its own sprites (rows 5 and 6). |
+| `SpriteAux3` | 13 | The colors an area or a room gives its own sprites (row 0). |
+| `Sword` | 14 | The swords' colors. |
+
 <a id="paletteregistry"></a>
 ## PaletteRegistry
 
@@ -9243,21 +9918,20 @@ The overworld's 16 x 16 tiles of a game data (the running game's, [GameData.Asse
 public sealed class PaletteRegistry : IReadOnlyList<GamePalette>, IReadOnlyCollection<GamePalette>, IEnumerable<GamePalette>, IEnumerable
 ```
 
-The game's palettes by name: every block of its data that holds colors.
+The game's palettes: every block of its data that holds colors.
 
 **Properties**
 
 | | |
 |---|---|
 | `int Count { get; }` | How many palettes the game has. |
-| `GamePalette this[int index] { get; }` | A palette by its place in the list. |
-| `GamePalette this[string name] { get; }` | A palette by name (throws when there is none: [PaletteRegistry.Find](#paletteregistry)). |
+| `GamePalette this[PaletteId id] { get; }` | A palette of the game's. |
 
 **Methods**
 
 | | |
 |---|---|
-| `GamePalette Find(string name)` | A palette by name, or null. |
+| `GamePalette Find(string name)` | A palette by its name as a data file writes it ([PaletteId](#paletteid)'s), or null. |
 | `IEnumerator<GamePalette> GetEnumerator()` |  |
 
 <a id="paramkind"></a>
@@ -10147,7 +10821,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `IReadOnlyList<RoomChest> Chests { get; }` | Its chests and what they hold (a copy). |
 | `RoomDefinition Definition { get; }` | What the game loads for it now (a copy; [Room.Change](#room) or [Room.Set](#room) to change it). |
 | `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `int? Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (the game's 0-78, or one made with [WorldRegistry.Exits](#worldregistry)), instead of the overworld door he came in by; null: that door. |
+| `Exit Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (one of the game's, or one made with [ExitRegistry.Add](#exitregistry)), instead of the overworld door he came in by; null: that door. |
 | `int Flags { get; set; }` | The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen). |
 | `RoomId Id { get; }` | Which room it is: one of the game's by its name, or a mod's ([RoomRegistry.NewId](#roomregistry)). |
 | `bool IsChanged { get; }` | A mod set it ([Room.Set](#room), [Room.Change](#room)). |
@@ -10376,7 +11050,7 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `public readonly List<RoomDoorway> Doorways` | Doorways of the game's look anywhere in the room's walls. |
 | `public int Floor1` | The floor's pattern of the main layer (0-15). |
 | `public int Floor2` | The floor's pattern of the second layer (0-15). |
-| `public int Layout` | The room's layout (its walls' frame, 0-7). |
+| `public RoomLayout Layout` | The room's layout: how its walls cut it into parts. |
 | `public readonly List<RoomModSprite> ModSprites` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
 | `public readonly List<RoomObject>[] Objects` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
 | `public bool PitsHurt` | Its pits hurt Link and put him back (else he falls to the room under). |
@@ -10816,6 +11490,26 @@ The game's rooms (0x000-0x127): the rooms of its dungeons, houses and caves. [Ro
 | `ThiefHideout3AndRefillCave3` | 293 | Reached by the entrances [EntranceId.ThiefHideout3](#entranceid), [EntranceId.RefillCave3](#entranceid). |
 | `FairyCave5AndHeartPieceCave2` | 294 | Reached by the entrances [EntranceId.FairyCave5](#entranceid), [EntranceId.HeartPieceCave2](#entranceid). |
 | `HeartPieceCaveDrop` | 295 | Reached by the entrance [EntranceId.HeartPieceCaveDrop](#entranceid). |
+
+<a id="roomlayout"></a>
+## RoomLayout
+
+```csharp
+public enum RoomLayout
+```
+
+How a room's 512 x 512 pixels are cut into parts, each seen alone with walls around it ([RoomDefinition.Layout](#roomdefinition)).
+
+| Value | | |
+|---|---|---|
+| `FourQuarters` | 0 | Four quarters. |
+| `TwoColumns` | 1 | Two columns, left and right. |
+| `LeftQuartersRightColumn` | 2 | Two quarters on the left, a column on the right. |
+| `LeftColumnRightQuarters` | 3 | A column on the left, two quarters on the right. |
+| `TwoRows` | 4 | Two rows, top and bottom. |
+| `TopQuartersBottomRow` | 5 | Two quarters at the top, a row at the bottom. |
+| `TopRowBottomQuarters` | 6 | A row at the top, two quarters at the bottom. |
+| `OneRoom` | 7 | One room of the whole. |
 
 <a id="roommodsprite"></a>
 ## RoomModSprite
@@ -11874,6 +12568,29 @@ What a graphics sheet holds.
 | `Sprite` | 0 | Sprites' tiles: enemies, people, items, effects, the HUD's and menus' pieces. |
 | `Background` | 1 | Scenery tiles: the rooms' and the world's. |
 
+<a id="sheetlist-tid"></a>
+## SheetList&lt;TId&gt;
+
+```csharp
+public sealed class SheetList<TId> : IReadOnlyList<GraphicsSheet>, IReadOnlyCollection<GraphicsSheet>, IEnumerable<GraphicsSheet>, IEnumerable
+```
+
+The game's sheets of one kind, each by its name ([GraphicsRegistry.SpriteSheets](#graphicsregistry), [GraphicsRegistry.BackgroundSheets](#graphicsregistry)).
+
+**Properties**
+
+| | |
+|---|---|
+| `int Count { get; }` | How many sheets. |
+| `GraphicsSheet this[TId id] { get; }` | A sheet of the game's. |
+
+**Methods**
+
+| | |
+|---|---|
+| `GraphicsSheet Find(string name)` | A sheet by the name a data file writes (`TId`'s), or null. |
+| `IEnumerator<GraphicsSheet> GetEnumerator()` |  |
+
 <a id="shieldargs"></a>
 ## ShieldArgs
 
@@ -12326,7 +13043,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `int HeadDirection { get; set; }` | The way its head faces, for the sprites that turn it apart from the body (soldiers); scratch for others. |
 | `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
 | `override Box HitBox { get; }` | Its body, in world pixels. |
-| `int HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (0-31; 0 with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](#actor) is the box now. |
+| `HitBoxShape HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (the first with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](#actor) is the box now. |
 | `int HitFlash { get; set; }` | Its hurt flash: frames left (0-127); while it runs, Link's sword does not hit it again. |
 | `int Home { get; set; }` | The room (indoors) or the overworld area it belongs to; outdoors it goes when Link leaves that area. |
 | `bool IgnoresFloor { get; set; }` | The floor's kinds do nothing to it (no pits, water ripples or conveyors): a flier. |
@@ -12866,10 +13583,130 @@ The game's sprite graphics sets (kSpriteTilesets): 144 sets of 4 subsets (the sp
 
 | | |
 |---|---|
-| `int[] Get(int set)` | Set `set`'s four subsets now. |
-| `int[] Original(int set)` | Set `set`'s four subsets as the game has them. |
+| `SpriteSheetId?[] Get(int set)` | Set `set`'s four sheets now (null: the sheet loaded before stays). |
+| `SpriteSheetId?[] Original(int set)` | Set `set`'s four sheets as the game has them (null: the sheet loaded before stays). |
 | `void Reset()` | Every set as the game has it. |
-| `void Set(int set, int s0, int s1, int s2, int s3)` | A set's four sheets. |
+| `void Set(int set, SpriteSheetId? s0, SpriteSheetId? s1, SpriteSheetId? s2, SpriteSheetId? s3)` | A set's four sheets (null: the sheet loaded before stays). |
+
+<a id="spritesheetid"></a>
+## SpriteSheetId
+
+```csharp
+public enum SpriteSheetId
+```
+
+The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. `SheetNNN`: a sheet with no name yet (its number in the game's data).
+
+| Value | | |
+|---|---|---|
+| `Sheet000` | 0 |  |
+| `OverworldCommon` | 1 | The things every light world area shows: bushes, rocks, signs, the common items. |
+| `Sheet002` | 2 |  |
+| `Sheet003` | 3 |  |
+| `Sheet004` | 4 |  |
+| `GameOver` | 5 | The game over screen's letters and fairy. |
+| `CommonEffects1` | 6 | Effects every place shows. |
+| `CommonEffects2` | 7 | Effects and items every place shows (hearts, fairies, magic). |
+| `TitleScreen` | 8 | The title screen's own pictures. |
+| `Sheet009` | 9 |  |
+| `DungeonCommon` | 10 | The things every room shows: pots, keys, the common items, many people. |
+| `DarkWorldCommon` | 11 | The things every dark world area shows. |
+| `OctoroksAndCrabs` | 12 | Octoroks, Octoballoons, crabs. |
+| `SpearSoldier` | 13 | The green spear soldier. |
+| `VillagersAndThief` | 14 | Kakariko's adults, the lumberjacks, the thief. |
+| `DashItems` | 15 | What falls when Link dashes into something. |
+| `DeadrockAndTektite` | 16 | Deadrocks, Tektites, Armos statues. |
+| `RavenAndBuzzblob` | 17 | Ravens, Buzzblobs, bush and rock hoarders, the locksmith. |
+| `DesertSprites` | 18 | Vultures, the desert's statue and tablet. |
+| `KnifeSoldier` | 19 | The green knife soldier. |
+| `BullyAndLynel` | 20 | The bully and his ball, Lynels. |
+| `PoeAndTalkingTree` | 21 | Poes, talking trees, the purple chest. |
+| `HinoxAndRopa` | 22 | Hinoxes and Ropas. |
+| `MoblinAndSnapdragon` | 23 | Moblins, Snapdragons. |
+| `Catfish` | 24 | The catfish. |
+| `Sheet025` | 25 |  |
+| `Sheet026` | 26 |  |
+| `ZirroAndPikit` | 27 | Zirros and Pikits. |
+| `RatsAndKeese` | 28 | Rats, Ropes, Keese, the lost old man. |
+| `ArmosKnight` | 29 | The Armos Knights. |
+| `MiniHelmasaurAndBeetle` | 30 | Mini Helmasaurs, mini Moldorms, Hardhat Beetles, Terrorpins. |
+| `StalfosAndBari` | 31 | Stalfos, Baris, sparks, fire bars. |
+| `Sheet032` | 32 |  |
+| `Ganon1` | 33 | Ganon, first part. |
+| `FiresnakeAndHover` | 34 | Firesnakes and Hovers. |
+| `Gibdo` | 35 | Gibdos. |
+| `Sheet036` | 36 |  |
+| `Sluggula` | 37 | Sluggulas. |
+| `PengatorAndFreezor` | 38 | Pengators and Freezors. |
+| `RollersAndChainChomp` | 39 | Rollers, Pokeys, Chain Chomps, the crystal switch. |
+| `ZazakAndGibo` | 40 | Zazaks and Gibos. |
+| `Sheet041` | 41 |  |
+| `KodongoAndSpikes` | 42 | Kodongos, spike blocks, Terrorpins. |
+| `Empty043` | 43 | Nothing. |
+| `PopoAndBeamos` | 44 | Popos and Beamos. |
+| `TheEnd` | 45 | The ending's last words. |
+| `Eyegore` | 46 | Eyegores. |
+| `DebirandoAndWallCannons` | 47 | Debirandos and wall cannons. |
+| `Moldorm` | 48 | Moldorm. |
+| `Lanmolas` | 49 | The Lanmolas. |
+| `Sheet050` | 50 |  |
+| `Sheet051` | 51 |  |
+| `Sheet052` | 52 |  |
+| `Sheet053` | 53 |  |
+| `MasterSwordGrove` | 54 | The Master Sword and the grove's animals. |
+| `Hobo` | 55 | The hobo under the bridge. |
+| `Mothula` | 56 | Mothula. |
+| `ArrghusAndBigFairy` | 57 | Arrghus, the Arrghi, the big fairy. |
+| `HelmasaurKing1` | 58 | The Helmasaur King, first part. |
+| `Blind` | 59 | Blind. |
+| `Kholdstare` | 60 | Kholdstare. |
+| `Vitreous` | 61 | Vitreous. |
+| `HelmasaurKing2` | 62 | The Helmasaur King, second part. |
+| `Trinexx1` | 63 | Trinexx, first part. |
+| `Trinexx2` | 64 | Trinexx, second part. |
+| `Ganon2` | 65 | Ganon, second part. |
+| `Agahnim` | 66 | Agahnim. |
+| `Sheet067` | 67 |  |
+| `Sheet068` | 68 |  |
+| `Sheet069` | 69 |  |
+| `JavelinAndBombSoldiers` | 70 | The javelin, bomb, assault and ball and chain soldiers. |
+| `UncleAndPriest` | 71 | Link's uncle and the priest. |
+| `GuardsAndArchers` | 72 | The castle's guards and the archers. |
+| `Soldiers` | 73 | What every soldier shares; cuccos. |
+| `Villagers1` | 74 | Kakariko's people: the sweeping lady, the bottle vendor, the elder's wife... |
+| `Shopkeepers` | 75 | Shopkeepers, the fortune teller, storytellers. |
+| `ElderAndWitch` | 76 | The elder and the witch. |
+| `FortuneTellerAndBombShop` | 77 | The fortune teller and the bomb shop's keeper. |
+| `FluteKidAndGroveAnimals` | 78 | The flute kid and the haunted grove's animals. |
+| `Villagers2` | 79 | Kakariko's people: the quarreling brothers, the running man... |
+| `Villagers3` | 80 | Kakariko's people: the innkeeper, the snitch ladies, the maze game's lady... |
+| `SickKid` | 81 | The sick kid. |
+| `DungeonTraps1` | 82 | Pull switches, Anti-Fairies, spikes, bumpers, laser eyes. |
+| `DungeonTraps2` | 83 | Crystal and water switches, laser eyes. |
+| `Sheet084` | 84 |  |
+| `Sheet085` | 85 |  |
+| `Sheet086` | 86 |  |
+| `Sheet087` | 87 |  |
+| `Sheet088` | 88 |  |
+| `Sheet089` | 89 |  |
+| `ReceivedItems1` | 90 | Pictures of the items Link receives. |
+| `ReceivedItems2` | 91 | Pictures of the items Link receives. |
+| `ReceivedItems3` | 92 | Pictures of the items Link receives. |
+| `ReceivedItems4` | 93 | Pictures of the items Link receives; the movable mantle. |
+| `LinkSwords` | 94 | Link's sword as he swings it. |
+| `LinkSwordsAndShields` | 95 | Link's swords and shields. |
+| `LinkItems` | 96 | The items Link holds: rods, hammer, net, canes. |
+| `Sheet097` | 97 |  |
+| `Sheet098` | 98 |  |
+| `Sheet099` | 99 |  |
+| `Followers1` | 100 | Who follows Link. |
+| `Followers2` | 101 | Who follows Link. |
+| `Followers3` | 102 | Who follows Link. |
+| `Sheet103` | 103 |  |
+| `Sheet104` | 104 |  |
+| `Menu1` | 105 | The menus' own pictures and letters. |
+| `Menu2` | 106 | The menus' own pictures and letters. |
+| `Menu3` | 107 | The HUD's and menus' item pictures. |
 
 <a id="spritestate"></a>
 ## SpriteState
@@ -13415,9 +14252,8 @@ Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == 0x5C) e.Text += " 
 |---|---|
 | `IEnumerable<IText> All { get; }` | Every text there is: the game's messages, the mods' texts, then the engine's (each an [IText](Triforge.Presentation.Ui.md#itext)). |
 | `EngineTextRegistry Engine { get; }` | Every text of the engine's own screens, by key ([EngineTextRegistry](#enginetextregistry)). |
-| `int FirstId { get; }` | First id given to mods' texts (the game's own go up to about 400). |
 | `int GameCount { get; }` | How many messages the game has (its files' language): numbers 0 to GameCount - 1. |
-| `Message this[int id] { get; }` | A message by number: the game's (0x000-0x18D) or a mod's. |
+| `Message this[MessageId id] { get; }` | A message of the game's. |
 | `int LastChoice { get; }` | The answer picked in the last text with [Choose] / [Choose2] / [Choose3] (0 = first). |
 | `int LineLength { get; }` | Characters on a line of the text box. |
 
@@ -13429,13 +14265,13 @@ Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == 0x5C) e.Text += " 
 | `Message Add(Func<string> make)` | A mod's new text made each time it shows. |
 | `void AddLetter(char c, byte[] pixels8x16, int width)` | Adds a letter for `c`: 8 x 16 pixels (row by row, values 0 empty, 1-3 the text's colors as the game's letters use them: 1 is the letter's color), `width` 1-8 pixels of advance. |
 | `bool Ask(string question, IReadOnlyList<string> answers, Action<int> answered)` | Asks a question in the game's text box, with two or three answers (the game's arrow to choose); once the box is closed, `answered` gets the answer picked (0 = the first). With three answers the question shows first, then the answers in a box of their own, as the game's questions of three. Only while Link walks around: false otherwise (ask again later). |
-| `Message Find(int id)` | A message by number, or null. |
-| `string GameMessage(int message)` | One of the game's own messages as written in its files, in the notation of the texts here (zelda3 assets/dialogue.txt: letters, [commands] with their two-digit numbers, the symbols); null past the last. |
+| `Message Find(MessageId id)` | A message of the game's, or null (a version of the game without it). |
+| `string GameMessage(MessageId message)` | One of the game's own messages as written in its files, in the notation of the texts here (zelda3 assets/dialogue.txt: letters, [commands] with their two-digit numbers, the symbols); null past the last. |
 | `IEnumerator<Message> GetEnumerator()` | The game's messages, then the mods'. |
 | `ModImage Picture(string text, uint rgba = 0xFFF8F8F8)` | A line of text drawn in the text box's own letters (the game's font, its widths; the accented and the mods' letters too), as a picture: the letters in `rgba` with the game's dark outline. 16 pixels high. For a mod's own boxes that must look like the game's. |
 | `IEnumerable<Message> Search(string words)` | The messages whose text (as shown now) holds these words, any case. |
-| `void Show(int id)` | Opens the text box with a message (a mod's id, or one of the game's own message numbers) as the game's people do; the game pauses until the player has read it. Asked while Link cannot be talked to (a transition, a menu, another text), it opens as soon as he walks around again. |
 | `void Show(string text)` | Opens the text box with a text, once (as soon as Link walks around). |
+| `void Show(MessageId id)` | Opens the text box with a message (a mod's id, or one of the game's own message numbers) as the game's people do; the game pauses until the player has read it. Asked while Link cannot be talked to (a transition, a menu, another text), it opens as soon as he walks around again. |
 
 <a id="tilebehavior"></a>
 ## TileBehavior

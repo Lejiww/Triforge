@@ -106,7 +106,8 @@ public sealed class Cutscene
     }
 
     /// <summary>Shows a text (a game message's number or a mod's text's Id, <see cref="Message.Id"/>) and waits until the player closed it.</summary>
-    public Cutscene Say(int message)
+    public Cutscene Say(MessageId message) => Say((int)message);
+    internal Cutscene Say(int message)
     {
         _steps.Add(() =>
         {

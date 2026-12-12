@@ -247,7 +247,7 @@ textes des écrans du moteur (`Game.Texts.Engine` : pause, options, aides des to
 `Game.Texts.All` les donne tous. Chacun a son texte d'origine (`Original`), son texte affiché (`Text`, à changer) et
 `Reset()`.
 ```csharp
-var m = Game.Texts[0x5C];                    // le message 0x5C du jeu
+var m = Game.Texts[MessageId.SignLostWoods]; // un message du jeu, par son nom
 m.Text = "Ah, [Name] ! Prends ceci.";        // montré à sa place, partout
 m.SetText(() => $"Tu as {Game.Link.Rupees} rubis.");   // fait à chaque affichage
 m.Reset();                                   // le texte du jeu revient
@@ -273,12 +273,12 @@ foreach (var t in Game.Texts.Engine.Search("save")) ctx.Log($"{t.Key} : {t.Text}
 Tous les graphismes du jeu se lisent, se remplacent et se remettent d'origine par `Game.Graphics` : les feuilles de
 tuiles des sprites et du décor (en numéros de couleurs ou en images), les palettes, les couleurs à l'écran, Link, la
 police de la boîte de texte, les images des boutons. Les mots dessinés en images (noms des objets du menu, PENDANTS,
-CRYSTALS...) sont dans les feuilles de sprites 0x67 à 0x6B.
+CRYSTALS...) sont dans les feuilles de sprites `Sheet103`, `Sheet104`, `Menu1`, `Menu2` et `Menu3` (`SpriteSheetId`).
 ```csharp
-var feuille = Game.Graphics.SpriteSheets[0x6A];        // 128 x 64, 4 couleurs (le HUD, les menus)
+var feuille = Game.Graphics.SpriteSheets[SpriteSheetId.Menu2];   // 128 x 64, 4 couleurs (le HUD, les menus)
 ModImage image = feuille.Picture();                      // en gris
 feuille.Replace(monImage, new uint[] { 0, 0xff303030, 0xff909090, 0xfff8f8f8 });
-Game.Graphics.Palettes["kPalette_MainSpr"][3] = Colors.Rgb(255, 0, 0);
+Game.Graphics.Palettes[PaletteId.MainSprites][3] = Colors.Rgb(255, 0, 0);
 Game.Graphics.ScreenColors[0] = Colors.Rgb(0, 0, 64);   // tout de suite
 Game.Graphics.Link.Load(ctx.PathOf("Content/link.zspr"));
 Game.Graphics.Font.Redraw('e', pixels, 6);              // une lettre du jeu redessinée
@@ -389,9 +389,9 @@ avait donné est défait, puis ce qu'il dit maintenant est appliqué. Une entré
   "enemies": { "Gluant": { "health": 6, "look": { "image": "Content/gluant.png", "frameWidth": 16 },
                            "behavior": { "wander": { "speed": 6, "radius": 48 } } } },
   "spawns":  [ { "area": "LinksHouse", "type": "Gluant", "x": 360, "y": 260 } ],
-  "texts":   { "0x5C": "Ah, [Name] !" },
+  "texts":   { "SignLostWoods": "Ah, [Name] !" },
   "engineTexts": { "pause.continue": "Reprendre" },
-  "palettes": { "kPalette_MainSpr": { "3": "#FF0000" } }
+  "palettes": { "MainSprites": { "3": "#FF0000" } }
 }
 ```
 Toutes les clés (types, ennemis, comportements, apparitions, textes, palettes, feuilles) : la référence de l'API,
@@ -537,6 +537,11 @@ room.Change(d => { d.Tag1 = RoomTag.ClearRoomToOpen; d.Doors[0].Add(new RoomDoor
   `DungeonId`, `RoomId` (les 296 salles du jeu : `RoomId.LinksHouse`, `RoomId.EasternPalace1FBigChest`... ; les salles
   d'un mod prennent leur identifiant par `Game.World.Rooms.NewId(banque, colonne, rangée)`) ; le contenu des salles : `RoomTag`, `RoomEffect`, `RoomCollision`, `RoomBackground`, `RoomDoorType`, `RoomObjectId`
   (et `RoomSingleObject`, `RoomSpecialObject`) ; `Facing` pour un côté.
+- Les textes et les graphismes : `MessageId` (les 397 messages du jeu : `Game.Texts[MessageId.SignLostWoods]`),
+  `SpriteSheetId` et `BackgroundSheetId` (les planches ; `SheetNNN` : une planche encore sans nom), `PaletteId`
+  (`Game.Graphics.Palettes[PaletteId.MainSprites]`), `HitBoxShape` (`Box32x28`), `RoomLayout` (`OneRoom`), `FileField`
+  (`Game.File[FileField.Bombs]`). Une sortie est un objet : `Game.World.Exits[RoomId.EasternPalace1FEntrance]`,
+  `Exits.Add(...)` et `monde.AddExit(...)` la donnent.
 - L'histoire et le reste : `StoryProgress`, `MapMarker`, `CreditsScene`, `SpriteId`, `SpriteState`, `ItemId`,
   `ReceiptId`, `MailColor`, `ShopWareKind`.
 - Un numéro calculé (un générateur) se convertit : `(AreaId)a`. Les fichiers JSON (`Data/`, `scenario.json`,

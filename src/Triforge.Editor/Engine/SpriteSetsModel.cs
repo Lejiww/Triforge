@@ -25,7 +25,7 @@ public sealed class SpriteSetsModel
 
     public static Task<SpriteSetsModel> Load() => GameEngine.Run(() =>
     {
-        var m = new SpriteSetsModel { Sets = Enumerable.Range(0, Count).Select(i => Game.Graphics.SpriteSets.Get(i).ToArray()).ToArray() };
+        var m = new SpriteSetsModel { Sets = Enumerable.Range(0, Count).Select(i => Game.Graphics.SpriteSets.GetNumbers(i).ToArray()).ToArray() };
         m._saved = m.Sets.Select(s => s.ToArray()).ToArray();
         m.UsedBy = Enumerable.Range(0, Count).Select(_ => new List<string>()).ToArray();
         // the overworld: the light world's areas at each step (kOverworldSpriteGfx: 3 x 64), the dark world's (0xC0 on)

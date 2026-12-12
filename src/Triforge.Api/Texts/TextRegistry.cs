@@ -39,11 +39,13 @@ public sealed partial class TextRegistry : IEnumerable<Message>
     public int GameCount => _gameCount ??= GameMessageCount;
     private int? _gameCount;
 
-    /// <summary>A message by number: the game's (0x000-0x18D) or a mod's.</summary>
-    public Message this[int id] => Find(id) ?? throw new KeyNotFoundException($"no message {id}");
+    /// <summary>A message of the game's.</summary>
+    public Message this[MessageId id] => Find((int)id) ?? throw new KeyNotFoundException($"no message {id}");
+    internal Message this[int id] => Find(id) ?? throw new KeyNotFoundException($"no message {id}");
 
-    /// <summary>A message by number, or null.</summary>
-    public Message Find(int id)
+    /// <summary>A message of the game's, or null (a version of the game without it).</summary>
+    public Message Find(MessageId id) => Find((int)id);
+    internal Message Find(int id)
     {
         if (_all.TryGetValue(id, out var m))
             return m;

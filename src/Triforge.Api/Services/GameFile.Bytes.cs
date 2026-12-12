@@ -4,7 +4,7 @@ namespace Triforge.Api;
 
 /// <remarks>
 /// The game file being played as the game keeps it (WRAM 0x7EF000-0x7EF4FF, written to SRAM when the game saves):
-/// what Link has and what he did, by offset. For the values the properties do not cover. Some offsets:
+/// what Link has and what he did. For the values the properties do not cover: by name (<see cref="FileField"/>) or by offset. Some offsets:
 /// 0x340-0x35B the items (bow, boomerang, hookshot, bombs, mushroom / powder, fire rod, ice rod, Bombos, Ether, Quake,
 /// lamp, hammer, shovel / flute, net, book, bottle, Somaria, Byrna, cape, mirror, gloves, boots, flippers, pearl, -,
 /// sword, shield, armor), 0x35C-0x35F the bottles, 0x360 rupees (word), 0x364 / 0x366 / 0x368 compasses, big keys,
@@ -25,14 +25,21 @@ public sealed partial class GameFile
     public bool HasSave(int file) =>
         file >= 1 && file <= 3 && System.BitConverter.ToUInt16(ZeldaRtl.Env.sram, (file - 1) * Size + 0x3E5) == 0x55AA;
 
-    /// <summary>A byte of the file (0x000-0x4FF: see the offsets above), for what the API's objects do not cover.</summary>
+    /// <summary>A field of the file by its name.</summary>
+    public int this[FileField field]
+    {
+        get => this[(int)field];
+        set => this[(int)field] = value;
+    }
+
+    /// <summary>A byte of the file by its offset (0x000-0x4FF), for what has no name (<see cref="FileField"/>) and the API's objects do not cover.</summary>
     public int this[int offset]
     {
         get => Ram.g_ram[0xF000 + Check(offset)];
         set => Ram.g_ram[0xF000 + Check(offset)] = (byte)value;
     }
 
-    /// <summary>The file's words (two bytes, the low one first), by offset: <c>Game.File.Words[0x360]</c>.</summary>
+    /// <summary>The file's words (two bytes, the low one first): <c>Game.File.Words[FileField.Rupees]</c>.</summary>
     public FileWords Words { get; } = new();
 
     internal int Byte(int offset) => this[offset];
@@ -52,6 +59,13 @@ public sealed partial class GameFile
 public sealed class FileWords
 {
     internal FileWords() { }
+
+    /// <summary>The word of a field by its name.</summary>
+    public int this[FileField field]
+    {
+        get => GameFile.Instance.Word((int)field);
+        set => GameFile.Instance.SetWord((int)field, value);
+    }
 
     /// <summary>The word at an offset (0x000-0x4FE).</summary>
     public int this[int offset]

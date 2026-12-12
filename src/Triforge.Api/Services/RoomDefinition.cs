@@ -290,8 +290,8 @@ public sealed class RoomDefinition
     public int Floor1;
     /// <summary>The floor's pattern of the second layer (0-15).</summary>
     public int Floor2;
-    /// <summary>The room's layout (its walls' frame, 0-7).</summary>
-    public int Layout;
+    /// <summary>The room's layout: how its walls cut it into parts.</summary>
+    public RoomLayout Layout;
     /// <summary>The quadrant Link starts in.</summary>
     public int StartQuadrant;
     /// <summary>Its objects, by layer (0 the main one, 1 the lower, 2 the upper).</summary>
@@ -409,7 +409,7 @@ public sealed class RoomDefinition
         Array.Copy(hdr, hdrOff, d.Header, 0, 14);
         d.Floor1 = data[dataOff] & 15;
         d.Floor2 = data[dataOff] >> 4;
-        d.Layout = data[dataOff + 1] >> 2;
+        d.Layout = (RoomLayout)(data[dataOff + 1] >> 2);
         d.StartQuadrant = data[dataOff + 1] & 3;
         int p = dataOff + 2;
         for (int l = 0; l < 3; l++)
@@ -444,7 +444,7 @@ public sealed class RoomDefinition
     /// objects.</param>
     internal byte[] EncodeData(out int doorOffs, int openSides = 0)
     {
-        var o = new List<byte> { (byte)(Floor1 & 15 | (Floor2 & 15) << 4), (byte)((Layout & 63) << 2 | StartQuadrant & 3) };
+        var o = new List<byte> { (byte)(Floor1 & 15 | (Floor2 & 15) << 4), (byte)(((int)Layout & 63) << 2 | StartQuadrant & 3) };
         doorOffs = -1;
         for (int a = 0; a < 64 && openSides != 0; a += 16)
             foreach (var (side, ob) in new[]

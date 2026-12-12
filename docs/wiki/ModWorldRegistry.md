@@ -24,11 +24,11 @@ The mods' worlds: creating them, warps from the game's overworld, which world Li
 
 | Member | What it does |
 |---|---|
-| `void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)` | A warp in the game's own overworld: stepping into the rectangle (tiles) of a game area takes Link to a world (null: stays in the game's), arriving where exit `exit` puts him. `when`: the warp only works while it returns true. |
+| `void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null)` | A warp in the game's own overworld: stepping into the rectangle (tiles) of a game area takes Link to a world (null: stays in the game's), arriving where exit `exit` puts him. `when`: the warp only works while it returns true. |
 | `ModWorld CreateForData(string id, string name)` | A world of the game data's own, of no mod (a map made in the GD Editor; a mod makes its own with ModContext.CreateWorld). |
 | `void RemoveWarp(AreaId area, int x, int y)` | Takes away the game overworld's warps (AddWarp) whose rectangle holds tile (x, y) of an area. |
-| `void Warp(ModWorld to, int exit)` | Takes Link to a world (null: the game's) at an exit, now (he must be walking around outdoors). |
-| `void Warp(ModWorld to, int exit, Facing facing)` | As [ModWorldRegistry.Warp](ModWorldRegistry), Link arriving facing `facing` and free at once, as at the edge of an area, instead of walking out of a door (e.g. a gate or a passage between worlds). |
+| `void Warp(ModWorld to, Exit exit)` | Takes Link to a world (null: the game's) at an exit, now (he must be walking around outdoors). |
+| `void Warp(ModWorld to, Exit exit, Facing facing)` | As [ModWorldRegistry.Warp](ModWorldRegistry), Link arriving facing `facing` and free at once, as at the edge of an area, instead of walking out of a door (e.g. a gate or a passage between worlds). |
 | `void Warp(ModWorld to, int area, int tileX, int tileY)` | Takes Link to tile (x, y) of an area of a mod's world (or of the game's overworld: to = null), now. |
 
-**Types used here:** [AreaId](AreaId), [Facing](Facing), [ModWorld](ModWorld), [WorldExit](WorldExit)
+**Types used here:** [AreaId](AreaId), [Exit](Exit), [Facing](Facing), [ModWorld](ModWorld), [WorldExit](WorldExit)

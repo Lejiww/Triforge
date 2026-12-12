@@ -6,10 +6,10 @@ original (`Original`), the text shown (`Text`, to change) and `Reset()`.
 
 ## The game's messages
 
-A message of the game is reached by its number ([TextRegistry](TextRegistry), [Message](Message)).
+A message of the game is reached by its name ([MessageId](MessageId), [TextRegistry](TextRegistry), [Message](Message)).
 
 ```csharp
-var message = Game.Texts[0x5C];
+var message = Game.Texts[MessageId.SignLostWoods];
 context.Log(message.Original);                               // the game's text
 message.Text = "Ah, [Name]! Take this.";                     // shown in its place, everywhere
 message.SetText(() => $"You have {Game.Link.Rupees} rupees.");   // made each time it shows
@@ -59,10 +59,10 @@ text for this time, or skip the message.
 ```csharp
 Game.Events.Text.Showing.Subscribe(e =>
 {
-    if (e.Message.Id == 0x5C)
+    if (e.Message.Id == MessageId.SignLostWoods)
         e.Text += "[Scroll]Today only.";
 });
-Game.Events.Text.Closed.Subscribe(e => context.Log($"message {e.Message.Id:X3} closed, answer {e.Answer}"));
+Game.Events.Text.Closed.Subscribe(e => context.Log($"{e.Message.Name} closed, answer {e.Answer}"));
 ```
 
 ## The engine's texts

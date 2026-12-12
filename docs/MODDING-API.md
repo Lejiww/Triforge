@@ -1,7 +1,18 @@
-# Triforge modding API reference (ModApi 11.0)
+# Triforge modding API reference (ModApi 12.0)
 
 Every public type and member, with its signature and its comment, generated from the libraries: `docs/api/`
 (`dotnet run --project tools/ApiReference` after a build). This file: the API explained, with examples.
+
+ModApi 12.0 (2026-12-12): names everywhere a number of the game's was asked. Messages: `MessageId`
+(`Game.Texts[MessageId.SignLostWoods]`, `Show`, `Cutscene.Say`, `Message.Id`; a data file's `"texts"` keys). Sheets:
+`SpriteSheetId`, `BackgroundSheetId` (`Game.Graphics.SpriteSheets[SpriteSheetId.Menu2]`, the sprite sets' four sheets,
+`"sheets": { "sprite Moldorm": ... }`; `SheetNNN`: a sheet with no name yet). Palettes: `PaletteId`
+(`Palettes[PaletteId.MainSprites]`, `"palettes": { "MainSprites": ... }`; `Palettes.Find(name)` for a name read from a
+file). Exits are objects: `Game.World.Exits[RoomId.EasternPalace1FEntrance]`, `Exits.Add` and `ModWorld.AddExit` give
+the `Exit`, `Room.Exit`, `AddWarp`, `Warp` and `EntranceArgs.WarpTo` take it. `HitBoxShape` (`Box32x28`), `RoomLayout`
+(`OneRoom`), `FileField` (`Game.File[FileField.Bombs]`), `Area.SignMessage` is a `Message`. Left as numbers: a room's
+`Floor1` / `Floor2` (the pattern depends on the room's tiles), map16 tiles (`OverworldTile` names the common ones), the
+sprite sets' own numbers, a mod world's cells.
 
 ModApi 11.0 (2026-12-12): the rooms by name. `RoomId` names the game's 296 rooms (a dungeon's by its dungeon, its floor
 on the game's dungeon map and what it holds: `EasternPalace1FBigChest`, `TowerOfHera6FMoldorm`; a house's or a cave's
@@ -547,10 +558,10 @@ var slime = ModImage.Load(ctx.PathOf("Content/slime.png"), 16, 16);
 Game.Enemies[EnemyId.Octorok].Look = new Look(slime) { FrameTime = 10, MirrorWhenFacingLeft = true };
 Game.Ancillas[AncillaId.Arrow].Look = new Look(ModImage.Load(ctx.PathOf("Content/bolt.png"), 8, 8));
 
-var hud = Game.Graphics.SpriteSheets[0x6A];
+var hud = Game.Graphics.SpriteSheets[SpriteSheetId.Menu2];
 var words = hud.Picture();                      // 128 x 64, 4 greys
 hud.Replace(myWords, new uint[] { 0, 0xff303030, 0xff909090, 0xfff8f8f8 });
-Game.Graphics.Palettes["kPalette_MainSpr"][3] = Colors.Rgb(255, 0, 0);
+Game.Graphics.Palettes[PaletteId.MainSprites][3] = Colors.Rgb(255, 0, 0);
 Game.Graphics.Font.Redraw('e', pixels, 6);
 ```
 
@@ -573,7 +584,7 @@ Game.Graphics.Font.Redraw('e', pixels, 6);
 - `Entrances[EntranceId]`: `Room`, `PlayerX`, `PlayerY` (get / set: where the door leads), `IsChanged`, `Reset()`.
 - `Dungeons[DungeonId]` (`Sewers`, `HyruleCastle`, `EasternPalace`... `GanonsTower`): `Name`, `Prize`
   (get / set), `OriginalPrize`, and the game file's `Keys`, `HasBigKey`, `HasMap`, `HasCompass` (get / set), `IsHere`.
-- `Exits[id]`: an `Exit` - `Values` (its 12 values), `Area` (an AreaId), `Set(values)`, `Reset()`; `Exits.Add(AreaId, x, y)` makes one.
+- `Exits[RoomId]` (the exit out of a game's room; `Find`: or null; `All`): an `Exit` - `Room`, `Values` (its 12 values), `Area` (an AreaId), `Set(values)`, `Reset()`; `Exits.Add(AreaId, x, y)` makes one and gives it.
 
 **Link's items** (`Game.Items`): an `Item` per Y item (`Items[ItemId.Hookshot]`) and per piece of equipment
 (`Items[Equipment.Sword]`), or by name (`Items["boots"]`): `Name` (at its level), `Level` (get / set at once - the
@@ -609,11 +620,11 @@ trailing commas are allowed; numbers may be written `"0x5C"`; colors `"#RRGGBB"`
                "look": { "image": "Content/slime.png", "frameWidth": 16 },
                "behavior": { "near": { "range": 80, "near": { "chase": { "speed": 12 } }, "far": { "wander": { "speed": 6 } } } } }
   },
-  "spawns": [ { "area": "0x2C", "type": "Slime", "x": 360, "y": 260 }, { "room": "0x104", "type": "Octorok", "x": 300, "y": 300 } ],
-  "texts": { "0x5C": "Ah, [Name]!" },
+  "spawns": [ { "area": "LinksHouse", "type": "Slime", "x": 360, "y": 260 }, { "room": "LinksHouse", "type": "Octorok", "x": 300, "y": 300 } ],
+  "texts": { "SignLostWoods": "Ah, [Name]!" },
   "engineTexts": { "pause.continue": "Back to it" },
-  "palettes": { "kPalette_MainSpr": { "3": "#FF0000" } },
-  "sheets": { "sprite 0x20": { "image": "Content/sheet.png", "colors": ["#000000", "#181818", "#404040", "#686868", "#909090", "#B8B8B8", "#E0E0E0", "#F8F8F8"] } }
+  "palettes": { "MainSprites": { "3": "#FF0000" } },
+  "sheets": { "sprite Moldorm": { "image": "Content/sheet.png", "colors": ["#000000", "#181818", "#404040", "#686868", "#909090", "#B8B8B8", "#E0E0E0", "#F8F8F8"] } }
 }
 ```
 - `types`: a game sprite type (its id name or its name in words), an ancilla type, or a mod's sprite type (full id,
@@ -1194,7 +1205,7 @@ E.g. Extended+'s quest board: `Game.World.Lights.Outdoors(X + 60, Y + 24, 44, Li
 ```csharp
 Game.Graphics {
     IReadOnlyList<GraphicsSheet> SpriteSheets, BackgroundSheets;   // sheet.Indexes, .Picture(colors8), .ReplaceRaw...
-    PaletteRegistry Palettes;   // Palettes["kPalette_MainSpr"]: its colors, .SpriteRow(first) (a sprite row as Picture takes it)
+    PaletteRegistry Palettes;   // Palettes[PaletteId.MainSprites]: its colors, .SpriteRow(first) (a sprite row as Picture takes it)
     // a game color as RGBA: Colors.FromSnes(bgr555)
 }
 ModImage: uint[] GetPixels(); ModImage Crop(x, y, w, h, flipX); static Compose(w, h, params pieces);
@@ -1792,7 +1803,7 @@ sealed class ModWorld
     void SetColor(int area /*-1 all*/, int index /*CGRAM*/, uint rgba); void SetColors(area, first, params uint[]);
     void SetColorFilter(int area /*-1 all*/, Func<int, uint, uint> filter /*(index, rgba) -> rgba*/);
     // ways in and out
-    void AddDoor(area, x, y, EntranceId entrance); void AddWarp(area, x, y, w, h, ModWorld to /*null: game's*/, int exit, Func<bool> when = null);
+    void AddDoor(area, x, y, EntranceId entrance); void AddWarp(area, x, y, w, h, ModWorld to /*null: game's*/, Exit exit, Func<bool> when = null);
     int AddExit(int area, int tileX, int tileY);   // an arrival place in this world
     void JoinEdge(int area, Facing side, ModWorld to /*null: game's*/, int toArea);
 }

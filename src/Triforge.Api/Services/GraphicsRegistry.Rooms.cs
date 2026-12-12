@@ -146,7 +146,7 @@ public sealed partial class GraphicsRegistry
     {
         var d = RoomRegistry.Instance.Empty();
         look.Header.CopyTo(d.Header, 0);
-        d.Layout = 7;
+        d.Layout = RoomLayout.OneRoom;
         d.Floor1 = look.Floor1;
         d.Floor2 = 14;
         return d;

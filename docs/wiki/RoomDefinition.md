@@ -45,7 +45,7 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `public readonly List<RoomDoorway> Doorways` | Doorways of the game's look anywhere in the room's walls. |
 | `public int Floor1` | The floor's pattern of the main layer (0-15). |
 | `public int Floor2` | The floor's pattern of the second layer (0-15). |
-| `public int Layout` | The room's layout (its walls' frame, 0-7). |
+| `public RoomLayout Layout` | The room's layout: how its walls cut it into parts. |
 | `public readonly List<RoomModSprite> ModSprites` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
 | `public readonly List<RoomObject>[] Objects` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
 | `public bool PitsHurt` | Its pits hurt Link and put him back (else he falls to the room under). |
@@ -67,4 +67,4 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `RoomId StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
 | `static RoomDefinition Decode(byte[] data, int dataOff, byte[] hdr, int hdrOff, byte[] spr, int sprOff, byte[] sec, int secOff)` | A room read from the game's own formats: its objects' data, its 14-byte header, its sprites (from their sort byte to 0xFF), its secrets (pairs of a word and a byte, to 0xFFFF), each from its offset. |
 
-**Types used here:** [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)
+**Types used here:** [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomLayout](RoomLayout), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)

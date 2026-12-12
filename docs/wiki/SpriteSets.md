@@ -21,7 +21,9 @@ The game's sprite graphics sets (kSpriteTilesets): 144 sets of 4 subsets (the sp
 
 | Member | What it does |
 |---|---|
-| `int[] Get(int set)` | Set `set`'s four subsets now. |
-| `int[] Original(int set)` | Set `set`'s four subsets as the game has them. |
+| `SpriteSheetId?[] Get(int set)` | Set `set`'s four sheets now (null: the sheet loaded before stays). |
+| `SpriteSheetId?[] Original(int set)` | Set `set`'s four sheets as the game has them (null: the sheet loaded before stays). |
 | `void Reset()` | Every set as the game has it. |
-| `void Set(int set, int s0, int s1, int s2, int s3)` | A set's four sheets. |
+| `void Set(int set, SpriteSheetId? s0, SpriteSheetId? s1, SpriteSheetId? s2, SpriteSheetId? s3)` | A set's four sheets (null: the sheet loaded before stays). |
+
+**Types used here:** [SpriteSheetId](SpriteSheetId)

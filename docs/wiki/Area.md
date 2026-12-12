@@ -30,7 +30,7 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `string Name { get; }` | Its name in the API ("LinksHouse"; "area 0x83" for one with none). |
 | `Biome OriginalBiome { get; }` | The area's own biome in the game ([Area.Biome](Area) before a mod changed it). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
-| `int SignMessage { get; set; }` | The message its signs show when Link reads them (a game message's number, or a mod's: [Message.Id](Message)). |
+| `Message SignMessage { get; set; }` | The message its signs show when Link reads them: one of the game's (`Game.Texts[MessageId.SignLostWoods]`) or a mod's ([TextRegistry.Add](TextRegistry)). Null: the special areas have no signs of their own. |
 
 **Methods**
 
@@ -59,4 +59,4 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `int Tile(int x, int y)` | The map16 tile at (x, y), a mod's included. |
 | `override string ToString()` |  |
 
-**Types used here:** [AreaId](AreaId), [Biome](Biome), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [MusicTrack](MusicTrack), [OverworldTile](OverworldTile), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [SpriteId](SpriteId), [TileBehavior](TileBehavior), [TileLayer](TileLayer)
+**Types used here:** [AreaId](AreaId), [Biome](Biome), [Message](Message), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [MusicTrack](MusicTrack), [OverworldTile](OverworldTile), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [SpriteId](SpriteId), [TileBehavior](TileBehavior), [TileLayer](TileLayer)

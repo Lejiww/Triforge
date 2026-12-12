@@ -36,12 +36,12 @@ One cutscene runs at a time; starting one while another runs queues it after.
 | `Cutscene Do(Action action)` | Runs an action of the mod (spawn a sprite, play a sound, give an item...). |
 | `Cutscene Face(Facing facing)` | Link turns to face a direction. |
 | `Cutscene Press(Buttons buttons, int frames = 1)` | Holds buttons for a few frames (B: a sword swing, A: talk or lift, Y: the item...). |
-| `Cutscene Say(int message)` | Shows a text (a game message's number or a mod's text's Id, [Message.Id](Message)) and waits until the player closed it. |
 | `Cutscene Say(string text)` | Shows a text of the mod's own (registered once) and waits until it is closed. |
+| `Cutscene Say(MessageId message)` | Shows a text (a game message's number or a mod's text's Id, [Message.Id](Message)) and waits until the player closed it. |
 | `void Start()` | Runs the cutscene from its first step (after the one running, if any); it can be run again later. |
 | `Cutscene Wait(int frames)` | Waits `frames` frames (60 a second). |
 | `Cutscene WaitUntil(Func<bool> condition)` | Waits until a condition holds (checked every frame). |
 | `Cutscene Walk(int x, int y)` | Link walks to world point (x, y) (his top left), the game's way; he stops if he cannot go on. |
 | `Cutscene WalkBy(int dx, int dy)` | Link walks by (dx, dy) pixels from where he is when the step starts. |
 
-**Types used here:** [Buttons](Buttons), [Facing](Facing)
+**Types used here:** [Buttons](Buttons), [Facing](Facing), [MessageId](MessageId)

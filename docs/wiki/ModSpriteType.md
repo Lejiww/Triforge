@@ -18,7 +18,7 @@ A kind of sprite added by a mod (an enemy, a boss, a person, an object). Derive 
 | `virtual int ContactDamage { get; }` | Damage dealt to Link on contact, as the game's damage classes: 0 = none... 1 = half a heart (green soldier), 2 = one heart, 3 = two hearts, 4 = four hearts... Lowered by Link's mail like the game's enemies. |
 | `string FullId { get; }` | "ModId.TypeId". |
 | `virtual int Health { get; }` | Health when spawned (the fighter sword takes 2, the master sword 4...). |
-| `virtual int HitBoxShape { get; }` | The game hit box shape (0-31) instead of the borrowed type's: 2 is 16 x 16 on the body, 9 is 24 x 24 around it, 19 is 32 x 28 (a 32 x 32 picture drawn by Sprite.Draw), 13 is 48 x 48 (the game's hit box shapes). -1: keep it. |
+| `virtual HitBoxShape? HitBoxShape { get; }` | The game hit box shape instead of the borrowed type's: [HitBoxShape.Box16x16](HitBoxShape) on the body, [HitBoxShape.Box24x24](HitBoxShape) around it, [HitBoxShape.Box32x28](HitBoxShape) (a 32 x 32 picture drawn by Sprite.Draw), [HitBoxShape.Box48x48](HitBoxShape). Null: keep it. |
 | `abstract string Id { get; }` | Name of the type inside its mod (letters, digits, '_'). Its full id is "ModId.Id". |
 | `Mod Mod { get; }` | The mod that registered this type. |
 | `virtual SpriteId RulesFrom { get; }` | The game sprite type whose rules this one borrows: how much each weapon hurts it, what it drops, its hit box size. A blob (0x8F) by default; any type 0x00-0xD7 works, its own behavior and look are never used. A few game rules still follow the type itself: avoid the bosses' (Mothula and the like: a boss's death, a heart container), 0x13 / 0x26 (a front guard), 0x0D (a sword hit zaps Link), 0x53 / 0x54 / 0x92 / 0x4A (their own death). When the sprite dies its drop takes the slot: from then on it is the game's sprite. |
@@ -34,4 +34,4 @@ A kind of sprite added by a mod (an enemy, a boss, a person, an object). Derive 
 | `Sprite Spawn(int x, int y, Action<Sprite> onReady = null)` | Called once when a sprite of this type appears. |
 | `abstract void Update(Sprite sprite)` | Called every frame while the sprite is active and the game is not paused: its behavior. Call [Sprite.CheckContactWithLink](Sprite) there for the game's rules of contact (Link's weapons hurting it, its touch hurting Link), or [Sprite.CheckHitByLink](Sprite) for the first half only. |
 
-**Types used here:** [Mod](Mod), [Sprite](Sprite), [SpriteId](SpriteId)
+**Types used here:** [HitBoxShape](HitBoxShape), [Mod](Mod), [Sprite](Sprite), [SpriteId](SpriteId)

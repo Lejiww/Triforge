@@ -30,10 +30,11 @@ public abstract class ModSpriteType
     public virtual SpriteId RulesFrom => (SpriteId)0x8f;
 
     /// <summary>
-    /// The game hit box shape (0-31) instead of the borrowed type's: 2 is 16 x 16 on the body, 9 is 24 x 24 around
-    /// it, 19 is 32 x 28 (a 32 x 32 picture drawn by Sprite.Draw), 13 is 48 x 48 (the game's hit box shapes). -1: keep it.
+    /// The game hit box shape instead of the borrowed type's: <see cref="Triforge.Api.HitBoxShape.Box16x16"/> on the body,
+    /// <see cref="Triforge.Api.HitBoxShape.Box24x24"/> around it, <see cref="Triforge.Api.HitBoxShape.Box32x28"/> (a 32 x 32 picture drawn by
+    /// Sprite.Draw), <see cref="Triforge.Api.HitBoxShape.Box48x48"/>. Null: keep it.
     /// </summary>
-    public virtual int HitBoxShape => -1;
+    public virtual HitBoxShape? HitBoxShape => null;
 
     /// <summary>
     /// True: the sprite stays when it is far off screen (a boss, a person waiting somewhere). False (default): it

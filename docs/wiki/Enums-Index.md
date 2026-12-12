@@ -9,6 +9,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AmbientSound](AmbientSound) | 13 | The game's ambient sound loops and commands (sound_effect_ambient): [GameSound.PlayAmbient](GameSound), [SoundBus.SetAmbient](SoundBus). |
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
+| [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). `SheetNNN`: a sheet with no name yet (its number in the game's data). |
 | [Biome](Biome) | 10 | What kind of land an overworld area is ([Area.Biome](Area)): what lives there, what grows there. The Dark World's areas are the same lands as their Light World ones, darkened ([Area.IsDarkWorld](Area)). |
 | [BossId](BossId) | 18 | The game's sprite types of kind Boss (the same values as [SpriteId](SpriteId)). |
 | [BottleContent](BottleContent) | 9 | What a bottle holds ([Bottle.Content](Bottle)). |
@@ -23,6 +24,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [EventPriority](EventPriority) | 3 | Where an event's look is drawn and met, from Link: under him (a rug: never in his way), like him (in his way), over him (a bird). |
 | [EventTrigger](EventTrigger) | 7 | What starts a page's commands. |
 | [Facing](Facing) | 4 | Four ways to face, as the game counts them. |
+| [FileField](FileField) | 51 | The fields of the game file that have a name ([GameFile](GameFile): `Game.File[FileField.Bombs]`, `Game.File.Words[FileField.Rupees]`). The API's objects cover them (`Game.Link`, `Game.Items`, `Game.Story`): these are for reading or writing the file itself. |
 | [Follower](Follower) | 12 | Who follows Link ([PlayerCharacter.Follower](PlayerCharacter)), as the game numbers them. |
 | [GameModule](GameModule) | 26 | The game's main modules (main_module_index). |
 | [GameOverChoice](GameOverChoice) | 3 | What Link chooses on the game over screen. |
@@ -30,6 +32,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [GateKind](GateKind) | 6 | How a story gate opens ([StoryGate](StoryGate)). |
 | [GraveKind](GraveKind) | 3 | What a gravestone does when Link moves it. |
 | [HazardId](HazardId) | 28 | The game's sprite types of kind Hazard (the same values as [SpriteId](SpriteId)). |
+| [HitBoxShape](HitBoxShape) | 32 | The body shapes the game has for its sprites ([Sprite.HitBoxShape](Sprite), [ModSpriteType.HitBoxShape](ModSpriteType)): a box by its width and height in pixels, placed from the sprite's position (each member says where). |
 | [HudPart](HudPart) | 7 | A part of the game's HUD ([HudDrawings.SetPart](HudDrawings)). |
 | [ItemId](ItemId) | 21 | The game's Y items, in the item menu's order (its HUD item numbers 1-20): `Game.Items[ItemId.Hookshot]`. |
 | [ItemSourceKind](ItemSourceKind) | 4 | What gives Link an item (Game.Events.Player.ItemGiving). |
@@ -37,10 +40,12 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [MailColor](MailColor) | 3 | The color of Link's mail (his tunic): the game's levels 0-2. |
 | [MapMarker](MapMarker) | 8 | What the world map marks for the player ([GameStory.MapMarker](GameStory)), as the story moves it on. |
 | [Medallion](Medallion) | 3 | The three medallions ([WorldRules.MiseryMireMedallion](WorldRules), [WorldRules.TurtleRockMedallion](WorldRules)). |
+| [MessageId](MessageId) | 397 | The game's messages ([TextRegistry](TextRegistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](Message) that [TextRegistry.Add](TextRegistry) gives. |
 | [MusicTrack](MusicTrack) | 39 | The game's music tracks, numbered as the game asks for them (music_control) and as the MSU-1 packs number their files: [GameSound.PlayMusic](GameSound), [GameSound.ReplaceMusic](GameSound), an area's or an entrance's music. The last four are commands, not tracks. A music pack's extra tracks (MSU Deluxe, 35 on) are reached by number: `(MusicTrack)40`. |
 | [MusicTransition](MusicTransition) | 4 | How a music pack changes tracks ([GameSound.SetMusicPackTransition](GameSound)). |
 | [NpcId](NpcId) | 51 | The game's sprite types of kind Npc (the same values as [SpriteId](SpriteId)). |
 | [OverworldTile](OverworldTile) | 4 | A few of the game's overworld map16 tiles by name (the ones mods use most; the game has thousands with no names: give the number for the others). With [OverworldMap.SetTile](OverworldMap), or cast to int. |
+| [PaletteId](PaletteId) | 15 | The game's palettes ([PaletteRegistry](PaletteRegistry): `Game.Graphics.Palettes[PaletteId.MainSprites]`). |
 | [ParamKind](ParamKind) | 26 | What a command's number is: how the editor offers it, how a line shows it. |
 | [PersonId](PersonId) | 11 | The game's people a mod can put anywhere ([ActorQuery.Spawn](ActorQuery)), with their own looks and steps. |
 | [PersonMove](PersonMove) | 3 | What a person does by himself. |
@@ -57,6 +62,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [RoomDoorType](RoomDoorType) | 30 | A room door's type (the game's door types: [RoomDoor.RoomDoor](RoomDoor)). |
 | [RoomEffect](RoomEffect) | 8 | A room's effect: its header's ([RoomDefinition.Effect](RoomDefinition)). |
 | [RoomId](RoomId) | 296 | The game's rooms (0x000-0x127): the rooms of its dungeons, houses and caves. [RoomRegistry](RoomRegistry) holds them (`Game.World.Rooms[RoomId.LinksHouse]`). A dungeon's rooms are named by their dungeon, their floor on the game's dungeon map and what they hold (its boss, its big chest, a chest's content), else their place on the floor's map; a house's or a cave's room has the name of the entrance that leads to it ([EntranceId](EntranceId); several places can share one room). A mod's own rooms come after the game's ([RoomRegistry.NewId](RoomRegistry) gives their ids). |
+| [RoomLayout](RoomLayout) | 8 | How a room's 512 x 512 pixels are cut into parts, each seen alone with walls around it ([RoomDefinition.Layout](RoomDefinition)). |
 | [RoomObjectFamily](RoomObjectFamily) | 3 | The three families of a room's objects, each with its own ids. |
 | [RoomObjectId](RoomObjectId) | 145 | The game's room objects by name: stretchable objects (walls, floors, rails...). Made with `new RoomObject(id, x, y)`. Names that occur more than once are numbered in the order of their ids. |
 | [RoomSecretKind](RoomSecretKind) | 27 | What hides under a pot (or a bush-like object) of a room. The items are the game's for each code: a game data or a mod may change what a code gives ([ItemFunctions](ItemFunctions)). |
@@ -72,6 +78,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [SpriteDrop](SpriteDrop) | 4 | What a sprite leaves when it dies (the game's sprite_die_action). |
 | [SpriteField](SpriteField) | 15 | The game's per-sprite numbers by their C names ([Sprite](Sprite)'s indexer). |
 | [SpriteId](SpriteId) | 243 | Every sprite type of the game (0x00-0xF2) by name. |
+| [SpriteSheetId](SpriteSheetId) | 108 | The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. `SheetNNN`: a sheet with no name yet (its number in the game's data). |
 | [SpriteState](SpriteState) | 12 | The game's state of a sprite's slot ([Sprite.State](Sprite)). |
 | [StoryEvent](StoryEvent) | 24 | Where the game's characters and bosses move the main story on. With each, the game writes its story state (given here); [GameStory.TakeOver](GameStory) leaves that to a mod (the rest happens as in the game: the item given, the follower, the cutscene, the warp). |
 | [StoryFlags](StoryFlags) | 6 | The main story's marks in the game file ([GameStory.Flags](GameStory)), besides its step ([GameStory.Progress](GameStory)). |

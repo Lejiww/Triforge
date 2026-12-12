@@ -13,7 +13,8 @@ namespace Triforge.Api;
 /// </summary>
 public sealed partial class GraphicsRegistry
 {
-    private IReadOnlyList<GraphicsSheet> _sprites, _backgrounds;
+    private SheetList<SpriteSheetId> _sprites;
+    private SheetList<BackgroundSheetId> _backgrounds;
     private PaletteRegistry _palettes;
 
     /// <summary>The one GraphicsRegistry (<c>Game</c> gives it).</summary>
@@ -28,17 +29,17 @@ public sealed partial class GraphicsRegistry
     public SpritePalettes SpritePalettes => SpritePalettes.Instance;
 
     /// <summary>
-    /// The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by number: the same number
+    /// The sprites' sheets (enemies, people, items, effects, the HUD's and menus' pieces), by name: the same sheets
     /// in every version of the game. A few hold a version's own pictures (its letters and kana, its title, "The End",
     /// some of the ending's pieces: sheets 0, 8, 41, 43, 45, 50, 97 and 105-107); for a sprite of the game, its
     /// pictures by name (<see cref="SpriteType.Pictures"/>) are made by that version's own code.
     /// </summary>
-    public IReadOnlyList<GraphicsSheet> SpriteSheets => _sprites ??= Sheets(SheetKind.Sprite, G.Assets.kSprGfx);
+    public SheetList<SpriteSheetId> SpriteSheets => _sprites ??= new(Sheets(SheetKind.Sprite, G.Assets.kSprGfx));
 
-    /// <summary>The scenery's sheets (the rooms', the world's), by number: the same number in every version of the
+    /// <summary>The scenery's sheets (the rooms', the world's), by name: the same sheets in every version of the
     /// game; a few hold a version's own pictures (its title's logo and words, the name screen's, a few signs: sheets
     /// 22-30, 57, 63-65, 75-91 and 113-114 here and there).</summary>
-    public IReadOnlyList<GraphicsSheet> BackgroundSheets => _backgrounds ??= Sheets(SheetKind.Background, G.Assets.kBgGfx);
+    public SheetList<BackgroundSheetId> BackgroundSheets => _backgrounds ??= new(Sheets(SheetKind.Background, G.Assets.kBgGfx));
 
     /// <summary>The game's palettes by name.</summary>
     public PaletteRegistry Palettes => _palettes ??= new PaletteRegistry();

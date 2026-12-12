@@ -7,7 +7,7 @@
 public sealed class GameFile
 ```
 
-The game file played ([Game.File](Game)): which one, and its bytes for what the objects do not cover (Link's counters are [Game.Link](Game)'s, his items [Game.Items](Game)', the story's step [Game.Story](Game)'s, a room's or an area's flags and a room's chests [Room](Room)'s and [Area](Area)'s). The game file being played as the game keeps it (WRAM 0x7EF000-0x7EF4FF, written to SRAM when the game saves): what Link has and what he did, by offset. For the values the properties do not cover. Some offsets: 0x340-0x35B the items (bow, boomerang, hookshot, bombs, mushroom / powder, fire rod, ice rod, Bombos, Ether, Quake, lamp, hammer, shovel / flute, net, book, bottle, Somaria, Byrna, cape, mirror, gloves, boots, flippers, pearl, -, sword, shield, armor), 0x35C-0x35F the bottles, 0x360 rupees (word), 0x364 / 0x366 / 0x368 compasses, big keys, maps (words, a bit per dungeon), 0x36B heart pieces, 0x36C health capacity, 0x36F keys, 0x370 / 0x371 bomb and arrow capacity upgrades, 0x374 pendants, 0x37A crystals, 0x37B magic use (0 normal, 1 half, 2 quarter), 0x3C5 story progress (0 start, 1 sword from the uncle, 2 Zelda rescued, 3 Agahnim beaten), 0x3C6 progress flags, 0x3C7 map marker, 0x3C8 start places, 0x3CC follower.
+The game file played ([Game.File](Game)): which one, and its bytes for what the objects do not cover (Link's counters are [Game.Link](Game)'s, his items [Game.Items](Game)', the story's step [Game.Story](Game)'s, a room's or an area's flags and a room's chests [Room](Room)'s and [Area](Area)'s). The game file being played as the game keeps it (WRAM 0x7EF000-0x7EF4FF, written to SRAM when the game saves): what Link has and what he did. For the values the properties do not cover: by name ([FileField](FileField)) or by offset. Some offsets: 0x340-0x35B the items (bow, boomerang, hookshot, bombs, mushroom / powder, fire rod, ice rod, Bombos, Ether, Quake, lamp, hammer, shovel / flute, net, book, bottle, Somaria, Byrna, cape, mirror, gloves, boots, flippers, pearl, -, sword, shield, armor), 0x35C-0x35F the bottles, 0x360 rupees (word), 0x364 / 0x366 / 0x368 compasses, big keys, maps (words, a bit per dungeon), 0x36B heart pieces, 0x36C health capacity, 0x36F keys, 0x370 / 0x371 bomb and arrow capacity upgrades, 0x374 pendants, 0x37A crystals, 0x37B magic use (0 normal, 1 half, 2 quarter), 0x3C5 story progress (0 start, 1 sword from the uncle, 2 Zelda rescued, 3 Agahnim beaten), 0x3C6 progress flags, 0x3C7 map marker, 0x3C8 start places, 0x3CC follower.
 
 **Reached with** `Game.File`
 
@@ -15,10 +15,11 @@ The game file played ([Game.File](Game)): which one, and its bytes for what the 
 
 | Member | What it does |
 |---|---|
-| `int this[int offset] { get; set; }` | A byte of the file (0x000-0x4FF: see the offsets above), for what the API's objects do not cover. |
+| `int this[int offset] { get; set; }` | A byte of the file by its offset (0x000-0x4FF), for what has no name ([FileField](FileField)) and the API's objects do not cover. |
+| `int this[FileField field] { get; set; }` | A field of the file by its name. |
 | `int Number { get; }` | The file (1-3) played, 0 for none. |
 | `int Size { get; }` | The file's size: 0x500 bytes. |
-| `FileWords Words { get; }` | The file's words (two bytes, the low one first), by offset: `Game.File.Words[0x360]`. |
+| `FileWords Words { get; }` | The file's words (two bytes, the low one first): `Game.File.Words[FileField.Rupees]`. |
 
 **Methods**
 
@@ -26,4 +27,4 @@ The game file played ([Game.File](Game)): which one, and its bytes for what the 
 |---|---|
 | `bool HasSave(int file)` | Game file 1-3 holds a save (the cartridge's check: the file select shows it). For the file select, where no file is played yet: show something of each file with [ModFileData.GetOf](ModFileData). |
 
-**Types used here:** [FileWords](FileWords)
+**Types used here:** [FileField](FileField), [FileWords](FileWords)

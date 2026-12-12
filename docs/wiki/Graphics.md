@@ -72,16 +72,17 @@ Game.Events.Frame.Ended.Subscribe(e =>
 ## The game's graphics
 
 The tile sheets of the sprites and the scenery, the palettes, the colors on the screen, the font, the buttons'
-pictures: each can be read, replaced and reset.
+pictures: each can be read, replaced and reset. The sheets and the palettes have names
+([SpriteSheetId](SpriteSheetId), [BackgroundSheetId](BackgroundSheetId), [PaletteId](PaletteId)).
 
 ```csharp
-var sheet = Game.Graphics.SpriteSheets[0x6A];
+var sheet = Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm];
 ModImage picture = sheet.Picture();                                   // in greys, or in the colors given
 context.Log($"{sheet.Name}: {picture.Width} x {picture.Height}, {sheet.Bits} bits");
 
-Game.Graphics.Palettes["kPalette_MainSpr"][3] = Colors.Rgb(255, 0, 0);
+Game.Graphics.Palettes[PaletteId.MainSprites][3] = Colors.Rgb(255, 0, 0);
 Game.Graphics.ScreenColors[0] = Colors.Rgb(0, 0, 64);                 // on the screen at once
-Game.Graphics.Palettes["kPalette_MainSpr"].Reset();
+Game.Graphics.Palettes[PaletteId.MainSprites].Reset();
 ```
 
 Sheets and palettes changed show the next time a place loads (a room, an area). The words drawn as pictures (the

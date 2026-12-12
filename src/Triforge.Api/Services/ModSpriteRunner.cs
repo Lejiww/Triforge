@@ -68,8 +68,8 @@ internal sealed partial class ModSpriteRunner
         sprite_health[k] = (byte)Math.Clamp(type.Health, 1, 255);
         sprite_bump_damage[k] = (byte)((sprite_bump_damage[k] & 0xf0) | Math.Clamp(type.ContactDamage, 0, 15));
         sprite_flags2[k] = (byte)((sprite_flags2[k] & 0xe0) | 3);   // room for the death animation's OAM entries
-        if (type.HitBoxShape >= 0)
-            sprite_flags4[k] = (byte)(sprite_flags4[k] & 0xe0 | type.HitBoxShape & 0x1f);
+        if (type.HitBoxShape is { } shape)
+            sprite_flags4[k] = (byte)(sprite_flags4[k] & 0xe0 | (int)shape & 0x1f);
         if (type.Untouchable) sprite_ignore_projectile[k] = 1;
         sprite_floor[k] = link_is_on_lower_level;
         sprite_die_action[k] = 0;

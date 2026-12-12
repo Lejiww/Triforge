@@ -7,7 +7,7 @@ using static Triforge.ZeldaGame.Ram;
 namespace Triforge.Api;
 
 /// <summary>
-/// One of the game's palettes as it stores them (kPalette_MainSpr, kPalette_DungBgMain, kHudPalData...): its colors,
+/// One of the game's palettes as it stores them (<see cref="PaletteId"/>: the sprites' main colors, the rooms', the HUD's...): its colors,
 /// as RGBA (0xAABBGGRR), each to read and change. The game loads them when a place comes in: a change shows from the
 /// next place, room or area loaded (the colors on the screen now: <see cref="ScreenColors"/>).
 /// </summary>
@@ -15,10 +15,16 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
 {
     private uint[] _original;
 
-    internal GamePalette(string name) => Name = name;
+    internal GamePalette(string asset, PaletteId id) { Asset = asset; Id = id; }
 
-    /// <summary>The game's name of it (zelda3's).</summary>
-    public string Name { get; }
+    /// <summary>Which palette it is.</summary>
+    public PaletteId Id { get; }
+
+    /// <summary>Its name (<see cref="Id"/>'s).</summary>
+    public string Name => Id.ToString();
+
+    /// <summary>The block of the game's data that holds it.</summary>
+    internal string Asset { get; }
 
     public bool IsChanged { get; private set; }
 
@@ -36,7 +42,7 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     public uint[] All => Enumerable.Range(0, Count).Select(i => this[i]).ToArray();
 
     /// <summary>The game's own colors.</summary>
-    public uint[] Original => _original ??= Read(GameData.Instance.Assets.Get(Name), restoreFirst: IsChanged);
+    public uint[] Original => _original ??= Read(GameData.Instance.Assets.Get(Asset), restoreFirst: IsChanged);
 
     /// <summary>Several colors at once, from color <paramref name="first"/>.</summary>
     /// <summary>
@@ -56,7 +62,7 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
 
     public void Reset()
     {
-        GameData.Instance.Assets.Restore(Name);
+        GameData.Instance.Assets.Restore(Asset);
         IsChanged = false;
     }
 
@@ -67,8 +73,8 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
 
     private void Set(IEnumerable<(int i, uint c)> colors)
     {
-        _original ??= Read(GameData.Instance.Assets.Get(Name), restoreFirst: IsChanged);
-        var b = GameData.Instance.Assets.Get(Name);
+        _original ??= Read(GameData.Instance.Assets.Get(Asset), restoreFirst: IsChanged);
+        var b = GameData.Instance.Assets.Get(Asset);
         foreach (var (i, c) in colors)
         {
             if (i < 0 || i * 2 + 1 >= b.Length)
@@ -77,11 +83,11 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
             b[i * 2] = (byte)w;
             b[i * 2 + 1] = (byte)(w >> 8);
         }
-        GameData.Instance.Assets.Replace(Name, b);
+        GameData.Instance.Assets.Replace(Asset, b);
         IsChanged = true;
     }
 
-    private byte[] Raw() => GameData.Instance.Assets.Get(Name);
+    private byte[] Raw() => GameData.Instance.Assets.Get(Asset);
 
     private static int Word(byte[] b, int i)
     {
@@ -94,10 +100,10 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     {
         if (restoreFirst)
         {
-            var now = GameData.Instance.Assets.Get(Name);
-            GameData.Instance.Assets.Restore(Name);
-            b = GameData.Instance.Assets.Get(Name);
-            GameData.Instance.Assets.Replace(Name, now);
+            var now = GameData.Instance.Assets.Get(Asset);
+            GameData.Instance.Assets.Restore(Asset);
+            b = GameData.Instance.Assets.Get(Asset);
+            GameData.Instance.Assets.Replace(Asset, now);
         }
         var r = new uint[b.Length / 2];
         for (int i = 0; i < r.Length; i++)
@@ -106,28 +112,39 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     }
 }
 
-/// <summary>The game's palettes by name: every block of its data that holds colors.</summary>
+/// <summary>The game's palettes: every block of its data that holds colors.</summary>
 public sealed class PaletteRegistry : IReadOnlyList<GamePalette>
 {
     private readonly List<GamePalette> _all;
     private readonly Dictionary<string, GamePalette> _byName = new(StringComparer.OrdinalIgnoreCase);
 
+    // the palettes in PaletteId's order, each with the block of the game's data that holds it
+    private static readonly string[] kAssets =
+    {
+        "kHudPalData", "kOverworldMapPaletteData", "kPalette_ArmorAndGloves", "kPalette_DungBgMain", "kPalette_MainSpr",
+        "kPalette_MiscSprite_Indoors", "kPalette_OverworldBgAux12", "kPalette_OverworldBgAux3", "kPalette_OverworldBgMain",
+        "kPalette_PalaceMapBg", "kPalette_PalaceMapSpr", "kPalette_Shield", "kPalette_SpriteAux1", "kPalette_SpriteAux3", "kPalette_Sword",
+    };
+
     internal PaletteRegistry()
     {
-        _all = GameData.Instance.Assets.Names
-            .Where(n => n.StartsWith("kPalette_", StringComparison.Ordinal) || n is "kHudPalData" or "kOverworldMapPaletteData")
-            .OrderBy(n => n, StringComparer.Ordinal).Select(n => new GamePalette(n)).ToList();
+        _all = kAssets.Select((n, i) => new GamePalette(n, (PaletteId)i)).ToList();
         foreach (var p in _all)
+        {
+            _byName[p.Asset] = p;
             _byName[p.Name] = p;
+        }
     }
 
-    /// <summary>A palette by name (throws when there is none: <see cref="Find"/>).</summary>
-    public GamePalette this[string name] => _byName.TryGetValue(name, out var p) ? p : throw new KeyNotFoundException($"no palette \"{name}\"");
+    /// <summary>A palette of the game's.</summary>
+    public GamePalette this[PaletteId id] => _all[(int)id];
+    /// <summary>A palette by its name (<see cref="PaletteId"/>'s, as data files write it) or by its block of the game's data.</summary>
+    internal GamePalette this[string name] => _byName.TryGetValue(name, out var p) ? p : throw new KeyNotFoundException($"no palette \"{name}\"");
     /// <summary>A palette by its place in the list.</summary>
-    public GamePalette this[int index] => _all[index];
+    GamePalette IReadOnlyList<GamePalette>.this[int index] => _all[index];
     /// <summary>How many palettes the game has.</summary>
     public int Count => _all.Count;
-    /// <summary>A palette by name, or null.</summary>
+    /// <summary>A palette by its name as a data file writes it (<see cref="PaletteId"/>'s), or null.</summary>
     public GamePalette Find(string name) => _byName.TryGetValue(name, out var p) ? p : null;
     public IEnumerator<GamePalette> GetEnumerator() => _all.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

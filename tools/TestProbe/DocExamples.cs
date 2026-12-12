@@ -20,9 +20,9 @@ internal static class DocExamples
 
         // MODDING.md, the world
         var wr = Game.World;
-        wr.Rooms[(RoomId)0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
+        wr.Rooms[RoomId.LinksHouse].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
         wr.Areas[AreaId.LinksHouse].SetTile(20, 30, 0x0021);
-        wr.Entrances[EntranceId.LinksHouseIntro].Room = (RoomId)0x105;
+        wr.Entrances[EntranceId.LinksHouseIntro].Room = RoomId.SahasrahlasHouse;
         wr.Dungeons[DungeonId.EasternPalace].HasBigKey = true;
         Game.Events.World.AreaEntered.Subscribe(a => { if (a.Area.Id == AreaId.LinksHouse) Game.Link.Heal(8 * 3); });
 
@@ -34,7 +34,7 @@ internal static class DocExamples
         });
         Game.Events.World.RoomEntered.Subscribe(r => { if (r.Room.Id == RoomId.Sanctuary) { } });
         Game.Events.Player.Damaged.Subscribe(h => { if (h.Health <= 8) Game.Sound.PlayEffect(SoundEffect.LowHealthBeep); });
-        var hall = Game.World.Rooms[(RoomId)0xC9].Definition;
+        var hall = Game.World.Rooms[RoomId.EasternPalace1FEntrance].Definition;
         hall.Sprites.Add(new RoomSprite(SpriteId.BlueSwordSoldier, 8, 20));
         var e2 = Game.World.Entrances.AddLike(EntranceId.EasternPalace, (RoomId)0x150);
         Game.World.Overworld.SetTiles(AreaId.EasternPalace, 53, 1, new int[,] { { 1 } });
@@ -42,8 +42,8 @@ internal static class DocExamples
         Game.World.Overworld.SetTile(AreaId.LinksHouse, 20, 12, 0x2E6);
         w.CopyArea(0x1E, AreaId.PalaceOfDarkness);
         w.SetLookFrom(0x1D, AreaId.DarkCastleEastBridge);
-        Game.World.ModWorlds.AddWarp(AreaId.EasternPalace, 52, 6, 3, 2, w, exit: 68);
-        w.AddWarp(0x1E, 0, 20, 1, 3, null, exit: 9);
+        Game.World.ModWorlds.AddWarp(AreaId.EasternPalace, 52, 6, 3, 2, w, exit: Game.World.Exits[RoomId.EasternPalace1FEntrance]);
+        w.AddWarp(0x1E, 0, 20, 1, 3, null, exit: Game.World.Exits[RoomId.EasternPalace1FEntrance]);
         Game.Events.World.AreaEntered.Subscribe(a => { if (a.Area.Id == AreaId.Kakariko) { } });
 
         // the sound bus

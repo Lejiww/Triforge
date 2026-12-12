@@ -465,12 +465,14 @@ public sealed class EntranceArgs
     /// <paramref name="label"/> names the place in the menu shown when another mod uses the same door (else the mod's
     /// name).</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    public void WarpTo(ModWorld world, int exit, string label = null) =>
+    public void WarpTo(ModWorld world, Exit exit, string label = null) => WarpTo(world, exit.Number, label);
+    internal void WarpTo(ModWorld world, int exit, string label = null) =>
         Warp(world, exit, null, label, System.Reflection.Assembly.GetCallingAssembly());
     /// <summary>As <see cref="WarpTo(ModWorld, int, string)"/>, Link arriving facing that way and free at
     /// once (no walk out of a door: a passage, a hollow tree's far side).</summary>
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-    public void WarpTo(ModWorld world, int exit, Facing facing, string label = null) =>
+    public void WarpTo(ModWorld world, Exit exit, Facing facing, string label = null) => WarpTo(world, exit.Number, facing, label);
+    internal void WarpTo(ModWorld world, int exit, Facing facing, string label = null) =>
         Warp(world, exit, facing, label, System.Reflection.Assembly.GetCallingAssembly());
     internal Facing? WarpFacing;
     // every mod's warp (DoorChoices: a door several mods use)

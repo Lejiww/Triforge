@@ -84,7 +84,7 @@ public sealed class SmallQuestMod : Mod
 
         var first = new RoomDefinition();
         header.CopyTo(first.Header, 0);
-        first.Layout = 7;
+        first.Layout = RoomLayout.OneRoom;
         first.Floor1 = 1;
         first.Floor2 = 14;
         first.Doors[2].Add(new RoomDoor(Facing.Up, 1, RoomDoorType.Normal));
@@ -96,7 +96,7 @@ public sealed class SmallQuestMod : Mod
 
         var boss = new RoomDefinition();
         header.CopyTo(boss.Header, 0);
-        boss.Layout = 7;
+        boss.Layout = RoomLayout.OneRoom;
         boss.Floor1 = 1;
         boss.Floor2 = 14;
         boss.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));
@@ -112,7 +112,7 @@ public sealed class SmallQuestMod : Mod
         // in by the cave, out back in front of it
         var entrance = Game.World.Entrances.Add(FirstRoom, 15, 26, dungeon: hollow.DungeonId, music: MusicTrack.Cave);
         _meadow.AddDoor(Meadow, CaveX, CaveY + 1, entrance);
-        int exit = _meadow.AddExit(Meadow, CaveX, CaveY + 3);
+        var exit = _meadow.AddExit(Meadow, CaveX, CaveY + 3);
         Game.World.Rooms[FirstRoom].Exit = exit;
         Game.World.Rooms[BossRoom].Exit = exit;
 

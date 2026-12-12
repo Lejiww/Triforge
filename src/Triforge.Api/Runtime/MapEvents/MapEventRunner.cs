@@ -627,7 +627,7 @@ internal sealed class MapEventRunner
     {
         try
         {
-            string m = Game.Texts.GameMessage(1) ?? "";
+            string m = Game.Texts.GameMessage((MessageId)1) ?? "";
             int arrow = m.IndexOf('>');
             if (arrow > 0)
             {
@@ -1239,7 +1239,7 @@ internal sealed class MapEventRunner
                     WaitText();
                     break;
                 case "message":
-                    Game.Texts.Show(c.Arg(0));
+                    Game.Texts.Show((MessageId)c.Arg(0));
                     WaitText();
                     break;
                 case "choices":

@@ -22,7 +22,7 @@ namespace Triforge.Api;
 public sealed partial class TextRegistry
 {
     /// <summary>First id given to mods' texts (the game's own go up to about 400).</summary>
-    public int FirstId => 0x1000;
+    internal int FirstId => 0x1000;
 
     /// <summary>Characters on a line of the text box.</summary>
     public int LineLength => JapaneseMessages.InUse ? 13 : 28;   // the Japanese window: 19 tiles of 11-pixel glyphs
@@ -94,7 +94,8 @@ public sealed partial class TextRegistry
     /// One of the game's own messages as written in its files, in the notation of the texts here (zelda3
     /// assets/dialogue.txt: letters, [commands] with their two-digit numbers, the symbols); null past the last.
     /// </summary>
-    public string GameMessage(int message)
+    public string GameMessage(MessageId message) => GameMessage((int)message);
+    internal string GameMessage(int message)
     {
         if (JapaneseMessages.InUse)
             return JapaneseMessages.Read(message);
@@ -255,7 +256,8 @@ public sealed partial class TextRegistry
     /// transition, a menu, another text), it opens as soon as he walks around again.
     /// </summary>
     /// <summary>Shows a message by its number (one of the game's, or a mod's text's id) in the text box, after this frame.</summary>
-    public void Show(int id)
+    public void Show(MessageId id) => Show((int)id);
+    internal void Show(int id)
     {
         s_pending.Enqueue(id);
         AfterFrame();

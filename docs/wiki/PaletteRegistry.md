@@ -7,7 +7,7 @@
 public sealed class PaletteRegistry : IReadOnlyList<GamePalette>, IReadOnlyCollection<GamePalette>, IEnumerable<GamePalette>, IEnumerable
 ```
 
-The game's palettes by name: every block of its data that holds colors.
+The game's palettes: every block of its data that holds colors.
 
 **Reached with** `Game.Graphics.Palettes`
 
@@ -16,14 +16,13 @@ The game's palettes by name: every block of its data that holds colors.
 | Member | What it does |
 |---|---|
 | `int Count { get; }` | How many palettes the game has. |
-| `GamePalette this[int index] { get; }` | A palette by its place in the list. |
-| `GamePalette this[string name] { get; }` | A palette by name (throws when there is none: [PaletteRegistry.Find](PaletteRegistry)). |
+| `GamePalette this[PaletteId id] { get; }` | A palette of the game's. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
-| `GamePalette Find(string name)` | A palette by name, or null. |
+| `GamePalette Find(string name)` | A palette by its name as a data file writes it ([PaletteId](PaletteId)'s), or null. |
 | `IEnumerator<GamePalette> GetEnumerator()` |  |
 
-**Types used here:** [GamePalette](GamePalette)
+**Types used here:** [GamePalette](GamePalette), [PaletteId](PaletteId)

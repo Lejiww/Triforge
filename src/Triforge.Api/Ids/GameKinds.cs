@@ -275,3 +275,24 @@ public enum RoomDoorType
     /// <summary>A shutter that closes behind Link (down or left).</summary>
     ShutterTrapDownLeft = 0x4A,
 }
+
+/// <summary>How a room's 512 x 512 pixels are cut into parts, each seen alone with walls around it (<see cref="RoomDefinition.Layout"/>).</summary>
+public enum RoomLayout
+{
+    /// <summary>Four quarters.</summary>
+    FourQuarters,
+    /// <summary>Two columns, left and right.</summary>
+    TwoColumns,
+    /// <summary>Two quarters on the left, a column on the right.</summary>
+    LeftQuartersRightColumn,
+    /// <summary>A column on the left, two quarters on the right.</summary>
+    LeftColumnRightQuarters,
+    /// <summary>Two rows, top and bottom.</summary>
+    TwoRows,
+    /// <summary>Two quarters at the top, a row at the bottom.</summary>
+    TopQuartersBottomRow,
+    /// <summary>A row at the top, two quarters at the bottom.</summary>
+    TopRowBottomQuarters,
+    /// <summary>One room of the whole.</summary>
+    OneRoom,
+}

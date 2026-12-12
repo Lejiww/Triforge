@@ -37,8 +37,15 @@ public sealed partial class Area
     /// <summary>Its colours (the game's sets of overworld palettes). From the next time Link comes in.</summary>
     public int Colours { get => Get(ColoursTable); set => SetAll(ColoursTable, value); }
 
-    /// <summary>The message its signs show when Link reads them (a game message's number, or a mod's: <see cref="Message.Id"/>).</summary>
-    public int SignMessage
+    /// <summary>The message its signs show when Link reads them: one of the game's (<c>Game.Texts[MessageId.SignLostWoods]</c>)
+    /// or a mod's (<see cref="TextRegistry.Add(string)"/>). Null: the special areas have no signs of their own.</summary>
+    public Message SignMessage
+    {
+        get => SignMessageNumber is var n && n >= 0 ? TextRegistry.Instance.Find(n) : null;
+        set => SignMessageNumber = (value ?? throw new ArgumentNullException(nameof(value))).Number;
+    }
+
+    internal int SignMessageNumber
     {
         get => (int)Id >= 0x80 ? -1 : GameData.Instance.Assets.Get(SignTable) is var b ? b[((int)Id & 0x7f) * 2] | b[((int)Id & 0x7f) * 2 + 1] << 8 : -1;
         set

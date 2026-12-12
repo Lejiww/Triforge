@@ -55,7 +55,7 @@ public sealed class GraphicsSheet : IGraphic
     /// <summary>Its number among the game's sheets of its kind.</summary>
     public int Index { get; }
 
-    public string Name => $"{(Kind == SheetKind.Sprite ? "sprite" : "background")} sheet 0x{Index:X2}";
+    public string Name => Kind == SheetKind.Sprite ? $"sprite sheet {(SpriteSheetId)Index}" : $"background sheet {(BackgroundSheetId)Index}";
 
     public bool IsChanged => _changed;
 
@@ -248,4 +248,28 @@ public sealed class GraphicsSheet : IGraphic
         }
         return (byte)best;
     }
+}
+
+/// <summary>The game's sheets of one kind, each by its name (<see cref="GraphicsRegistry.SpriteSheets"/>,
+/// <see cref="GraphicsRegistry.BackgroundSheets"/>).</summary>
+public sealed class SheetList<TId> : System.Collections.Generic.IReadOnlyList<GraphicsSheet> where TId : struct, System.Enum
+{
+    private readonly System.Collections.Generic.IReadOnlyList<GraphicsSheet> _all;
+
+    internal SheetList(System.Collections.Generic.IReadOnlyList<GraphicsSheet> all) => _all = all;
+
+    /// <summary>A sheet of the game's.</summary>
+    public GraphicsSheet this[TId id] => At(System.Convert.ToInt32(id));
+
+    /// <summary>A sheet by the name a data file writes (<typeparamref name="TId"/>'s), or null.</summary>
+    public GraphicsSheet Find(string name) => System.Enum.TryParse<TId>(name, true, out var id) && !char.IsDigit(name.Trim()[0]) ? this[id] : null;
+
+    internal GraphicsSheet At(int index) => _all[index];
+    GraphicsSheet System.Collections.Generic.IReadOnlyList<GraphicsSheet>.this[int index] => _all[index];
+
+    /// <summary>How many sheets.</summary>
+    public int Count => _all.Count;
+
+    public System.Collections.Generic.IEnumerator<GraphicsSheet> GetEnumerator() => _all.GetEnumerator();
+    System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }

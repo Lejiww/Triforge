@@ -57,7 +57,7 @@ public sealed partial class ModWorldRegistry
     /// </summary>
     internal void Pend(ModWorld to, int area, int tileX, int tileY)
     {
-        s_pending = (to, to != null ? to.AddExit(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area, tileX, tileY));
+        s_pending = (to, to != null ? to.AddExitNumber(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area, tileX, tileY).Number);
         s_arrivalFacing = (int)Facing.Down << 1;
         ModHost.World.ModWorld ??= s_host;
     }
@@ -77,14 +77,16 @@ public sealed partial class ModWorldRegistry
     /// world (null: stays in the game's), arriving where exit <paramref name="exit"/> puts him.
     /// <paramref name="when"/>: the warp only works while it returns true.
     /// </summary>
-    public void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)
+    public void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null) => AddWarp(area, x, y, width, height, to, exit.Number, when);
+    internal void AddWarp(AreaId area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)
     {
         s_gameWarps.Add(new ModWorld.Warp((int)area, x, y, width, height, to, exit, when));
         ModHost.World.ModWorld ??= s_host;
     }
 
     /// <summary>Takes Link to a world (null: the game's) at an exit, now (he must be walking around outdoors).</summary>
-    public void Warp(ModWorld to, int exit)
+    public void Warp(ModWorld to, Exit exit) => Warp(to, exit.Number);
+    internal void Warp(ModWorld to, int exit)
     {
         if (exit < 0 || exit >= ExitCount)
             throw new ArgumentOutOfRangeException(nameof(exit));
@@ -103,7 +105,8 @@ public sealed partial class ModWorldRegistry
     /// As <see cref="Warp(ModWorld, int)"/>, Link arriving facing <paramref name="facing"/> and free at
     /// once, as at the edge of an area, instead of walking out of a door (e.g. a gate or a passage between worlds).
     /// </summary>
-    public void Warp(ModWorld to, int exit, Facing facing)
+    public void Warp(ModWorld to, Exit exit, Facing facing) => Warp(to, exit.Number, facing);
+    internal void Warp(ModWorld to, int exit, Facing facing)
     {
         Warp(to, exit);
         s_arrivalFacing = (int)facing << 1;   // the game's 0 up, 2 down, 4 left, 6 right
@@ -123,7 +126,7 @@ public sealed partial class ModWorldRegistry
 
     /// <summary>Takes Link to tile (x, y) of an area of a mod's world (or of the game's overworld: to = null), now.</summary>
     public void Warp(ModWorld to, int area, int tileX, int tileY) =>
-        Warp(to, to != null ? to.AddExit(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area, tileX, tileY));
+        Warp(to, to != null ? to.AddExitNumber(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area, tileX, tileY).Number);
 
     /// <summary>Number of exits (the game's and the mods').</summary>
     public int ExitCount => (int)A.GetAssetSize(A.kExitDataRooms_idx) / 2;

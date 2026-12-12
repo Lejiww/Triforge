@@ -26,7 +26,7 @@ Link at an overworld door: [WorldEvents.EntranceEntering](EventHub.WorldEvents).
 
 | Member | What it does |
 |---|---|
-| `void WarpTo(ModWorld world, int exit, string label = null)` | The door takes Link to a world's exit instead (its iris and load, as a door's). `label` names the place in the menu shown when another mod uses the same door (else the mod's name). |
-| `void WarpTo(ModWorld world, int exit, Facing facing, string label = null)` | As [EntranceArgs.WarpTo](EntranceArgs), Link arriving facing that way and free at once (no walk out of a door: a passage, a hollow tree's far side). |
+| `void WarpTo(ModWorld world, Exit exit, string label = null)` | The door takes Link to a world's exit instead (its iris and load, as a door's). `label` names the place in the menu shown when another mod uses the same door (else the mod's name). |
+| `void WarpTo(ModWorld world, Exit exit, Facing facing, string label = null)` | As [EntranceArgs.WarpTo](EntranceArgs), Link arriving facing that way and free at once (no walk out of a door: a passage, a hollow tree's far side). |
 
-**Types used here:** [Area](Area), [Entrance](Entrance), [Facing](Facing), [Message](Message), [ModWorld](ModWorld), [Room](Room)
+**Types used here:** [Area](Area), [Entrance](Entrance), [Exit](Exit), [Facing](Facing), [Message](Message), [ModWorld](ModWorld), [Room](Room)
