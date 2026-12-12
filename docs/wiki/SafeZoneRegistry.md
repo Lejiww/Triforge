@@ -15,9 +15,9 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 
 | Member | What it does |
 |---|---|
-| `IReadOnlyCollection<int> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
-| `IReadOnlyList<(int, int, int, int, int)> Rects { get; }` |  |
-| `IReadOnlyCollection<int> Rooms { get; }` | The safe rooms. |
+| `IReadOnlyCollection<AreaId> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
+| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` |  |
+| `IReadOnlyCollection<RoomId> Rooms { get; }` | The safe rooms. |
 
 **Methods**
 
@@ -25,12 +25,12 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 |---|---|
 | `void AddArea(AreaId area)` | A whole overworld area is safe (a big area: its top left index). |
 | `void AddRect(AreaId area, int x, int y, int width, int height)` | A part of an area is safe: a rectangle of world pixels (x, y its top left), e.g. a camp in a field. |
-| `void AddRoom(int room)` | A whole room (a building, a cave, a mod's room) is safe. |
+| `void AddRoom(RoomId room)` | A whole room (a building, a cave, a mod's room) is safe. |
 | `bool IsAreaSafe(AreaId area)` | The whole area is safe. |
-| `bool IsRoomSafe(int room)` | The room is safe. |
+| `bool IsRoomSafe(RoomId room)` | The room is safe. |
 | `bool IsSafeAt(int x, int y)` | World position (x, y) where Link is now (his area or room) is in a safe zone: the room or the area is, or a rectangle of that area holds the point. |
 | `void RemoveArea(AreaId area)` | The area no longer safe as a whole. |
 | `void RemoveRects(AreaId area)` | The area's safe rectangles taken away. |
-| `void RemoveRoom(int room)` | The room no longer safe. |
+| `void RemoveRoom(RoomId room)` | The room no longer safe. |
 
-**Types used here:** [AreaId](AreaId)
+**Types used here:** [AreaId](AreaId), [RoomId](RoomId)

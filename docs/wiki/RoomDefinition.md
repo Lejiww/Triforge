@@ -25,7 +25,7 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `RoomCollision Collision { get; set; }` | Which layers Link walks on. |
 | `RoomEffect Effect { get; set; }` | The room's effect (a moving floor, red flashes...). |
 | `byte[] Header { get; }` | The 14 header bytes (lights, palette, tile set, sprite graphics, effects, tags, stairs). |
-| `int HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
+| `RoomId HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
 | `bool LightsOut { get; set; }` | A dark room (the lamp's light only). |
 | `int Palette { get; set; }` | The room palette (header). |
 | `int SpriteGraphics { get; set; }` | The sprite graphics set (header). |
@@ -63,8 +63,8 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | Member | What it does |
 |---|---|
 | `RoomDefinition Clone()` | A copy. |
-| `void SetStairDestination(int i, int room)` | Where stairs `i` (0-3) lead: a room. |
-| `int StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
+| `void SetStairDestination(int i, RoomId room)` | Where stairs `i` (0-3) lead: a room. |
+| `RoomId StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
 | `static RoomDefinition Decode(byte[] data, int dataOff, byte[] hdr, int hdrOff, byte[] spr, int sprOff, byte[] sec, int secOff)` | A room read from the game's own formats: its objects' data, its 14-byte header, its sprites (from their sort byte to 0xFF), its secrets (pairs of a word and a byte, to 0xFFFF), each from its offset. |
 
-**Types used here:** [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)
+**Types used here:** [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)

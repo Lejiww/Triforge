@@ -398,7 +398,7 @@ internal sealed class GameDatabase
         {
             static ShopSlot Slot(int ware, int price) => ware < 0 ? ShopSlot.None : new ShopSlot(ware is >= 7 and <= 13 ? (ShopWareKind)ware : null, price);
             foreach (var s in shops.Where(s => s.Wares is { Length: 3 } && s.Prices is { Length: 3 }))
-                Game.Shops.SetStock(s.Room, (AreaId)s.Area, Slot(s.Wares[0], s.Prices[0]), Slot(s.Wares[1], s.Prices[1]), Slot(s.Wares[2], s.Prices[2]));
+                Game.Shops.SetStock((RoomId)s.Room, (AreaId)s.Area, Slot(s.Wares[0], s.Prices[0]), Slot(s.Wares[1], s.Prices[1]), Slot(s.Wares[2], s.Prices[2]));
             n++; prizes++;
         }
         if (db.MagicCosts is { Length: 9 } mc) { Game.Items.Functions.MagicCosts = mc; n++; prizes++; }
@@ -453,7 +453,7 @@ internal sealed class GameDatabase
                 var p = place.Split(':');
                 if (p.Length != 4 || !own.TryGetValue(id, out var variant) || !int.TryParse(p[1], System.Globalization.NumberStyles.HexNumber, null, out int at)
                     || !int.TryParse(p[2], out int px) || !int.TryParse(p[3], out int py)) continue;
-                if (p[0] == "r") variant.PlaceInRoom(at, px, py);
+                if (p[0] == "r") variant.PlaceInRoom((RoomId)at, px, py);
                 else if (p[0] == "a") variant.PlaceInArea((AreaId)at, px, py);
             }
             n++;

@@ -242,14 +242,14 @@ public static class MapCatalog
         bool Mapped(int a, out (int Dungeon, int Floor) f) => FloorOf.TryGetValue(a, out f);
         for (int i = 0; i < 4; i++)
         {
-            int to = d.StairDestination(i);
+            int to = (int)d.StairDestination(i);
             if (to <= 0 || to == room || to >= RoomCount || r.Any(w => w.Item2 == to)) continue;
             var back = Triforge.Api.Game.World.Rooms[to].Original;
-            bool mutual = Enumerable.Range(0, 4).Any(k => back.StairDestination(k) == room);
+            bool mutual = Enumerable.Range(0, 4).Any(k => (int)back.StairDestination(k) == room);
             bool next = Mapped(room, out var a) && Mapped(to, out var b) && a.Dungeon == b.Dungeon && Math.Abs(a.Floor - b.Floor) == 1;
             if (mutual || next) r.Add(("Stairs", to));
         }
-        int hole = d.HoleDestination;
+        int hole = (int)d.HoleDestination;
         if (hole > 0 && hole != room && hole < RoomCount && Mapped(room, out var h1) && Mapped(hole, out var h2) && h1.Dungeon == h2.Dungeon && h2.Floor < h1.Floor)
             r.Add(("Hole", hole));
         return r;

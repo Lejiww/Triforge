@@ -101,23 +101,28 @@ public sealed partial class WorldRegistry
 /// </summary>
 public sealed class Room : IPlace
 {
-    internal Room(int id) => Id = id;
+    internal Room(int id) => Number = id;
+
+    /// <summary>Its number in the game (the engine's own use).</summary>
+    internal int Number { get; }
+    int IPlace.Id => Number;
 
     public PlaceKind Kind => PlaceKind.Room;
-    public int Id { get; }
-    public string Name => $"room 0x{Id:X3}";
+    /// <summary>Which room it is: one of the game's by its name, or a mod's (<see cref="RoomRegistry.NewId"/>).</summary>
+    public RoomId Id => (RoomId)Number;
+    public string Name => Enum.IsDefined(Id) ? Id.ToString() : $"room 0x{Number:X3}";
     public bool Exists => true;
     public PropertyBag Properties { get; } = new();
-    public bool IsHere => WorldRegistry.Instance.IsIndoors && dungeon_room_index == Id;
+    public bool IsHere => WorldRegistry.Instance.IsIndoors && dungeon_room_index == Number;
 
     /// <summary>One of the game's rooms (else a mod's new id).</summary>
-    public bool IsGame => !RoomRegistry.Instance.IsNewRoomId(Id);
+    public bool IsGame => !RoomRegistry.Instance.IsNewRoomId(Number);
 
     /// <summary>What the game loads for it now (a copy; <see cref="Change"/> or <see cref="Set"/> to change it).</summary>
-    public RoomDefinition Definition => RoomRegistry.Instance.Get(Id);
+    public RoomDefinition Definition => RoomRegistry.Instance.Get(Number);
 
     /// <summary>The game's own room (a copy).</summary>
-    public RoomDefinition Original => RoomRegistry.Instance.Original(Id);
+    public RoomDefinition Original => RoomRegistry.Instance.Original(Number);
 
     /// <summary>Changes it: its definition given to <paramref name="change"/>, then the game loads that.</summary>
     public void Change(Action<RoomDefinition> change)
@@ -130,7 +135,7 @@ public sealed class Room : IPlace
     /// <summary>The game loads this for it from now on.</summary>
     public void Set(RoomDefinition definition)
     {
-        RoomRegistry.Instance.Set(Id, definition);
+        RoomRegistry.Instance.Set(Number, definition);
         IsChanged = true;
     }
 
@@ -140,7 +145,7 @@ public sealed class Room : IPlace
     /// <summary>The game's own room back (a mod's new room: forgotten).</summary>
     public void Reset()
     {
-        RoomRegistry.Instance.Reset(Id);
+        RoomRegistry.Instance.Reset(Number);
         IsChanged = false;
     }
 
@@ -151,10 +156,10 @@ public sealed class Room : IPlace
     public IReadOnlyList<RoomChest> Chests => Definition.Chests;
 
     /// <summary>The world x of the room's pixel column <paramref name="x"/> (what actors' X are indoors).</summary>
-    public int WorldX(int x) => RoomRegistry.Instance.WorldX(Id, x);
+    public int WorldX(int x) => RoomRegistry.Instance.WorldX(Number, x);
 
     /// <summary>The world y of the room's pixel row <paramref name="y"/> (what actors' Y are indoors).</summary>
-    public int WorldY(int y) => RoomRegistry.Instance.WorldY(Id, y);
+    public int WorldY(int y) => RoomRegistry.Instance.WorldY(Number, y);
 
     /// <summary>
     /// Where leaving this new room outdoors puts Link: an exit (the game's 0-78, or one made with
@@ -162,15 +167,15 @@ public sealed class Room : IPlace
     /// </summary>
     public int? Exit
     {
-        get => RoomRegistry.Instance.ExitOf(Id);
-        set => RoomRegistry.Instance.SetExit(Id, value ?? -1);
+        get => RoomRegistry.Instance.ExitOf(Number);
+        set => RoomRegistry.Instance.SetExit(Number, value ?? -1);
     }
 
     /// <summary>The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen).</summary>
     public int Flags
     {
-        get => GameFile.Instance.Word(Id * 2);
-        set => GameFile.Instance.SetWord(Id * 2, value);
+        get => GameFile.Instance.Word(Number * 2);
+        set => GameFile.Instance.SetWord(Number * 2, value);
     }
 
     /// <summary>A chest of the room (0-5, in the room's order) was opened (the game file played).</summary>
@@ -199,10 +204,10 @@ public sealed class Room : IPlace
     /// Forgets what the game file keeps of this new room (doors and chests opened, keys taken, pots lifted, visited
     /// for the map): for rooms a mod builds again (a floor made anew each visit).
     /// </summary>
-    public void ForgetState() => RoomRegistry.Instance.ForgetState(Id);
+    public void ForgetState() => RoomRegistry.Instance.ForgetState(Number);
 
     /// <summary>The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null.</summary>
-    public (int TopLeftRoom, int WidthRooms, int HeightRooms)? BigRoom => RoomRegistry.Instance.BigRoomOf(Id);
+    public (RoomId TopLeftRoom, int WidthRooms, int HeightRooms)? BigRoom => RoomRegistry.Instance.BigRoomOf(Number) is { } b ? ((RoomId)b.TopLeftRoom, b.WidthRooms, b.HeightRooms) : null;
 
     public override string ToString() => Name;
 }
@@ -212,8 +217,9 @@ public sealed partial class RoomRegistry : IEnumerable<Room>
 {
     private readonly Dictionary<int, Room> _all = new();
 
-    /// <summary>A room: the game's 0x000-0x127, or a mod's new id (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF).</summary>
-    public Room this[int id] => id >= 0 && (id < 0x128 || RoomRegistry.Instance.IsNewRoomId(id))
+    /// <summary>A room: one of the game's by its name (<c>Game.World.Rooms[RoomId.LinksHouse]</c>), or a mod's own (<see cref="NewId"/>).</summary>
+    public Room this[RoomId id] => this[(int)id];
+    internal Room this[int id] => id >= 0 && (id < 0x128 || RoomRegistry.Instance.IsNewRoomId(id))
         ? _all.TryGetValue(id, out var r) ? r : _all[id] = new Room(id)
         : throw new ArgumentOutOfRangeException(nameof(id), $"no room 0x{id:X}");
 
@@ -383,10 +389,10 @@ public sealed class Entrance
     public string Name => Enum.IsDefined(Id) ? Id.ToString() : $"entrance 0x{_id:X2}";
 
     /// <summary>The room it leads to; set: another (from the next time Link goes in).</summary>
-    public int Room
+    public RoomId Room
     {
-        get => Word("kEntranceData_rooms");
-        set => SetWord("kEntranceData_rooms", value);
+        get => (RoomId)Word("kEntranceData_rooms");
+        set => SetWord("kEntranceData_rooms", (int)value);
     }
 
     /// <summary>Where Link comes in, in world pixels.</summary>

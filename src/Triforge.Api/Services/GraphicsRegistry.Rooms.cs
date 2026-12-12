@@ -50,7 +50,8 @@ public sealed partial class GraphicsRegistry
     /// <paramref name="sy"/>; 2 single pieces; 3 special) drawn on layer <paramref name="layer"/> (0 the main one, 1
     /// the second) of game room <paramref name="room"/> (0x000-0x127)'s look.
     /// </summary>
-    public RoomObjectPicture Object(int room, int family, int id, int sx = 0, int sy = 0, int layer = 0)
+    public RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0) => Object((int)room, family, id, sx, sy, layer);
+    internal RoomObjectPicture Object(int room, int family, int id, int sx = 0, int sy = 0, int layer = 0)
     {
         if (family != 1) { sx = 0; sy = 0; }
         var key = (room, family, id, sx, sy, layer);

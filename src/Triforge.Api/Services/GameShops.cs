@@ -11,7 +11,7 @@ namespace Triforge.Api;
 /// <param name="Area">The overworld area Link came in from.</param>
 /// <param name="Place">The place, 0-2 (left to right).</param>
 /// <param name="Ware">The game's ware there.</param>
-public readonly record struct ShopPlace(int Room, AreaId Area, int Place, ShopWareKind Ware);
+public readonly record struct ShopPlace(RoomId Room, AreaId Area, int Place, ShopWareKind Ware);
 
 /// <summary>A mod's ware in a shop: its picture (16 x 16 at most, as the game's), its price, when it may be bought, and
 /// what buying it does (the mod gives the item: <see cref="PlayerCharacter.Receive"/>...).</summary>
@@ -61,24 +61,24 @@ public sealed partial class GameShops
         {
             s_wares = value;
             ModHost.Menus.ShopWare = value == null ? null : (place, item) =>
-                s_wares(new ShopPlace(Ram.dungeon_room_index, (AreaId)Ram.overworld_area_index, place, (ShopWareKind)item)) is { } w ? new Adapter(w) : null;
+                s_wares(new ShopPlace((RoomId)Ram.dungeon_room_index, (AreaId)Ram.overworld_area_index, place, (ShopWareKind)item)) is { } w ? new Adapter(w) : null;
         }
     }
 
-    private Func<int, int, bool> s_keeperHidden;
+    private Func<RoomId, AreaId, bool> s_keeperHidden;
 
     /// <summary>
     /// The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent,
     /// not in Link's way (a mod puts its own person there: <see cref="ActorQuery.Spawn(PersonId, int, int, Facing)"/>);
     /// his items are still put out. Null: always there. One mod's answer at a time.
     /// </summary>
-    public Func<int, int, bool> KeeperHidden
+    public Func<RoomId, AreaId, bool> KeeperHidden
     {
         get => s_keeperHidden;
         set
         {
             s_keeperHidden = value;
-            ModHost.Menus.ShopKeeperHidden = value == null ? null : () => value(Ram.dungeon_room_index, Ram.overworld_area_index);
+            ModHost.Menus.ShopKeeperHidden = value == null ? null : () => value((RoomId)Ram.dungeon_room_index, (AreaId)Ram.overworld_area_index);
         }
     }
 

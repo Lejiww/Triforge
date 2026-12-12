@@ -85,7 +85,8 @@ public sealed partial class LightRegistry
                              World = world ?? throw new ArgumentNullException(nameof(world)) });
 
     /// <summary>A light in a room (a building or a dungeon's), in the room's world pixels as Link's there.</summary>
-    public WorldLight InRoom(int room, int x, int y, float radius, LightColor? color = null, float flicker = 0f) =>
+    public WorldLight InRoom(RoomId room, int x, int y, float radius, LightColor? color = null, float flicker = 0f) => InRoom((int)room, x, y, radius, color, flicker);
+    internal WorldLight InRoom(int room, int x, int y, float radius, LightColor? color = null, float flicker = 0f) =>
         Add(new WorldLight { X = x, Y = y, Radius = radius, Color = color ?? LightColor.Lantern, Flicker = flicker, Room = room });
 
     /// <summary>A light where Link is now (the room, the world he is in).</summary>
@@ -119,7 +120,7 @@ public sealed partial class LightRegistry
 
     private WorldLight At(WorldLight l)
     {
-        l.Room = WorldRegistry.Instance.Room;
+        l.Room = WorldRegistry.Instance.RoomNumber;
         l.DarkWorld = WorldRegistry.Instance.IsDarkWorld;
         l.World = WorldRegistry.Instance.IsIndoors ? null : WorldRegistry.Instance.ModWorld;
         return l;
@@ -127,7 +128,7 @@ public sealed partial class LightRegistry
 
     private bool IsHere(WorldLight l) =>
         l.On && l.Radius > 0f && l.Strength > 0f &&
-        (WorldRegistry.Instance.IsIndoors ? l.Room == WorldRegistry.Instance.Room
+        (WorldRegistry.Instance.IsIndoors ? l.Room == WorldRegistry.Instance.RoomNumber
                          : l.Room < 0 && l.World == WorldRegistry.Instance.ModWorld && (l.World != null || l.DarkWorld == WorldRegistry.Instance.IsDarkWorld));
 
     /// <summary>

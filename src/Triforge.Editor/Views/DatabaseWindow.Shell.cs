@@ -634,7 +634,7 @@ public sealed partial class DatabaseWindow
         if (w.Parent >= 0)
         {
             var parent = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)w.Parent].Pictures;
-            if (parent.Room is int r) room = r; else if (parent.Area is { } a) area = (int)a;
+            if (parent.Room is RoomId r) room = (int)r; else if (parent.Area is { } a) area = (int)a;
         }
         if (w.Overlord >= 0 && Triforge.Api.SpritePictures.RoomWithOverlord(w.Overlord) is int ro and >= 0) room = ro;
         return room >= 0 ? Try(own.InRoom(room)) : area >= 0 ? Try(own.In((Triforge.Api.AreaId)area)) : null;

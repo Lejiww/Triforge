@@ -15,7 +15,7 @@ A mod's dungeon: its own small keys, big key, map and compass, as the game's dun
 
 | Member | What it does |
 |---|---|
-| `int BossRoom { get; set; }` | The room of its boss (the compass marks it on the map), -1: none. |
+| `RoomId? BossRoom { get; set; }` | The room of its boss (the compass marks it on the map); null: none. |
 | `DungeonId DungeonId { get; }` | Its id, as the game's dungeons have theirs: the dungeon to give an entrance ([EntranceRegistry.AddLike](EntranceRegistry)). |
 | `string FullId { get; }` | Its full id: "Mod.Id". |
 | `bool HasBigKey { get; set; }` | Link has its big key (the game file played). |
@@ -34,7 +34,7 @@ A mod's dungeon: its own small keys, big key, map and compass, as the game's dun
 
 | Member | What it does |
 |---|---|
-| `void AddRoom(int room, int floor = 0)` | A room of the dungeon, on a floor (0 = 1F, 1 = 2F, -1 = B1...): the map screen shows it once Link has the dungeon's map (rooms Link has been in show anyway, on the floor he was on). |
+| `void AddRoom(RoomId room, int floor = 0)` | A room of the dungeon, on a floor (0 = 1F, 1 = 2F, -1 = B1...): the map screen shows it once Link has the dungeon's map (rooms Link has been in show anyway, on the floor he was on). |
 | `void ClearRooms()` | Takes every room off its map (a dungeon whose rooms change: AddRoom the new ones). |
 
-**Types used here:** [DungeonId](DungeonId), [DungeonPrize](DungeonPrize), [Mod](Mod), [ModScreen](ModScreen)
+**Types used here:** [DungeonId](DungeonId), [DungeonPrize](DungeonPrize), [Mod](Mod), [ModScreen](ModScreen), [RoomId](RoomId)

@@ -32,8 +32,8 @@ Game.World.Lights.Glow(s.X + 8, s.Y + 8, 24, LightColor.Fire, flicker: 1f);   //
 | `void Clear()` | Takes every light away (those of all mods). |
 | `void Glow(int x, int y, float radius, LightColor? color = null, float flicker = 0f, float strength = 1f)` | A light for this frame only, where Link is: call it each frame for a light that moves. |
 | `WorldLight Here(int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light where Link is now (the room, the world he is in). |
-| `WorldLight InRoom(int room, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light in a room (a building or a dungeon's), in the room's world pixels as Link's there. |
+| `WorldLight InRoom(RoomId room, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light in a room (a building or a dungeon's), in the room's world pixels as Link's there. |
 | `WorldLight InWorld(ModWorld world, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light outdoors in a mod's world. |
 | `WorldLight Outdoors(int x, int y, float radius, LightColor? color = null, float flicker = 0f, bool darkWorld = false)` | A light outdoors in the game's own overworld (the Light World, or the Dark World with `darkWorld`). |
 
-**Types used here:** [LightColor](LightColor), [ModWorld](ModWorld), [WorldLight](WorldLight)
+**Types used here:** [LightColor](LightColor), [ModWorld](ModWorld), [RoomId](RoomId), [WorldLight](WorldLight)

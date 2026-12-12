@@ -311,7 +311,7 @@ Game.Ancillas[AncillaId.Arrow].Look = new Look(ModImage.Load(ctx.PathOf("Content
 ```csharp
 var w = Game.World;
 w.Entered += e => ctx.Log($"Link entre dans {e.Place} (venant de {e.Previous})");
-w.Rooms[0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));   // une poule chez Link
+w.Rooms[RoomId.LinksHouse].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));   // une poule chez Link
 w.Areas[AreaId.LinksHouse].SetTile(20, 30, 0x0021);                                    // une tuile du monde
 w.Entrances[EntranceId.LinksHouseIntro].Room = 0x105;                                   // une porte qui mène ailleurs
 w.Dungeons[DungeonId.EasternPalace].HasBigKey = true;                                              // la grande clé du Palais de l'Est
@@ -527,19 +527,21 @@ Game.Sound.PlayEffect(SoundEffect.Secret);                  // le petit air d'un
 Game.Sound.PlayMusic(MusicTrack.DarkWorld);
 Game.Sound.PlayAmbient(AmbientSound.HeavyRain);
 Game.World.Areas[AreaId.Kakariko].SetTile(10, 12, 0x2E6);
-var e = Game.World.Entrances.AddLike(EntranceId.EasternPalace, 0x150, DungeonId.EasternPalace);
+Game.World.Rooms[RoomId.LinksHouse].Change(d => d.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
+var e = Game.World.Entrances.AddLike(EntranceId.EasternPalace, Game.World.Rooms.NewId(34), DungeonId.EasternPalace);
 if (Game.Story.Progress >= StoryProgress.AgahnimBeaten) { ... }
 room.Change(d => { d.Tag1 = RoomTag.ClearRoomToOpen; d.Doors[0].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.SmallKey)); });
 ```
 - Les sons : `SoundEffect` (les deux canaux du jeu réunis : la valeur porte le canal), `AmbientSound`, `MusicTrack`.
 - Le monde : `AreaId` (les 160 écrans de l'overworld du jeu ; un monde de mod numérote ses propres zones), `EntranceId`,
-  `DungeonId` ; les salles : `RoomTag`, `RoomEffect`, `RoomCollision`, `RoomBackground`, `RoomDoorType`, `RoomObjectId`
+  `DungeonId`, `RoomId` (les 296 salles du jeu : `RoomId.LinksHouse`, `RoomId.EasternPalace1FBigChest`... ; les salles
+  d'un mod prennent leur identifiant par `Game.World.Rooms.NewId(banque, colonne, rangée)`) ; le contenu des salles : `RoomTag`, `RoomEffect`, `RoomCollision`, `RoomBackground`, `RoomDoorType`, `RoomObjectId`
   (et `RoomSingleObject`, `RoomSpecialObject`) ; `Facing` pour un côté.
 - L'histoire et le reste : `StoryProgress`, `MapMarker`, `CreditsScene`, `SpriteId`, `SpriteState`, `ItemId`,
   `ReceiptId`, `MailColor`, `ShopWareKind`.
 - Un numéro calculé (un générateur) se convertit : `(AreaId)a`. Les fichiers JSON (`Data/`, `scenario.json`,
   `achievements.json` : `"game:Secret"`) acceptent les noms comme les numéros.
-- Restent des numéros ce qui n'a pas de nom dans le jeu : les salles (leur place sur la grille des donjons), les
+- Restent des numéros ce qui n'a pas de nom dans le jeu : les
   textes, les sorties, les jeux de sprites et de palettes, les tuiles map16 (`OverworldTile` en nomme une partie).
 
 ## Identité d'un mod

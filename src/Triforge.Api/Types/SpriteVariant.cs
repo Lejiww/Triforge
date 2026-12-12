@@ -31,13 +31,15 @@ public sealed class SpriteVariant
     public ILook Look { get; set; }
 
     /// <summary>The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant.</summary>
-    public void PlaceInRoom(int room, int x, int y) => SpriteVariants.Place(SpriteVariants.RoomKey(room, x, y), this);
+    public void PlaceInRoom(RoomId room, int x, int y) => PlaceInRoom((int)room, x, y);
+    internal void PlaceInRoom(int room, int x, int y) => SpriteVariants.Place(SpriteVariants.RoomKey(room, x, y), this);
 
     /// <summary>The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant.</summary>
     public void PlaceInArea(AreaId area, int x, int y) => SpriteVariants.Place(SpriteVariants.AreaKey((int)area, x, y), this);
 
     /// <summary>The sprite at tile (x, y) of a room the game's again.</summary>
-    public static void ClearRoomPlace(int room, int x, int y) => SpriteVariants.Place(SpriteVariants.RoomKey(room, x, y), null);
+    public static void ClearRoomPlace(RoomId room, int x, int y) => ClearRoomPlace((int)room, x, y);
+    internal static void ClearRoomPlace(int room, int x, int y) => SpriteVariants.Place(SpriteVariants.RoomKey(room, x, y), null);
 
     /// <summary>The sprite at tile (x, y) of an area the game's again.</summary>
     public static void ClearAreaPlace(AreaId area, int x, int y) => SpriteVariants.Place(SpriteVariants.AreaKey((int)area, x, y), null);

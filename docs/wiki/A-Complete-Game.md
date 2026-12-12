@@ -27,7 +27,9 @@ public sealed class SmallQuestMod : Mod
     public override void LoadServer(ModServer server) { }      // a game for one player
 
     private const int Cell = (int)AreaId.LinksHouse;           // the Meadow's one area, at the house area's place
-    private const int FirstRoom = 0x2210, BossRoom = 0x2200;
+    // the Hollow's two rooms, one above the other in a bank of rooms of the mod's own
+    private static RoomId BossRoom => Game.World.Rooms.NewId(bank: 34, column: 0, row: 0);
+    private static RoomId FirstRoom => BossRoom + 16;
     private const int WardenBeaten = 1;                        // the story's switch
 
     private ModWorld _meadow;
@@ -67,7 +69,7 @@ public sealed class SmallQuestMod : Mod
     // The dungeon: two new rooms, a chest, the boss, the way in and the way out.
     private void BuildHollow(ModContext context, Warden warden)
     {
-        var header = Game.World.Rooms[0x0F2].Definition.Header;     // the look of a plain room of the game
+        var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;     // the look of a plain room of the game
 
         var first = new RoomDefinition { Layout = 7, Floor1 = 1, Floor2 = 14 };
         header.CopyTo(first.Header, 0);

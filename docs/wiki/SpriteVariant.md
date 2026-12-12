@@ -32,9 +32,9 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 | Member | What it does |
 |---|---|
 | `void PlaceInArea(AreaId area, int x, int y)` | The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant. |
-| `void PlaceInRoom(int room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
+| `void PlaceInRoom(RoomId room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
 | `static void ClearAll()` | Every place of every variant the game's again. |
 | `static void ClearAreaPlace(AreaId area, int x, int y)` | The sprite at tile (x, y) of an area the game's again. |
-| `static void ClearRoomPlace(int room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
+| `static void ClearRoomPlace(RoomId room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
 
-**Types used here:** [AreaId](AreaId), [ILook](ILook), [SpriteId](SpriteId)
+**Types used here:** [AreaId](AreaId), [ILook](ILook), [RoomId](RoomId), [SpriteId](SpriteId)

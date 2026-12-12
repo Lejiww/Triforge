@@ -25,8 +25,8 @@ look at the game.
     }
   },
   "spawns": [
-    { "area": "0x2C", "type": "Slime", "x": 360, "y": 260 },
-    { "room": "0x104", "type": "Octorok", "x": 300, "y": 300 }
+    { "area": "LinksHouse", "type": "Slime", "x": 360, "y": 260 },
+    { "room": "LinksHouse", "type": "Octorok", "x": 300, "y": 300 }
   ],
   "texts": { "0x5C": "Ah, [Name]!" },
   "engineTexts": { "pause.continue": "Back to it" },
@@ -38,7 +38,7 @@ look at the game.
 |---|---|
 | `types` | Changes a type that exists: a sprite of the game (by its name), an ancilla, or a mod's own. `health`, `touchDamage`, `look`, `behavior`. |
 | `enemies` | New enemies of this mod, made from the file. Give a `look`: the type draws nothing itself. With no `behavior` it stays in place. |
-| `spawns` | Puts a type in a room or an area each time Link comes in (`x`, `y` in the place's pixels). |
+| `spawns` | Puts a type in a room or an area, by their names, each time Link comes in (`x`, `y` in the place's pixels). |
 | `texts` | The messages of the text box, by number. |
 | `engineTexts` | The engine's own texts, by key. |
 | `palettes` | Colors of a palette, by name then by color number. |
@@ -65,7 +65,8 @@ They are the same as in code: [Behaviors](Writing-Behaviors).
 ## Writing them
 
 - Comments and trailing commas are allowed.
-- Numbers may be written in hexadecimal as text: `"0x5C"`.
+- The game's things are written by their names in the API (`"LinksHouse"`, `"Octorok"`); numbers may be written in
+  hexadecimal as text: `"0x5C"`.
 - Colors are `"#RRGGBB"` or `"#RRGGBBAA"`.
 - Pictures are paths from the mod's folder: `"Content/slime.png"`.
 - A bad entry is written to `Mods/mods.log` with its place (`Data/enemies.json: enemies.Slime: why`) and skipped;

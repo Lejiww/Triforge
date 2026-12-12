@@ -26,7 +26,7 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 | `AreaId? Area { get; }` | The overworld area whose graphics and colors the pictures have: one where the game puts this sprite (the one asked with [SpritePictures.In](SpritePictures)); null when it lives only indoors ([SpritePictures.Room](SpritePictures)) or nowhere the game places it (spawned by another sprite: no pictures). |
 | `bool Exists { get; }` | The game has pictures of it (it lives in an area or a room). |
 | `SpriteId Id { get; }` | The sprite. |
-| `int? Room { get; }` | The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a Keese: a cave's); null otherwise. |
+| `RoomId? Room { get; }` | The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a Keese: a cave's); null otherwise. |
 
 **Methods**
 
@@ -37,4 +37,4 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 | `SpritePictures In(AreaId area)` | The same sprite as it looks in `area` (that area's graphics and colors: the game loads other ones in the Dark World...). The sprite's own area when it lives in several. |
 | `List<SpriteFrame> Walking(Facing facing)` | Its pictures facing a way as it walks (the events' people): the pictures the game showed while it moved that way (Shown), else those of its sprite_D most seen moving that way, else its first. |
 
-**Types used here:** [AreaId](AreaId), [Facing](Facing), [SpriteFrame](SpriteFrame), [SpriteId](SpriteId)
+**Types used here:** [AreaId](AreaId), [Facing](Facing), [RoomId](RoomId), [SpriteFrame](SpriteFrame), [SpriteId](SpriteId)

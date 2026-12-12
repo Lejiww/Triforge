@@ -24,10 +24,12 @@ public sealed class RoomChecks
     public int DoorSlotAt(int position, int attribute) => DoorSlots.SlotAt(position, attribute);
 
     /// <summary>Link put in <paramref name="room"/> at (x, y) facing that way, as an arrival by a portal (a test of the room).</summary>
-    public void TestArrive(int room, int x, int y, Facing facing) => RoomFrame.TestArrive(room, x, y, (int)facing << 1);
+    public void TestArrive(RoomId room, int x, int y, Facing facing) => TestArrive((int)room, x, y, facing);
+    internal void TestArrive(int room, int x, int y, Facing facing) => RoomFrame.TestArrive(room, x, y, (int)facing << 1);
 
     /// <summary>The room's frame as the engine knows it, in one line: its bounds, arrival quadrant and portals; null when it has none.</summary>
-    public string FrameReport(int room)
+    public string FrameReport(RoomId room) => FrameReport((int)room);
+    internal string FrameReport(int room)
     {
         if (!RoomFrame.Rooms.TryGetValue(room, out var s))
             return null;

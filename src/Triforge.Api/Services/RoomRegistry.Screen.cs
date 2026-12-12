@@ -32,5 +32,6 @@ public sealed partial class RoomRegistry
     }
 
     /// <summary>Link taken into a room onto a tile (16 pixels, his feet), now (indoors: at once; outdoors: through the iris).</summary>
-    public void Enter(int room, int tileX, int tileY) => RoomArrival.Enter(room, tileX, tileY);
+    public void Enter(RoomId room, int tileX, int tileY) => Enter((int)room, tileX, tileY);
+    internal void Enter(int room, int tileX, int tileY) => RoomArrival.Enter(room, tileX, tileY);
 }

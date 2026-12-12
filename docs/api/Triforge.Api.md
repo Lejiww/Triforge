@@ -906,12 +906,12 @@ The game's boss fights as a mod moves the bosses (the randomizers' boss shuffle,
 | | |
 |---|---|
 | `bool ArrghusOnGround { get; set; }` | Arrghus stands on the ground (the game: he needs his room's water, else he dies at once). |
-| `Func<int, bool> BlindAtOnce { get; set; }` | The rooms where Blind fights as soon as Link comes in (null: the game's, the maiden first). |
-| `Func<int, bool> BossesWade { get; set; }` | The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null: the game's. |
-| `int? HeartAtLinkRoom { get; set; }` | With [BossRules.HeartInMiddle](#bossrules): the room where it falls in Link's place instead (a room whose middle may be a pit); null: none. |
+| `Func<RoomId, bool> BlindAtOnce { get; set; }` | The rooms where Blind fights as soon as Link comes in (null: the game's, the maiden first). |
+| `Func<RoomId, bool> BossesWade { get; set; }` | The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null: the game's. |
+| `RoomId? HeartAtLinkRoom { get; set; }` | With [BossRules.HeartInMiddle](#bossrules): the room where it falls in Link's place instead (a room whose middle may be a pit); null: none. |
 | `bool HeartInMiddle { get; set; }` | A boss's heart container falls in the middle of the screen Link is in (false: the game's place). |
-| `Func<int, bool> MothulaNoSpikes { get; set; }` | The rooms where Mothula sends no spikes (they run round the edge of Skull Woods' arena, in a room's bottom right quarter: elsewhere over a pit maybe); null: the game's. |
-| `Func<int, int> SpriteColorsOf { get; set; }` | The game room whose sprite colors a room takes (its palette's three sprite palettes: a boss moved there drawn in its own room's colors), -1 or null its own. |
+| `Func<RoomId, bool> MothulaNoSpikes { get; set; }` | The rooms where Mothula sends no spikes (they run round the edge of Skull Woods' arena, in a room's bottom right quarter: elsewhere over a pit maybe); null: the game's. |
+| `Func<RoomId, RoomId?> SpriteColorsOf { get; set; }` | The game room whose sprite colors a room takes (its palette's three sprite palettes: a boss moved there drawn in its own room's colors), null its own. |
 | `bool TrinexxNoIceFloor { get; set; }` | Trinexx's ice breath leaves the floor as it was (the game: ice tiles of Turtle Rock's tile set; the Enemizer takes them away, wrong elsewhere). |
 
 **Methods**
@@ -1871,7 +1871,7 @@ An entrance: a door of the overworld and the room it leads to (the game's kEntra
 | `string Name { get; }` | Its name in the API ("Sanctuary"; "entrance 0x92" for a mod's). |
 | `int PlayerX { get; set; }` | Where Link comes in, in world pixels. |
 | `int PlayerY { get; set; }` | Where Link stands as he comes in, y (room pixels). |
-| `int Room { get; set; }` | The room it leads to; set: another (from the next time Link goes in). |
+| `RoomId Room { get; set; }` | The room it leads to; set: another (from the next time Link goes in). |
 
 **Methods**
 
@@ -2075,8 +2075,8 @@ Entrances: how Link gets into a room from the overworld (door or hole), with the
 
 | | |
 |---|---|
-| `EntranceId Add(int room, int tileX, int tileY, DungeonId? dungeon = null, MusicTrack? music = null, int? floor = null)` | Adds an entrance into a room onto a tile (16 pixels; Link's feet there, the view on him): made like the game's entrance into that room nearest the tile, else like a house's door (a room of a mod's or of one's own) or its dungeon's. Its dungeon, music and floor given replace those. Returns its id (to a door: [EntranceRegistry.AddOverworldDoor](#entranceregistry), [EntranceRegistry.RedirectDoor](#entranceregistry); a warp: [WorldRegistry.EnterEntrance](#worldregistry)). |
-| `EntranceId AddLike(EntranceId existing, int room, DungeonId? dungeon = null, MusicTrack? music = null)` | Adds an entrance made like an existing one (same position in its room, camera, starting quadrant, doorway, floor, music, dungeon) but leading into `room`; its dungeon (a mod's: [ModDungeon.DungeonId](#moddungeon); [DungeonId.None](#dungeonid): none) and music given replace the copied ones. Returns its id. |
+| `EntranceId Add(RoomId room, int tileX, int tileY, DungeonId? dungeon = null, MusicTrack? music = null, int? floor = null)` | Adds an entrance into a room onto a tile (16 pixels; Link's feet there, the view on him): made like the game's entrance into that room nearest the tile, else like a house's door (a room of a mod's or of one's own) or its dungeon's. Its dungeon, music and floor given replace those. Returns its id (to a door: [EntranceRegistry.AddOverworldDoor](#entranceregistry), [EntranceRegistry.RedirectDoor](#entranceregistry); a warp: [WorldRegistry.EnterEntrance](#worldregistry)). |
+| `EntranceId AddLike(EntranceId existing, RoomId room, DungeonId? dungeon = null, MusicTrack? music = null)` | Adds an entrance made like an existing one (same position in its room, camera, starting quadrant, doorway, floor, music, dungeon) but leading into `room`; its dungeon (a mod's: [ModDungeon.DungeonId](#moddungeon); [DungeonId.None](#dungeonid): none) and music given replace the copied ones. Returns its id. |
 | `void AddOverworldDoor(AreaId area, int tileX, int tileY, EntranceId entrance)` | Adds an overworld door: the map16 tile at (tileX, tileY) of an area (16-pixel tiles from the area's top left) leads to `entrance`. The tile must look like a door to the game (its door tiles, e.g. placed with Game.World.Overworld). |
 | `EntranceId DoorEntrance(int door)` | The entrance an overworld door leads to now (its place in the game's door table). |
 | `IEnumerator<Entrance> GetEnumerator()` |  |
@@ -2084,7 +2084,7 @@ Entrances: how Link gets into a room from the overworld (door or hole), with the
 | `EntranceId RedirectDoor(int door, EntranceId to, string label = null)` | Makes one overworld door lead to `to`: the door at place `door` of the game's door table (from 0; doors sharing its entrance, such as the fairies' caves, keep theirs). Returns the entrance it led to. `label` names the place in the menu shown when another mod uses the same door (Game.Events.World.EntranceEntering's warps; else the mod's name). Led back to its game entrance, the door is the game's again. |
 | `EntranceId RedirectHole(int hole, EntranceId to)` | Makes one overworld hole lead to `to`: the hole at place `hole` of the game's hole table (from 0; kFallHole_Entrances). Returns the entrance it led to. |
 | `void RemoveOverworldDoor(AreaId area, int tileX, int tileY)` | Takes away the overworld door at (tileX, tileY) of an area (the game's or a mod's). |
-| `int RoomOf(EntranceId entrance)` | Room an entrance leads into. |
+| `RoomId RoomOf(EntranceId entrance)` | Room an entrance leads into. |
 | `void SetCaveExit(IReadOnlyList<int> row)` | Where Link comes out of a cave of one door when he did not come in by a door (a starting point in it): an exit row as [Exit.Set](#exit) takes it (area, map16 load offset, scroll y x, Link's y x, camera y x, the two map loading counters, door 1 2), the doors as the entrance's (z3randomizer's AllowStartFromSingleEntranceCave). |
 
 <a id="equipment"></a>
@@ -6010,11 +6010,11 @@ A mod's wares in the game's shops. [GameShops.Wares](#gameshops) is asked as a s
 
 | | |
 |---|---|
-| `Func<int, int, bool> KeeperHidden { get; set; }` | The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent, not in Link's way (a mod puts its own person there: [ActorQuery.Spawn](#actorquery)); his items are still put out. Null: always there. One mod's answer at a time. |
+| `Func<RoomId, AreaId, bool> KeeperHidden { get; set; }` | The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent, not in Link's way (a mod puts its own person there: [ActorQuery.Spawn](#actorquery)); his items are still put out. Null: always there. One mod's answer at a time. |
 | `string NotEnoughText { get; set; }` | What the shopkeeper says when Link has not enough rupees. |
 | `int[] Prices { get; set; }` | The price of each of the game's wares (index: [ShopWareKind](#shopwarekind) - 7: red potion, fighter's shield, fire shield, heart, arrows, bombs, bee), null or 0: the game's (150, 50, 500, 10, 30, 50, 10), -1: free (no price under it). A price changed is drawn under the ware in the HUD's digits. |
 | `string SoldOutText { get; set; }` | What the shopkeeper says when a ware cannot be bought now ([ShopOffer.CanBuy](#shopoffer)). |
-| `IReadOnlyCollection<(int, AreaId)> StockedShops { get; }` | The shops whose stock was set ([GameShops.SetStock](#gameshops)), by room and area. |
+| `IReadOnlyCollection<(RoomId, AreaId)> StockedShops { get; }` | The shops whose stock was set ([GameShops.SetStock](#gameshops)), by room and area. |
 | `Func<ShopPlace, ShopWare> Wares { get; set; }` | The mod's ware at each place of the game's shops, asked as a shopkeeper puts out his items: a ware takes the game's item's place, null keeps the game's, [ShopWare.Nothing](#shopware) leaves the place empty. One mod's answer at a time. |
 
 **Methods**
@@ -6024,8 +6024,8 @@ A mod's wares in the game's shops. [GameShops.Wares](#gameshops) is asked as a s
 | `bool Open(string question, IReadOnlyList<ShopOffer> offers, Action<ShopOffer> done = null)` | Opens a shop anywhere: the question, then one or two offers and "Nothing"; Link pays and gets what he buys (not enough rupees: the shopkeeper says so). `done` gets the offer bought, or null. Only while Link walks around: false otherwise. |
 | `bool OpenInn(int price, Action<bool> done = null, string question = null)` | Opens an inn anywhere: asked, then the screen goes dark, Link's hearts and magic come back. `done` gets whether he rested. Only while Link walks around: false otherwise. |
 | `void ResetAllStock()` | Every shop back to what the game puts out. |
-| `void ResetStock(int room, AreaId area)` | The shop of that room and area back to what the game puts out. |
-| `void SetStock(int room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)` | What a game shop puts out, by its room and the overworld area Link came in from: its three places, left to right ([ShopSlot](#shopslot)). A mod's own wares ([GameShops.Wares](#gameshops)) still come first. |
+| `void ResetStock(RoomId room, AreaId area)` | The shop of that room and area back to what the game puts out. |
+| `void SetStock(RoomId room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)` | What a game shop puts out, by its room and the overworld area Link came in from: its three places, left to right ([ShopSlot](#shopslot)). A mod's own wares ([GameShops.Wares](#gameshops)) still come first. |
 
 <a id="gamesound"></a>
 ## GameSound
@@ -6094,7 +6094,7 @@ The main story's rules, starting points and ending: what the game decides from i
 |---|---|
 | `StoryCredits Credits { get; }` | The ending's credits, piece by piece. |
 | `Func<ModHdScreen> Ending { get; set; }` | The adventure's ending, a mod's screen in place of the game's (the Triforce room and the credits): it opens when the ending begins (the [GameStory.EndingRoom](#gamestory)'s hole or [GameStory.EndGame](#gamestory)), the game paused below; closing it goes back to the title, as the game's own end does. Null: the game's ending. |
-| `int? EndingRoom { get; set; }` | The room whose hole ends the game (Link falls into it: the Triforce room and the credits). The game's: room 0, where Ganon is beaten; null: no hole ends it. |
+| `RoomId? EndingRoom { get; set; }` | The room whose hole ends the game (Link falls into it: the Triforce room and the credits). The game's: room 0, where Ganon is beaten; null: no hole ends it. |
 | `Func<int, string> FileChapter { get; set; }` | A line under each game file's name on the file select screen (the chapter it is at, its world...), from its file number 1-3 (read its data with [ModFileData.GetOf](#modfiledata) or [GameFile](#gamefile)); null or empty: nothing. In the game's 8x8 letters (A-Z, 0-9, a few signs), 20 letters fit. |
 | `int? FirstStart { get; set; }` | Where a game file whose story has not begun (step 0, starting point 0) starts: null, Link's bed and the game's intro; else a starting point (no intro: see [StoryRule.Intro](#storyrule)). |
 | `StoryFlags Flags { get; set; }` | The main story's marks in the game file (besides its step, [GameStory.Progress](#gamestory)). |
@@ -6328,7 +6328,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `void DrawWorldStanding(ModImage image, int frame, int x, int y, int footY = -2147483648, int priority = 2, bool flipX = false)` | Same as [GraphicsRegistry.DrawWorld](#graphicsregistry) for scenery standing on the ground with its foot at world `footY` (default: the picture's bottom), a post, a statue, a sign: in front of the game's sprites (Link, people, enemies) whose feet are above its foot, behind those below; among the mods' pictures the order by their foot stays. |
 | `void FitSprites(string originalData)` | From now on, every sprite that appears where its sheets or colours are not loaded is drawn with its own pictures (every graphic brings what it needs): for a game data edited from `originalData` (the original zelda3_assets.dat it was made from), whose own placements the game draws as ever. |
 | `void HideGameLayers(bool background, bool foreground)` | Hides some of the game's layers this frame (their tiles still make walls, water... as before): the game's background (BG2: the overworld's ground, a room's floor and walls) and foreground (BG1: roofs, trees' tops, a room's upper layer), to show the backdrop pictures or a picture of the mod's own instead. |
-| `RoomObjectPicture Object(int room, int family, int id, int sx = 0, int sy = 0, int layer = 0)` | Object `id` of family `family` (1 stretchable, size `sx` x `sy`; 2 single pieces; 3 special) drawn on layer `layer` (0 the main one, 1 the second) of game room `room` (0x000-0x127)'s look. |
+| `RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0)` | Object `id` of family `family` (1 stretchable, size `sx` x `sy`; 2 single pieces; 3 special) drawn on layer `layer` (0 the main one, 1 the second) of game room `room` (0x000-0x127)'s look. |
 | `bool PersonHasDirections(PersonId kind)` | A person has the game's four directions (else only his front view, whatever his facing). |
 | `PersonPicture PersonPicture(PersonId kind, Facing facing = Facing.Down, int frame = 0)` | A person's picture facing `facing`, frame 0 or 1, and where its top left is from his place. |
 | `void ResetAll()` | Every change of every graphic away. |
@@ -7355,7 +7355,7 @@ Game.World.Lights.Glow(s.X + 8, s.Y + 8, 24, LightColor.Fire, flicker: 1f);   //
 | `void Clear()` | Takes every light away (those of all mods). |
 | `void Glow(int x, int y, float radius, LightColor? color = null, float flicker = 0f, float strength = 1f)` | A light for this frame only, where Link is: call it each frame for a light that moves. |
 | `WorldLight Here(int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light where Link is now (the room, the world he is in). |
-| `WorldLight InRoom(int room, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light in a room (a building or a dungeon's), in the room's world pixels as Link's there. |
+| `WorldLight InRoom(RoomId room, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light in a room (a building or a dungeon's), in the room's world pixels as Link's there. |
 | `WorldLight InWorld(ModWorld world, int x, int y, float radius, LightColor? color = null, float flicker = 0f)` | A light outdoors in a mod's world. |
 | `WorldLight Outdoors(int x, int y, float radius, LightColor? color = null, float flicker = 0f, bool darkWorld = false)` | A light outdoors in the game's own overworld (the Light World, or the Dark World with `darkWorld`). |
 
@@ -8036,7 +8036,7 @@ A mod's dungeon: its own small keys, big key, map and compass, as the game's dun
 
 | | |
 |---|---|
-| `int BossRoom { get; set; }` | The room of its boss (the compass marks it on the map), -1: none. |
+| `RoomId? BossRoom { get; set; }` | The room of its boss (the compass marks it on the map); null: none. |
 | `DungeonId DungeonId { get; }` | Its id, as the game's dungeons have theirs: the dungeon to give an entrance ([EntranceRegistry.AddLike](#entranceregistry)). |
 | `string FullId { get; }` | Its full id: "Mod.Id". |
 | `bool HasBigKey { get; set; }` | Link has its big key (the game file played). |
@@ -8055,7 +8055,7 @@ A mod's dungeon: its own small keys, big key, map and compass, as the game's dun
 
 | | |
 |---|---|
-| `void AddRoom(int room, int floor = 0)` | A room of the dungeon, on a floor (0 = 1F, 1 = 2F, -1 = B1...): the map screen shows it once Link has the dungeon's map (rooms Link has been in show anyway, on the floor he was on). |
+| `void AddRoom(RoomId room, int floor = 0)` | A room of the dungeon, on a floor (0 = 1F, 1 = 2F, -1 = B1...): the map screen shows it once Link has the dungeon's map (rooms Link has been in show anyway, on the floor he was on). |
 | `void ClearRooms()` | Takes every room off its map (a dungeon whose rooms change: AddRoom the new ones). |
 
 <a id="modfiledata"></a>
@@ -8171,7 +8171,7 @@ The mods' items: which Link has (per game file) and which is on Y.
 | | |
 |---|---|
 | `void Bind(Buttons button, ModItemType type)` | Puts an item on X, L or R: pressed while Link walks around, it is used like on Y (if Link has it), without being equipped; the game's own use of that button (X: the map) is then off while Link walks around. When the player switches items with L / R (the ItemSwitchLR setting), L and R stay theirs: items bound there wait. Null takes the button back. |
-| `ModItemType ChestItemOf(int room, int chest)` | The mod's item a chest of a room holds (its place among the room's chests, from 0), or null. |
+| `ModItemType ChestItemOf(RoomId room, int chest)` | The mod's item a chest of a room holds (its place among the room's chests, from 0), or null. |
 | `void Equip(ModItemType type)` | Puts an owned item on Y (null: back to the game's item). |
 | `ModItemType GiftOf(SpriteId giver, ReceiptId gift)` | The mod's item given for that gift ([ModItemRegistry.SetGift](#moditemregistry)), or null. |
 | `void Give(ModItemType type)` | Gives Link the item (it appears in the menu; nothing else happens: show a text or play a sound yourself). |
@@ -10143,13 +10143,13 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 
 | | |
 |---|---|
-| `(int, int, int)? BigRoom { get; }` | The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null. |
+| `(RoomId, int, int)? BigRoom { get; }` | The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null. |
 | `IReadOnlyList<RoomChest> Chests { get; }` | Its chests and what they hold (a copy). |
 | `RoomDefinition Definition { get; }` | What the game loads for it now (a copy; [Room.Change](#room) or [Room.Set](#room) to change it). |
 | `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
 | `int? Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (the game's 0-78, or one made with [WorldRegistry.Exits](#worldregistry)), instead of the overworld door he came in by; null: that door. |
 | `int Flags { get; set; }` | The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen). |
-| `int Id { get; }` | The game's number of it (an area's, a room's). |
+| `RoomId Id { get; }` | Which room it is: one of the game's by its name, or a mod's ([RoomRegistry.NewId](#roomregistry)). |
 | `bool IsChanged { get; }` | A mod set it ([Room.Set](#room), [Room.Change](#room)). |
 | `bool IsGame { get; }` | One of the game's rooms (else a mod's new id). |
 | `bool IsHere { get; }` | Link is there now. |
@@ -10289,8 +10289,8 @@ The rooms as the engine keeps them, for a mod's own checks and logs ([RoomRegist
 |---|---|
 | `int DoorSlotAt(int position, int attribute)` | The door slot of a doorway tile (position in the tile attributes, its attribute). |
 | `int DoorTwin(int slot)` | The slot paired with door slot `slot` (its other side). |
-| `string FrameReport(int room)` | The room's frame as the engine knows it, in one line: its bounds, arrival quadrant and portals; null when it has none. |
-| `void TestArrive(int room, int x, int y, Facing facing)` | Link put in `room` at (x, y) facing that way, as an arrival by a portal (a test of the room). |
+| `string FrameReport(RoomId room)` | The room's frame as the engine knows it, in one line: its bounds, arrival quadrant and portals; null when it has none. |
+| `void TestArrive(RoomId room, int x, int y, Facing facing)` | Link put in `room` at (x, y) facing that way, as an arrival by a portal (a test of the room). |
 
 <a id="roomchest"></a>
 ## RoomChest
@@ -10356,7 +10356,7 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | `RoomCollision Collision { get; set; }` | Which layers Link walks on. |
 | `RoomEffect Effect { get; set; }` | The room's effect (a moving floor, red flashes...). |
 | `byte[] Header { get; }` | The 14 header bytes (lights, palette, tile set, sprite graphics, effects, tags, stairs). |
-| `int HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
+| `RoomId HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
 | `bool LightsOut { get; set; }` | A dark room (the lamp's light only). |
 | `int Palette { get; set; }` | The room palette (header). |
 | `int SpriteGraphics { get; set; }` | The sprite graphics set (header). |
@@ -10394,8 +10394,8 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 | | |
 |---|---|
 | `RoomDefinition Clone()` | A copy. |
-| `void SetStairDestination(int i, int room)` | Where stairs `i` (0-3) lead: a room. |
-| `int StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
+| `void SetStairDestination(int i, RoomId room)` | Where stairs `i` (0-3) lead: a room. |
+| `RoomId StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
 | `static RoomDefinition Decode(byte[] data, int dataOff, byte[] hdr, int hdrOff, byte[] spr, int sprOff, byte[] sec, int secOff)` | A room read from the game's own formats: its objects' data, its 14-byte header, its sprites (from their sort byte to 0xFF), its secrets (pairs of a word and a byte, to 0xFFFF), each from its offset. |
 
 <a id="roomdoor"></a>
@@ -10508,6 +10508,314 @@ A room's effect: its header's ([RoomDefinition.Effect](#roomdefinition)).
 | `RedFlashes` | 5 |  |
 | `TorchesToSeeFloor` | 6 | The floor seen only by torch light. |
 | `GanonsRoom` | 7 | Ganon's room. |
+
+<a id="roomid"></a>
+## RoomId
+
+```csharp
+public enum RoomId
+```
+
+The game's rooms (0x000-0x127): the rooms of its dungeons, houses and caves. [RoomRegistry](#roomregistry) holds them (`Game.World.Rooms[RoomId.LinksHouse]`). A dungeon's rooms are named by their dungeon, their floor on the game's dungeon map and what they hold (its boss, its big chest, a chest's content), else their place on the floor's map; a house's or a cave's room has the name of the entrance that leads to it ([EntranceId](#entranceid); several places can share one room). A mod's own rooms come after the game's ([RoomRegistry.NewId](#roomregistry) gives their ids).
+
+| Value | | |
+|---|---|---|
+| `PyramidGanon` | 0 | Ganon's room, inside the Pyramid. |
+| `HyruleCastle1FMiddle` | 1 | Hyrule Castle 1F: a room in the middle of the floor's map. |
+| `Sewers1FLeverRoom` | 2 | The sewers' last room, its levers, before the Sanctuary. |
+| `ChrisHoulihanRoom` | 3 | The Chris Houlihan room. |
+| `TurtleRockB1SmallKey` | 4 | Turtle Rock B1: a room with a chest (small key). |
+| `Empty005` | 5 | An empty room the game does not use. |
+| `SwampPalaceB1Arrghus` | 6 | Swamp Palace B1: Arrghus. |
+| `TowerOfHera6FMoldorm` | 7 | Tower of Hera 6F: Moldorm. |
+| `FairyCave1` | 8 | Reached by the entrance [EntranceId.FairyCave1](#entranceid). |
+| `PalaceOfDarknessB1SmallKeySouth1` | 9 | Palace of Darkness B1: a room with a chest (small key). |
+| `PalaceOfDarknessB1SmallKeySouth2` | 10 | Palace of Darkness B1: a room with a chest (small key). |
+| `PalaceOfDarknessB1NorthEast` | 11 | Palace of Darkness B1: a room in the north-east of the floor's map. |
+| `GanonsTower2FEntrance` | 12 | Ganon's Tower 2F: the entrance. |
+| `GanonsTower7FAgahnim` | 13 | Ganon's Tower 7F: Agahnim. |
+| `IcePalace1FEntrance` | 14 | Ice Palace 1F: the entrance. |
+| `Empty00F` | 15 | An empty room the game does not use. |
+| `PyramidLower` | 16 | Inside the Pyramid, under Ganon's room. |
+| `SewersB1TreasureRoom` | 17 | The sewers' room of chests behind a wall to bomb. |
+| `Sanctuary` | 18 | The Sanctuary. |
+| `TurtleRockB1West` | 19 | Turtle Rock B1: a room in the west of the floor's map. |
+| `TurtleRockB1BigKey` | 20 | Turtle Rock B1: a room with a chest (big key). |
+| `TurtleRockB1East` | 21 | Turtle Rock B1: a room in the east of the floor's map. |
+| `SwampPalaceB1CompassNorth` | 22 | Swamp Palace B1: a room with chests (three bombs, compass). |
+| `TowerOfHera5FMiddle` | 23 | Tower of Hera 5F: a room in the middle of the floor's map. |
+| `FairyCaveDrop` | 24 | Reached by the entrance [EntranceId.FairyCaveDrop](#entranceid). |
+| `PalaceOfDarkness1FSmallKey` | 25 | Palace of Darkness 1F: a room with chests (three bombs, small key). |
+| `PalaceOfDarkness1FBigChest` | 26 | Palace of Darkness 1F: the big chest. |
+| `PalaceOfDarkness1FNorthEast` | 27 | Palace of Darkness 1F: a room in the north-east of the floor's map. |
+| `GanonsTowerB1ArmosKnights` | 28 | Ganon's Tower B1: the Armos Knights again. |
+| `GanonsTower7FMiddle` | 29 | Ganon's Tower 7F: a room in the middle of the floor's map. |
+| `IcePalaceB1Middle` | 30 | Ice Palace B1: a room in the middle of the floor's map. |
+| `IcePalaceB1BigKey` | 31 | Ice Palace B1: a room with a chest (big key). |
+| `AgahnimsTower7FAgahnim` | 32 | Agahnim's Tower 7F: Agahnim. |
+| `SewersB1KeyRat` | 33 | The sewers' rat that carries a key. |
+| `SewersB1East` | 34 | Hyrule Castle's sewers B1: a room in the east of the floor's map. |
+| `TurtleRockB1Ledge1` | 35 | Turtle Rock B1: the room of its first door on the mountain's face. |
+| `TurtleRockB1Ledge3` | 36 | Turtle Rock B1: the room of its third door on the mountain's face. |
+| `Empty025` | 37 | An empty room the game does not use. |
+| `SwampPalaceB1Middle` | 38 | Swamp Palace B1: a room in the middle of the floor's map. |
+| `TowerOfHera4FBigChest` | 39 | Tower of Hera 4F: the big chest. |
+| `SwampPalace1FEntrance` | 40 | Swamp Palace 1F: the entrance. |
+| `SkullWoodsB2Mothula` | 41 | Skull Woods B2: Mothula. |
+| `PalaceOfDarkness1FSmallKeys` | 42 | Palace of Darkness 1F: a room with chests (small key, small key). |
+| `PalaceOfDarkness1FMap` | 43 | Palace of Darkness 1F: a room with a chest (map). |
+| `DarkDeathMountainCave4` | 44 | Reached by the entrance [EntranceId.DarkDeathMountainCave4](#entranceid). |
+| `Empty02D` | 45 | An empty room the game does not use. |
+| `IcePalaceB1Compass` | 46 | Ice Palace B1: a room with a chest (compass). |
+| `KakarikoWell` | 47 | Reached by the entrances [EntranceId.KakarikoWell](#entranceid), [EntranceId.KakarikoWellDrop](#entranceid). |
+| `AgahnimsTower7FAltar` | 48 | Agahnim's Tower 7F: the altar room, where Agahnim takes Zelda away. |
+| `TowerOfHera3FMiddle` | 49 | Tower of Hera 3F: a room in the middle of the floor's map. |
+| `SewersB1SmallKey` | 50 | Hyrule Castle's sewers B1: a room with a chest (small key). |
+| `DesertPalace2FLanmolas` | 51 | Desert Palace 2F: the Lanmolas. |
+| `SwampPalaceB1TwentyRupees` | 52 | Swamp Palace B1: a room with a chest (twenty rupees). |
+| `SwampPalaceB1BigKey` | 53 | Swamp Palace B1: a room with a chest (big key). |
+| `SwampPalaceB1BigChest` | 54 | Swamp Palace B1: the big chest. |
+| `SwampPalaceB1Map` | 55 | Swamp Palace B1: a room with a chest (map). |
+| `SwampPalaceB1SouthEast` | 56 | Swamp Palace B1: a room in the south-east of the floor's map. |
+| `SkullWoodsB1NorthWest1` | 57 | Skull Woods B1: a room in the north-west of the floor's map. |
+| `PalaceOfDarkness1FBigKey` | 58 | Palace of Darkness 1F: a room with a chest (big key). |
+| `PalaceOfDarknessB1SouthEast1` | 59 | Palace of Darkness B1: a room in the south-east of the floor's map. |
+| `DarkDeathMountainCave3` | 60 | Reached by the entrance [EntranceId.DarkDeathMountainCave3](#entranceid). |
+| `GanonsTower6FSmallKey` | 61 | Ganon's Tower 6F: a room with chests (three bombs, three bombs, small key). |
+| `IcePalaceB2Middle` | 62 | Ice Palace B2: a room in the middle of the floor's map. |
+| `IcePalaceB2Map` | 63 | Ice Palace B2: a room with a chest (map). |
+| `AgahnimsTower6F` | 64 | Agahnim's Tower 6F: a room in the middle of the floor's map. |
+| `Sewers2FSouthEast` | 65 | Hyrule Castle's sewers 2F: a room in the south-east of the floor's map. |
+| `Sewers1FSouthEast` | 66 | Hyrule Castle's sewers 1F: a room in the south-east of the floor's map. |
+| `DesertPalace2FNorth` | 67 | Desert Palace 2F: a room in the north of the floor's map. |
+| `ThievesTownB2BigChest` | 68 | Thieves' Town B2: the big chest. |
+| `ThievesTownB2MaidenCell` | 69 | Thieves' Town B2: the cell of the maiden. |
+| `SwampPalaceB1CompassSouth` | 70 | Swamp Palace B1: a room with a chest (compass). |
+| `Empty047` | 71 | An empty room the game does not use. |
+| `Empty048` | 72 | An empty room the game does not use. |
+| `SkullWoodsB1NorthWest2` | 73 | Skull Woods B1: a room in the north-west of the floor's map. |
+| `PalaceOfDarkness1FEntrance` | 74 | Palace of Darkness 1F: the entrance. |
+| `PalaceOfDarknessB1SouthEast2` | 75 | Palace of Darkness B1: a room in the south-east of the floor's map. |
+| `GanonsTower6FMiddle` | 76 | Ganon's Tower 6F: a room in the middle of the floor's map. |
+| `GanonsTower6FMoldorm` | 77 | Ganon's Tower 6F: Moldorm again. |
+| `IcePalaceB2South` | 78 | Ice Palace B2: a room in the south of the floor's map. |
+| `IcePalaceFairyRoom` | 79 | Ice Palace: its fairies' room. |
+| `HyruleCastle1FWest` | 80 | Hyrule Castle 1F: a room in the west of the floor's map. |
+| `HyruleCastle2FThroneRoom` | 81 | Hyrule Castle 2F: the entrance (CastleThroneRoom). |
+| `HyruleCastle1FEast` | 82 | Hyrule Castle 1F: a room in the east of the floor's map. |
+| `DesertPalace2FMiddle` | 83 | Desert Palace 2F: a room in the middle of the floor's map. |
+| `SwampPalace1FSouthWest` | 84 | Swamp Palace 1F: a room in the south-west of the floor's map. |
+| `HyruleCastleSecretWay` | 85 | The secret way into Hyrule Castle, where Link's uncle lies. |
+| `SkullWoodsB1Entrance1` | 86 | Skull Woods B1: its first door's room (a hole falls into it too). |
+| `SkullWoodsB1Entrance2` | 87 | Skull Woods B1: its second door's room. |
+| `SkullWoodsB1BigChest` | 88 | Skull Woods B1: the big chest (a door and a hole lead there). |
+| `SkullWoodsB1BossEntrance` | 89 | Skull Woods B1: the door to its last part. |
+| `PalaceOfDarknessB1HelmasaurKing` | 90 | Palace of Darkness B1: the Helmasaur King. |
+| `GanonsTower3FSmallKey` | 91 | Ganon's Tower 3F: a room with a chest (small key). |
+| `GanonsTower3FNorthEast` | 92 | Ganon's Tower 3F: a room in the north-east of the floor's map. |
+| `GanonsTower4FNorthEast` | 93 | Ganon's Tower 4F: a room in the north-east of the floor's map. |
+| `IcePalaceB3Middle` | 94 | Ice Palace B3: a room in the middle of the floor's map. |
+| `IcePalaceB3SmallKey` | 95 | Ice Palace B3: a room with a chest (small key). |
+| `HyruleCastle1FWestEntrance` | 96 | Hyrule Castle 1F: the entrance (HyruleCastleWest). |
+| `HyruleCastle1FMainEntrance` | 97 | Hyrule Castle 1F: the entrance (HyruleCastleMain). |
+| `HyruleCastle1FEastEntrance` | 98 | Hyrule Castle 1F: the entrance (HyruleCastleEast). |
+| `DesertPalace1FBossEntrance` | 99 | Desert Palace 1F: the door to its boss. |
+| `ThievesTown1FNorthWest` | 100 | Thieves' Town 1F: a room in the north-west of the floor's map. |
+| `ThievesTown1FThreeBombs` | 101 | Thieves' Town 1F: a room with a chest (three bombs). |
+| `SwampPalaceB2TwentyRupeesNorth` | 102 | Swamp Palace B2: a room with a chest (twenty rupees). |
+| `SkullWoodsB1Drop4` | 103 | Skull Woods B1: a hole of the woods falls there. |
+| `SkullWoodsB1Drop5` | 104 | Skull Woods B1: a hole of the woods falls there. |
+| `Empty069` | 105 | An empty room the game does not use. |
+| `PalaceOfDarknessB1SmallKeyNorth` | 106 | Palace of Darkness B1: a room with chests (arrow, small key). |
+| `GanonsTower3FMiddle` | 107 | Ganon's Tower 3F: a room in the middle of the floor's map. |
+| `GanonsTower4FLanmolas` | 108 | Ganon's Tower 4F: the Lanmolas again. |
+| `GanonsTower4FEast` | 109 | Ganon's Tower 4F: a room in the east of the floor's map. |
+| `IcePalaceB3South` | 110 | Ice Palace B3: a room in the south of the floor's map. |
+| `Empty06F` | 111 | An empty room the game does not use. |
+| `HyruleCastleB2West` | 112 | Hyrule Castle B2: a room in the west of the floor's map. |
+| `HyruleCastleB1Boomerang` | 113 | Hyrule Castle B1: a room with a chest (boomerang). |
+| `HyruleCastleB1Map` | 114 | Hyrule Castle B1: a room with a chest (map). |
+| `DesertPalaceB1BigChest` | 115 | Desert Palace B1: the big chest. |
+| `DesertPalaceB1Map` | 116 | Desert Palace B1: a room with a chest (map). |
+| `DesertPalaceB1BigKey` | 117 | Desert Palace B1: a room with a chest (big key). |
+| `SwampPalaceB2TwentyRupeesMiddle` | 118 | Swamp Palace B2: a room with chests (twenty rupees, twenty rupees). |
+| `TowerOfHera2FEntrance` | 119 | Tower of Hera 2F: the entrance. |
+| `Empty078` | 120 | An empty room the game does not use. |
+| `Empty079` | 121 | An empty room the game does not use. |
+| `Empty07A` | 122 | An empty room the game does not use. |
+| `GanonsTower1FThreeBombs` | 123 | Ganon's Tower 1F: a room with chests (three bombs, ten arrows, twenty rupees, twenty rupees). |
+| `GanonsTower1FTenArrows` | 124 | Ganon's Tower 1F: a room with chests (ten arrows, ten arrows, three bombs, three bombs). |
+| `GanonsTower1FSmallKey` | 125 | Ganon's Tower 1F: a room with a chest (small key). |
+| `IcePalaceB4SmallKey` | 126 | Ice Palace B4: a room with chests (three bombs, small key). |
+| `IcePalaceB4East` | 127 | Ice Palace B4: a room in the east of the floor's map. |
+| `HyruleCastleB3Prison` | 128 | Hyrule Castle B3: Zelda's cell. |
+| `HyruleCastleB1SouthWest` | 129 | Hyrule Castle B1: a room in the south-west of the floor's map. |
+| `HyruleCastleB1South` | 130 | Hyrule Castle B1: a room in the south of the floor's map. |
+| `DesertPalaceB1WestEntrance` | 131 | Desert Palace B1: the entrance (DesertPalaceWest). |
+| `DesertPalaceB1MainEntrance` | 132 | Desert Palace B1: the entrance (DesertPalaceMain). |
+| `DesertPalaceB1EastEntrance` | 133 | Desert Palace B1: the entrance (DesertPalaceEast). |
+| `Empty086` | 134 | An empty room the game does not use. |
+| `TowerOfHera1FBigKey` | 135 | Tower of Hera 1F: a room with a chest (big key). |
+| `Empty088` | 136 | An empty room the game does not use. |
+| `EasternPalaceFairyRoom` | 137 | Eastern Palace: its fairies' room. |
+| `Empty08A` | 138 | An empty room the game does not use. |
+| `GanonsTower1FMap` | 139 | Ganon's Tower 1F: a room with a chest (map). |
+| `GanonsTower1FBigChest` | 140 | Ganon's Tower 1F: the big chest. |
+| `GanonsTower1FEast` | 141 | Ganon's Tower 1F: a room in the east of the floor's map. |
+| `IcePalaceB4South` | 142 | Ice Palace B4: a room in the south of the floor's map. |
+| `Empty08F` | 143 | An empty room the game does not use. |
+| `MiseryMireB1Vitreous` | 144 | Misery Mire B1: Vitreous. |
+| `MiseryMireB2NorthWest` | 145 | Misery Mire B2: a room in the north-west of the floor's map. |
+| `MiseryMireB2North` | 146 | Misery Mire B2: a room in the north of the floor's map. |
+| `MiseryMireB2NorthEast` | 147 | Misery Mire B2: a room in the north-east of the floor's map. |
+| `Empty094` | 148 | An empty room the game does not use. |
+| `GanonsTower5FNorth` | 149 | Ganon's Tower 5F: a room in the north of the floor's map. |
+| `GanonsTower5FNorthEast` | 150 | Ganon's Tower 5F: a room in the north-east of the floor's map. |
+| `MiseryMire1FSouth` | 151 | Misery Mire 1F: a room in the south of the floor's map. |
+| `MiseryMire1FEntrance` | 152 | Misery Mire 1F: the entrance. |
+| `EasternPalace1FNorth` | 153 | Eastern Palace 1F: a room in the north of the floor's map. |
+| `Empty09A` | 154 | An empty room the game does not use. |
+| `GanonsTower1FSouthWest` | 155 | Ganon's Tower 1F: a room in the south-west of the floor's map. |
+| `GanonsTower1FSouth` | 156 | Ganon's Tower 1F: a room in the south of the floor's map. |
+| `GanonsTower1FCompass` | 157 | Ganon's Tower 1F: a room with chests (compass, one rupee, twenty rupees, ten arrows). |
+| `IcePalaceB5BigChest` | 158 | Ice Palace B5: the big chest. |
+| `IcePalaceB5East` | 159 | Ice Palace B5: a room in the east of the floor's map. |
+| `MiseryMireB1NorthWest` | 160 | Misery Mire B1: a room in the north-west of the floor's map. |
+| `MiseryMireB1North` | 161 | Misery Mire B1: a room in the north of the floor's map. |
+| `MiseryMireB1SmallKeyNorthEast` | 162 | Misery Mire B1: a room with a chest (small key). |
+| `MiseryMireB1NorthEast` | 163 | Misery Mire B1: a room in the north-east of the floor's map. |
+| `TurtleRockB3Trinexx` | 164 | Turtle Rock B3: Trinexx. |
+| `GanonsTower5FMiddle` | 165 | Ganon's Tower 5F: a room in the middle of the floor's map. |
+| `GanonsTower5FEast` | 166 | Ganon's Tower 5F: a room in the east of the floor's map. |
+| `TowerOfHeraFairyRoom` | 167 | Tower of Hera: its fairies' room. |
+| `EasternPalace1FCompass` | 168 | Eastern Palace 1F: a room with a chest (compass). |
+| `EasternPalace1FBigChest` | 169 | Eastern Palace 1F: the big chest. |
+| `EasternPalace1FMap` | 170 | Eastern Palace 1F: a room with a chest (map). |
+| `ThievesTownB1NorthWest` | 171 | Thieves' Town B1: a room in the north-west of the floor's map. |
+| `ThievesTownB1Blind` | 172 | Thieves' Town B1: Blind. |
+| `Empty0AD` | 173 | An empty room the game does not use. |
+| `IcePalaceB5SmallKey` | 174 | Ice Palace B5: a room with a chest (small key). |
+| `IcePalaceB5SouthEast` | 175 | Ice Palace B5: a room in the south-east of the floor's map. |
+| `AgahnimsTower5F` | 176 | Agahnim's Tower 5F: a room in the middle of the floor's map. |
+| `MiseryMireB1Middle` | 177 | Misery Mire B1: a room in the middle of the floor's map. |
+| `MiseryMireB1East` | 178 | Misery Mire B1: a room in the east of the floor's map. |
+| `MiseryMireB1SmallKeys` | 179 | Misery Mire B1: a room with chests (small key, small key). |
+| `TurtleRockB3NorthWest` | 180 | Turtle Rock B3: a room in the north-west of the floor's map. |
+| `TurtleRockB2North` | 181 | Turtle Rock B2: a room in the north of the floor's map. |
+| `TurtleRock1FSmallKey` | 182 | Turtle Rock 1F: a room with a chest (small key). |
+| `TurtleRock1FMap` | 183 | Turtle Rock 1F: a room with chests (map, small key). |
+| `EasternPalace1FBigKey` | 184 | Eastern Palace 1F: a room with a chest (big key). |
+| `EasternPalace1FOneHundredRupees` | 185 | Eastern Palace 1F: a room with a chest (one hundred rupees). |
+| `EasternPalace1FSouthEast` | 186 | Eastern Palace 1F: a room in the south-east of the floor's map. |
+| `ThievesTownB1West` | 187 | Thieves' Town B1: a room in the west of the floor's map. |
+| `ThievesTownB1Middle` | 188 | Thieves' Town B1: a room in the middle of the floor's map. |
+| `Empty0BD` | 189 | An empty room the game does not use. |
+| `IcePalaceB6Middle` | 190 | Ice Palace B6: a room in the middle of the floor's map. |
+| `IcePalaceB6East` | 191 | Ice Palace B6: a room in the east of the floor's map. |
+| `AgahnimsTower4F` | 192 | Agahnim's Tower 4F: a room in the middle of the floor's map. |
+| `MiseryMireB1Compass` | 193 | Misery Mire B1: a room with a chest (compass). |
+| `MiseryMireB1SmallKeySouthEast` | 194 | Misery Mire B1: a room with a chest (small key). |
+| `MiseryMireB1BigChest` | 195 | Misery Mire B1: the big chest. |
+| `TurtleRockB2West` | 196 | Turtle Rock B2: a room in the west of the floor's map. |
+| `TurtleRockB2Middle` | 197 | Turtle Rock B2: a room in the middle of the floor's map. |
+| `TurtleRock1FSouthEast1` | 198 | Turtle Rock 1F: a room in the south-east of the floor's map. |
+| `TurtleRock1FSouthEast2` | 199 | Turtle Rock 1F: a room in the south-east of the floor's map. |
+| `EasternPalace2FArmosKnights` | 200 | Eastern Palace 2F: the Armos Knights. |
+| `EasternPalace1FEntrance` | 201 | Eastern Palace 1F: the entrance. |
+| `Empty0CA` | 202 | An empty room the game does not use. |
+| `ThievesTownB1TwentyRupees` | 203 | Thieves' Town B1: a room with a chest (twenty rupees). |
+| `ThievesTownB1South` | 204 | Thieves' Town B1: a room in the south of the floor's map. |
+| `Empty0CD` | 205 | An empty room the game does not use. |
+| `IcePalaceB6South` | 206 | Ice Palace B6: a room in the south of the floor's map. |
+| `Empty0CF` | 207 | An empty room the game does not use. |
+| `AgahnimsTower3F` | 208 | Agahnim's Tower 3F: a room with a chest (small key). |
+| `MiseryMireB1BigKey` | 209 | Misery Mire B1: a room with a chest (big key). |
+| `MiseryMireB1SouthEast` | 210 | Misery Mire B1: a room in the south-east of the floor's map. |
+| `Empty0D3` | 211 | An empty room the game does not use. |
+| `Empty0D4` | 212 | An empty room the game does not use. |
+| `TurtleRockB2Ledge2` | 213 | Turtle Rock B2: the room of its second door on the mountain's face. |
+| `TurtleRock1FEntrance` | 214 | Turtle Rock 1F: the entrance (TurtleRock). |
+| `Empty0D7` | 215 | An empty room the game does not use. |
+| `EasternPalace2FNorthWest1` | 216 | Eastern Palace 2F: a room in the north-west of the floor's map. |
+| `EasternPalace2FNorthWest2` | 217 | Eastern Palace 2F: a room in the north-west of the floor's map. |
+| `EasternPalace2FNorth` | 218 | Eastern Palace 2F: a room in the north of the floor's map. |
+| `ThievesTownB1Entrance` | 219 | Thieves' Town B1: the entrance. |
+| `ThievesTownB1Compass` | 220 | Thieves' Town B1: a room with a chest (compass). |
+| `Empty0DD` | 221 | An empty room the game does not use. |
+| `IcePalaceB7Kholdstare` | 222 | Ice Palace B7: Kholdstare. |
+| `DeathMountainEastCave7` | 223 | Reached by the entrance [EntranceId.DeathMountainEastCave7](#entranceid). |
+| `AgahnimsTower2FEntrance` | 224 | Agahnim's Tower 2F: the entrance (CastleTower). |
+| `LostWoodsHideout` | 225 | Reached by the entrances [EntranceId.LostWoodsHideout](#entranceid), [EntranceId.LostWoodsHideoutDrop](#entranceid). |
+| `LumberjackTree` | 226 | Reached by the entrances [EntranceId.LumberjackTree](#entranceid), [EntranceId.LumberjackTreeDrop](#entranceid). |
+| `MadBatter` | 227 | Reached by the entrances [EntranceId.MadBatter](#entranceid), [EntranceId.MadBatterDrop](#entranceid). |
+| `OldMansCaveLower` | 228 | Reached by the entrance [EntranceId.OldMansCaveLower](#entranceid). |
+| `OldMansCaveUpper` | 229 | Reached by the entrance [EntranceId.OldMansCaveUpper](#entranceid). |
+| `DeathMountainEscapeWest` | 230 | Reached by the entrance [EntranceId.DeathMountainEscapeWest](#entranceid). |
+| `DeathMountainEscapeEast` | 231 | Reached by the entrance [EntranceId.DeathMountainEscapeEast](#entranceid). |
+| `DarkDeathMountainCave2` | 232 | Reached by the entrance [EntranceId.DarkDeathMountainCave2](#entranceid). |
+| `Empty0E9` | 233 | An empty room the game does not use. |
+| `SpectacleRockCave3` | 234 | Reached by the entrance [EntranceId.SpectacleRockCave3](#entranceid). |
+| `BumperCaveUpper` | 235 | Reached by the entrance [EntranceId.BumperCaveUpper](#entranceid). |
+| `Empty0EC` | 236 | An empty room the game does not use. |
+| `DeathMountainEastCave2` | 237 | Reached by the entrance [EntranceId.DeathMountainEastCave2](#entranceid). |
+| `DeathMountainEastCave4` | 238 | Reached by the entrance [EntranceId.DeathMountainEastCave4](#entranceid). |
+| `DeathMountainEastCave6` | 239 | Reached by the entrance [EntranceId.DeathMountainEastCave6](#entranceid). |
+| `DeathMountainExpressLower` | 240 | Reached by the entrance [EntranceId.DeathMountainExpressLower](#entranceid). |
+| `DeathMountainExpressUpper` | 241 | Reached by the entrance [EntranceId.DeathMountainExpressUpper](#entranceid). |
+| `KakarikoElderHouseWest` | 242 | Reached by the entrance [EntranceId.KakarikoElderHouseWest](#entranceid). |
+| `KakarikoElderHouseEast` | 243 | Reached by the entrance [EntranceId.KakarikoElderHouseEast](#entranceid). |
+| `BrothersHouseWest` | 244 | Reached by the entrance [EntranceId.BrothersHouseWest](#entranceid). |
+| `BrothersHouseEast` | 245 | Reached by the entrance [EntranceId.BrothersHouseEast](#entranceid). |
+| `Empty0F6` | 246 | An empty room the game does not use. |
+| `Empty0F7` | 247 | An empty room the game does not use. |
+| `DarkDeathMountainCave1` | 248 | Reached by the entrance [EntranceId.DarkDeathMountainCave1](#entranceid). |
+| `SpectacleRockCave1` | 249 | Reached by the entrance [EntranceId.SpectacleRockCave1](#entranceid). |
+| `SpectacleRockCave2` | 250 | Reached by the entrance [EntranceId.SpectacleRockCave2](#entranceid). |
+| `BumperCaveLower` | 251 | Reached by the entrance [EntranceId.BumperCaveLower](#entranceid). |
+| `Empty0FC` | 252 | An empty room the game does not use. |
+| `DeathMountainEastCave1` | 253 | Reached by the entrance [EntranceId.DeathMountainEastCave1](#entranceid). |
+| `DeathMountainEastCave3` | 254 | Reached by the entrance [EntranceId.DeathMountainEastCave3](#entranceid). |
+| `DeathMountainEastCave5` | 255 | Reached by the entrance [EntranceId.DeathMountainEastCave5](#entranceid). |
+| `ChestGame1` | 256 | Reached by the entrance [EntranceId.ChestGame1](#entranceid). |
+| `SnitchHouses` | 257 | Reached by the entrances [EntranceId.SnitchHouse1](#entranceid), [EntranceId.SnitchHouse2](#entranceid). |
+| `SickKidsHouse` | 258 | Reached by the entrance [EntranceId.SickKidsHouse](#entranceid). |
+| `KakarikoTavernAndInn` | 259 | Reached by the entrances [EntranceId.KakarikoTavernSouth](#entranceid), [EntranceId.KakarikoTavernNorth](#entranceid), [EntranceId.KakarikoInn](#entranceid). |
+| `LinksHouse` | 260 | Link's house. |
+| `SahasrahlasHouse` | 261 | Reached by the entrance [EntranceId.SahasrahlasHouse](#entranceid). |
+| `OutcastsChestGameAndHouse` | 262 | Reached by the entrances [EntranceId.OutcastsChestGame](#entranceid), [EntranceId.OutcastsHouse](#entranceid). |
+| `KakarikoLibraryAndShed` | 263 | Reached by the entrances [EntranceId.KakarikoLibrary](#entranceid), [EntranceId.KakarikoShed](#entranceid). |
+| `SweepingLadysHouse` | 264 | Reached by the entrance [EntranceId.SweepingLadysHouse](#entranceid). |
+| `PotionShop` | 265 | Reached by the entrance [EntranceId.PotionShop](#entranceid). |
+| `AginahsCave` | 266 | Reached by the entrance [EntranceId.AginahsCave](#entranceid). |
+| `Dam` | 267 | Reached by the entrance [EntranceId.Dam](#entranceid). |
+| `DeathMountainEastCave8AndFairyCave2` | 268 | Reached by the entrances [EntranceId.DeathMountainEastCave8](#entranceid), [EntranceId.FairyCave2](#entranceid). |
+| `SwampHeartPieceCave` | 269 | Reached by the entrance [EntranceId.SwampHeartPieceCave](#entranceid). |
+| `StorytellerCaves5And6` | 270 | Reached by the entrances [EntranceId.StorytellerCave5](#entranceid), [EntranceId.StorytellerCave6](#entranceid). |
+| `Shop3` | 271 | Reached by the entrance [EntranceId.Shop3](#entranceid). |
+| `Shop1` | 272 | Reached by the entrance [EntranceId.Shop1](#entranceid). |
+| `ArcheryGame` | 273 | Reached by the entrance [EntranceId.ArcheryGame](#entranceid). |
+| `Shop2AndStorytellerCave2` | 274 | Reached by the entrances [EntranceId.Shop2](#entranceid), [EntranceId.StorytellerCave2](#entranceid). |
+| `CapeCave` | 275 | Reached by the entrance [EntranceId.CapeCave](#entranceid). |
+| `WaterfallOfWishingAndStorytellerCave3` | 276 | Reached by the entrances [EntranceId.WaterfallOfWishing](#entranceid), [EntranceId.StorytellerCave3](#entranceid). |
+| `PondOfHappinessAndFairyCave4` | 277 | Reached by the entrances [EntranceId.PondOfHappiness](#entranceid), [EntranceId.FairyCave4](#entranceid). |
+| `PyramidFairy` | 278 | Reached by the entrance [EntranceId.PyramidFairy](#entranceid). |
+| `ByrnaCave` | 279 | Reached by the entrance [EntranceId.ByrnaCave](#entranceid). |
+| `ChestGame2` | 280 | Reached by the entrance [EntranceId.ChestGame2](#entranceid). |
+| `BlindsHideout` | 281 | Reached by the entrance [EntranceId.BlindsHideout](#entranceid). |
+| `StorytellerCave4` | 282 | Reached by the entrance [EntranceId.StorytellerCave4](#entranceid). |
+| `RefillCaves1And2` | 283 | Reached by the entrances [EntranceId.RefillCave1](#entranceid), [EntranceId.RefillCave2](#entranceid). |
+| `BombShopAndOutcastsOldHouse` | 284 | Reached by the entrances [EntranceId.BombShop](#entranceid), [EntranceId.OutcastsOldHouse](#entranceid). |
+| `UnusedChestCave` | 285 | A cave of five chests no entrance of the game leads to. |
+| `StorytellerCave1AndFairyCave3` | 286 | Reached by the entrances [EntranceId.StorytellerCave1](#entranceid), [EntranceId.FairyCave3](#entranceid). |
+| `KakarikoShopAndLumberjacksHouse` | 287 | Reached by the entrances [EntranceId.KakarikoShop](#entranceid), [EntranceId.LumberjacksHouse](#entranceid). |
+| `GoodBeeCaveAndIceRodCave` | 288 | Reached by the entrances [EntranceId.GoodBeeCave](#entranceid), [EntranceId.IceRodCave](#entranceid). |
+| `Smithy` | 289 | Reached by the entrance [EntranceId.Smithy](#entranceid). |
+| `FortuneTellers` | 290 | Reached by the entrances [EntranceId.FortuneTeller1](#entranceid), [EntranceId.FortuneTeller2](#entranceid). |
+| `ThiefHideout1` | 291 | Reached by the entrance [EntranceId.ThiefHideout1](#entranceid). |
+| `ThiefHideout2AndHeartPieceCave1` | 292 | Reached by the entrances [EntranceId.ThiefHideout2](#entranceid), [EntranceId.HeartPieceCave1](#entranceid). |
+| `ThiefHideout3AndRefillCave3` | 293 | Reached by the entrances [EntranceId.ThiefHideout3](#entranceid), [EntranceId.RefillCave3](#entranceid). |
+| `FairyCave5AndHeartPieceCave2` | 294 | Reached by the entrances [EntranceId.FairyCave5](#entranceid), [EntranceId.HeartPieceCave2](#entranceid). |
+| `HeartPieceCaveDrop` | 295 | Reached by the entrance [EntranceId.HeartPieceCaveDrop](#entranceid). |
 
 <a id="roommodsprite"></a>
 ## RoomModSprite
@@ -10787,7 +11095,7 @@ A way out of a room anywhere in its walls (any room size: see [RoomDefinition.Bo
 
 | | |
 |---|---|
-| `RoomPortal(RoomArea Area, Facing Out, int ToRoom, int ToX, int ToY, Facing Facing)` | A way out of a room anywhere in its walls (any room size: see [RoomDefinition.Bounds](#roomdefinition)). Link walking into [RoomPortal.Area](#roomportal) going [RoomPortal.Out](#roomportal) sees the screen fade; he comes into [RoomPortal.ToRoom](#roomportal) standing at ([RoomPortal.ToX](#roomportal), [RoomPortal.ToY](#roomportal)) (room pixels, his top left), facing [RoomPortal.Facing](#roomportal). Draw the doorway itself with [RoomDefinition.Doorways](#roomdefinition). `Area`: Its rectangle (room pixels). `Out`: The way Link goes out through it. `ToRoom`: The room it leads to. `ToX`: Where Link stands there, x (room pixels, his top left). `ToY`: Where Link stands there, y. `Facing`: The way he faces there. |
+| `RoomPortal(RoomArea Area, Facing Out, RoomId ToRoom, int ToX, int ToY, Facing Facing)` | A way out of a room anywhere in its walls (any room size: see [RoomDefinition.Bounds](#roomdefinition)). Link walking into [RoomPortal.Area](#roomportal) going [RoomPortal.Out](#roomportal) sees the screen fade; he comes into [RoomPortal.ToRoom](#roomportal) standing at ([RoomPortal.ToX](#roomportal), [RoomPortal.ToY](#roomportal)) (room pixels, his top left), facing [RoomPortal.Facing](#roomportal). Draw the doorway itself with [RoomDefinition.Doorways](#roomdefinition). `Area`: Its rectangle (room pixels). `Out`: The way Link goes out through it. `ToRoom`: The room it leads to. `ToX`: Where Link stands there, x (room pixels, his top left). `ToY`: Where Link stands there, y. `Facing`: The way he faces there. |
 
 **Properties**
 
@@ -10796,7 +11104,7 @@ A way out of a room anywhere in its walls (any room size: see [RoomDefinition.Bo
 | `RoomArea Area { get; init; }` | Its rectangle (room pixels). |
 | `Facing Facing { get; init; }` | The way he faces there. |
 | `Facing Out { get; init; }` | The way Link goes out through it. |
-| `int ToRoom { get; init; }` | The room it leads to. |
+| `RoomId ToRoom { get; init; }` | The room it leads to. |
 | `int ToX { get; init; }` | Where Link stands there, x (room pixels, his top left). |
 | `int ToY { get; init; }` | Where Link stands there, y. |
 
@@ -10807,7 +11115,7 @@ A way out of a room anywhere in its walls (any room size: see [RoomDefinition.Bo
 public sealed class RoomRegistry : IEnumerable<Room>, IEnumerable
 ```
 
-The dungeon rooms: read any of the game's, change them, and add new ones. Room ids are the game's (0x00-0x127 are its rooms, 0x180-0x1FF its special rooms). Rooms come in banks of 256 (the high byte), each a grid 16 rooms wide: the room right of r is r + 1, below is r + 16, and moving between rooms keeps the bank. New rooms take ids 0x128-0x17F, 0x200-0xFFF and 0x1100-[RoomRegistry.LastRoom](#roomregistry) (over 32000; 0x1000-0x10FF are the ids of the game's special exits): they connect to each other by their doors, stairs, holes and teleport edges like the game's (stairs and holes may lead to another bank, see [RoomDefinition.SetStairDestination](#roomdefinition)), and leaving them outdoors brings Link back to the overworld door he came in by. Changes apply from the next time a room is loaded. The room Link is in as the engine keeps it, for a mod's own checks and logs: its door slots, its frame (bounds, arrival quadrant, portals), Link put at an arrival, its shutters opened.
+The dungeon rooms: read any of the game's, change them, and add new ones. The game's rooms have names ([RoomId](#roomid): `Game.World.Rooms[RoomId.LinksHouse]`). Rooms come in banks of 256, each a grid 16 rooms wide: the room right of one is `id + 1`, the room below `id + 16`, and moving between rooms keeps the bank. A mod's new rooms take a bank of their own ([RoomRegistry.NewId](#roomregistry): banks 2-15 and 17-127); they connect to each other by their doors, stairs, holes and teleport edges like the game's (stairs and holes may lead to another bank, see [RoomDefinition.SetStairDestination](#roomdefinition)), and leaving them outdoors brings Link back to the overworld door he came in by. Changes apply from the next time a room is loaded. The room Link is in as the engine keeps it, for a mod's own checks and logs: its door slots, its frame (bounds, arrival quadrant, portals), Link put at an arrival, its shutters opened.
 
 **Properties**
 
@@ -10815,26 +11123,27 @@ The dungeon rooms: read any of the game's, change them, and add new ones. Room i
 |---|---|
 | `IEnumerable<Room> Changed { get; }` | Room ids changed or added by mods. |
 | `RoomChecks Checks { get; }` | The rooms as the engine keeps them: door slots, frames, test arrivals. |
-| `int FirstFreeRoom { get; }` | The first id a mod's new room may take (0x128). |
+| `RoomId FirstFreeRoom { get; }` | The first id a mod's new room may take. |
 | `int GameCount { get; }` | How many rooms the game has (0x000-0x127). |
-| `Room this[int id] { get; }` | A room: the game's 0x000-0x127, or a mod's new id (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF). |
-| `int LastRoom { get; }` | The last id a room may take. |
+| `Room this[RoomId id] { get; }` | A room: one of the game's by its name (`Game.World.Rooms[RoomId.LinksHouse]`), or a mod's own ([RoomRegistry.NewId](#roomregistry)). |
+| `RoomId LastRoom { get; }` | The last id a room may take. |
 
 **Methods**
 
 | | |
 |---|---|
 | `void ClearObjectsFrom()` | Every [RoomRegistry.ShowObjectFrom](#roomregistry) undone (the game's tile data back). |
-| `void Enter(int room, int tileX, int tileY)` | Link taken into a room onto a tile (16 pixels, his feet), now (indoors: at once; outdoors: through the iris). |
+| `void Enter(RoomId room, int tileX, int tileY)` | Link taken into a room onto a tile (16 pixels, his feet), now (indoors: at once; outdoors: through the iris). |
 | `IEnumerator<Room> GetEnumerator()` | The game's rooms. |
-| `bool IsNewRoomId(int room)` | True for an id a mod can use for a new room (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF). |
+| `bool IsNewRoomId(RoomId room)` | True for an id a mod can use for a new room (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF). |
+| `RoomId NewId(int bank, int column = 0, int row = 0)` | The id of a room of a mod's own: rooms come in banks of 256, each a grid 16 rooms wide and 16 high, and a mod takes a bank (2-15 or 17-127) for its rooms, the same at every run (the game file keeps what Link did in a room by its id). The room right of one is `id + 1`, the room below `id + 16`. Throws when the id is not free for mods ([RoomRegistry.IsNewRoomId](#roomregistry)). |
 | `void OpenShutters()` | The shutters of the room Link is in go up now, the game's own way (as a cleared room's). |
-| `void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms)` | Makes a rectangle of new rooms one big room: `widthRooms` x `heightRooms` rooms from `topLeftRoom` (+1 across, +16 down, inside its bank's 16 x 16 grid), played as one room: the camera scrolls over all of it, Link, sprites and shots cross between them with no transition, the doors and edges on its outside lead out as usual. Each part is an ordinary room (its objects, doors, sprites, chests, blocks, torches): give them the same header look (Bg2Mode, Palette, TileSet, SpriteGraphics, lights out) and open their walls on the inner sides (floor objects over the layout's walls, or doorways). 1 x 1 takes a big room off those rooms. |
-| `void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms, bool openSeams)` | [RoomRegistry.SetBigRoom](#roomregistry); with `openSeams` the parts' walls on the inner sides are taken away for the mod (the lower layer's floor drawn over the layout there, 64 pixels deep, before each room's own objects), so the parts join with no wall or gap. Without it the parts stay as made: open their inner sides yourself (floor objects over the walls) or put doorways there (walls and doors show). |
-| `void ShowObjectFrom(RoomSpecialObject obj, int fromRoom)` | Object `objectId` (one of 0xF80-0xFFF drawn from the game's tile data in a block of 10 x 8 tiles: Kholdstare's shell 0xF95, Trinexx's 0xFF2), in every room whose objects have it now (call after [Room.Set](#room)), shown in the background graphics game room `fromRoom` loads: only its own tiles copied there as Link comes in, those the room uses for something else of its own (its floor, its walls) moved to tiles it does not use, the object's tile data changed to them (for every room: the rooms having it all counted). The main tile set's tiles (shared by the rooms) are left. Its colors too: its palette rows (2-7) copied from that room's, onto a row no room having it uses when one does (the game's effects on the shell's colors following: Trinexx's flashes, Kholdstare's fading); none free: a room's own colors left where it uses that row. [RoomRegistry.ClearObjectsFrom](#roomregistry) puts it all back. |
+| `void SetBigRoom(RoomId topLeftRoom, int widthRooms, int heightRooms)` | Makes a rectangle of new rooms one big room: `widthRooms` x `heightRooms` rooms from `topLeftRoom` (+1 across, +16 down, inside its bank's 16 x 16 grid), played as one room: the camera scrolls over all of it, Link, sprites and shots cross between them with no transition, the doors and edges on its outside lead out as usual. Each part is an ordinary room (its objects, doors, sprites, chests, blocks, torches): give them the same header look (Bg2Mode, Palette, TileSet, SpriteGraphics, lights out) and open their walls on the inner sides (floor objects over the layout's walls, or doorways). 1 x 1 takes a big room off those rooms. |
+| `void SetBigRoom(RoomId topLeftRoom, int widthRooms, int heightRooms, bool openSeams)` | [RoomRegistry.SetBigRoom](#roomregistry); with `openSeams` the parts' walls on the inner sides are taken away for the mod (the lower layer's floor drawn over the layout there, 64 pixels deep, before each room's own objects), so the parts join with no wall or gap. Without it the parts stay as made: open their inner sides yourself (floor objects over the walls) or put doorways there (walls and doors show). |
+| `void ShowObjectFrom(RoomSpecialObject obj, RoomId fromRoom)` | Object `objectId` (one of 0xF80-0xFFF drawn from the game's tile data in a block of 10 x 8 tiles: Kholdstare's shell 0xF95, Trinexx's 0xFF2), in every room whose objects have it now (call after [Room.Set](#room)), shown in the background graphics game room `fromRoom` loads: only its own tiles copied there as Link comes in, those the room uses for something else of its own (its floor, its walls) moved to tiles it does not use, the object's tile data changed to them (for every room: the rooms having it all counted). The main tile set's tiles (shared by the rooms) are left. Its colors too: its palette rows (2-7) copied from that room's, onto a row no room having it uses when one does (the game's effects on the shell's colors following: Trinexx's flashes, Kholdstare's fading); none free: a room's own colors left where it uses that row. [RoomRegistry.ClearObjectsFrom](#roomregistry) puts it all back. |
 | `void ShowTile(int x, int y, ushort[] tiles, byte[] kinds)` | A 16 x 16 tile of the room Link is in changed at once (tile x, y from its top left, 0-31), on its lower layer: its four 8 x 8 tiles (the game's words) and what each is for Link (its tile kinds), sent to the screen. |
-| `int WorldX(int room, int x)` | World X of the pixel x (0-511) of a room (what Game.Link.X, Sprite.X... use indoors). |
-| `int WorldY(int room, int y)` | World Y of the pixel y (0-511) of a room. |
+| `int WorldX(RoomId room, int x)` | World X of the pixel x (0-511) of a room (what Game.Link.X, Sprite.X... use indoors). |
+| `int WorldY(RoomId room, int y)` | World Y of the pixel y (0-511) of a room. |
 
 <a id="roomsecret"></a>
 ## RoomSecret
@@ -11191,9 +11500,9 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 
 | | |
 |---|---|
-| `IReadOnlyCollection<int> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
-| `IReadOnlyList<(int, int, int, int, int)> Rects { get; }` |  |
-| `IReadOnlyCollection<int> Rooms { get; }` | The safe rooms. |
+| `IReadOnlyCollection<AreaId> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
+| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` |  |
+| `IReadOnlyCollection<RoomId> Rooms { get; }` | The safe rooms. |
 
 **Methods**
 
@@ -11201,13 +11510,13 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 |---|---|
 | `void AddArea(AreaId area)` | A whole overworld area is safe (a big area: its top left index). |
 | `void AddRect(AreaId area, int x, int y, int width, int height)` | A part of an area is safe: a rectangle of world pixels (x, y its top left), e.g. a camp in a field. |
-| `void AddRoom(int room)` | A whole room (a building, a cave, a mod's room) is safe. |
+| `void AddRoom(RoomId room)` | A whole room (a building, a cave, a mod's room) is safe. |
 | `bool IsAreaSafe(AreaId area)` | The whole area is safe. |
-| `bool IsRoomSafe(int room)` | The room is safe. |
+| `bool IsRoomSafe(RoomId room)` | The room is safe. |
 | `bool IsSafeAt(int x, int y)` | World position (x, y) where Link is now (his area or room) is in a safe zone: the room or the area is, or a rectangle of that area holds the point. |
 | `void RemoveArea(AreaId area)` | The area no longer safe as a whole. |
 | `void RemoveRects(AreaId area)` | The area's safe rectangles taken away. |
-| `void RemoveRoom(int room)` | The room no longer safe. |
+| `void RemoveRoom(RoomId room)` | The room no longer safe. |
 
 <a id="scenario"></a>
 ## Scenario
@@ -11622,7 +11931,7 @@ A place of a shop: its room, the overworld area Link came in from, the place 0-2
 
 | | |
 |---|---|
-| `ShopPlace(int Room, AreaId Area, int Place, ShopWareKind Ware)` | A place of a shop: its room, the overworld area Link came in from, the place 0-2 (left to right) and the game's ware there. `Room`: The shop's room. `Area`: The overworld area Link came in from. `Place`: The place, 0-2 (left to right). `Ware`: The game's ware there. |
+| `ShopPlace(RoomId Room, AreaId Area, int Place, ShopWareKind Ware)` | A place of a shop: its room, the overworld area Link came in from, the place 0-2 (left to right) and the game's ware there. `Room`: The shop's room. `Area`: The overworld area Link came in from. `Place`: The place, 0-2 (left to right). `Ware`: The game's ware there. |
 
 **Properties**
 
@@ -11630,7 +11939,7 @@ A place of a shop: its room, the overworld area Link came in from, the place 0-2
 |---|---|
 | `AreaId Area { get; init; }` | The overworld area Link came in from. |
 | `int Place { get; init; }` | The place, 0-2 (left to right). |
-| `int Room { get; init; }` | The shop's room. |
+| `RoomId Room { get; init; }` | The shop's room. |
 | `ShopWareKind Ware { get; init; }` | The game's ware there. |
 
 <a id="shopslot"></a>
@@ -12527,7 +12836,7 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 | `AreaId? Area { get; }` | The overworld area whose graphics and colors the pictures have: one where the game puts this sprite (the one asked with [SpritePictures.In](#spritepictures)); null when it lives only indoors ([SpritePictures.Room](#spritepictures)) or nowhere the game places it (spawned by another sprite: no pictures). |
 | `bool Exists { get; }` | The game has pictures of it (it lives in an area or a room). |
 | `SpriteId Id { get; }` | The sprite. |
-| `int? Room { get; }` | The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a Keese: a cave's); null otherwise. |
+| `RoomId? Room { get; }` | The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a Keese: a cave's); null otherwise. |
 
 **Methods**
 
@@ -12654,10 +12963,10 @@ A sprite of one's own made from one of the game's types (the GD Editor's Duplica
 | | |
 |---|---|
 | `void PlaceInArea(AreaId area, int x, int y)` | The game sprite of its base type at tile (x, y) of an area (16-pixel tiles from its top left) is this variant. |
-| `void PlaceInRoom(int room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
+| `void PlaceInRoom(RoomId room, int x, int y)` | The game sprite of its base type at tile (x, y) of a room (16-pixel tiles, 0-31) is this variant. |
 | `static void ClearAll()` | Every place of every variant the game's again. |
 | `static void ClearAreaPlace(AreaId area, int x, int y)` | The sprite at tile (x, y) of an area the game's again. |
-| `static void ClearRoomPlace(int room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
+| `static void ClearRoomPlace(RoomId room, int x, int y)` | The sprite at tile (x, y) of a room the game's again. |
 
 <a id="startingpointargs"></a>
 ## StartingPointArgs
@@ -13180,12 +13489,12 @@ Tiles of the mods: behaviors and pictures, per 8-pixel tile, beyond the game's g
 |---|---|
 | `TileBehavior? BehaviorAt(int x, int y)` | What the 8-pixel tile at world pixel (x, y) of the place Link is in does (the game's or a mod's): outdoors anywhere in the area loaded, indoors in the room (either level: water and pits win). Null where nothing is known (outside the area). Read only: e.g. to find ground to spawn on. |
 | `void ClearPicture(ModWorld world, int x, int y, int w, int h, bool darkWorld = false)` | Takes away the pictures' tiles of a w x h pixel rectangle outdoors (both layers): the game's show again. |
-| `void ClearPictureInRoom(int room, int x, int y, int w, int h)` | Takes away the pictures' tiles of a w x h pixel rectangle of a room (both layers). |
-| `void SetInRoom(int room, int x, int y, TileBehavior? behavior, bool upper = false)` | In a room: the 8-pixel tile (x, y) (0-63, room tiles like RoomObject) of the lower layer (or the upper one) behaves as `behavior` from the next time Link enters it; null puts the game's back. |
+| `void ClearPictureInRoom(RoomId room, int x, int y, int w, int h)` | Takes away the pictures' tiles of a w x h pixel rectangle of a room (both layers). |
+| `void SetInRoom(RoomId room, int x, int y, TileBehavior? behavior, bool upper = false)` | In a room: the 8-pixel tile (x, y) (0-63, room tiles like RoomObject) of the lower layer (or the upper one) behaves as `behavior` from the next time Link enters it; null puts the game's back. |
 | `void SetOutdoors(ModWorld world, int x, int y, TileBehavior? behavior)` | Outdoors: the 8-pixel tile at world pixel (x, y) (as Game.Link.X / Y) of a world (null: the game's overworld) behaves as `behavior`; null puts the game's back. |
 | `void SetOutdoors(ModWorld world, int x, int y, int w, int h, TileBehavior? behavior)` | Outdoors: a rectangle of 8-pixel tiles from world pixel (x, y), w x h tiles. |
 | `void SetPicture(ModWorld world, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground, TileBehavior? behavior = null, bool darkWorld = false)` | Outdoors: a frame of a picture with its top left at world pixel (x, y) (multiples of 8, as Game.Link.X / Y) of a world (null: the game's overworld; `darkWorld`: its Dark World side), on a layer of the game, replacing the game's tiles it covers (its transparent pixels show what is behind that layer). Any size (cut in 8 x 8 tiles). `behavior`: the behavior of the tiles it covers (null: the game's). Placing another picture over it replaces those tiles; [TileRegistry.ClearPicture](#tileregistry) takes them away. |
-| `void SetPictureInRoom(int room, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground, TileBehavior? behavior = null)` | In a room: a frame of a picture with its top left at room pixel (x, y) (multiples of 8; a room is 512 x 512), as [TileRegistry.SetPicture](#tileregistry). `behavior` goes to the tiles it covers in the layer's behavior table (the lower one for Ground, the upper one for Upper / Top) from the next time Link enters. |
+| `void SetPictureInRoom(RoomId room, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground, TileBehavior? behavior = null)` | In a room: a frame of a picture with its top left at room pixel (x, y) (multiples of 8; a room is 512 x 512), as [TileRegistry.SetPicture](#tileregistry). `behavior` goes to the tiles it covers in the layer's behavior table (the lower one for Ground, the upper one for Upper / Top) from the next time Link enters. |
 
 <a id="timechangedargs"></a>
 ## TimeChangedArgs
@@ -13593,7 +13902,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
 | `string Name { get; }` | The world's name: "Light World", "Dark World" or the mod's world's name. |
 | `OverworldMap Overworld { get; }` | The overworld's map: its areas' tiles, its sprites. |
 | `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.RoomLeft](#eventhub-worldevents), before [WorldRegistry.Area](#worldregistry) is set). |
-| `int Room { get; }` | Room of a building or dungeon, -1 outdoors. |
+| `RoomId? Room { get; }` | The room Link is in (a building's, a cave's, a dungeon's); null outdoors. |
 | `RoomRegistry Rooms { get; }` | The rooms, by number (the game's 0x000-0x127 and the mods' new ones): read, change and add them. |
 | `SafeZoneRegistry SafeZones { get; }` | Places where no fight should start. |
 | `SecretRegistry Secrets { get; }` | The overworld's secrets and the rooms' bombable walls. |

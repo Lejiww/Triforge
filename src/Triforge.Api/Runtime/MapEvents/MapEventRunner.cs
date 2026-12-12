@@ -510,7 +510,7 @@ internal sealed class MapEventRunner
     {
         if (map.StartsWith("map")) return (0, 0);   // (a map of the game data's own: one area, at its world's top left)
         int id = Convert.ToInt32(map[(map.IndexOf(':') + 1)..], 16);
-        return map.StartsWith("room") ? ((id & 15) * 512, Game.World.Rooms.WorldY(id, 0)) : ((id & 7) * 512, ((id & 0x3f) >> 3) * 512);   // (a room: its place in the game's grid, rooms 0x100+ on its rows)
+        return map.StartsWith("room") ? ((id & 15) * 512, Game.World.Rooms.WorldY((RoomId)id, 0)) : ((id & 7) * 512, ((id & 0x3f) >> 3) * 512);   // (a room: its place in the game's grid, rooms 0x100+ on its rows)
     }
 
     // Link's tile in the map (16 pixels, his feet)
@@ -1481,7 +1481,7 @@ internal sealed class MapEventRunner
                                 Game.World.ModWorlds.Warp(to, to.AddExit(0, c.Arg(2), Math.Max(0, c.Arg(3) - 1)),
                                     (Facing)(facing is >= 1 and <= 4 ? facing - 1 : (Game.Memory.link_direction_facing >> 1) & 3));
                             }
-                            else Game.World.Rooms.Enter(c.Arg(1), c.Arg(2), c.Arg(3));
+                            else Game.World.Rooms.Enter((RoomId)c.Arg(1), c.Arg(2), c.Arg(3));
                             return true;
                         }
                         catch (Exception e) { Game.Log.Error("Events", "Transfer: " + e.Message); return false; }

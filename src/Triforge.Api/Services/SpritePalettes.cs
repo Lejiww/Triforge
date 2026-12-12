@@ -65,7 +65,7 @@ public sealed partial class SpritePalettes
     /// <summary>In room <paramref name="room"/>, sprites of type <paramref name="type"/> drawing in sprite palette
     /// <paramref name="palette"/> (-1: their type's) in colors of their own.</summary>
     public void SetRoomColors(Room room, SpriteId type, int palette, IReadOnlyList<int> colors) =>
-        SetPlace(room.Id, (int)type, palette, colors);
+        SetPlace(room.Number, (int)type, palette, colors);
 
     /// <summary>The same in an overworld area.</summary>
     public void SetAreaColors(Area area, SpriteId type, int palette, IReadOnlyList<int> colors) =>

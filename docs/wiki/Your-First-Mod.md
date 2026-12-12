@@ -68,7 +68,7 @@ them as you type; [Every enum](Enums-Index) lists them all.
 var welcome = Game.Texts.Add("Welcome home, [Name]!");
 Game.Events.World.RoomEntered.Subscribe(e =>
 {
-    if (e.Room.Id == 0x104)
+    if (e.Room.Id == RoomId.LinksHouse)
         welcome.Show();
 });
 ```
@@ -87,7 +87,7 @@ A mod keeps two kinds of values:
 int visits = context.FileData.Get("visits", 0);
 Game.Events.World.RoomEntered.Subscribe(e =>
 {
-    if (e.Room.Id != 0x104) return;
+    if (e.Room.Id != RoomId.LinksHouse) return;
     visits++;
     context.FileData.Set("visits", visits);
     if (context.Settings.Get("announce", true))

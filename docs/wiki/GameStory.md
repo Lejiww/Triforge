@@ -17,7 +17,7 @@ The main story's rules, starting points and ending: what the game decides from i
 |---|---|
 | `StoryCredits Credits { get; }` | The ending's credits, piece by piece. |
 | `Func<ModHdScreen> Ending { get; set; }` | The adventure's ending, a mod's screen in place of the game's (the Triforce room and the credits): it opens when the ending begins (the [GameStory.EndingRoom](GameStory)'s hole or [GameStory.EndGame](GameStory)), the game paused below; closing it goes back to the title, as the game's own end does. Null: the game's ending. |
-| `int? EndingRoom { get; set; }` | The room whose hole ends the game (Link falls into it: the Triforce room and the credits). The game's: room 0, where Ganon is beaten; null: no hole ends it. |
+| `RoomId? EndingRoom { get; set; }` | The room whose hole ends the game (Link falls into it: the Triforce room and the credits). The game's: room 0, where Ganon is beaten; null: no hole ends it. |
 | `Func<int, string> FileChapter { get; set; }` | A line under each game file's name on the file select screen (the chapter it is at, its world...), from its file number 1-3 (read its data with [ModFileData.GetOf](ModFileData) or [GameFile](GameFile)); null or empty: nothing. In the game's 8x8 letters (A-Z, 0-9, a few signs), 20 letters fit. |
 | `int? FirstStart { get; set; }` | Where a game file whose story has not begun (step 0, starting point 0) starts: null, Link's bed and the game's intro; else a starting point (no intro: see [StoryRule.Intro](StoryRule)). |
 | `StoryFlags Flags { get; set; }` | The main story's marks in the game file (besides its step, [GameStory.Progress](GameStory)). |
@@ -52,4 +52,4 @@ The main story's rules, starting points and ending: what the game decides from i
 | `void ShowNpc(StoryNpc npc)` | A story character hidden by [GameStory.HideNpc](GameStory) appears again. |
 | `void TakeOver(StoryEvent e)` | The mod writes the story state of this event itself (from [StoryEvents.Happened](EventHub.StoryEvents)): the game no longer does ([GameStory.GiveBack](GameStory) gives it back to the game). |
 
-**Types used here:** [EntranceId](EntranceId), [MapMarker](MapMarker), [ModHdScreen](ModHdScreen), [NewGameFile](NewGameFile), [SideQuests](SideQuests), [StoryCredits](StoryCredits), [StoryEvent](StoryEvent), [StoryFlags](StoryFlags), [StoryNpc](StoryNpc), [StoryProgress](StoryProgress), [StoryRule](StoryRule), [StoryWorld](StoryWorld)
+**Types used here:** [EntranceId](EntranceId), [MapMarker](MapMarker), [ModHdScreen](ModHdScreen), [NewGameFile](NewGameFile), [RoomId](RoomId), [SideQuests](SideQuests), [StoryCredits](StoryCredits), [StoryEvent](StoryEvent), [StoryFlags](StoryFlags), [StoryNpc](StoryNpc), [StoryProgress](StoryProgress), [StoryRule](StoryRule), [StoryWorld](StoryWorld)

@@ -55,9 +55,10 @@ public sealed partial class EntranceRegistry : IReadOnlyList<Entrance>
     /// floor, music, dungeon) but leading into <paramref name="room"/>; its dungeon (a mod's: <see cref="ModDungeon.DungeonId"/>;
     /// <see cref="DungeonId.None"/>: none) and music given replace the copied ones. Returns its id.
     /// </summary>
-    public EntranceId AddLike(EntranceId existing, int room, DungeonId? dungeon = null, MusicTrack? music = null)
+    public EntranceId AddLike(EntranceId existing, RoomId room, DungeonId? dungeon = null, MusicTrack? music = null) => AddLike(existing, (int)room, dungeon, music);
+    internal EntranceId AddLike(EntranceId existing, int room, DungeonId? dungeon = null, MusicTrack? music = null)
     {
-        if (room < 0 || room > RoomRegistry.Instance.LastRoom)
+        if (room < 0 || room > RoomRegistry.Instance.Last)
             throw new ArgumentOutOfRangeException(nameof(room));
         int n = Count;
         if ((int)existing < 0 || (int)existing >= n)
@@ -96,9 +97,10 @@ public sealed partial class EntranceRegistry : IReadOnlyList<Entrance>
     /// dungeon's. Its dungeon, music and floor given replace those. Returns its id (to a door: <see cref="AddOverworldDoor"/>,
     /// <see cref="RedirectDoor"/>; a warp: <see cref="WorldRegistry.EnterEntrance"/>).
     /// </summary>
-    public EntranceId Add(int room, int tileX, int tileY, DungeonId? dungeon = null, MusicTrack? music = null, int? floor = null)
+    public EntranceId Add(RoomId room, int tileX, int tileY, DungeonId? dungeon = null, MusicTrack? music = null, int? floor = null) => Add((int)room, tileX, tileY, dungeon, music, floor);
+    internal EntranceId Add(int room, int tileX, int tileY, DungeonId? dungeon = null, MusicTrack? music = null, int? floor = null)
     {
-        if (room < 0 || room > RoomRegistry.Instance.LastRoom)
+        if (room < 0 || room > RoomRegistry.Instance.Last)
             throw new ArgumentOutOfRangeException(nameof(room));
         int like = RoomArrival.NearestEntrance(room, tileX, tileY);
         var e = like >= 0 ? AddLike((EntranceId)like, room, dungeon, music) : RoomArrival.MakeFor(room);
@@ -111,7 +113,7 @@ public sealed partial class EntranceRegistry : IReadOnlyList<Entrance>
     }
 
     /// <summary>Room an entrance leads into.</summary>
-    public int RoomOf(EntranceId entrance) => U16("kEntranceData_rooms", (int)entrance);
+    public RoomId RoomOf(EntranceId entrance) => (RoomId)U16("kEntranceData_rooms", (int)entrance);
 
     /// <summary>
     /// Makes every overworld door (and hole) that led to <paramref name="from"/> lead to <paramref name="to"/>.

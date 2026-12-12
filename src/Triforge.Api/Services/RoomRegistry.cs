@@ -10,11 +10,10 @@ using Triforge.Modding;
 namespace Triforge.Api;
 
 /// <summary>
-/// The dungeon rooms: read any of the game's, change them, and add new ones. Room ids are the game's
-/// (0x00-0x127 are its rooms, 0x180-0x1FF its special rooms). Rooms come in banks of 256 (the high byte), each a
-/// grid 16 rooms wide: the room right of r is r + 1, below is r + 16, and moving between rooms keeps the bank.
-/// New rooms take ids 0x128-0x17F, 0x200-0xFFF and 0x1100-<see cref="LastRoom"/> (over 32000; 0x1000-0x10FF are
-/// the ids of the game's special exits): they connect to each other by
+/// The dungeon rooms: read any of the game's, change them, and add new ones. The game's rooms have names
+/// (<see cref="RoomId"/>: <c>Game.World.Rooms[RoomId.LinksHouse]</c>). Rooms come in banks of 256, each a grid 16
+/// rooms wide: the room right of one is <c>id + 1</c>, the room below <c>id + 16</c>, and moving between rooms keeps
+/// the bank. A mod's new rooms take a bank of their own (<see cref="NewId"/>: banks 2-15 and 17-127); they connect to each other by
 /// their doors, stairs, holes and teleport edges like the game's (stairs and holes may lead to another bank, see
 /// <see cref="RoomDefinition.SetStairDestination"/>), and leaving them outdoors brings Link back to the overworld
 /// door he came in by. Changes apply from the next time a room is loaded.
@@ -28,18 +27,37 @@ public sealed partial class RoomRegistry
 
     private RoomRegistry() { }
 
-    /// <summary>The first id a mod's new room may take (0x128).</summary>
-    public int FirstFreeRoom => 0x128;
+    /// <summary>The first id a mod's new room may take.</summary>
+    public RoomId FirstFreeRoom => (RoomId)FirstFree;
     /// <summary>The last id a room may take.</summary>
-    public int LastRoom => RoomStore.MaxRooms - 1;
+    public RoomId LastRoom => (RoomId)Last;
+    internal const int FirstFree = 0x128;
+    internal int Last => RoomStore.MaxRooms - 1;
+
+    /// <summary>
+    /// The id of a room of a mod's own: rooms come in banks of 256, each a grid 16 rooms wide and 16 high, and a mod
+    /// takes a bank (2-15 or 17-127) for its rooms, the same at every run (the game file keeps what Link did in a room
+    /// by its id). The room right of one is <c>id + 1</c>, the room below <c>id + 16</c>. Throws when the id is not
+    /// free for mods (<see cref="IsNewRoomId"/>).
+    /// </summary>
+    public RoomId NewId(int bank, int column = 0, int row = 0)
+    {
+        int id = bank << 8 | (row & 15) << 4 | (column & 15);
+        if ((uint)column > 15 || (uint)row > 15 || !IsNewRoomId(id))
+            throw new ArgumentOutOfRangeException(nameof(bank), $"no room for mods at bank {bank}, column {column}, row {row}");
+        return (RoomId)id;
+    }
 
     /// <summary>World X of the pixel x (0-511) of a room (what Game.Link.X, Sprite.X... use indoors).</summary>
-    public int WorldX(int room, int x) => (room & 15) * 512 + x;
+    public int WorldX(RoomId room, int x) => WorldX((int)room, x);
+    internal int WorldX(int room, int x) => (room & 15) * 512 + x;
     /// <summary>World Y of the pixel y (0-511) of a room.</summary>
-    public int WorldY(int room, int y) => (RoomStore.Grid(room) >> 4) * 512 + y;
+    public int WorldY(RoomId room, int y) => WorldY((int)room, y);
+    internal int WorldY(int room, int y) => (RoomStore.Grid(room) >> 4) * 512 + y;
 
     /// <summary>True for an id a mod can use for a new room (0x128-0x17F, 0x200-0xFFF, 0x1100-0x7FFF).</summary>
-    public bool IsNewRoomId(int room) => room >= FirstFreeRoom && room <= LastRoom && !RoomStore.IsGameRoom(room);
+    public bool IsNewRoomId(RoomId room) => IsNewRoomId((int)room);
+    internal bool IsNewRoomId(int room) => room >= FirstFree && room <= Last && !RoomStore.IsGameRoom(room);
 
     private readonly Dictionary<int, RoomDefinition> s_rooms = new();
     private (byte[] data, byte[] hdr, byte[] spr, byte[] sec, byte[] chests, byte[] pits) s_game;
@@ -90,7 +108,7 @@ public sealed partial class RoomRegistry
         {
             Bounds = d.Bounds is RoomArea b ? (b.X, b.Y, b.Width, b.Height) : null,
             Portals = d.Portals.Select(p => new RoomFrame.Portal(p.Area.X, p.Area.Y, p.Area.Width, p.Area.Height, (int)p.Out << 1,
-                                                                  p.ToRoom, p.ToX, p.ToY, (int)p.Facing << 1)).ToArray(),
+                                                                  (int)p.ToRoom, p.ToX, p.ToY, (int)p.Facing << 1)).ToArray(),
             Doorways = d.Doorways.Select(w => ((int)w.Side, w.TileX, w.TileY)).ToArray(),
             ArrivalQuadrant = d.ArrivalQuadrant,
         };
@@ -191,7 +209,8 @@ public sealed partial class RoomRegistry
     /// uses that row. <see cref="ClearObjectsFrom"/> puts it all
     /// back.
     /// </summary>
-    public void ShowObjectFrom(RoomSpecialObject obj, int fromRoom)
+    public void ShowObjectFrom(RoomSpecialObject obj, RoomId fromRoom) => ShowObjectFrom(obj, (int)fromRoom);
+    internal void ShowObjectFrom(RoomSpecialObject obj, int fromRoom)
     {
         int objectId = (int)obj;
         int src = Triforge.ZeldaGame.Dungeon.Subtype3TileData(objectId & 0x7f);
@@ -371,7 +390,8 @@ public sealed partial class RoomRegistry
     /// out) and open their walls on the inner sides (floor objects over the layout's walls, or doorways). 1 x 1 takes
     /// a big room off those rooms.
     /// </summary>
-    public void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms) => SetBigRoom(topLeftRoom, widthRooms, heightRooms, false);
+    public void SetBigRoom(RoomId topLeftRoom, int widthRooms, int heightRooms) => SetBigRoom((int)topLeftRoom, widthRooms, heightRooms);
+    internal void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms) => SetBigRoom(topLeftRoom, widthRooms, heightRooms, false);
 
     /// <summary>
     /// <see cref="SetBigRoom(int, int, int)"/>; with <paramref name="openSeams"/> the parts' walls on the inner sides
@@ -379,7 +399,8 @@ public sealed partial class RoomRegistry
     /// room's own objects), so the parts join with no wall or gap. Without it the parts stay as made: open their
     /// inner sides yourself (floor objects over the walls) or put doorways there (walls and doors show).
     /// </summary>
-    public void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms, bool openSeams)
+    public void SetBigRoom(RoomId topLeftRoom, int widthRooms, int heightRooms, bool openSeams) => SetBigRoom((int)topLeftRoom, widthRooms, heightRooms, openSeams);
+    internal void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms, bool openSeams)
     {
         if (widthRooms < 1 || heightRooms < 1 || (topLeftRoom & 15) + widthRooms > 16 || (topLeftRoom >> 4 & 15) + heightRooms > 16)
             throw new ArgumentOutOfRangeException(nameof(widthRooms), "A big room stays inside its bank's 16 x 16 grid of rooms");
@@ -415,7 +436,7 @@ public sealed partial class RoomRegistry
 
     private void CheckId(int room)
     {
-        if (room < 0 || room > LastRoom || room >= RoomStore.GameRooms && RoomStore.IsGameRoom(room))
+        if (room < 0 || room > Last || room >= RoomStore.GameRooms && RoomStore.IsGameRoom(room))
             throw new ArgumentOutOfRangeException(nameof(room), $"Room ids: the game's 0x000-0x127, new ones 0x128-0x17F, 0x200-0xFFF and 0x1100-0x{LastRoom:X4}");
     }
 

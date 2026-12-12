@@ -15,11 +15,11 @@ A mod's wares in the game's shops. [GameShops.Wares](GameShops) is asked as a sh
 
 | Member | What it does |
 |---|---|
-| `Func<int, int, bool> KeeperHidden { get; set; }` | The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent, not in Link's way (a mod puts its own person there: [ActorQuery.Spawn](ActorQuery)); his items are still put out. Null: always there. One mod's answer at a time. |
+| `Func<RoomId, AreaId, bool> KeeperHidden { get; set; }` | The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent, not in Link's way (a mod puts its own person there: [ActorQuery.Spawn](ActorQuery)); his items are still put out. Null: always there. One mod's answer at a time. |
 | `string NotEnoughText { get; set; }` | What the shopkeeper says when Link has not enough rupees. |
 | `int[] Prices { get; set; }` | The price of each of the game's wares (index: [ShopWareKind](ShopWareKind) - 7: red potion, fighter's shield, fire shield, heart, arrows, bombs, bee), null or 0: the game's (150, 50, 500, 10, 30, 50, 10), -1: free (no price under it). A price changed is drawn under the ware in the HUD's digits. |
 | `string SoldOutText { get; set; }` | What the shopkeeper says when a ware cannot be bought now ([ShopOffer.CanBuy](ShopOffer)). |
-| `IReadOnlyCollection<(int, AreaId)> StockedShops { get; }` | The shops whose stock was set ([GameShops.SetStock](GameShops)), by room and area. |
+| `IReadOnlyCollection<(RoomId, AreaId)> StockedShops { get; }` | The shops whose stock was set ([GameShops.SetStock](GameShops)), by room and area. |
 | `Func<ShopPlace, ShopWare> Wares { get; set; }` | The mod's ware at each place of the game's shops, asked as a shopkeeper puts out his items: a ware takes the game's item's place, null keeps the game's, [ShopWare.Nothing](ShopWare) leaves the place empty. One mod's answer at a time. |
 
 **Methods**
@@ -29,7 +29,7 @@ A mod's wares in the game's shops. [GameShops.Wares](GameShops) is asked as a sh
 | `bool Open(string question, IReadOnlyList<ShopOffer> offers, Action<ShopOffer> done = null)` | Opens a shop anywhere: the question, then one or two offers and "Nothing"; Link pays and gets what he buys (not enough rupees: the shopkeeper says so). `done` gets the offer bought, or null. Only while Link walks around: false otherwise. |
 | `bool OpenInn(int price, Action<bool> done = null, string question = null)` | Opens an inn anywhere: asked, then the screen goes dark, Link's hearts and magic come back. `done` gets whether he rested. Only while Link walks around: false otherwise. |
 | `void ResetAllStock()` | Every shop back to what the game puts out. |
-| `void ResetStock(int room, AreaId area)` | The shop of that room and area back to what the game puts out. |
-| `void SetStock(int room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)` | What a game shop puts out, by its room and the overworld area Link came in from: its three places, left to right ([ShopSlot](ShopSlot)). A mod's own wares ([GameShops.Wares](GameShops)) still come first. |
+| `void ResetStock(RoomId room, AreaId area)` | The shop of that room and area back to what the game puts out. |
+| `void SetStock(RoomId room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)` | What a game shop puts out, by its room and the overworld area Link came in from: its three places, left to right ([ShopSlot](ShopSlot)). A mod's own wares ([GameShops.Wares](GameShops)) still come first. |
 
-**Types used here:** [AreaId](AreaId), [ShopOffer](ShopOffer), [ShopPlace](ShopPlace), [ShopSlot](ShopSlot), [ShopWare](ShopWare)
+**Types used here:** [AreaId](AreaId), [RoomId](RoomId), [ShopOffer](ShopOffer), [ShopPlace](ShopPlace), [ShopSlot](ShopSlot), [ShopWare](ShopWare)

@@ -57,8 +57,10 @@ public sealed partial class WorldRegistry
         && main_module_index is 0x08 or 0x09 or 0x0a or 0x0b or 0x0e or 0x0f or 0x10 or 0x11 or 0x15;
     /// <summary>Link is in a safe zone (<see cref="WorldRegistry.SafeZones"/>: a village, a mod's town...): no fight should start here.</summary>
     public bool IsSafe => SafeZoneRegistry.Instance.IsSafeAt(PlayerCharacter.Instance.X, PlayerCharacter.Instance.Y);
-    /// <summary>Room of a building or dungeon, -1 outdoors.</summary>
-    public int Room => IsIndoors ? dungeon_room_index : -1;
+    /// <summary>The room Link is in (a building's, a cave's, a dungeon's); null outdoors.</summary>
+    public RoomId? Room => IsIndoors ? (RoomId)dungeon_room_index : null;
+    /// <summary>The room's number, -1 outdoors (the engine's own use).</summary>
+    internal int RoomNumber => IsIndoors ? dungeon_room_index : -1;
     /// <summary>The part of the world on the screen now (world pixels), the wide sides included.</summary>
     public (int X, int Y, int Width, int Height) View
     {

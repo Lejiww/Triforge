@@ -24,7 +24,7 @@ internal static class RoomArrival
         int found = -1, best = int.MaxValue;
         for (int i = 0; i < entrances.Count; i++)
         {
-            if (s_made.ContainsValue((EntranceId)i) || entrances.RoomOf((EntranceId)i) != room || i * 2 + 1 >= px.Length) continue;
+            if (s_made.ContainsValue((EntranceId)i) || (int)entrances.RoomOf((EntranceId)i) != room || i * 2 + 1 >= px.Length) continue;
             int dx = (BitConverter.ToUInt16(px, i * 2) & 0x1ff) - tx * 16, dy = (BitConverter.ToUInt16(py, i * 2) & 0x1ff) - ty * 16;
             if (dx * dx + dy * dy < best) { best = dx * dx + dy * dy; found = i; }
         }
@@ -51,7 +51,7 @@ internal static class RoomArrival
     {
         var entrances = Game.World.Entrances;
         for (int i = 0; i < entrances.Count; i++)
-            if (entrances.RoomOf((EntranceId)i) == room && !s_made.ContainsValue((EntranceId)i)) return i;
+            if ((int)entrances.RoomOf((EntranceId)i) == room && !s_made.ContainsValue((EntranceId)i)) return i;
         return DungeonDoor(room);
     }
 

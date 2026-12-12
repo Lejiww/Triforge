@@ -19,12 +19,12 @@ public sealed partial class BossRules
     private BossRules() { }
 
     /// <summary>The rooms where Blind fights as soon as Link comes in (null: the game's, the maiden first).</summary>
-    public Func<int, bool> BlindAtOnce
+    public Func<RoomId, bool> BlindAtOnce
     {
         get => s_blind;
-        set { s_blind = value; ModHost.Enemies.BlindAtOnce = value == null ? null : () => value(Ram.dungeon_room_index); }
+        set { s_blind = value; ModHost.Enemies.BlindAtOnce = value == null ? null : () => value((RoomId)Ram.dungeon_room_index); }
     }
-    private Func<int, bool> s_blind;
+    private Func<RoomId, bool> s_blind;
 
     /// <summary>A boss's heart container falls in the middle of the screen Link is in (false: the game's place).</summary>
     public bool HeartInMiddle
@@ -34,10 +34,10 @@ public sealed partial class BossRules
     }
 
     /// <summary>With <see cref="HeartInMiddle"/>: the room where it falls in Link's place instead (a room whose middle may be a pit); null: none.</summary>
-    public int? HeartAtLinkRoom
+    public RoomId? HeartAtLinkRoom
     {
-        get => ModHost.Enemies.HeartContainerOnLinkRoom < 0 ? null : ModHost.Enemies.HeartContainerOnLinkRoom;
-        set => ModHost.Enemies.HeartContainerOnLinkRoom = value ?? -1;
+        get => ModHost.Enemies.HeartContainerOnLinkRoom < 0 ? null : (RoomId)ModHost.Enemies.HeartContainerOnLinkRoom;
+        set => ModHost.Enemies.HeartContainerOnLinkRoom = value is RoomId id ? (int)id : -1;
     }
 
     /// <summary>Arrghus stands on the ground (the game: he needs his room's water, else he dies at once).</summary>
@@ -49,22 +49,22 @@ public sealed partial class BossRules
 
     /// <summary>The rooms where Mothula sends no spikes (they run round the edge of Skull Woods' arena, in a room's
     /// bottom right quarter: elsewhere over a pit maybe); null: the game's.</summary>
-    public Func<int, bool> MothulaNoSpikes
+    public Func<RoomId, bool> MothulaNoSpikes
     {
         get => s_mothula;
-        set { s_mothula = value; ModHost.Enemies.MothulaNoSpikes = value == null ? null : () => value(Ram.dungeon_room_index); }
+        set { s_mothula = value; ModHost.Enemies.MothulaNoSpikes = value == null ? null : () => value((RoomId)Ram.dungeon_room_index); }
     }
-    private Func<int, bool> s_mothula;
+    private Func<RoomId, bool> s_mothula;
 
     /// <summary>The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through
     /// water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null:
     /// the game's.</summary>
-    public Func<int, bool> BossesWade
+    public Func<RoomId, bool> BossesWade
     {
         get => s_wade;
-        set { s_wade = value; ModHost.Enemies.SpriteWades = value == null ? null : k => kBossSprites.Contains(Ram.sprite_type[k]) && value(Ram.dungeon_room_index); }
+        set { s_wade = value; ModHost.Enemies.SpriteWades = value == null ? null : k => kBossSprites.Contains(Ram.sprite_type[k]) && value((RoomId)Ram.dungeon_room_index); }
     }
-    private Func<int, bool> s_wade;
+    private Func<RoomId, bool> s_wade;
 
     // the bosses' sprites: Moldorm, Armos Knights, Lanmolas (and rocks), Mothula, Helmasaur King, Kholdstare (shell, ice
     // balls), Vitreous, Blind (head, fireballs), Trinexx (heads, body)
@@ -75,18 +75,18 @@ public sealed partial class BossRules
 
     /// <summary>
     /// The game room whose sprite colors a room takes (its palette's three sprite palettes: a boss moved there drawn in
-    /// its own room's colors), -1 or null its own.
+    /// its own room's colors), null its own.
     /// </summary>
-    public Func<int, int> SpriteColorsOf
+    public Func<RoomId, RoomId?> SpriteColorsOf
     {
         get => s_colors;
         set
         {
             s_colors = value;
-            ModHost.Enemies.SpritePalettesFrom = value == null ? null : r => value(r) is int from and >= 0 and < 0x128 ? RoomRegistry.Instance.Original(from).Palette : -1;
+            ModHost.Enemies.SpritePalettesFrom = value == null ? null : r => value((RoomId)r) is RoomId from && (int)from is >= 0 and < 0x128 ? RoomRegistry.Instance.Original((int)from).Palette : -1;
         }
     }
-    private Func<int, int> s_colors;
+    private Func<RoomId, RoomId?> s_colors;
 
     /// <summary>The game's own boss fights back (every rule off).</summary>
     public void Reset()

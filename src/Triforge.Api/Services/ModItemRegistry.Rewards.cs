@@ -29,12 +29,13 @@ public sealed partial class ModItemRegistry
     public ModItemType GiftOf(SpriteId giver, ReceiptId gift) => Gifts.GetValueOrDefault(((int)giver, (int)gift));
 
     /// <summary>The mod's item a chest of a room holds (its place among the room's chests, from 0), or null.</summary>
-    public ModItemType ChestItemOf(int room, int chest) => ChestItems.GetValueOrDefault((room, chest));
+    public ModItemType ChestItemOf(RoomId room, int chest) => ChestItemOf((int)room, chest);
+    internal ModItemType ChestItemOf(int room, int chest) => ChestItems.GetValueOrDefault((room, chest));
 
     // The item being given (the game's), its source known: the mod's item to give instead, or null.
     internal static ModItemType RewardFor(ItemSource source, int item)
     {
-        if (source.Kind == ItemSourceKind.Chest && source.Room != null && ChestItems.TryGetValue((source.Room.Id, source.ChestIndex), out var c)) return c;
+        if (source.Kind == ItemSourceKind.Chest && source.Room != null && ChestItems.TryGetValue((source.Room.Number, source.ChestIndex), out var c)) return c;
         if (source.Kind == ItemSourceKind.Sprite && source.SpriteType is { } t && Gifts.TryGetValue(((int)t, item), out var g)) return g;
         return null;
     }

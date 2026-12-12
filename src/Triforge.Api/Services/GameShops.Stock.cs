@@ -24,7 +24,8 @@ public sealed partial class GameShops
     /// What a game shop puts out, by its room and the overworld area Link came in from: its three places, left to right
     /// (<see cref="ShopSlot"/>). A mod's own wares (<see cref="Wares"/>) still come first.
     /// </summary>
-    public void SetStock(int room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)
+    public void SetStock(RoomId room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right) => SetStock((int)room, area, left, middle, right);
+    internal void SetStock(int room, AreaId area, ShopSlot left, ShopSlot middle, ShopSlot right)
     {
         var wares = new int[3];
         var prices = new int[3];
@@ -38,19 +39,20 @@ public sealed partial class GameShops
     }
 
     /// <summary>The shop of that room and area back to what the game puts out.</summary>
-    public void ResetStock(int room, AreaId area) => ModHost.Menus.Shops?.Remove((room, (int)area));
+    public void ResetStock(RoomId room, AreaId area) => ResetStock((int)room, area);
+    internal void ResetStock(int room, AreaId area) => ModHost.Menus.Shops?.Remove((room, (int)area));
 
     /// <summary>Every shop back to what the game puts out.</summary>
     public void ResetAllStock() => ModHost.Menus.Shops = null;
 
     /// <summary>The shops whose stock was set (<see cref="SetStock"/>), by room and area.</summary>
-    public IReadOnlyCollection<(int Room, AreaId Area)> StockedShops
+    public IReadOnlyCollection<(RoomId Room, AreaId Area)> StockedShops
     {
         get
         {
-            var r = new List<(int, AreaId)>();
+            var r = new List<(RoomId, AreaId)>();
             foreach (var k in ModHost.Menus.Shops?.Keys ?? (IEnumerable<(int, int)>)Array.Empty<(int, int)>())
-                r.Add((k.Item1, (AreaId)k.Item2));
+                r.Add(((RoomId)k.Item1, (AreaId)k.Item2));
             return r;
         }
     }

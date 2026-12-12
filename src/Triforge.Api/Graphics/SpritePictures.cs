@@ -74,12 +74,12 @@ public sealed class SpritePictures
 
     /// <summary>The room whose graphics and colors the pictures have, for a sprite the game puts in no overworld area (a
     /// Keese: a cave's); null otherwise.</summary>
-    public int? Room
+    public RoomId? Room
     {
         get
         {
             Place();
-            return _room < 0 ? null : _room;
+            return _room < 0 ? null : (RoomId)_room;
         }
     }
 

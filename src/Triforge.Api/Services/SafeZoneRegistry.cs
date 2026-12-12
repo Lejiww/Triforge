@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Triforge.Api;
 
@@ -29,11 +30,14 @@ public sealed partial class SafeZoneRegistry
     public bool IsAreaSafe(AreaId area) => s_areas.Contains((int)area);
 
     /// <summary>A whole room (a building, a cave, a mod's room) is safe.</summary>
-    public void AddRoom(int room) => s_rooms.Add(room);
+    public void AddRoom(RoomId room) => AddRoom((int)room);
+    internal void AddRoom(int room) => s_rooms.Add(room);
     /// <summary>The room no longer safe.</summary>
-    public void RemoveRoom(int room) => s_rooms.Remove(room);
+    public void RemoveRoom(RoomId room) => RemoveRoom((int)room);
+    internal void RemoveRoom(int room) => s_rooms.Remove(room);
     /// <summary>The room is safe.</summary>
-    public bool IsRoomSafe(int room) => s_rooms.Contains(room);
+    public bool IsRoomSafe(RoomId room) => IsRoomSafe((int)room);
+    internal bool IsRoomSafe(int room) => s_rooms.Contains(room);
 
     /// <summary>A part of an area is safe: a rectangle of world pixels (x, y its top left), e.g. a camp in a field.</summary>
     public void AddRect(AreaId area, int x, int y, int width, int height) => s_rects.Add(((int)area, x, y, width, height));
@@ -41,10 +45,10 @@ public sealed partial class SafeZoneRegistry
     public void RemoveRects(AreaId area) => s_rects.RemoveAll(r => r.Area == (int)area);
 
     /// <summary>The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu).</summary>
-    public IReadOnlyCollection<int> Areas => s_areas;
+    public IReadOnlyCollection<AreaId> Areas => s_areas.Select(a => (AreaId)a).ToList();
     /// <summary>The safe rooms.</summary>
-    public IReadOnlyCollection<int> Rooms => s_rooms;
-    public IReadOnlyList<(int Area, int X, int Y, int W, int H)> Rects => s_rects;
+    public IReadOnlyCollection<RoomId> Rooms => s_rooms.Select(r => (RoomId)r).ToList();
+    public IReadOnlyList<(AreaId Area, int X, int Y, int W, int H)> Rects => s_rects.Select(r => ((AreaId)r.Area, r.X, r.Y, r.W, r.H)).ToList();
 
     /// <summary>
     /// World position (x, y) where Link is now (his area or room) is in a safe zone: the room or the area is, or a
@@ -53,7 +57,7 @@ public sealed partial class SafeZoneRegistry
     public bool IsSafeAt(int x, int y)
     {
         if (WorldRegistry.Instance.IsIndoors)
-            return s_rooms.Contains(WorldRegistry.Instance.Room);
+            return s_rooms.Contains(WorldRegistry.Instance.RoomNumber);
         int area = WorldRegistry.Instance.Area is { } a0 ? (int)a0 : -1;
         if (s_areas.Contains(area))
             return true;

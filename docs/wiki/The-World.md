@@ -9,7 +9,7 @@ the overworld's areas, the entrances, the dungeons, and the worlds mods add.
 var world = Game.World;
 if (world.IsPlaying)
 {
-    string where = world.IsIndoors ? $"room {world.Room:X3}" : $"area {world.Area}";
+    string where = world.IsIndoors ? $"room {world.Room}" : $"area {world.Area}";
     context.Log($"{world.Name}: {where}, dark world: {world.IsDarkWorld}");
 }
 Game.Events.World.RoomEntered.Subscribe(e => context.Log($"entered {e.Room.Name}"));
@@ -22,11 +22,11 @@ drawing or changing things each frame.
 
 ## Rooms
 
-Every room of the game can be read and changed: its objects, doors, sprites, chests, pots, its look. A change shows
+Every room of the game has a name ([RoomId](RoomId)) and can be read and changed: its objects, doors, sprites, chests, pots, its look. A change shows
 the next time the room loads.
 
 ```csharp
-var house = Game.World.Rooms[0x104];
+var house = Game.World.Rooms[RoomId.LinksHouse];
 context.Log($"{house.Name}: {house.Sprites.Count} sprites, {house.Chests.Count} chests");
 
 house.Change(room =>
@@ -43,11 +43,13 @@ catalogue of room objects is `docs/MODDING-ROOM-OBJECTS.md` in the repository.
 
 ### New rooms
 
-A mod makes rooms of its own in the free numbers: 0x128 to 0x17F, 0x200 to 0xFFF and 0x1100 to 0x7FFF.
-`IsNewRoomId` says whether a number is free for mods.
+Rooms come in banks, each a grid 16 rooms wide and 16 high. A mod takes a bank for its rooms (2 to 15, or 17 to
+127) and asks for their ids with `NewId`: the same bank at every run, since the game file keeps what Link did in a
+room by its id. The room right of one is `id + 1`, the room below `id + 16`.
 
 ```csharp
-var header = Game.World.Rooms[0x0F2].Definition.Header;      // the look of a plain room of the game
+var cave = Game.World.Rooms.NewId(bank: 34);                 // the first room of bank 34
+var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;   // the look of a plain room of the game
 
 var room = new RoomDefinition();
 header.CopyTo(room.Header, 0);
@@ -59,7 +61,7 @@ room.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
 room.Objects[2].Add(RoomObject.Chest(31, 30));
 room.Chests.Add(new RoomChest(ReceiptId.OneHundredRupees));
 room.Sprites.Add(new RoomSprite(SpriteId.Stalfos, 12, 10));
-Game.World.Rooms[0x2210].Set(room);
+Game.World.Rooms[cave].Set(room);
 ```
 
 A room is 512 x 512 pixels. A bigger one joins several, played as one: `Game.World.Rooms.SetBigRoom`.
@@ -70,12 +72,13 @@ An entrance is a way into a room; an overworld door is a tile that takes it. An 
 
 ```csharp
 // into the new room by a door on Link's house area, and out again in front of it
-var entrance = Game.World.Entrances.Add(0x2210, 15, 26, music: MusicTrack.Cave);
+var cave = Game.World.Rooms.NewId(bank: 34);
+var entrance = Game.World.Entrances.Add(cave, 15, 26, music: MusicTrack.Cave);
 Game.World.Entrances.AddOverworldDoor(AreaId.LinksHouse, 8, 22, entrance);
-Game.World.Rooms[0x2210].Exit = Game.World.Exits.Add(AreaId.LinksHouse, 8, 24);
+Game.World.Rooms[cave].Exit = Game.World.Exits.Add(AreaId.LinksHouse, 8, 24);
 
 // a door of the game leading somewhere else
-Game.World.Entrances[EntranceId.LinksHouseIntro].Room = 0x105;
+Game.World.Entrances[EntranceId.LinksHouseIntro].Room = RoomId.SahasrahlasHouse;
 ```
 
 `AddLike` makes an entrance as an existing one (its music, its dungeon), into another room.
@@ -116,9 +119,10 @@ A dungeon of a mod's own is made with `context.CreateDungeon`: its name, its roo
 ```csharp
 var hollow = context.CreateDungeon("Hollow");
 hollow.Name = "The Hollow";
-hollow.AddRoom(0x2210, floor: -1);
-hollow.AddRoom(0x2200, floor: -1);
-hollow.BossRoom = 0x2200;
+var bossRoom = Game.World.Rooms.NewId(bank: 34);
+hollow.AddRoom(bossRoom + 16, floor: -1);
+hollow.AddRoom(bossRoom, floor: -1);
+hollow.BossRoom = bossRoom;
 ```
 
 ## Worlds of your own

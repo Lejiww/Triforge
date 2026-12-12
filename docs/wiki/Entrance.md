@@ -23,7 +23,7 @@ An entrance: a door of the overworld and the room it leads to (the game's kEntra
 | `string Name { get; }` | Its name in the API ("Sanctuary"; "entrance 0x92" for a mod's). |
 | `int PlayerX { get; set; }` | Where Link comes in, in world pixels. |
 | `int PlayerY { get; set; }` | Where Link stands as he comes in, y (room pixels). |
-| `int Room { get; set; }` | The room it leads to; set: another (from the next time Link goes in). |
+| `RoomId Room { get; set; }` | The room it leads to; set: another (from the next time Link goes in). |
 
 **Methods**
 
@@ -32,4 +32,4 @@ An entrance: a door of the overworld and the room it leads to (the game's kEntra
 | `void Reset()` | The game's own back. |
 | `override string ToString()` |  |
 
-**Types used here:** [DungeonId](DungeonId), [EntranceId](EntranceId), [MusicTrack](MusicTrack)
+**Types used here:** [DungeonId](DungeonId), [EntranceId](EntranceId), [MusicTrack](MusicTrack), [RoomId](RoomId)

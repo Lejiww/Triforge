@@ -99,7 +99,7 @@ internal static class EventWorld
     // ---------------------------------------------------------------- rooms, dungeons, prizes, the story
 
     private static Room RoomOf(string map) =>
-        map != null && InRoom(map) && int.TryParse(map[(map.IndexOf(':') + 1)..], System.Globalization.NumberStyles.HexNumber, null, out int id) ? Game.World.Rooms[id] : null;
+        map != null && InRoom(map) && int.TryParse(map[(map.IndexOf(':') + 1)..], System.Globalization.NumberStyles.HexNumber, null, out int id) ? Game.World.Rooms[(RoomId)id] : null;
 
     /// <summary>A chest of a room (0-5) opened or closed in the game file (a room Link is in: as it is drawn next).</summary>
     public static void SetChest(string map, int chest, bool opened) => RoomOf(map)?.SetChestOpened(Math.Clamp(chest, 0, 5), opened);

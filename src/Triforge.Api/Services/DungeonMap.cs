@@ -82,7 +82,7 @@ internal sealed class DungeonMapScreen : ModScreen
                 int rx = ox + (Gx(r) - minX) * cell, ry = oy + (Gy(r) - minY) * cell;
                 c.FillRect(rx, ry, cell, cell, Wall);
                 c.FillRect(rx + 1, ry + 1, cell - 2, cell - 2, _d.WasVisited(r) || r == dungeon_room_index ? Visited : Known);
-                if (_d.HasCompass && r == _d.BossRoom && blink)
+                if (_d.HasCompass && r == _d.BossRoomNumber && blink)
                     DrawMark(c, rx + cell / 2, ry + cell / 2, Math.Max(2, cell / 4), Canvas.Red);
                 else if (_d.HasCompass && ClosedChests(r) > 0)
                     c.FillRect(rx + cell / 2 - 1, ry + cell / 2 - 1, 3, 3, Canvas.Gold);

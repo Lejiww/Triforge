@@ -80,7 +80,7 @@ internal static class EditorTest
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
             // every room Link goes into (the first: the one asked; then the way he plays the place)
-            if (s_state == 3) s_entered = e.Room.Id;
+            if (s_state == 3) s_entered = e.Room.Number;
         });
         return true;
     }

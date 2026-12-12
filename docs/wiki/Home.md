@@ -22,7 +22,7 @@ public sealed class HealAtHome : Mod
     {
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
-            if (e.Room.Id == 0x104)
+            if (e.Room.Id == RoomId.LinksHouse)
                 Game.Link.Heal(8 * 3);
         });
     }

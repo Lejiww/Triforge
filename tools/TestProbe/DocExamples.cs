@@ -14,15 +14,15 @@ internal static class DocExamples
         Game.Sound.PlayMusic(MusicTrack.DarkWorld);
         Game.Sound.PlayAmbient(AmbientSound.HeavyRain);
         Game.World.Areas[AreaId.Kakariko].SetTile(10, 12, 0x2E6);
-        var e = Game.World.Entrances.AddLike(EntranceId.EasternPalace, 0x150, DungeonId.EasternPalace);
+        var e = Game.World.Entrances.AddLike(EntranceId.EasternPalace, (RoomId)0x150, DungeonId.EasternPalace);
         if (Game.Story.Progress >= StoryProgress.AgahnimBeaten) { }
         room.Change(d => { d.Tag1 = RoomTag.ClearRoomToOpen; d.Doors[0].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.SmallKey)); });
 
         // MODDING.md, the world
         var wr = Game.World;
-        wr.Rooms[0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
+        wr.Rooms[(RoomId)0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
         wr.Areas[AreaId.LinksHouse].SetTile(20, 30, 0x0021);
-        wr.Entrances[EntranceId.LinksHouseIntro].Room = 0x105;
+        wr.Entrances[EntranceId.LinksHouseIntro].Room = (RoomId)0x105;
         wr.Dungeons[DungeonId.EasternPalace].HasBigKey = true;
         Game.Events.World.AreaEntered.Subscribe(a => { if (a.Area.Id == AreaId.LinksHouse) Game.Link.Heal(8 * 3); });
 
@@ -32,11 +32,11 @@ internal static class DocExamples
             if (a.World == null && a.Area.Id == AreaId.LinksHouse)
                 slime.Spawn(Game.Camera.X + 120, Game.Camera.Y + 96);
         });
-        Game.Events.World.RoomEntered.Subscribe(r => { if (r.Room.Id == 0x12) { } });
+        Game.Events.World.RoomEntered.Subscribe(r => { if (r.Room.Id == RoomId.Sanctuary) { } });
         Game.Events.Player.Damaged.Subscribe(h => { if (h.Health <= 8) Game.Sound.PlayEffect(SoundEffect.LowHealthBeep); });
-        var hall = Game.World.Rooms[0xC9].Definition;
+        var hall = Game.World.Rooms[(RoomId)0xC9].Definition;
         hall.Sprites.Add(new RoomSprite(SpriteId.BlueSwordSoldier, 8, 20));
-        var e2 = Game.World.Entrances.AddLike(EntranceId.EasternPalace, 0x150);
+        var e2 = Game.World.Entrances.AddLike(EntranceId.EasternPalace, (RoomId)0x150);
         Game.World.Overworld.SetTiles(AreaId.EasternPalace, 53, 1, new int[,] { { 1 } });
         Game.World.Entrances.AddOverworldDoor(AreaId.EasternPalace, 53, 2, e2);
         Game.World.Overworld.SetTile(AreaId.LinksHouse, 20, 12, 0x2E6);

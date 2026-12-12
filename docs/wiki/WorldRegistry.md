@@ -47,7 +47,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
 | `string Name { get; }` | The world's name: "Light World", "Dark World" or the mod's world's name. |
 | `OverworldMap Overworld { get; }` | The overworld's map: its areas' tiles, its sprites. |
 | `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.RoomLeft](EventHub.WorldEvents), before [WorldRegistry.Area](WorldRegistry) is set). |
-| `int Room { get; }` | Room of a building or dungeon, -1 outdoors. |
+| `RoomId? Room { get; }` | The room Link is in (a building's, a cave's, a dungeon's); null outdoors. |
 | `RoomRegistry Rooms { get; }` | The rooms, by number (the game's 0x000-0x127 and the mods' new ones): read, change and add them. |
 | `SafeZoneRegistry SafeZones { get; }` | Places where no fight should start. |
 | `SecretRegistry Secrets { get; }` | The overworld's secrets and the rooms' bombable walls. |
@@ -61,4 +61,4 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
 | `void EnterEntrance(EntranceId entrance)` | Takes Link through entrance `entrance` (the game's 0-132 or one from Game.World.Entrances) as if he stepped into its door, now: the view closes and he arrives in its room. He must be walking around outdoors ([WorldRegistry.IsPlaying](WorldRegistry), not [WorldRegistry.IsIndoors](WorldRegistry)); leaving the room outdoors brings him back here. |
 | `bool IsOnScreen(int x, int y, int width, int height)` | Whether a rectangle of the world (world pixels) shows on the screen now, even in part. |
 
-**Types used here:** [AreaId](AreaId), [AreaRegistry](AreaRegistry), [Biome](Biome), [Dungeon](Dungeon), [DungeonRegistry](DungeonRegistry), [EntranceId](EntranceId), [EntranceRegistry](EntranceRegistry), [ExitRegistry](ExitRegistry), [GameMap](GameMap), [GameModule](GameModule), [GraveRegistry](GraveRegistry), [IPlace](IPlace), [LightRegistry](LightRegistry), [ModWorld](ModWorld), [ModWorldRegistry](ModWorldRegistry), [OverworldMap](OverworldMap), [RoomRegistry](RoomRegistry), [SafeZoneRegistry](SafeZoneRegistry), [SecretRegistry](SecretRegistry), [TileRegistry](TileRegistry), [WorldKind](WorldKind)
+**Types used here:** [AreaId](AreaId), [AreaRegistry](AreaRegistry), [Biome](Biome), [Dungeon](Dungeon), [DungeonRegistry](DungeonRegistry), [EntranceId](EntranceId), [EntranceRegistry](EntranceRegistry), [ExitRegistry](ExitRegistry), [GameMap](GameMap), [GameModule](GameModule), [GraveRegistry](GraveRegistry), [IPlace](IPlace), [LightRegistry](LightRegistry), [ModWorld](ModWorld), [ModWorldRegistry](ModWorldRegistry), [OverworldMap](OverworldMap), [RoomId](RoomId), [RoomRegistry](RoomRegistry), [SafeZoneRegistry](SafeZoneRegistry), [SecretRegistry](SecretRegistry), [TileRegistry](TileRegistry), [WorldKind](WorldKind)

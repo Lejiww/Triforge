@@ -95,13 +95,13 @@ public sealed class ProbeMod : Mod
         if (p == "rooms")
             for (int r = 0; r < 0x128; r++)
             {
-                var d = Game.World.Rooms[r].Definition;
+                var d = Game.World.Rooms[(RoomId)r].Definition;
                 ctx.Log($"R {r:x3} lay {d.Layout} q {d.StartQuadrant} f {d.Floor1},{d.Floor2} obj {d.Objects[0].Count}/{d.Objects[1].Count}/{d.Objects[2].Count} spr {d.Sprites.Count} doors "
                     + string.Join(" ", d.Doors.SelectMany((l, i) => l.Select(x => $"{i}:{x.Side}.{x.Position}.{x.Type:x2}"))));
             }
         if (p == "room1" && Game.Launch.Get("PROOM") is string pr)
         {
-            var d = Game.World.Rooms[Convert.ToInt32(pr, 16)].Definition;
+            var d = Game.World.Rooms[(RoomId)Convert.ToInt32(pr, 16)].Definition;
             ctx.Log("hdr " + BitConverter.ToString(d.Header));
             for (int l = 0; l < 3; l++)
                 foreach (var o in d.Objects[l])
@@ -112,15 +112,15 @@ public sealed class ProbeMod : Mod
             var d = new RoomDefinition();
             d.Layout = int.Parse(p[7..]);
             d.Floor1 = 1; d.Floor2 = 14;
-            var g = Game.World.Rooms[0x0f2].Definition;
+            var g = Game.World.Rooms[(RoomId)0x0f2].Definition;
             Array.Copy(g.Header, d.Header, 14);
             foreach (var s in (Game.Launch.Get("PDOORS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
             {
                 var f = s.Split('.');
                 d.Doors[2].Add(new RoomDoor((Facing)(int.Parse(f[0])), int.Parse(f[1]), (RoomDoorType)(Convert.ToInt32(f[2], 16))));
             }
-            Game.World.Rooms[0x2111].Set(d);
-            Game.World.Entrances.AddLike(EntranceId.EasternPalace, 0x2111, dungeon: DungeonId.None);
+            Game.World.Rooms[(RoomId)0x2111].Set(d);
+            Game.World.Entrances.AddLike(EntranceId.EasternPalace, (RoomId)0x2111, dungeon: DungeonId.None);
             p = "room:2111";
         }
         // PROBE=roomdoors: every game room's doors (layer side position type) and its layout, one line a room.
@@ -128,7 +128,7 @@ public sealed class ProbeMod : Mod
         {
             for (int r = 0; r < 0x128; r++)
             {
-                var d = Game.World.Rooms[r].Original;
+                var d = Game.World.Rooms[(RoomId)r].Original;
                 var doors = d.Doors.SelectMany((l, i) => l.Select(x => $"{i}:{x.Side}.{x.Position}.{x.Type:x2}"));
                 ctx.Log($"roomdoors {r:x3} layout {d.Layout} doors {string.Join(" ", doors)}");
             }
@@ -140,7 +140,7 @@ public sealed class ProbeMod : Mod
             int ar = Convert.ToInt32(p[5..], 16), at = -1;
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
-                if (at < 0 && Game.World.IsPlaying && Game.World.Room == ar) at = 0;
+                if (at < 0 && Game.World.IsPlaying && RoomNumbers.Now == ar) at = 0;
                 if (at >= 0 && at++ == 20)
                 {
                     Game.Memory.link_x_coord = (ushort)((ar & 15) * 512 + int.Parse(a[0]));
@@ -230,7 +230,7 @@ public sealed class ProbeMod : Mod
                     foreach (var (name, at) in new[] { ("bg2", 0x2000), ("bg1", 0x4000) })
                         for (int y = c[1]; y < c[1] + c[3]; y++)
                             ctx.Log($"cells {name} y{y:d2}: {string.Join(" ", Enumerable.Range(c[0], c[2]).Select(x => BitConverter.ToUInt16(g, at + (y * 64 + x) * 2).ToString("x4")))}");
-                var rd = Game.World.Rooms[Game.Memory.dungeon_room_index].Definition;
+                var rd = Game.World.Rooms[(RoomId)Game.Memory.dungeon_room_index].Definition;
                 ctx.Log($"tiles header: fl {rd.Floor1} {rd.Floor2} hdr {string.Join(" ", rd.Header.Select(x => x.ToString("x2")))} | {string.Join(" | ", rd.Objects.Select(l => l.Count))}");
             });
         }
@@ -323,22 +323,22 @@ public sealed class ProbeMod : Mod
         if (p == "chests")
         {
             var d = new RoomDefinition();
-            Game.World.Rooms[0x0f2].Definition.Header.CopyTo(d.Header, 0);
+            Game.World.Rooms[(RoomId)0x0f2].Definition.Header.CopyTo(d.Header, 0);
             d.Layout = 7; d.Floor1 = 1; d.Floor2 = 14;
             d.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0x00)); d.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
             for (int k = 0; k < 10; k++) { d.Objects[2].Add(RoomObject.Chest(18 + k % 5 * 6, 40 + k / 5 * 7)); d.Chests.Add(new RoomChest(ReceiptId.TwentyRupees)); }
-            Game.World.Rooms[0x2111].Set(d);
-            Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, 0x2111);
+            Game.World.Rooms[(RoomId)0x2111].Set(d);
+            Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, (RoomId)0x2111);
             p = "room:2111";
             int ct = -1;
-            Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == 0x2111) ct = 0; });
+            Game.Events.World.RoomEntered.Subscribe(e => { if ((int)e.Room.Id == 0x2111) ct = 0; });
             Game.Events.Input.Read.Subscribe(e =>
             {
                 if (ct < 0) return;
                 int k = ct / 150, f = ct % 150;
                 ct++;
                 if (k >= 10) { if (ct == 10 * 150 + 1) ctx.Log($"done rupees {Game.Link.Rupees} open {string.Join(",", Triforge.ZeldaGame.RoomStore.ExtChestsOpen.SelectMany(kv => kv.Value))} bits {Game.Memory.dung_savegame_state_bits:x4}"); return; }
-                if (f == 0) { Game.Link.X = Game.World.Rooms[0x2111].WorldX((18 + k % 5 * 6) * 8); Game.Link.Y = Game.World.Rooms[0x2111].WorldY((42 + k / 5 * 7) * 8 + 2); }
+                if (f == 0) { Game.Link.X = Game.World.Rooms[(RoomId)0x2111].WorldX((18 + k % 5 * 6) * 8); Game.Link.Y = Game.World.Rooms[(RoomId)0x2111].WorldY((42 + k / 5 * 7) * 8 + 2); }
                 if (f >= 30 && f < 36) e.Held |= Buttons.Up;
                 if (f >= 40 && f < 43) e.Held |= Buttons.A;
                 if (f == 149) ctx.Log($"chest {k}: rupees {Game.Link.Rupees} module {(int)Game.World.Module:x}");
@@ -352,10 +352,10 @@ public sealed class ProbeMod : Mod
             int room = Convert.ToInt32(a[1], 16), cx = int.Parse(a[2]), cy = int.Parse(a[3]), ct = -1;
             Game.Events.Input.Read.Subscribe(e =>
             {
-                if (ct < 0 && Game.World.IsPlaying && Game.World.IsIndoors && Game.World.Room == room
+                if (ct < 0 && Game.World.IsPlaying && Game.World.IsIndoors && RoomNumbers.Now == room
                     && Game.Memory.link_player_handler_state == 0) ct = 0;   // Link up (not asleep in the intro)
                 if (ct < 0 || ct > 260) return;
-                if (ct == 0) { Game.Link.X = Game.World.Rooms[room].WorldX(cx * 8); Game.Link.Y = Game.World.Rooms[room].WorldY((cy + 2) * 8 + 2); }
+                if (ct == 0) { Game.Link.X = Game.World.Rooms[(RoomId)room].WorldX(cx * 8); Game.Link.Y = Game.World.Rooms[(RoomId)room].WorldY((cy + 2) * 8 + 2); }
                 if (ct >= 10 && ct < 16) e.Held |= Buttons.Up;
                 if (ct >= 24 && ct < 27) e.Held |= Buttons.A;
                 // PTHENROOM=RRRR: then into that room (its last entrance), the chest's item in hand
@@ -363,11 +363,11 @@ public sealed class ProbeMod : Mod
                 {
                     int to = Convert.ToInt32(then, 16);
                     for (int i = Game.World.Entrances.Count - 1; i >= 0; i--)
-                        if (Game.World.Entrances.RoomOf((EntranceId)i) == to) { ctx.Log($"then entrance {i} to room {to:x}"); Game.World.EnterEntrance((EntranceId)i); break; }
+                        if ((int)Game.World.Entrances.RoomOf((EntranceId)i) == to) { ctx.Log($"then entrance {i} to room {to:x}"); Game.World.EnterEntrance((EntranceId)i); break; }
                 }
                 ct++;
             });
-            Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {Game.World.Room:x}"));
+            Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {RoomNumbers.Now:x}"));
         }
         // PROBE=gtopen (PCRYST=hex crystal bits): once Link walks outdoors, his crystals are set, he is warped to the top
         // of the dark mountain (area 0x43) and put on the sprite that starts Ganon's Tower's cutscene (the game's
@@ -428,7 +428,7 @@ public sealed class ProbeMod : Mod
             {
                 try
                 {
-                    var def = Game.World.Rooms[room].Original;
+                    var def = Game.World.Rooms[(RoomId)room].Original;
                     for (int l = 0; l < def.Doors.Length; l++)
                         foreach (var d in def.Doors[l])
                             if (d.Type == 50)
@@ -464,7 +464,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Player.BeforeDamage.Subscribe(a => a.Cancel = true);
             Game.Events.Input.Read.Subscribe(e =>
             {
-                bool there = what == "ganon" ? Game.World.IsPlaying && Game.World.IsIndoors && Game.World.Room == 0x00
+                bool there = what == "ganon" ? Game.World.IsPlaying && Game.World.IsIndoors && RoomNumbers.Now == 0x00
                                              : Game.World.IsPlaying && !Game.World.IsIndoors && Game.World.Area == (AreaId)area;
                 if (ht < 0 && Game.World.IsPlaying && (what == "ganon" ? there : !Game.World.IsIndoors)) ht = 0;
                 if (ht < 0 || ht > 2400) return;
@@ -574,7 +574,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (Game.World.IsPlaying && Game.World.IsIndoors && ++dl % 300 == 0)
-                    ctx.Log($"doors room {Game.World.Room:x}: opened {Game.Memory.dung_door_opened_incl_adjacent:x4}");
+                    ctx.Log($"doors room {RoomNumbers.Now:x}: opened {Game.Memory.dung_door_opened_incl_adjacent:x4}");
             });
         }
         // PWARP=AA:X:Y (hex area, 16-pixel tiles): 60 frames after Link first walks outdoors, he is warped there.
@@ -605,8 +605,8 @@ public sealed class ProbeMod : Mod
                 if (st == 30) Game.World.ModWorlds.Warp(null, Game.World.Exits.Add(0x00, 30, 25), Facing.Up);   // the Lost Woods, below its place
                 if (st == 300) { Game.Items[ItemId.Mushroom].Level = 0; Try("none held"); }
                 if (st == 320) { Game.Items[ItemId.Mushroom].Level = 1; Try("held"); }
-                if (st == 340) { Game.Items[ItemId.Mushroom].Level = 0; Game.World.Rooms[0x109].Flags |= 0x80; Try("given to the witch"); }
-                if (st == 360) { Game.World.Rooms[0x109].Flags &= ~0x80; Game.Items[ItemId.Mushroom].Level = 2; Try("powder"); }
+                if (st == 340) { Game.Items[ItemId.Mushroom].Level = 0; Game.World.Rooms[(RoomId)0x109].Flags |= 0x80; Try("given to the witch"); }
+                if (st == 360) { Game.World.Rooms[(RoomId)0x109].Flags &= ~0x80; Game.Items[ItemId.Mushroom].Level = 2; Try("powder"); }
             });
         }
         // PACHSOUND=1: three achievements of the Probe unlocked once in play, 5 s apart (their cards then show 4 s each):
@@ -734,7 +734,7 @@ public sealed class ProbeMod : Mod
                     for (int i = 0; i < ids.Length; i++)
                     {
                         int id = ids[i] | Triforge.ZeldaGame.RoomStore.DoorHi(i) << 8;   // (past 255: the high part kept apart)
-                        if ((a[0] == "ent" ? id : Game.World.Entrances.RoomOf((EntranceId)id)) != want) continue;
+                        if ((a[0] == "ent" ? id : (int)Game.World.Entrances.RoomOf((EntranceId)id)) != want) continue;
                         int area = BitConverter.ToUInt16(Game.Data.Assets.Get("kOverworld_Entrance_Area"), i * 2);
                         int pos = BitConverter.ToUInt16(Game.Data.Assets.Get("kOverworld_Entrance_Pos"), i * 2);
                         Game.World.ModWorlds.Warp(null, area, (pos & 0x7f) * 8 / 16, (pos >> 7) + 1);
@@ -806,7 +806,7 @@ public sealed class ProbeMod : Mod
                     }
                 }
                 else if (a[0] == "secrets")   // a room's secrets now (decimal room)
-                    ctx.Log($"tp: secrets {a[1]}: " + string.Join(" ", Game.World.Rooms[int.Parse(a[1])].Definition.Secrets.Select(x => $"({x.Position & 0xff},{x.Position >> 8},{x.Data})")));
+                    ctx.Log($"tp: secrets {a[1]}: " + string.Join(" ", Game.World.Rooms[(RoomId)int.Parse(a[1])].Definition.Secrets.Select(x => $"({x.Position & 0xff},{x.Position >> 8},{x.Data})")));
                 else if (a[0] == "area")
                     Game.World.ModWorlds.Warp(null, Convert.ToInt32(a[1], 16), int.Parse(a[2]), int.Parse(a[3]));
                 else if (a[0] == "equip")   // the item on Y (a ItemId's name)
@@ -908,7 +908,7 @@ public sealed class ProbeMod : Mod
                 logged = true;
                 foreach (var r in secretRooms.Split(',').Select(int.Parse))
                 {
-                    var rd = Game.World.Rooms[r].Definition;
+                    var rd = Game.World.Rooms[(RoomId)r].Definition;
                     ctx.Log($"secrets {r}: " + string.Join(" ", rd.Secrets.Select(x => $"({x.Position & 0xff},{x.Position >> 8},{x.Data})")));
                     ctx.Log($"sprites {r}: gfx {rd.Header[3]} " + string.Join(" ", rd.Sprites.Select(x => $"({x.B0:x2},{x.B1:x2},{x.Type:x2})")));
                 }
@@ -919,7 +919,7 @@ public sealed class ProbeMod : Mod
         {
             var rooms = listRooms.Split(',').Select(r => Convert.ToInt32(r, 16)).ToHashSet();
             for (int i = 0; i < Game.World.Entrances.Count; i++)
-                if (rooms.Contains(Game.World.Entrances.RoomOf((EntranceId)i)))
+                if (rooms.Contains((int)(Game.World.Entrances.RoomOf((EntranceId)i))))
                     ctx.Log($"entrance {i} -> room {Game.World.Entrances.RoomOf((EntranceId)i):x}");
         }
         // PTEXT=MSG:FRAME[,MSG:FRAME...]: the game's message MSG (decimal) shown at that frame of play (Game.Texts.Show),
@@ -986,7 +986,7 @@ public sealed class ProbeMod : Mod
         if (Game.Launch.Get("PFINDSPRITE") is { Length: > 0 } findSprite)
         {
             int type = Convert.ToInt32(findSprite, 16);
-            var rooms = Enumerable.Range(0, 0x128).Where(r => Game.World.Rooms[r].Definition.Sprites.Any(s => s.Type == type)).Select(r => r.ToString("X3"));
+            var rooms = Enumerable.Range(0, 0x128).Where(r => Game.World.Rooms[(RoomId)r].Definition.Sprites.Any(s => s.Type == type)).Select(r => r.ToString("X3"));
             ctx.Log($"find sprite {type:X2}: rooms {string.Join(" ", rooms)}");
         }
         // PSAVESET=37e=02,366=40: those bytes of the game file (Game.File offsets and values, hex) set at the first frame
@@ -1018,8 +1018,8 @@ public sealed class ProbeMod : Mod
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (Game.World.IsIndoors && ++gl % 120 == 0)
-                    ctx.Log($"ganon room {Game.World.Room:x} module {(int)Game.World.Module:x} sprites {string.Join(" ", Game.Actors.ModSprites.Where(s => s.Slot < 16).Select(s => ((int)s.GameType).ToString("x2")))}");
-                if (!Game.World.IsPlaying || !Game.World.IsIndoors || Game.World.Room != 0x00 || gn > 3000) return;
+                    ctx.Log($"ganon room {RoomNumbers.Now:x} module {(int)Game.World.Module:x} sprites {string.Join(" ", Game.Actors.ModSprites.Where(s => s.Slot < 16).Select(s => ((int)s.GameType).ToString("x2")))}");
+                if (!Game.World.IsPlaying || !Game.World.IsIndoors || RoomNumbers.Now != 0x00 || gn > 3000) return;
                 if (gn++ == 0)
                 {
                     Game.File[0x37a] = Convert.ToInt32(ganonCrystals, 16);
@@ -1169,7 +1169,7 @@ public sealed class ProbeMod : Mod
                 File.WriteAllBytes(ctx.PathOf("ppu_vram.bin"), vb);
                 File.WriteAllBytes(ctx.PathOf("ppu_cgram.bin"), cb);
                 File.WriteAllText(ctx.PathOf("ppu_obj.txt"), $"{ppu.objTileAdr1} {ppu.objTileAdr2} {ppu.objSize}");
-                ctx.Log($"ppudump at {dumpT}: room {Game.World.Room:x} area {Game.World.Area:x}");
+                ctx.Log($"ppudump at {dumpT}: room {RoomNumbers.Now:x} area {Game.World.Area:x}");
             });
         }
         // PROBE=itemsheet (with PSCRIPT="20-135:32" to walk out): once outdoors, Link gets bottles, bow, bombs and the
@@ -1285,7 +1285,7 @@ public sealed class ProbeMod : Mod
                     var ids = Game.Data.Assets.Get("kOverworld_Entrance_Id");
                     for (int i = 0; i < ids.Length; i++)
                     {
-                        if (Game.World.Entrances.RoomOf((EntranceId)ids[i]) != room) continue;
+                        if ((int)Game.World.Entrances.RoomOf((EntranceId)ids[i]) != room) continue;
                         int area = BitConverter.ToUInt16(Game.Data.Assets.Get("kOverworld_Entrance_Area"), i * 2);
                         int pos = BitConverter.ToUInt16(Game.Data.Assets.Get("kOverworld_Entrance_Pos"), i * 2);
                         int tx = (pos & 0x7f) * 8 / 16, ty = (pos >> 7);
@@ -1307,10 +1307,10 @@ public sealed class ProbeMod : Mod
             int room = Convert.ToInt32(p[5..], 16), tx = int.Parse(a[0]), ty = int.Parse(a[1]), ct = -1;
             Game.Events.Input.Read.Subscribe(e =>
             {
-                if (ct < 0 && Game.World.IsPlaying && Game.World.IsIndoors && Game.World.Room == room) ct = 0;
+                if (ct < 0 && Game.World.IsPlaying && Game.World.IsIndoors && RoomNumbers.Now == room) ct = 0;
                 if (ct < 0 || ct > 900) return;
                 if (ct < 90 && Game.Memory.link_player_handler_state != 0) return;   // landing after a drop
-                if (ct == 0) { Game.Link.X = Game.World.Rooms[room].WorldX(tx * 16); Game.Link.Y = Game.World.Rooms[room].WorldY(ty * 16 + 28); }
+                if (ct == 0) { Game.Link.X = Game.World.Rooms[(RoomId)room].WorldX(tx * 16); Game.Link.Y = Game.World.Rooms[(RoomId)room].WorldY(ty * 16 + 28); }
                 if (ct == 1) Game.Memory.link_is_on_lower_level = (byte)(Game.Launch.Get("PFLOOR") == "1" ? 1 : Game.Memory.link_is_on_lower_level);
                 var dir = Game.Launch.Get("PDIR") switch { "left" => Buttons.Left, "right" => Buttons.Right, "down" => Buttons.Down, _ => Buttons.Up };
                 int walk = int.TryParse(Game.Launch.Get("PWALK"), out int w) ? w : 30;
@@ -1323,7 +1323,7 @@ public sealed class ProbeMod : Mod
                 if (ct % 150 == 0) ctx.Log($"touch {ct}: progress {Game.File[0x3c5]} flags {Game.File[0x3c6]:x2} sword {Game.File[0x359]} link {Game.Link.X:x} {Game.Link.Y:x}");
                 ct++;
             });
-            Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {Game.World.Room:x}"));
+            Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {RoomNumbers.Now:x}"));
         }
         // PROBE=receive:XX: 60 frames after Link first walks around, Game.Link.Receive((ReceiptId)0xXX); what he gets is logged.
         if (p.StartsWith("receive:"))
@@ -1346,7 +1346,7 @@ public sealed class ProbeMod : Mod
         }
         if (p == "ent")
         {
-            for (int i = 0; i < 250; i++) Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, 0x2111);
+            for (int i = 0; i < 250; i++) Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, (RoomId)0x2111);
             ctx.Log($"entrances now {Game.World.Entrances.Count}");
             int et = -1;
             Game.Events.Input.Read.Subscribe(e => {
@@ -1490,7 +1490,7 @@ public sealed class ProbeMod : Mod
         if (p == "roomsprites")
             for (int r = 0; r < 0x128; r++)
             {
-                var d = Game.World.Rooms[r].Definition;
+                var d = Game.World.Rooms[(RoomId)r].Definition;
                 if (d.Sprites.Count != 0)
                     ctx.Log($"RS {r:x3} " + string.Join(" ", d.Sprites.Select(x => x.Type.ToString("x2"))));
             }
@@ -1504,7 +1504,7 @@ public sealed class ProbeMod : Mod
             if (Game.Launch.Get("PCAPROOM") is string cr)
             {
                 int like = Convert.ToInt32(Game.Launch.Get("PCAPLIKE") ?? "25", 16);
-                int ent = (int)(Game.World.Entrances.AddLike((EntranceId)like, Convert.ToInt32(cr, 16)));
+                int ent = (int)(Game.World.Entrances.AddLike((EntranceId)like, (RoomId)Convert.ToInt32(cr, 16)));
                 Game.Story.FirstStart = Game.Story.AddStartingPoint((EntranceId)ent);
                 // a game file already started: taken through that entrance once Link is outdoors (PSCRIPT="20-135:32" walks out)
                 bool went = false;
@@ -1683,7 +1683,7 @@ public sealed class ProbeMod : Mod
                 Game.Story.SetRule(r, () => v);
             }
             if (Game.Launch.Get("PENDROOM") is string er)
-                Game.Story.EndingRoom = er == "none" ? null : Convert.ToInt32(er, 16);
+                Game.Story.EndingRoom = er == "none" ? null : (RoomId)Convert.ToInt32(er, 16);
             // PWORLDSTEP=N: the world shown as at step N. PAREASPR=SET:AA[:X,Y,TT;...]: area AA's sprites at set SET
             // replaced (none: an empty area). PWARP=AA:X:Y: once Link is up (indoors too), a warp to area AA's tile
             // (X, Y); 120 frames later the live sprites, the rain and the music are logged.
@@ -1747,7 +1747,7 @@ public sealed class ProbeMod : Mod
             {
                 if (logged || !Game.World.IsPlaying || Game.World.Module != (GameModule)7) return;
                 logged = true;
-                ctx.Log($"story: in room {Game.World.Room:x} at ({Game.Link.X:x}, {Game.Link.Y:x}), step {Game.Story.Progress}, point {Game.Story.StartingPoint}, "
+                ctx.Log($"story: in room {RoomNumbers.Now:x} at ({Game.Link.X:x}, {Game.Link.Y:x}), step {Game.Story.Progress}, point {Game.Story.StartingPoint}, "
                     + string.Join(" ", Enum.GetValues<StoryRule>().Select(r => $"{r}={(Game.Story.RuleHolds(r) ? 1 : 0)}/{(Game.Story.OriginalRuleHolds(r) ? 1 : 0)}"))
                     + $" ending {Game.Story.EndingRoom?.ToString("x") ?? "none"} spawn {string.Join(",", Game.Story.SpawnMenu)}");
             });
@@ -2556,7 +2556,7 @@ public sealed class ProbeMod : Mod
 
             // the world: a cucco put in Link's house, a tile and a sprite by it outdoors
             var w = A.Game.World;
-            var house = w.Rooms[0x104];
+            var house = w.Rooms[(RoomId)0x104];
             ctx.Log($"world: {house}: {house.Sprites.Count} sprites, {house.Chests.Count} chests, game room {house.IsGame}");
             house.Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 18, 20)));
             ctx.Log($"world: {house} now {house.Sprites.Count} sprites, changed {house.IsChanged}");
@@ -2588,7 +2588,7 @@ public sealed class ProbeMod : Mod
                     items.Pendants[0].Give();
                     DungeonPrize.Crystal(3).Give();
                     ctx.Log($"world: file {file.Number}: rupees {A.Game.Link.Rupees}, health {A.Game.Link.Health}/{A.Game.Link.MaxHealth}, pendant 1 {hadCourage} -> {items.Pendants[0].Has}, crystal 3 {DungeonPrize.Crystal(3).Has}, progress {A.Game.Story.Progress}, " +
-                            $"house flags {A.Game.World.Rooms[0x104].Flags:X4}, area 0x2C flags {A.Game.World.Areas[AreaId.LinksHouse].Flags:X2}");
+                            $"house flags {A.Game.World.Rooms[(RoomId)0x104].Flags:X4}, area 0x2C flags {A.Game.World.Areas[AreaId.LinksHouse].Flags:X2}");
                     var eastern = w.Dungeons[DungeonId.EasternPalace];
                     eastern.HasBigKey = true;
                     eastern.Keys = 2;
@@ -3054,7 +3054,7 @@ public sealed class ProbeMod : Mod
                     foreach (var set in (Game.Launch.Get("PFLAWLESSSET") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
                         Game.File[Convert.ToInt32(set.Split('=')[0], 16)] = Convert.ToInt32(set.Split('=')[1], 16);
                 }
-                if (!Game.World.IsPlaying || !Game.World.IsIndoors || Game.World.Room != fRoom || fn > 200) return;
+                if (!Game.World.IsPlaying || !Game.World.IsIndoors || RoomNumbers.Now != fRoom || fn > 200) return;
                 fn++;
                 if (fn == 60 && flawlessHurt == "1") { Game.Link.Health -= 8; ctx.Log($"flawless: Link hurt, health {Game.Link.Health}"); }
                 if (fn == 120) { Game.File[0x374] |= 4; ctx.Log("flawless: pendant of courage set"); }
@@ -3685,7 +3685,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Input.Read.Subscribe(e =>
             {
                 if (bt < 0 && Game.World.ModWorld == w && Game.World.IsPlaying) bt = 0;
-                if (bt >= 0 && Game.World.IsIndoors && bt % 30 == 0) ctx.Log($"big f{bf} t{bt} indoors room {Game.World.Room:x} link {Game.Link.X:x} {Game.Link.Y:x}");
+                if (bt >= 0 && Game.World.IsIndoors && bt % 30 == 0) ctx.Log($"big f{bf} t{bt} indoors room {RoomNumbers.Now:x} link {Game.Link.X:x} {Game.Link.Y:x}");
                 if (bt < 0) return;
                 int acc = 0;
                 foreach (var (d, n) in steps)
@@ -3766,7 +3766,7 @@ public sealed class ProbeMod : Mod
             var want = findExt.Split(',').Select(h => Convert.ToInt32(h, 16)).ToHashSet();
             for (int gr = 0; gr < 0x128; gr++)
             {
-                var gd = Game.World.Rooms[gr].Definition;
+                var gd = Game.World.Rooms[(RoomId)gr].Definition;
                 var ids = new List<string>();
                 foreach (var l in gd.Objects) foreach (var ob in l)
                     if (ob.B2 >= 0xf8 && ob.B0 < 0xfc && want.Contains((ob.B2 - 0xf8) << 4 | (ob.B1 & 3) << 2 | (ob.B0 & 3)))
@@ -3777,7 +3777,7 @@ public sealed class ProbeMod : Mod
         }
         if (p == "bigroom" && Game.Launch.Get("PBIGT") is { Length: > 0 } bigT)
         {
-            var g0 = Game.World.Rooms[0x0f2].Definition;
+            var g0 = Game.World.Rooms[(RoomId)0x0f2].Definition;
             RoomDefinition NewPart()
             {
                 var d = new RoomDefinition();
@@ -3824,8 +3824,8 @@ public sealed class ProbeMod : Mod
                 b.Objects[0].Add(new RoomObject((RoomObjectId)0xb8, 8, 8, 0, 0));
                 dd.Tag1 = RoomTag.ClearRoomToOpen;
                 dd.Doors[2].Add(new RoomDoor(Facing.Right, 7, RoomDoorType.Shutter));
-                Game.World.Rooms[A].Set(a); Game.World.Rooms[B].Set(b); Game.World.Rooms[C].Set(c); Game.World.Rooms[D].Set(dd); Game.World.Rooms[0x1140].Set(up);
-                Game.World.Rooms.SetBigRoom(A, 2, 2, true);
+                Game.World.Rooms[(RoomId)A].Set(a); Game.World.Rooms[(RoomId)B].Set(b); Game.World.Rooms[(RoomId)C].Set(c); Game.World.Rooms[(RoomId)D].Set(dd); Game.World.Rooms[(RoomId)0x1140].Set(up);
+                Game.World.Rooms.SetBigRoom((RoomId)A, 2, 2, true);
                 entryRoom = C;
                 Do("setup", () =>
                 {
@@ -3927,14 +3927,14 @@ public sealed class ProbeMod : Mod
                 else
                 {
                     b.Objects[0].Add(new RoomObject((RoomSpecialObject)0x1e, 8, 4));
-                    b.SetStairDestination(0, 0x11d1);
+                    b.SetStairDestination(0, (RoomId)0x11d1);
                     var to = NewPart();
                     to.Objects[0].Add(new RoomObject((RoomSpecialObject)0x29, 8, 55));
-                    to.SetStairDestination(0, h0 + 1);
-                    Game.World.Rooms[0x11d1].Set(to);
+                    to.SetStairDestination(0, (RoomId)(h0 + 1));
+                    Game.World.Rooms[(RoomId)0x11d1].Set(to);
                 }
-                Game.World.Rooms[h0].Set(a); Game.World.Rooms[h0 + 1].Set(b);
-                Game.World.Rooms.SetBigRoom(h0, 2, 1, true);
+                Game.World.Rooms[(RoomId)h0].Set(a); Game.World.Rooms[(RoomId)(h0 + 1)].Set(b);
+                Game.World.Rooms.SetBigRoom((RoomId)h0, 2, 1, true);
                 entryRoom = h0;
                 Do("setup", () =>
                 {
@@ -3982,16 +3982,16 @@ public sealed class ProbeMod : Mod
                 if (bigT == "hole")
                 {
                     a.Objects[0].Add(new RoomObject((RoomObjectId)0xa4, 46, 20, 0, 0));   // a hole near the seam, to the room below
-                    a.HoleDestination = 0x1180;
-                    Game.World.Rooms[0x1180].Set(NewPart());
+                    a.HoleDestination = (RoomId)0x1180;
+                    Game.World.Rooms[(RoomId)0x1180].Set(NewPart());
                 }
                 else
                 {
                     b.Objects[0].Add(new RoomObject((RoomObjectId)0xa4, 2, 20, 0, 0));   // a pit just past the seam
                     b.PitsHurt = true;
                 }
-                Game.World.Rooms[0x1170].Set(a); Game.World.Rooms[0x1171].Set(b);
-                Game.World.Rooms.SetBigRoom(0x1170, 2, 1, true);
+                Game.World.Rooms[(RoomId)0x1170].Set(a); Game.World.Rooms[(RoomId)0x1171].Set(b);
+                Game.World.Rooms.SetBigRoom((RoomId)0x1170, 2, 1, true);
                 entryRoom = 0x1170;
                 if (bigT == "die")
                     Do("one quarter heart left", () =>
@@ -4020,7 +4020,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Input.Read.Subscribe(e =>
             {
                 int mod = Game.Memory.main_module_index, sub = Game.Memory.submodule_index;
-                if (bt3 < 0 && Game.World.IsIndoors && Game.World.Room == entryRoom) bt3 = 0;
+                if (bt3 < 0 && Game.World.IsIndoors && RoomNumbers.Now == entryRoom) bt3 = 0;
                 if (bt3 < 0) return;
                 bt3++;
                 int room = Game.Memory.dungeon_room_index;
@@ -4099,7 +4099,7 @@ public sealed class ProbeMod : Mod
                     }
                     return;
                 }
-                int tx = Game.World.Rooms[st.room].WorldX(st.x), ty = Game.World.Rooms[st.room].WorldY(st.y);
+                int tx = Game.World.Rooms[(RoomId)st.room].WorldX(st.x), ty = Game.World.Rooms[(RoomId)st.room].WorldY(st.y);
                 int lx = Game.Link.X + 8, ly = Game.Link.Y + 12;
                 if (lx < tx - 2) e.Held |= Buttons.Right; else if (lx > tx + 2) e.Held |= Buttons.Left;
                 if (ly < ty - 2) e.Held |= Buttons.Down; else if (ly > ty + 2) e.Held |= Buttons.Up;
@@ -4117,7 +4117,7 @@ public sealed class ProbeMod : Mod
             string pcarve = Game.Launch.Get("PCARVE");
             bool helper = pcarve == null;
             bool carve = pcarve == "1";
-            var g = Game.World.Rooms[0x0f2].Definition;
+            var g = Game.World.Rooms[(RoomId)0x0f2].Definition;
             RoomDefinition Part(bool l, bool r, bool u, bool dn)
             {
                 var d = new RoomDefinition();
@@ -4156,7 +4156,7 @@ public sealed class ProbeMod : Mod
             r10.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0));
             r11.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0));
             r11.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
-            Game.World.Rooms[0x1100].Set(r00); Game.World.Rooms[0x1101].Set(r01); Game.World.Rooms[0x1110].Set(r10); Game.World.Rooms[0x1111].Set(r11);
+            Game.World.Rooms[(RoomId)0x1100].Set(r00); Game.World.Rooms[(RoomId)0x1101].Set(r01); Game.World.Rooms[(RoomId)0x1110].Set(r10); Game.World.Rooms[(RoomId)0x1111].Set(r11);
             var s0 = Part(false, true, false, false);
             var s1 = Part(true, true, false, false);
             var s2 = Part(true, false, false, false);
@@ -4164,10 +4164,10 @@ public sealed class ProbeMod : Mod
             s1.Sprites.Add(new RoomSprite(SpriteId.Rat, 16, 16));
             s2.Doors[2].Add(new RoomDoor(Facing.Down, 7, 0));
             s2.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
-            Game.World.Rooms[0x1120].Set(s0); Game.World.Rooms[0x1121].Set(s1); Game.World.Rooms[0x1122].Set(s2);
-            Game.World.Rooms.SetBigRoom(0x1100, 2, 2, helper);
-            Game.World.Rooms.SetBigRoom(0x1120, 3, 1, helper);
-            ctx.Log($"bigroom of 1111 {Game.World.Rooms[0x1111].BigRoom} of 1121 {Game.World.Rooms[0x1121].BigRoom} of 1130 {Game.World.Rooms[0x1130].BigRoom}");
+            Game.World.Rooms[(RoomId)0x1120].Set(s0); Game.World.Rooms[(RoomId)0x1121].Set(s1); Game.World.Rooms[(RoomId)0x1122].Set(s2);
+            Game.World.Rooms.SetBigRoom((RoomId)0x1100, 2, 2, helper);
+            Game.World.Rooms.SetBigRoom((RoomId)0x1120, 3, 1, helper);
+            ctx.Log($"bigroom of 1111 {Game.World.Rooms[(RoomId)0x1111].BigRoom} of 1121 {Game.World.Rooms[(RoomId)0x1121].BigRoom} of 1130 {Game.World.Rooms[(RoomId)0x1130].BigRoom}");
             p = "room:1111";
             var wps = new List<(int room, int x, int y, string what)>
             {
@@ -4195,7 +4195,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Input.Read.Subscribe(e =>
             {
                 int mod = Game.Memory.main_module_index, sub = Game.Memory.submodule_index;
-                if (bt2 < 0 && Game.World.IsIndoors && Game.World.Room == 0x1111) bt2 = 0;
+                if (bt2 < 0 && Game.World.IsIndoors && RoomNumbers.Now == 0x1111) bt2 = 0;
                 if (bt2 < 0) return;
                 bt2++;
                 int room = Game.Memory.dungeon_room_index;
@@ -4205,7 +4205,7 @@ public sealed class ProbeMod : Mod
                 if (wi < wps.Count && mod == 7 && sub == 0)
                 {
                     var w = wps[wi];
-                    int tx = Game.World.Rooms[w.room].WorldX(w.x), ty = Game.World.Rooms[w.room].WorldY(w.y);
+                    int tx = Game.World.Rooms[(RoomId)w.room].WorldX(w.x), ty = Game.World.Rooms[(RoomId)w.room].WorldY(w.y);
                     int lx = Game.Link.X + 8, ly = Game.Link.Y + 12;
                     if (lx < tx - 2) e.Held |= Buttons.Right; else if (lx > tx + 2) e.Held |= Buttons.Left;
                     if (ly < ty - 2) e.Held |= Buttons.Down; else if (ly > ty + 2) e.Held |= Buttons.Up;
@@ -4346,7 +4346,7 @@ public sealed class ProbeMod : Mod
             int type = Convert.ToInt32(p[11..], 16);
             for (int r = 0; r < 0x128; r++)
             {
-                var d = Game.World.Rooms[r].Definition;
+                var d = Game.World.Rooms[(RoomId)r].Definition;
                 foreach (var s in d.Sprites)
                     if (s.Type == type)
                         ctx.Log($"room {r:x}: type {type:x} x {s.B1 & 31} y {s.B0 & 31} bit7 {s.B0 >> 7}");
@@ -4391,7 +4391,7 @@ public sealed class ProbeMod : Mod
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 var R = Game.Memory.g_ram;
-                if (seen < 5 && (R[0xF371] > 7 || R[0xF370] > 7)) { seen++; ctx.Log($"hudcheck: arrows up {R[0xF371]:x2} bombs up {R[0xF370]:x2} room {Game.World.Room:x4} frame {Game.World.FrameCounter}"); }
+                if (seen < 5 && (R[0xF371] > 7 || R[0xF370] > 7)) { seen++; ctx.Log($"hudcheck: arrows up {R[0xF371]:x2} bombs up {R[0xF370]:x2} room {RoomNumbers.Now:x4} frame {Game.World.FrameCounter}"); }
             });
         }
         // PLAYOUTS=1: the 8 room layouts' objects (kDungeonRoomDefault, as room_RRRR.txt lists them) into layouts.txt
@@ -4435,9 +4435,9 @@ public sealed class ProbeMod : Mod
                 if (rsl.StartsWith("changed:") && rooms.Count == 0)
                 {
                     var q = rsl[8..].Split('-').Select(x => Convert.ToInt32(x, 16)).ToArray();
-                    rooms.AddRange(Game.World.Rooms.Changed.Select(r => r.Id).Where(r => r >= q[0] && r <= q[1]).OrderBy(r => r));
+                    rooms.AddRange(Game.World.Rooms.Changed.Select(r => (int)r.Id).Where(r => r >= q[0] && r <= q[1]).OrderBy(r => r));
                 }
-                foreach (var r in rooms) if (!ents.ContainsKey(r)) ents[r] = (int)(Game.World.Entrances.AddLike((EntranceId)(LikeOf(r)), r));
+                foreach (var r in rooms) if (!ents.ContainsKey(r)) ents[r] = (int)(Game.World.Entrances.AddLike((EntranceId)(LikeOf(r)), (RoomId)r));
             }
             int idx = 0, wait = 0, stall = 0;
             bool asked = false, forced = false;
@@ -4461,7 +4461,7 @@ public sealed class ProbeMod : Mod
                     Game.Memory.subsubmodule_index = 0;
                     return;
                 }
-                if (Game.World.Room != room) { if (++wait > 300) asked = false; return; }   // not there (walked out): asked again
+                if (RoomNumbers.Now != room) { if (++wait > 300) asked = false; return; }   // not there (walked out): asked again
                 if (wait < 1000) wait = 1000;   // there: counted from now
                 if (++wait < 1030) return;
                 var ppu = Triforge.ZeldaGame.ZeldaRtl.Env.ppu;
@@ -4495,7 +4495,7 @@ public sealed class ProbeMod : Mod
                         }
                 }
                 System.IO.File.WriteAllBytes(ctx.PathOf($"room_{room:x4}.rgba"), buf);
-                var d = Game.World.Rooms[room].Definition;
+                var d = Game.World.Rooms[(RoomId)room].Definition;
                 var sb = new System.Text.StringBuilder();
                 sb.AppendLine($"room {room:x4} layout {d.Layout} floor1 {d.Floor1} floor2 {d.Floor2} bg2mode {(int)d.Background} palette {d.Palette:x2} tileset {d.TileSet:x2} sprgfx {d.SpriteGraphics:x2} effect {(int)d.Effect:x2} tag1 {(int)d.Tag1:x2} tag2 {(int)d.Tag2:x2} lightsout {d.LightsOut} collision {d.Collision}");
                 for (int l = 0; l < 3; l++)
@@ -4685,7 +4685,7 @@ public sealed class ProbeMod : Mod
             });
         }
         if (p == "exit")
-            Game.World.Rooms[0x1234].Exit = Game.World.Exits.Add(AreaId.LinksHouse, 20, 26);
+            Game.World.Rooms[(RoomId)0x1234].Exit = Game.World.Exits.Add(AreaId.LinksHouse, 20, 26);
         if (p == "exits")
         {
             string[] names = { "kExitData_ScreenIndex", "kExitData_YCoord", "kExitData_ScrollY", "kExitData_CameraYScroll",
@@ -4717,7 +4717,7 @@ public sealed class ProbeMod : Mod
             foreach (var s in script)
                 if (t >= s.a && t <= s.b) e.Held |= (Buttons)s.m;
             if (t % (int.TryParse(Game.Launch.Get("PLOG"), out int pl) ? pl : 60) == 0)
-                ctx.Log($"t{t} mod {(int)Game.World.Module:x}.{Game.Memory.submodule_index:x} room {Game.World.Room:x} area {Game.World.Area:x} link {Game.Link.X:x} {Game.Link.Y:x} cam {Game.Camera.X:x} {Game.Camera.Y:x} bg1 {Game.Memory.BG1HOFS_copy2:x},{Game.Memory.BG1VOFS_copy2:x} bg2 {Game.Memory.BG2HOFS_copy2:x},{Game.Memory.BG2VOFS_copy2:x} ov {Game.Memory.overlay_index:x} hp {Game.Link.Health} cs {Game.Cutscenes.IsRunning} led {Game.Camera.IsLed} joy {Game.Memory.joypad1H_last:x} dir {Game.Memory.link_direction:x} st {Game.Memory.link_player_handler_state} door {Game.Memory.is_standing_in_doorway} imm {Game.Memory.flag_is_link_immobilized} bg3 {Triforge.ZeldaGame.ZeldaRtl.Env.ppu.bgLayer[2].hScroll},{Game.Graphics.HudVScroll} vshift {Triforge.ZeldaGame.ZeldaRtl.Env.ppu.viewShiftX},{Triforge.ZeldaGame.ZeldaRtl.Env.ppu.viewShiftY}");
+                ctx.Log($"t{t} mod {(int)Game.World.Module:x}.{Game.Memory.submodule_index:x} room {RoomNumbers.Now:x} area {Game.World.Area:x} link {Game.Link.X:x} {Game.Link.Y:x} cam {Game.Camera.X:x} {Game.Camera.Y:x} bg1 {Game.Memory.BG1HOFS_copy2:x},{Game.Memory.BG1VOFS_copy2:x} bg2 {Game.Memory.BG2HOFS_copy2:x},{Game.Memory.BG2VOFS_copy2:x} ov {Game.Memory.overlay_index:x} hp {Game.Link.Health} cs {Game.Cutscenes.IsRunning} led {Game.Camera.IsLed} joy {Game.Memory.joypad1H_last:x} dir {Game.Memory.link_direction:x} st {Game.Memory.link_player_handler_state} door {Game.Memory.is_standing_in_doorway} imm {Game.Memory.flag_is_link_immobilized} bg3 {Triforge.ZeldaGame.ZeldaRtl.Env.ppu.bgLayer[2].hScroll},{Game.Graphics.HudVScroll} vshift {Triforge.ZeldaGame.ZeldaRtl.Env.ppu.viewShiftX},{Triforge.ZeldaGame.ZeldaRtl.Env.ppu.viewShiftY}");
         });
         Game.Events.World.RoomEntered.Subscribe(e => ctx.Log($"room {e.Room:x} link {Game.Link.X:x} {Game.Link.Y:x}"));
         // PROBE=room:XXXX : once outdoors, go straight into the entrance leading to room XXXX (one made like the
@@ -4729,7 +4729,7 @@ public sealed class ProbeMod : Mod
         if (Game.Launch.Get("PHEART") == "1" && _pendingRoom >= 0)
         {
             int hr = _pendingRoom, ht = -1;   // (the room of PROBE=room:)
-            Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == hr && ht < 0) ht = 0; });
+            Game.Events.World.RoomEntered.Subscribe(e => { if ((int)e.Room.Id == hr && ht < 0) ht = 0; });
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (ht < 0 || ht > 900) return;
@@ -4773,25 +4773,25 @@ public sealed class ProbeMod : Mod
             if (_pendingRoom >= 0 && Game.Launch.Get("PQUAD") is { Length: 2 } quad)
             {
                 bool right = quad[1] == 'r', bottom = quad[0] == 'b';
-                int layout = Game.World.Rooms[_pendingRoom].Definition.Layout, source = -1;
+                int layout = Game.World.Rooms[(RoomId)_pendingRoom].Definition.Layout, source = -1;
                 var px = Game.Data.Assets.Get("kEntranceData_playerX");
                 var py = Game.Data.Assets.Get("kEntranceData_playerY");
                 for (int i = 0; i < 0x84 && source < 0; i++)
                 {
-                    int r = Game.World.Entrances.RoomOf((EntranceId)i), ex = BitConverter.ToUInt16(px, i * 2) & 0x1ff, ey = BitConverter.ToUInt16(py, i * 2) & 0x1ff;
-                    if (r < 0x128 && Game.World.Rooms[r].Definition.Layout == layout && ex >= 256 == right && ey >= 256 == bottom)
+                    int r = (int)(Game.World.Entrances.RoomOf((EntranceId)i)), ex = BitConverter.ToUInt16(px, i * 2) & 0x1ff, ey = BitConverter.ToUInt16(py, i * 2) & 0x1ff;
+                    if (r < 0x128 && Game.World.Rooms[(RoomId)r].Definition.Layout == layout && ex >= 256 == right && ey >= 256 == bottom)
                         source = i;
                 }
                 for (int i = 0; i < 0x84 && source < 0; i++)   // (none of that layout: any room's)
                 {
                     int ex = BitConverter.ToUInt16(px, i * 2) & 0x1ff, ey = BitConverter.ToUInt16(py, i * 2) & 0x1ff;
-                    if (Game.World.Entrances.RoomOf((EntranceId)i) < 0x128 && ex >= 256 == right && ey >= 256 == bottom)
+                    if ((int)Game.World.Entrances.RoomOf((EntranceId)i) < 0x128 && ex >= 256 == right && ey >= 256 == bottom)
                         source = i;
                 }
                 ctx.Log($"quad {quad}: entrance like {source}");
                 if (source >= 0)
                 {
-                    int made = (int)(Game.World.Entrances.AddLike((EntranceId)source, _pendingRoom));
+                    int made = (int)(Game.World.Entrances.AddLike((EntranceId)source, (RoomId)_pendingRoom));
                     // the room's own dungeon's graphics and palace (its main tile set: the walls as the game shows them)
                     if (ProbeRooms.OwnEntrance(_pendingRoom) is int own)
                         foreach (var asset in new[] { "kEntranceData_blockset", "kEntranceData_palace" })
@@ -4805,7 +4805,7 @@ public sealed class ProbeMod : Mod
                     bool moved = false;
                     Game.Events.World.RoomEntered.Subscribe(e =>
                     {
-                        if (moved || e.Room.Id != quadRoom) return;
+                        if (moved || (int)e.Room.Id != quadRoom) return;
                         moved = true;
                         int ly = Game.Link.Y & 0xff;
                         Game.Link.Y += ly >= 0x80 ? -0x38 : 0x38;
@@ -4824,8 +4824,8 @@ public sealed class ProbeMod : Mod
             if (_pendingRoom >= 0)
             {
                 bool any = false;
-                for (int i = 0; i < Game.World.Entrances.Count; i++) any |= Game.World.Entrances.RoomOf((EntranceId)i) == _pendingRoom;
-                if (!any) Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, _pendingRoom);
+                for (int i = 0; i < Game.World.Entrances.Count; i++) any |= (int)Game.World.Entrances.RoomOf((EntranceId)i) == _pendingRoom;
+                if (!any) Game.World.Entrances.AddLike(EntranceId.DesertPalaceMain, (RoomId)_pendingRoom);
                 _pendingRoom = -1;
             }
             if (entered || !p.StartsWith("room:") || !Game.World.IsPlaying || Game.World.IsIndoors)
@@ -4839,7 +4839,7 @@ public sealed class ProbeMod : Mod
                 return;
             }
             for (int i = Game.World.Entrances.Count - 1; i >= 0; i--)
-                if (Game.World.Entrances.RoomOf((EntranceId)i) == room)
+                if ((int)Game.World.Entrances.RoomOf((EntranceId)i) == room)
                 {
                     entered = true;
                     ctx.Log($"entering entrance {i}");
@@ -4854,7 +4854,7 @@ public sealed class ProbeMod : Mod
         Game.Events.Frame.Ended.Subscribe(_ =>
         {
             if (false)
-                ctx.Log($"f{_frame} mod {(int)Game.World.Module:x} indoors {Game.World.IsIndoors} room {Game.World.Room:x} link {Game.Link.X:x} {Game.Link.Y:x}");
+                ctx.Log($"f{_frame} mod {(int)Game.World.Module:x} indoors {Game.World.IsIndoors} room {RoomNumbers.Now:x} link {Game.Link.X:x} {Game.Link.Y:x}");
         });
     }
 }

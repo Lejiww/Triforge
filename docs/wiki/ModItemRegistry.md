@@ -24,7 +24,7 @@ The mods' items: which Link has (per game file) and which is on Y.
 | Member | What it does |
 |---|---|
 | `void Bind(Buttons button, ModItemType type)` | Puts an item on X, L or R: pressed while Link walks around, it is used like on Y (if Link has it), without being equipped; the game's own use of that button (X: the map) is then off while Link walks around. When the player switches items with L / R (the ItemSwitchLR setting), L and R stay theirs: items bound there wait. Null takes the button back. |
-| `ModItemType ChestItemOf(int room, int chest)` | The mod's item a chest of a room holds (its place among the room's chests, from 0), or null. |
+| `ModItemType ChestItemOf(RoomId room, int chest)` | The mod's item a chest of a room holds (its place among the room's chests, from 0), or null. |
 | `void Equip(ModItemType type)` | Puts an owned item on Y (null: back to the game's item). |
 | `ModItemType GiftOf(SpriteId giver, ReceiptId gift)` | The mod's item given for that gift ([ModItemRegistry.SetGift](ModItemRegistry)), or null. |
 | `void Give(ModItemType type)` | Gives Link the item (it appears in the menu; nothing else happens: show a text or play a sound yourself). |
@@ -33,4 +33,4 @@ The mods' items: which Link has (per game file) and which is on Y.
 | `void SetGift(SpriteId giver, ReceiptId gift, ModItemType instead)` | When the sprite of type `giver` hands one of the game's items over (`gift`), Link gets the mod's item instead (its icon held up). Null: the game's gift again. |
 | `void Take(ModItemType type)` | Takes the item away (unequipped if it was on Y). |
 
-**Types used here:** [Buttons](Buttons), [Mod](Mod), [ModItemType](ModItemType), [ReceiptId](ReceiptId), [SpriteId](SpriteId)
+**Types used here:** [Buttons](Buttons), [Mod](Mod), [ModItemType](ModItemType), [ReceiptId](ReceiptId), [RoomId](RoomId), [SpriteId](SpriteId)

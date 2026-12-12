@@ -117,7 +117,7 @@ internal static class ProbeMapTiles
             byte want = (byte)Convert.ToInt32(find, 16);
             var rooms = new List<string>();
             for (int r = 0; r < 0x128; r++)
-                if (Game.World.Rooms[r].Sprites.Any(sp => sp.Type == want && (sp.B1 & 0xe0) != 0xe0)) rooms.Add(r.ToString("x"));
+                if (Game.World.Rooms[(RoomId)r].Sprites.Any(sp => sp.Type == want && (sp.B1 & 0xe0) != 0xe0)) rooms.Add(r.ToString("x"));
             ctx.Log($"sprite {find} in rooms {string.Join(" ", rooms)}");
         }
         if (Game.Launch.Get("PSPAWNSPRITE") is not { Length: > 0 } arg)

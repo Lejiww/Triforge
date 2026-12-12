@@ -328,10 +328,10 @@ public sealed partial class GameStory
     /// The room whose hole ends the game (Link falls into it: the Triforce room and the credits). The game's: room 0,
     /// where Ganon is beaten; null: no hole ends it.
     /// </summary>
-    public int? EndingRoom
+    public RoomId? EndingRoom
     {
-        get => ModHost.Story.EndingRoom < 0 ? null : ModHost.Story.EndingRoom;
-        set => ModHost.Story.EndingRoom = value is int r ? (r >= 0 && r <= RoomRegistry.Instance.LastRoom ? r : throw new ArgumentOutOfRangeException(nameof(value))) : -1;
+        get => ModHost.Story.EndingRoom < 0 ? null : (RoomId)ModHost.Story.EndingRoom;
+        set => ModHost.Story.EndingRoom = value is RoomId id ? ((int)id >= 0 && (int)id <= RoomRegistry.Instance.Last ? (int)id : throw new ArgumentOutOfRangeException(nameof(value))) : -1;
     }
 
     /// <summary>Back to the game's rules, world step, events, characters, readings, spawn menu, first start, ending and file select (mods' starting points stay).</summary>

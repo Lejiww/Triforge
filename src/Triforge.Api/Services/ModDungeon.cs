@@ -53,8 +53,9 @@ public sealed class ModDungeon
         }
     }
 
-    /// <summary>The room of its boss (the compass marks it on the map), -1: none.</summary>
-    public int BossRoom { get; set; } = -1;
+    /// <summary>The room of its boss (the compass marks it on the map); null: none.</summary>
+    public RoomId? BossRoom { get; set; }
+    internal int BossRoomNumber => BossRoom is RoomId id ? (int)id : -1;
 
     private readonly Dictionary<int, int> _rooms = new();
     internal readonly Dictionary<int, int> Visited = new();
@@ -63,7 +64,8 @@ public sealed class ModDungeon
     /// A room of the dungeon, on a floor (0 = 1F, 1 = 2F, -1 = B1...): the map screen shows it once Link has the
     /// dungeon's map (rooms Link has been in show anyway, on the floor he was on).
     /// </summary>
-    public void AddRoom(int room, int floor = 0) => _rooms[room] = floor;
+    public void AddRoom(RoomId room, int floor = 0) => AddRoom((int)room, floor);
+    internal void AddRoom(int room, int floor = 0) => _rooms[room] = floor;
     /// <summary>Takes every room off its map (a dungeon whose rooms change: AddRoom the new ones).</summary>
     public void ClearRooms() => _rooms.Clear();
 

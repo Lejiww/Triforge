@@ -248,7 +248,7 @@ public readonly record struct RoomArea(int X, int Y, int Width, int Height);
 /// <param name="ToX">Where Link stands there, x (room pixels, his top left).</param>
 /// <param name="ToY">Where Link stands there, y.</param>
 /// <param name="Facing">The way he faces there.</param>
-public readonly record struct RoomPortal(RoomArea Area, Facing Out, int ToRoom, int ToX, int ToY, Facing Facing);
+public readonly record struct RoomPortal(RoomArea Area, Facing Out, RoomId ToRoom, int ToX, int ToY, Facing Facing);
 
 /// <summary>
 /// A doorway of the game's look drawn anywhere in a room's walls: the wall it is in (Up the top wall ... Right) and
@@ -361,15 +361,18 @@ public sealed class RoomDefinition
     public readonly int[] TravelHigh = { -1, -1, -1, -1, -1 };
 
     /// <summary>Room under the room's hole (a full room id: another bank is fine).</summary>
-    public int HoleDestination
+    public RoomId HoleDestination { get => (RoomId)HoleNumber; set => HoleNumber = (int)value; }
+    internal int HoleNumber
     {
         get => TravelHigh[0] >= 0 ? TravelHigh[0] << 8 | Header[9] : Header[9];
         set { Header[9] = (byte)value; TravelHigh[0] = value > 0xff ? value >> 8 : -1; }
     }
     /// <summary>Room staircase 0-3 leads to (a full room id: another bank is fine).</summary>
-    public int StairDestination(int i) => TravelHigh[1 + i] >= 0 ? TravelHigh[1 + i] << 8 | Header[10 + i] : Header[10 + i];
+    public RoomId StairDestination(int i) => (RoomId)StairNumber(i);
+    internal int StairNumber(int i) => TravelHigh[1 + i] >= 0 ? TravelHigh[1 + i] << 8 | Header[10 + i] : Header[10 + i];
     /// <summary>Where stairs <paramref name="i"/> (0-3) lead: a room.</summary>
-    public void SetStairDestination(int i, int room) { Header[10 + i] = (byte)room; TravelHigh[1 + i] = room > 0xff ? room >> 8 : -1; }
+    public void SetStairDestination(int i, RoomId room) => SetStairDestination(i, (int)room);
+    internal void SetStairDestination(int i, int room) { Header[10 + i] = (byte)room; TravelHigh[1 + i] = room > 0xff ? room >> 8 : -1; }
 
     /// <summary>A copy.</summary>
     public RoomDefinition Clone()

@@ -146,13 +146,13 @@ public sealed class TestWorldMod : Mod
         Game.World.Tiles.SetPicture(_world, AreaX(4), AreaY(13), awning, layer: TileLayer.Top);
         for (int y = 44; y < 48; y++)
             for (int x = 20; x < 44; x++)
-                Game.World.Tiles.SetInRoom(RoomAt(1, 1), x, y, TileBehavior.Ice);
+                Game.World.Tiles.SetInRoom((RoomId)RoomAt(1, 1), x, y, TileBehavior.Ice);
         Game.Events.Frame.Ended.Subscribe(_ =>
         {
             if (Game.World.ModWorld == _world && Game.World.Area == HouseArea)
                 Game.Graphics.DrawWorld(_pool, 0, AreaX(14), AreaY(16));   // over the ground, under Link (the game's sprites come first)
-            if (Game.World.Room == RoomAt(1, 1))
-                Game.Graphics.DrawWorld(_ice, 0, Game.World.Rooms[Game.World.Room].WorldX(160), Game.World.Rooms[Game.World.Room].WorldY(352));
+            if (RoomNumbers.Now == RoomAt(1, 1))
+                Game.Graphics.DrawWorld(_ice, 0, Game.World.Rooms[(RoomId)RoomNumbers.Now].WorldX(160), Game.World.Rooms[(RoomId)RoomNumbers.Now].WorldY(352));
         });
     }
 
@@ -264,7 +264,7 @@ public sealed class TestWorldMod : Mod
             + "À gauche la grosse clé, à droite le coffre. Ça marche ? Où êtes-vous ? Noël, maïs, cœur, Ÿ, ñ.").Id;
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
-            if (e.Room.Id != RoomAt(2, 1))
+            if ((int)e.Room.Id != RoomAt(2, 1))
                 return;
             foreach (var it in items)
                 if (!Game.Items.Mods.Has(it))
@@ -287,7 +287,7 @@ public sealed class TestWorldMod : Mod
         var sky = new ModImage(128, 128, px);
         Game.Events.Frame.Ended.Subscribe(_ =>
         {
-            if (Game.World.Room != RoomAt(0, 2) || !StarrySky)
+            if (RoomNumbers.Now != RoomAt(0, 2) || !StarrySky)
                 return;
             Game.Graphics.HideGameLayers(background: true, foreground: false);
             Game.Graphics.DrawBackdropTiled(sky, 0, -Game.Camera.X / 2, -Game.Camera.Y / 2);
@@ -346,13 +346,13 @@ public sealed class TestWorldMod : Mod
         var scene = new Cutscene()
             .WalkBy(0, -56)
             .Face(Facing.Up)
-            .CameraTo(Game.World.Rooms[RoomAt(1, 1)].WorldX(256), Game.World.Rooms[RoomAt(1, 1)].WorldY(40), 3)
+            .CameraTo(Game.World.Rooms[(RoomId)RoomAt(1, 1)].WorldX(256), Game.World.Rooms[(RoomId)RoomAt(1, 1)].WorldY(40), 3)
             .Wait(40)
             .Say("La porte du haut est fermée à clé. La clé est dans la première salle.")
             .CameraBack(3);
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
-            if (e.Room.Id != RoomAt(1, 1) || ctx.FileData.Get("SawDoor", false))
+            if ((int)e.Room.Id != RoomAt(1, 1) || ctx.FileData.Get("SawDoor", false))
                 return;
             ctx.FileData.Set("SawDoor", true);
             scene.Start();
@@ -368,7 +368,7 @@ public sealed class TestWorldMod : Mod
         Game.Link.Limits.MaxArrows = 150;
         Game.Events.World.RoomEntered.Subscribe(e =>
         {
-            if (e.Room.Id != RoomAt(2, 1))
+            if ((int)e.Room.Id != RoomAt(2, 1))
                 return;
             if (!ctx.FileData.Get("HeartsGiven", false))
             {
@@ -395,7 +395,7 @@ public sealed class TestWorldMod : Mod
 
     private void BuildGrid(ModContext ctx)
     {
-        var header = Game.World.Rooms[0x0f2].Definition.Header;
+        var header = Game.World.Rooms[(RoomId)0x0f2].Definition.Header;
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 3; col++)
             {
@@ -442,20 +442,20 @@ public sealed class TestWorldMod : Mod
                     d.Torches.Add(new RoomTorch(38, 24));
                     d.Blocks.Add(new RoomBlock(31, 40));
                 }
-                Game.World.Rooms[RoomAt(row, col)].Set(d);
+                Game.World.Rooms[(RoomId)RoomAt(row, col)].Set(d);
             }
         _dungeon = ctx.CreateDungeon("Grid");
         _dungeon.Name = "Grille d'essai";
-        _dungeon.BossRoom = RoomAt(0, 1);   // no boss: the compass marks the top middle room, behind the locked door
+        _dungeon.BossRoom = (RoomId)RoomAt(0, 1);   // no boss: the compass marks the top middle room, behind the locked door
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 3; col++)
-                _dungeon.AddRoom(RoomAt(row, col), floor: -1);   // B1, as entrance 9; shown on its map screen (X) once Link has its map
-        var entrance = Game.World.Entrances.AddLike(BigRoomEntrance, RoomAt(2, 1), dungeon: _dungeon.DungeonId);   // entrance 9: a full 512 x 512 room, by its bottom door
+                _dungeon.AddRoom((RoomId)RoomAt(row, col), floor: -1);   // B1, as entrance 9; shown on its map screen (X) once Link has its map
+        var entrance = Game.World.Entrances.AddLike(BigRoomEntrance, (RoomId)RoomAt(2, 1), dungeon: _dungeon.DungeonId);   // entrance 9: a full 512 x 512 room, by its bottom door
         Game.World.Entrances.AddOverworldDoor(HouseArea, CaveX, CaveY + 1, entrance);
         int exit = Game.World.Exits.Add(HouseArea, CaveX, CaveY + 2);
         for (int row = 0; row < 3; row++)
             for (int col = 0; col < 3; col++)
-                Game.World.Rooms[RoomAt(row, col)].Exit = exit;
+                Game.World.Rooms[(RoomId)RoomAt(row, col)].Exit = exit;
     }
 
     internal static ModImage Square(int size, uint rgba)

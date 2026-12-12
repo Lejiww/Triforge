@@ -1,7 +1,20 @@
-# Triforge modding API reference (ModApi 10.0)
+# Triforge modding API reference (ModApi 11.0)
 
 Every public type and member, with its signature and its comment, generated from the libraries: `docs/api/`
 (`dotnet run --project tools/ApiReference` after a build). This file: the API explained, with examples.
+
+ModApi 11.0 (2026-12-12): the rooms by name. `RoomId` names the game's 296 rooms (a dungeon's by its dungeon, its floor
+on the game's dungeon map and what it holds: `EasternPalace1FBigChest`, `TowerOfHera6FMoldorm`; a house's or a cave's
+by the entrance that leads to it: `LinksHouse`, `Sanctuary`, `KakarikoWell`; `Empty0XX` the rooms the game leaves
+empty). Every member that took or gave a room's number takes or gives a `RoomId`: `Game.World.Rooms[RoomId.LinksHouse]`,
+`Room.Id`, `Game.World.Room` (a `RoomId?`, null outdoors), `Entrance.Room`, `Entrances.Add / AddLike / RoomOf`,
+`Rooms.Enter / WorldX / WorldY / SetBigRoom / ShowObjectFrom`, `RoomDefinition.HoleDestination / StairDestination`,
+`RoomPortal.ToRoom`, `ModDungeon.AddRoom / BossRoom` (null: none), `Lights.InRoom`, `Tiles.SetInRoom / SetPictureInRoom /
+ClearPictureInRoom`, `SafeZones`, `Shops` (`ShopPlace.Room`, `SetStock`, `KeeperHidden(RoomId, AreaId)`),
+`Rules.Bosses`, `Story.EndingRoom`, `SpriteVariant.PlaceInRoom`. A mod's own rooms: `Game.World.Rooms.NewId(bank,
+column, row)` (banks 2-15 and 17-127, 16 x 16 rooms each; the room right of one is `id + 1`, below `id + 16`); a
+computed number converts: `(RoomId)n`. JSON files take a room's name (`"room": "LinksHouse"`) as its number. The
+signatures further down that still show `int room` are older than this: `docs/api/` and the wiki are the reference.
 
 ModApi 10.0 (2026-12-09): a complete game through the API alone. The API comes first and can do everything; the GD
 Editor is its interface for those who do not code: its database, maps, rooms and events reach the game only through
@@ -1162,7 +1175,7 @@ Game.World.Lights {
     const int MaxShown = 15;      // at once besides Link's, the nearest to the view's middle
     WorldLight Outdoors(int x, int y, float radius, LightColor? color = null, float flicker = 0, bool darkWorld = false);
     WorldLight InWorld(ModWorld world, int x, int y, float radius, LightColor? color = null, float flicker = 0);
-    WorldLight InRoom(int room, int x, int y, float radius, LightColor? color = null, float flicker = 0);
+    WorldLight InRoom(RoomId room, int x, int y, float radius, LightColor? color = null, float flicker = 0);
     WorldLight Here(int x, int y, float radius, ...);   // where Link is now
     void Glow(int x, int y, float radius, LightColor? color = null, float flicker = 0, float strength = 1);  // this frame only (things that move: call each frame)
     IReadOnlyList<WorldLight> All; void Clear();
@@ -1201,7 +1214,7 @@ Places where no fight should start (the game has no such flag): mods' monsters m
 default: the game's village Kakariko (area 0x18), a mod may remove it; the Dark World's Village of Outcasts is not.
 ```
 Game.World.SafeZones.AddArea(AreaId area) / RemoveArea / IsAreaSafe   // a whole area (a big one by its top left index)
-Game.World.SafeZones.AddRoom(int room) / RemoveRoom / IsRoomSafe   // a building, a cave, a mod's room
+Game.World.SafeZones.AddRoom(RoomId room) / RemoveRoom / IsRoomSafe   // a building, a cave, a mod's room
 Game.World.SafeZones.AddRect(AreaId area, int x, int y, int w, int h) / RemoveRects(area)   // part of an area, world pixels
 Game.World.SafeZones.IsSafeAt(int x, int y)   // a world point of Link's area / room: before spawning a monster there
 Game.World.IsSafe                       // Link is in a safe zone now
@@ -1535,12 +1548,12 @@ Room { RoomDefinition Definition, Original; void Set(def); void Change(Action<Ro
     int Flags { get; set; }; bool IsChestOpened(i); void SetChestOpened(i, on); void SetDrawnTile(x, y, tile);
     void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms);           // ModApi 2.7 (1 x 1: none)
     void SetBigRoom(int topLeftRoom, int widthRooms, int heightRooms, bool openSeams);   // ModApi 2.9
-    (int TopLeftRoom, int WidthRooms, int HeightRooms)? BigRoomOf(int room); }
+    (RoomId TopLeftRoom, int WidthRooms, int HeightRooms)? BigRoomOf(RoomId room); }
 Game.World.Exits { int Count; int Add(area, tileX, tileY); }   // new exit spots (Link facing down)
 RoomBlock(x, y /*8-px tiles*/, upper)   RoomTorch(x, y, lit, upper)
 ModDungeon ctx.CreateDungeon(id): Number (0x20+), DungeonId (give as AddLike's dungeon), Keys, HasBigKey,
     HasMap, HasCompass, IsCurrent; Game.World.Dungeons.Mods / Current   // own keys etc., kept with the game file
-    string Name; int BossRoom; void AddRoom(int room, int floor = 0 /*1F; -1 = B1*/)
+    string Name; RoomId? BossRoom; void AddRoom(RoomId room, int floor = 0 /*1F; -1 = B1*/)
     void ClearRooms();   // ModApi 3.5: every room off its map (a dungeon whose rooms change)
     // X in it opens its map screen: its floors (Up / Down), the rooms Link has been in (on the floor he was on),
     // with its map all the rooms given by AddRoom, where Link is, with its compass the boss's room and the rooms
@@ -1691,13 +1704,13 @@ enum TileBehavior : byte { Floor, Solid, ThickGrass, DeepWater, ShallowWater, Mo
 Game.World.Tiles {
     void SetOutdoors(ModWorld world /*null: the game's*/, int x, int y, TileBehavior? b);          // world pixels, 8-px tile
     void SetOutdoors(ModWorld world, int x, int y, int w, int h, TileBehavior? b);                // w x h tiles
-    void SetInRoom(int room, int x, int y /*room tiles 0-63*/, TileBehavior? b, bool upper = false); }
+    void SetInRoom(RoomId room, int x, int y /*room tiles 0-63*/, TileBehavior? b, bool upper = false); }
 ```
 ```csharp
 enum TileLayer { Ground /*BG2*/, GroundHigh, Upper /*BG1*/, Top /*BG1 high: over Link*/ }
 Game.World.Tiles.SetPicture(ModWorld world, int x, int y /*world px, multiples of 8*/, ModImage, int frame = 0,
                     TileLayer layer = Ground, TileBehavior? behavior = null, bool darkWorld = false);
-Game.World.Tiles.SetPictureInRoom(int room, int x, int y /*room px*/, ModImage, frame, layer, behavior);
+Game.World.Tiles.SetPictureInRoom(RoomId room, int x, int y /*room px*/, ModImage, frame, layer, behavior);
 Game.World.Tiles.ClearPicture(world, x, y, w, h, darkWorld) / ClearPictureInRoom(room, x, y, w, h);
 ```
 New tiles beyond the game's graphics: a picture (any size, cut in 8 x 8 tiles, true colors, no palette or VRAM)

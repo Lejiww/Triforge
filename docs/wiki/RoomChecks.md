@@ -23,7 +23,7 @@ The rooms as the engine keeps them, for a mod's own checks and logs ([RoomRegist
 |---|---|
 | `int DoorSlotAt(int position, int attribute)` | The door slot of a doorway tile (position in the tile attributes, its attribute). |
 | `int DoorTwin(int slot)` | The slot paired with door slot `slot` (its other side). |
-| `string FrameReport(int room)` | The room's frame as the engine knows it, in one line: its bounds, arrival quadrant and portals; null when it has none. |
-| `void TestArrive(int room, int x, int y, Facing facing)` | Link put in `room` at (x, y) facing that way, as an arrival by a portal (a test of the room). |
+| `string FrameReport(RoomId room)` | The room's frame as the engine knows it, in one line: its bounds, arrival quadrant and portals; null when it has none. |
+| `void TestArrive(RoomId room, int x, int y, Facing facing)` | Link put in `room` at (x, y) facing that way, as an arrival by a portal (a test of the room). |
 
-**Types used here:** [Facing](Facing)
+**Types used here:** [Facing](Facing), [RoomId](RoomId)

@@ -66,7 +66,7 @@ wait, move the camera, do anything.
 var done = Game.Texts.Add("So this is where it was hidden...");
 Game.Events.World.RoomEntered.Subscribe(e =>
 {
-    if (e.Room.Id != 0x104 || context.FileData.Get("seen", false)) return;
+    if (e.Room.Id != RoomId.LinksHouse || context.FileData.Get("seen", false)) return;
     context.FileData.Set("seen", true);
     new Cutscene()
         .Wait(30)

@@ -128,7 +128,7 @@ public sealed class Scenario
         if (Get(root, "spawnMenu") is { } sm)
             GameStory.Instance.SpawnMenu = sm.EnumerateArray().Select(Num).ToArray();
         if (Get(root, "endingRoom") is { } er)
-            GameStory.Instance.EndingRoom = er.ValueKind == JsonValueKind.Null ? null : Num(er);
+            GameStory.Instance.EndingRoom = er.ValueKind == JsonValueKind.Null ? null : (RoomId)Num(er);
         if (Get(root, "areas") is { } areas)
             foreach (var a in areas.EnumerateArray())
                 ApplyArea(a);
@@ -216,7 +216,7 @@ public sealed class Scenario
     private void Subscribe()
     {
         EventHub.Instance.World.AreaEntered.Subscribe(e => Fire("areaEntered", (int)e.Area.Id & 0x3f));
-        EventHub.Instance.World.RoomEntered.Subscribe(e => Fire("roomEntered", e.Room.Id));
+        EventHub.Instance.World.RoomEntered.Subscribe(e => Fire("roomEntered", e.Room.Number));
         EventHub.Instance.Player.ItemReceived.Subscribe(e => Fire("itemReceived", (int)e.Item));
         EventHub.Instance.Sprites.Died.Subscribe(e => Fire("spriteKilled", (int)e.Sprite.GameType));
         EventHub.Instance.Story.Happened.Subscribe(e => Fire("story", (int)e.Event));

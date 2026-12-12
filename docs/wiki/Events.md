@@ -23,7 +23,7 @@ By subject, under `Game.Events` ([EventHub](EventHub)):
 And on the objects themselves: a type's events are for all its actors, an actor's for that one.
 
 ```csharp
-Game.Events.World.RoomEntered.Subscribe(e => context.Log($"room {e.Room.Id:X3}"));
+Game.Events.World.RoomEntered.Subscribe(e => context.Log($"Link is in {e.Room.Id}"));
 Game.Enemies[EnemyId.Octorok].Died.Subscribe(e => Game.Link.Rupees += 5);     // any Octorok
 Game.Link.Damaged.Subscribe(e => context.Log($"Link lost {e.Amount}"));        // Link himself
 ```

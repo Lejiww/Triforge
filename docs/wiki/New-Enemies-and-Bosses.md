@@ -50,7 +50,7 @@ var slime = context.RegisterSprite(new Slime(context.LoadImage("Content/slime.pn
 slime.Spawn(Game.Link.X + 32, Game.Link.Y);
 
 // placed in a room of the game: it appears each time the room loads
-Game.World.Rooms[0x104].Change(room => room.ModSprites.Add(new RoomModSprite(slime, 12, 20)));
+Game.World.Rooms[RoomId.LinksHouse].Change(room => room.ModSprites.Add(new RoomModSprite(slime, 12, 20)));
 
 // placed in an area of the overworld
 Game.World.Areas[AreaId.LinksHouse].AddSprite(20, 30, slime);

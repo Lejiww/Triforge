@@ -103,21 +103,21 @@ internal sealed class RoomBook
         if (book.IsEmpty) return false;
         foreach (var r in book.Rooms)
         {
-            try { Game.World.Rooms[r.Id].Set(r.Definition()); }
+            try { Game.World.Rooms[(RoomId)r.Id].Set(r.Definition()); }
             catch (Exception e) { Game.Log.Error("Rooms", $"Room {r.Id:X}: " + e.Message); }
         }
         foreach (var p in book.Places.Where(p => p.Kind == PlaceKind.Dungeon))
         {
             var d = Game.World.Dungeons.CreateForData("p" + p.Id, string.IsNullOrWhiteSpace(p.Name) ? "Dungeon" : p.Name);
             if (d == null) break;
-            d.BossRoom = p.BossRoom;
+            d.BossRoom = p.BossRoom < 0 ? null : (RoomId)p.BossRoom;
             s_dungeons[p.Id] = d;
         }
         foreach (var r in book.Rooms)
         {
             s_rooms[r.Id] = r.Place;
             s_floors[r.Id] = r.Floor;
-            if (s_dungeons.TryGetValue(r.Place, out var d)) d.AddRoom(r.Id, r.Floor);
+            if (s_dungeons.TryGetValue(r.Place, out var d)) d.AddRoom((RoomId)r.Id, r.Floor);
         }
         return true;
     }

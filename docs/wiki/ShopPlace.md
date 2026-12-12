@@ -13,7 +13,7 @@ A place of a shop: its room, the overworld area Link came in from, the place 0-2
 
 | Member | What it does |
 |---|---|
-| `ShopPlace(int Room, AreaId Area, int Place, ShopWareKind Ware)` | A place of a shop: its room, the overworld area Link came in from, the place 0-2 (left to right) and the game's ware there. `Room`: The shop's room. `Area`: The overworld area Link came in from. `Place`: The place, 0-2 (left to right). `Ware`: The game's ware there. |
+| `ShopPlace(RoomId Room, AreaId Area, int Place, ShopWareKind Ware)` | A place of a shop: its room, the overworld area Link came in from, the place 0-2 (left to right) and the game's ware there. `Room`: The shop's room. `Area`: The overworld area Link came in from. `Place`: The place, 0-2 (left to right). `Ware`: The game's ware there. |
 
 **Properties**
 
@@ -21,7 +21,7 @@ A place of a shop: its room, the overworld area Link came in from, the place 0-2
 |---|---|
 | `AreaId Area { get; init; }` | The overworld area Link came in from. |
 | `int Place { get; init; }` | The place, 0-2 (left to right). |
-| `int Room { get; init; }` | The shop's room. |
+| `RoomId Room { get; init; }` | The shop's room. |
 | `ShopWareKind Ware { get; init; }` | The game's ware there. |
 
-**Types used here:** [AreaId](AreaId), [ShopWareKind](ShopWareKind)
+**Types used here:** [AreaId](AreaId), [RoomId](RoomId), [ShopWareKind](ShopWareKind)

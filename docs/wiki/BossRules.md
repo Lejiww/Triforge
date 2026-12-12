@@ -16,12 +16,12 @@ The game's boss fights as a mod moves the bosses (the randomizers' boss shuffle,
 | Member | What it does |
 |---|---|
 | `bool ArrghusOnGround { get; set; }` | Arrghus stands on the ground (the game: he needs his room's water, else he dies at once). |
-| `Func<int, bool> BlindAtOnce { get; set; }` | The rooms where Blind fights as soon as Link comes in (null: the game's, the maiden first). |
-| `Func<int, bool> BossesWade { get; set; }` | The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null: the game's. |
-| `int? HeartAtLinkRoom { get; set; }` | With [BossRules.HeartInMiddle](BossRules): the room where it falls in Link's place instead (a room whose middle may be a pit); null: none. |
+| `Func<RoomId, bool> BlindAtOnce { get; set; }` | The rooms where Blind fights as soon as Link comes in (null: the game's, the maiden first). |
+| `Func<RoomId, bool> BossesWade { get; set; }` | The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null: the game's. |
+| `RoomId? HeartAtLinkRoom { get; set; }` | With [BossRules.HeartInMiddle](BossRules): the room where it falls in Link's place instead (a room whose middle may be a pit); null: none. |
 | `bool HeartInMiddle { get; set; }` | A boss's heart container falls in the middle of the screen Link is in (false: the game's place). |
-| `Func<int, bool> MothulaNoSpikes { get; set; }` | The rooms where Mothula sends no spikes (they run round the edge of Skull Woods' arena, in a room's bottom right quarter: elsewhere over a pit maybe); null: the game's. |
-| `Func<int, int> SpriteColorsOf { get; set; }` | The game room whose sprite colors a room takes (its palette's three sprite palettes: a boss moved there drawn in its own room's colors), -1 or null its own. |
+| `Func<RoomId, bool> MothulaNoSpikes { get; set; }` | The rooms where Mothula sends no spikes (they run round the edge of Skull Woods' arena, in a room's bottom right quarter: elsewhere over a pit maybe); null: the game's. |
+| `Func<RoomId, RoomId?> SpriteColorsOf { get; set; }` | The game room whose sprite colors a room takes (its palette's three sprite palettes: a boss moved there drawn in its own room's colors), null its own. |
 | `bool TrinexxNoIceFloor { get; set; }` | Trinexx's ice breath leaves the floor as it was (the game: ice tiles of Turtle Rock's tile set; the Enemizer takes them away, wrong elsewhere). |
 
 **Methods**
@@ -29,3 +29,5 @@ The game's boss fights as a mod moves the bosses (the randomizers' boss shuffle,
 | Member | What it does |
 |---|---|
 | `void Reset()` | The game's own boss fights back (every rule off). |
+
+**Types used here:** [RoomId](RoomId)

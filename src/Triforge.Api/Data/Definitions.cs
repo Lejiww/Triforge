@@ -21,7 +21,7 @@ namespace Triforge.Api;
 ///                "Arrow":   { "look": { "image": "Content/bolt.png", "frameWidth": 8, "offsetX": -4 } } },
 ///   "enemies": { "Slime": { "health": 5, "contactDamage": 1, "look": { "image": "Content/slime.png", "frameWidth": 16 },
 ///                           "behavior": { "wander": { "speed": 8, "radius": 48 } } } },
-///   "spawns":  [ { "room": "0x104", "type": "Slime", "x": 120, "y": 140 }, { "area": "LinksHouse", "type": "Octorok", "x": 300, "y": 200 } ],
+///   "spawns":  [ { "room": "LinksHouse", "type": "Slime", "x": 120, "y": 140 }, { "area": "LinksHouse", "type": "Octorok", "x": 300, "y": 200 } ],
 ///   "texts":   { "0x5C": "Ah, [Name]!" },
 ///   "engineTexts": { "pause.continue": "Back to it" },
 ///   "palettes": { "kPalette_MainSpr": { "3": "#FF0000" } },
@@ -383,7 +383,7 @@ internal static class Definitions
             try
             {
                 var o = v.AsObject();
-                IPlace place = o["room"] is { } r ? Game.World.Rooms[Int(r)]
+                IPlace place = o["room"] is { } r ? Game.World.Rooms[Id<RoomId>(r)]
                     : o["area"] is { } a ? Game.World.Areas[Id<AreaId>(a)]
                     : throw new FormatException("a spawn needs \"room\" or \"area\"");
                 var type = FindType(f, (string)o["type"] ?? throw new FormatException("a spawn needs \"type\""));
