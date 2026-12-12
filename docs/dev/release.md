@@ -41,8 +41,8 @@ It must stay where the player can write (not `Program Files`, `/opt`, `/Applicat
   com.apple.quarantine`). Signing needs a code signing certificate (Windows) and an Apple Developer account with
   notarization (macOS), then a `.app` bundle whose files are kept outside it.
 - **Which mods come with it**: none.
-- **Where**: a GitHub release with the archives and `SHA256SUMS.txt` (the mod template then downloads the game's
-  files from it: todo.md, "The mod template's game, downloaded").
+- **Where**: a GitHub release with the archives, the mod template (`Triforge.Templates.<version>.nupkg`, also in
+  Windows' package: `ModKit\`, `docs/release/MODKIT.txt` as its README) and `SHA256SUMS.txt`.
 
 ## Checking a package
 

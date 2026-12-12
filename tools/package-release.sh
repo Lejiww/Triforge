@@ -1,6 +1,8 @@
 #!/bin/bash
 # Makes Triforge's release packages (Git Bash): for each system, the game with its launcher, map editor and dedicated
-# server, self-contained (no .NET to install). No mod comes with it: the mods are published apart. Nothing is
+# server, self-contained (no .NET to install). No mod comes with it: the mods are published apart. The mod makers'
+# template (the NuGet package Triforge.Templates) is made too: in Windows' package (ModKit\, with the dev panel) and
+# beside the archives. Nothing is
 # published: the archives and their SHA256SUMS.txt are left in local/release/<version>/.
 # Never in a package: the ROM nor anything made from it (the game's data is made by the launcher from the player's
 # own ROM); the script stops if such a file is found.
@@ -17,6 +19,12 @@ rm -rf "${OUT:?}"
 mkdir -p "$OUT"
 NUM=${V%%-*}
 
+# the mod template, at this version
+dotnet pack tools/TemplatePack -c Release -o "$OUT" -v q -nologo -p:Version="$V" > "$OUT/pack.log" 2>&1 || { grep -E "error" "$OUT/pack.log" | sort -u | head; echo "mod template: pack failed"; exit 1; }
+rm -f "$OUT/pack.log"
+KIT=$OUT/Triforge.Templates.$V.nupkg
+[ -f "$KIT" ] || { echo "mod template: $KIT was not made"; exit 1; }
+
 for rid in $RIDS; do
   S=$OUT/stage/$rid/Triforge
   pub() { dotnet publish "src/$1" -c Release -r "$rid" --self-contained true -o "$2" -v q -p:Version="$NUM" \
@@ -26,6 +34,7 @@ for rid in $RIDS; do
   pub Triforge.Launcher "$S/Launcher"
   pub Triforge.Editor "$S/Editor"
   [[ $rid == win-* ]] && { dotnet publish src/Triforge.DevPanel -c Release -o "$S/DevPanel" -v q -p:Version="$NUM" > "$OUT/publish.log" 2>&1 || { echo "dev panel: publish failed"; exit 1; }; }
+  [[ $rid == win-* ]] && { mkdir -p "$S/ModKit"; cp "$KIT" "$S/ModKit/Triforge.Templates.nupkg"; cp "$R/docs/release/MODKIT.txt" "$S/ModKit/README.txt"; }
   rm -f "$OUT/publish.log"
   # what a build leaves that a player's copy must not have: the game's data, saves, profiles, debugging files
   rm -rf "${S:?}/Assets" "${S:?}/Profiles" "${S:?}/saves" "${S:?}/Mods" "${S:?}/IncludedMods" "${S:?}/LauncherData" "${S:?}/Editor/Assets"
@@ -94,6 +103,10 @@ for rid in rids:
     h = hashlib.sha256(open(arc, 'rb').read()).hexdigest()
     sums.append(f'{h}  {os.path.basename(arc)}')
     print(f'{os.path.basename(arc)}: {os.path.getsize(arc) // (1 << 20)} MB')
+for f in sorted(os.listdir(out)):
+    if f.endswith('.nupkg'):
+        sums.append(f"{hashlib.sha256(open(os.path.join(out, f), 'rb').read()).hexdigest()}  {f}")
+        print(f'{f}: {os.path.getsize(os.path.join(out, f)) // 1024} KB')
 open(os.path.join(out, 'SHA256SUMS.txt'), 'w', newline='\n').write('\n'.join(sums) + '\n')
 PY
 rm -rf "${OUT:?}/stage"

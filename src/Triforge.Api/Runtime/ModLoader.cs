@@ -307,13 +307,14 @@ internal static class ModLoader
         ModLog.Write("build", $"dotnet build {path}{config}");
         try
         {
-            var psi = new System.Diagnostics.ProcessStartInfo("dotnet", $"build \"{path}\"{config} -nologo -v q -clp:NoSummary")
+            // built against this game (the mod template's -p:TriforgeGame: its copy is made from it when it has none)
+            string game = AppDomain.CurrentDomain.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var psi = new System.Diagnostics.ProcessStartInfo("dotnet", $"build \"{path}\"{config} -nologo -v q -clp:NoSummary \"-p:TriforgeGame={game}\"")
             {
                 UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
                 WorkingDirectory = Path.GetDirectoryName(Path.GetFullPath(path)),
                 StandardOutputEncoding = System.Text.Encoding.UTF8, StandardErrorEncoding = System.Text.Encoding.UTF8,
             };
-            psi.Environment["TRIFORGE_DIR"] = AppDomain.CurrentDomain.BaseDirectory;   // built against this game (the mod template's TriforgeDir)
             using var p = System.Diagnostics.Process.Start(psi);
             void Line(string line)
             {

@@ -85,6 +85,9 @@ if (!Triforge.ZeldaGame.GameFolders.Chosen)
     Triforge.ZeldaGame.GameFolders.PlayDebugProfile();
 }
 
+if (!LauncherGate.GameDataThere(debugProfile))
+    return;
+
 using var instance = SingleInstance.TryAcquire();
 if (instance == null)
     return;

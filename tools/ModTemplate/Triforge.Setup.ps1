@@ -1,17 +1,22 @@
 ﻿# The mod's own copy of Triforge, the one it is built against and Play starts: .triforge\Game in this project.
 # Made from the game installed on this computer (asked once in a window; its folder kept in .triforge\engine.txt),
-# with only what the game needs to run: no save, no settings, no other mod. Run by Triforge.Mod.targets:
+# with only what the game needs to run: no save, no settings, no other mod. The game's data comes with it (Assets):
+# the installed game's own, else the data its launcher made from the player's ROM (LauncherData\roms: the one of the
+# profile chosen there, else the last original game added). Run by Triforge.Mod.targets:
 #   -Mode design  Visual Studio opened the project: asks if there is no copy (once: Cancel is not asked again here)
 #   -Mode build   a build: asks if there is no copy; copies again when the installed game is newer
 #   -Mode update  copies again (dotnet build -t:TriforgeUpdateGame), asking where the game is
-# TRIFORGE_DIR (a game's folder) answers without asking. Tests: TF_SETUP_ANSWER (the folder the window would give,
-# or "cancel"); TF_SETUP_STEPS ("type=TEXT;ok;browse-init": what a player does in the window, in order) then
-# TF_SETUP_SHOT (a picture of the window, then it closes); TF_SETUP_LOG (a file: the window's result and errors).
-param([Parameter(Mandatory)][string]$Project, [string]$Mode = "build")
+# -Game (a game's folder; the build's -p:TriforgeGame=...) answers without asking. Tests: -Answer (the folder the
+# window would give, or "cancel"); -Steps ("type=TEXT;ok;browse-init": what a player does in the window, in order)
+# then -Shot (a picture of the window, then it closes); -Log (a file: the window's result and errors).
+param([Parameter(Mandatory)][string]$Project, [string]$Mode = "build", [string]$Game = "",
+      [string]$Answer = "", [string]$Steps = "", [string]$Shot = "", [string]$Log = "")
 
 $ErrorActionPreference = "Stop"
 $state = Join-Path $Project ".triforge"
+$wanted = $Game
 $game = Join-Path $state "Game"
+$dataName = "zelda3_assets.dat"
 $engineFile = Join-Path $state "engine.txt"
 $skipped = Join-Path $state "setup-skipped"
 
@@ -36,17 +41,56 @@ function Same([string]$a, [string]$b) {
     return $a -and $b -and ([IO.Path]::GetFullPath($a).TrimEnd('\') -ieq [IO.Path]::GetFullPath($b).TrimEnd('\'))
 }
 
+# The game's data in a game's folder: its Assets, else the launcher's (the chosen profile's, else the last original
+# game added, else the last one). Returns the folder and its name, or $null.
+function Find-Data([string]$from) {
+    $own = Join-Path $from "Assets"
+    if (Test-Path -LiteralPath (Join-Path $own $dataName) -PathType Leaf) { return @{ Folder = $own; Name = "the game's own" } }
+    $roms = Join-Path $from "LauncherData\roms"
+    if (-not (Test-Path -LiteralPath $roms -PathType Container)) { return $null }
+    $all = @()
+    foreach ($d in Get-ChildItem -LiteralPath $roms -Directory) {
+        if (-not (Test-Path -LiteralPath (Join-Path $d.FullName $dataName) -PathType Leaf)) { continue }
+        $info = $null
+        try { $info = Get-Content -LiteralPath (Join-Path $d.FullName "rom.json") -Raw -Encoding UTF8 | ConvertFrom-Json } catch { }
+        $name = if ($info -and $info.name) { $info.name } elseif ($info -and $info.label) { "A Link to the Past ($($info.label))" } else { $d.Name }
+        $all += [pscustomobject]@{ Id = $d.Name; Folder = $d.FullName; Name = $name; Edited = [bool]($info -and $info.edited); Added = [string]$(if ($info) { $info.added }) }
+    }
+    if ($all.Count -eq 0) { return $null }
+    $chosen = $null
+    try {
+        $sel = (Get-Content -LiteralPath (Join-Path $from "LauncherData\launcher.json") -Raw -Encoding UTF8 | ConvertFrom-Json).selected
+        if ($sel) { $chosen = (Get-Content -LiteralPath (Join-Path $from "Profiles\$sel\profile.json") -Raw -Encoding UTF8 | ConvertFrom-Json).rom }
+    } catch { }
+    $pick = $all | Where-Object { $chosen -and $_.Id -ieq $chosen } | Select-Object -First 1
+    if (-not $pick) { $pick = $all | Where-Object { -not $_.Edited } | Sort-Object Added -Descending | Select-Object -First 1 }
+    if (-not $pick) { $pick = $all | Sort-Object Added -Descending | Select-Object -First 1 }
+    return @{ Folder = $pick.Folder; Name = $pick.Name }
+}
+
+# The copy's Assets made as that data (nothing of another data left); says which, or that there is none.
+function Copy-Data([string]$from) {
+    $data = Find-Data $from
+    if (-not $data) {
+        Write-Host "Triforge setup: no game data in $from yet. Start Triforge there and add your ROM, then build again: Play needs it."
+        return
+    }
+    & robocopy $data.Folder (Join-Path $game "Assets") /MIR /XF rom.sfc rom.json title.tfclip /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
+    if ($LASTEXITCODE -ge 8) { throw "copy of the game's data failed ($LASTEXITCODE)" }
+    Write-Host "Triforge setup: game data: $($data.Name)."
+}
+
 function Copy-Game([string]$from) {
     Write-Host "Triforge setup: copying what the game needs from $from to $game"
     New-Item -ItemType Directory -Force $game | Out-Null
     # the program, its libraries (the .NET runtime's too, for a self-contained game), its settings of .NET, the
-    # libraries' comments (Visual Studio's help) and symbols, then its folders (the game's data is in Assets);
+    # libraries' comments (Visual Studio's help) and symbols, then its folders (the game's data apart: Copy-Data);
     # never settings.json, saves, Mods
     & robocopy $from $game *.exe *.dll *.json *.pdb *.xml *.txt /XF settings.json panel.json /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "copy failed ($LASTEXITCODE)" }
     # a library the game no longer has (Triforge.Modding: merged into Triforge.Api)
     Remove-Item -Path (Join-Path $game "Triforge.Modding.*") -Force -ErrorAction SilentlyContinue
-    foreach ($d in "Assets", "Branding", "Content", "DevPanel") {
+    foreach ($d in "Branding", "Content", "DevPanel") {
         if (Test-Path -LiteralPath (Join-Path $from $d)) {
             & robocopy (Join-Path $from $d) (Join-Path $game $d) /E /XF panel.json panel_test_errors.txt /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "copy of $d failed ($LASTEXITCODE)" }
@@ -57,6 +101,7 @@ function Copy-Game([string]$from) {
         & robocopy $r.FullName (Join-Path $game "runtimes\$($r.Name)") /E /R:1 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "copy of runtimes\$($r.Name) failed ($LASTEXITCODE)" }
     }
+    Copy-Data $from
     Set-Content $engineFile ([IO.Path]::GetFullPath($from))
     Remove-Item $skipped -ErrorAction SilentlyContinue
     $mb = [math]::Round(((Get-ChildItem $game -Recurse -File | Measure-Object Length -Sum).Sum) / 1MB, 1)
@@ -65,9 +110,9 @@ function Copy-Game([string]$from) {
 
 # The window: where the game is. Returns the folder, or $null (Cancel).
 function Ask-Folder([string]$known) {
-    if ($env:TF_SETUP_ANSWER) {
-        if ($env:TF_SETUP_ANSWER -eq "cancel") { return $null }
-        if (Test-Engine $env:TF_SETUP_ANSWER) { return $env:TF_SETUP_ANSWER } else { throw "TF_SETUP_ANSWER: no Triforge there" }
+    if ($Answer) {
+        if ($Answer -eq "cancel") { return $null }
+        if (Test-Engine $Answer) { return $Answer } else { throw "-Answer: no Triforge there" }
     }
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     [Windows.Forms.Application]::EnableVisualStyles()
@@ -129,7 +174,7 @@ function Ask-Folder([string]$known) {
         try { & $action }
         catch {
             $err.Text = "Something went wrong: " + $_.Exception.Message
-            if ($env:TF_SETUP_LOG) { Add-Content -LiteralPath $env:TF_SETUP_LOG ("error: " + $_.Exception.Message) }
+            if ($Log) { Add-Content -LiteralPath $Log ("error: " + $_.Exception.Message) }
         }
     }
     # Windows' file picker on Triforge.exe itself (Windows PowerShell's folder picker is the old tree)
@@ -153,25 +198,25 @@ function Ask-Folder([string]$known) {
     $browse.Add_Click({ Safe { & $picker $true } })
     $ok.Add_Click({ Safe $choose })
     $cancel.Add_Click({ Safe { $f.Close() } })
-    if ($env:TF_SETUP_STEPS -or $env:TF_SETUP_SHOT) {
+    if ($Steps -or $Shot) {
         $f.Add_Shown({
-            foreach ($s in ($env:TF_SETUP_STEPS -split ';' | Where-Object { $_ })) {
+            foreach ($s in ($Steps -split ';' | Where-Object { $_ })) {
                 if ($s -like "type=*") { $box.Text = $s.Substring(5) }
                 elseif ($s -eq "ok") { Safe $choose }
                 elseif ($s -eq "browse-init") { Safe { & $picker $false } }   # all but the picker's own window
                 if ($f.IsDisposed -or -not $f.Visible) { return }
             }
-            if ($env:TF_SETUP_SHOT) {
+            if ($Shot) {
                 $f.Refresh()
                 $bmp = New-Object Drawing.Bitmap($f.Width, $f.Height)
                 $f.DrawToBitmap($bmp, (New-Object Drawing.Rectangle(0, 0, $f.Width, $f.Height)))
-                $bmp.Save($env:TF_SETUP_SHOT, [Drawing.Imaging.ImageFormat]::Png)
+                $bmp.Save($Shot, [Drawing.Imaging.ImageFormat]::Png)
             }
             $f.Close()
         })
     }
     [void]$f.ShowDialog()
-    if ($env:TF_SETUP_LOG) { Add-Content -LiteralPath $env:TF_SETUP_LOG ("result: " + $f.Tag + " | message: " + $err.Text) }
+    if ($Log) { Add-Content -LiteralPath $Log ("result: " + $f.Tag + " | message: " + $err.Text) }
     return $f.Tag
 }
 
@@ -183,14 +228,18 @@ try {
     $have = Test-Engine $game
     $known = if (Test-Path -LiteralPath $engineFile) { (Get-Content -LiteralPath $engineFile -Raw).Trim() } else { "" }
     $source = $null
-    if ((Test-Engine $env:TRIFORGE_DIR) -and -not (Same $env:TRIFORGE_DIR $game)) { $source = $env:TRIFORGE_DIR }
+    if ((Test-Engine $wanted) -and -not (Same $wanted $game)) { $source = $wanted }
     elseif ((Test-Engine $known) -and $Mode -ne "update") { $source = $known }
 
     if ($have -and $Mode -ne "update") {
         # a build: the installed game changed since the copy -> copied again
         if ($Mode -ne "build" -or -not $source) { exit 0 }
         $src = Get-Item (Join-Path $source "Triforge.Api.dll"); $dst = Get-Item (Join-Path $game "Triforge.Api.dll")
-        if ($src.LastWriteTimeUtc -le $dst.LastWriteTimeUtc) { exit 0 }
+        if ($src.LastWriteTimeUtc -le $dst.LastWriteTimeUtc) {
+            # the copy has no game data yet (the ROM was not added when it was made): looked for again
+            if (-not (Test-Path -LiteralPath (Join-Path $game "Assets\$dataName") -PathType Leaf)) { Copy-Data $source }
+            exit 0
+        }
         try { [IO.File]::Open((Join-Path $game "Triforge.exe"), "Open", "ReadWrite", "None").Dispose() }
         catch { Write-Host "Triforge setup: the installed game is newer, but this copy runs now: it is copied at the next build."; exit 0 }
         Write-Host "Triforge setup: the installed game is newer than this copy."

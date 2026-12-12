@@ -31,16 +31,26 @@ exemples sont dans `mods/LinkSpriteSwap` (l'apparence de Link, avec son propre �
 
 ### Avec le modèle de mod (Visual Studio)
 
-1. Installez le modèle une fois : `bash tools/install-template.sh` (le paquet NuGet `Triforge.Templates`), puis
-   redémarrez Visual Studio.
+Il faut Windows (le modèle, sa fenêtre et le panneau de développement sont faits pour lui ; un mod fini marche
+partout où le jeu marche), le SDK .NET 9, et un Triforge installé **lancé au moins une fois avec votre ROM ajoutée** :
+un mod s'essaie sur votre propre jeu, dont Triforge ne contient rien.
+
+1. Installez le modèle une fois (le paquet NuGet `Triforge.Templates`), puis redémarrez Visual Studio :
+   `dotnet new install Triforge.Templates.nupkg` depuis le dossier `ModKit` de Triforge (Windows) ; ou, depuis ce
+   dépôt, `bash tools/install-template.sh`.
 2. Créez le mod : dans Visual Studio, *Nouveau projet* > **Triforge mod** ; ou en ligne de commande
    `dotnet new triforge-mod -n MonMod --modAuthor "Moi"`. Plusieurs mods peuvent vivre dans une même solution.
 3. À la première ouverture du projet (ou au premier build), une fenêtre demande **où Triforge est installé** sur
    l'ordinateur (le dossier de `Triforge.exe`). Le strict nécessaire pour lancer le jeu y est copié dans
    `.triforge\Game\` du projet (ni sauvegarde, ni réglages, ni autres mods) : le mod compile contre cette copie et
-   Play la lance. Elle est recopiée quand le jeu installé est plus récent ; `dotnet build -t:TriforgeUpdateGame`
-   redemande le dossier et refait la copie. Le mod est compilé dans `.triforge\Mods\MonMod\` à côté de la
-   solution, avec ses dossiers `Data` et `Content`.
+   Play la lance. Les données du jeu viennent avec : celles que le Triforge installé a faites de votre ROM (celles
+   du profil choisi dans son launcher, sinon le dernier jeu original ajouté) ; s'il n'en a pas encore, le mod
+   compile mais le build prévient que Play ne peut pas démarrer : ajoutez la ROM dans Triforge puis recompilez.
+   La copie est refaite quand le jeu installé est plus récent ; `dotnet build -t:TriforgeUpdateGame`
+   redemande le dossier et la refait (données comprises) ; `dotnet build -p:TriforgeGame=DOSSIER` donne le dossier
+   sans fenêtre. Le mod est compilé dans `.triforge\Mods\MonMod\` à côté de la
+   solution, avec ses dossiers `Data` et `Content`. Le dossier `.triforge` ne se partage jamais (il contient votre
+   jeu) : le `.gitignore` du modèle l'écarte déjà.
 4. **Play (F5)** : le jeu démarre sous le débogueur (les points d'arrêt dans le mod arrêtent le jeu), en **mode
    debug**, avec **uniquement les mods de la solution** (un seul s'il est seul), après les avoir tous compilés.
    `dotnet run` fait de même.

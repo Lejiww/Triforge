@@ -63,6 +63,23 @@ internal static class LauncherGate
         }
     }
 
+    /// <summary>
+    /// The game's data is there (GameFolders.AssetsFile, or the patch that makes it); else the game does not start:
+    /// it says what is missing, and to a mod maker (Play: the mod's own copy of the game) how to get it.
+    /// </summary>
+    public static bool GameDataThere(bool modMaker)
+    {
+        string file = Triforge.ZeldaGame.GameFolders.AssetsFile;
+        if (File.Exists(file) || File.Exists(Path.ChangeExtension(file, ".bps")))
+            return true;
+        string message = modMaker
+            ? $"This copy of Triforge has no game data ({file}).\n\nStart the installed Triforge, add your ROM there, then build the mod again: its copy of the game gets the data."
+            : $"The game's data is missing ({file}).\n\nStart Triforge from its launcher: it makes the data from your ROM.";
+        Console.Error.WriteLine(message);
+        Ask("Triforge", message, false);
+        return false;
+    }
+
     // The message with its buttons (Open the launcher, Close); kClose when SDL cannot show it.
     private static int Ask(string title, string message, bool canOpen)
     {

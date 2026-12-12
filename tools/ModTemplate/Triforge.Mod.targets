@@ -3,7 +3,9 @@
     How a Triforge mod is built and played (no need to change it; MyMod.csproj has the mod's settings):
     - the game: the mod's own copy in .triforge\Game, made from the Triforge installed on this computer by
       Triforge.Setup.ps1 (Visual Studio asks where it is when it opens the project; a build asks if it still does not
-      know; the copy is made again when the installed game is newer; TriforgeUpdateGame makes it again on demand);
+      know, or takes -p:TriforgeGame=FOLDER; the copy is made again when the installed game is newer;
+      TriforgeUpdateGame makes it again on demand), with the game's data: the installed game's, made there from your
+      ROM (start Triforge and add it first: without it the mod builds, but Play has nothing to play);
     - built into .triforge\Mods\(project) next to the solution (next to the project with no solution), with its
       Content and Data folders;
     - Play (F5) in Visual Studio: Properties\launchSettings.json, written here, starts that game in the debug mode
@@ -81,11 +83,19 @@
     <_TfEngine Condition="Exists('$(_TfEngineFile)')">$([System.IO.File]::ReadAllText('$(_TfEngineFile)').Trim())</_TfEngine>
     <_TfNewer Condition="'$(_TfEngine)' != '' and Exists('$(_TfEngine)\Triforge.Api.dll') and Exists('$(TriforgeDir)Triforge.Api.dll')
                         and $([System.IO.File]::GetLastWriteTime('$(_TfEngine)\Triforge.Api.dll').Ticks) &gt; $([System.IO.File]::GetLastWriteTime('$(TriforgeDir)Triforge.Api.dll').Ticks)">true</_TfNewer>
+    <_TfNoData Condition="Exists('$(TriforgeDir)Triforge.Api.dll') and !Exists('$(TriforgeDir)Assets\zelda3_assets.dat')">true</_TfNoData>
     <_TfSetup>powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildThisFileDirectory)Triforge.Setup.ps1&quot; -Project &quot;$(MSBuildProjectDirectory)&quot;</_TfSetup>
+    <!-- -p:TriforgeGame=FOLDER: the installed game, with no question (the game gives its own when it builds the mods);
+         the tests' answers to the window: TriforgeSetupAnswer, TriforgeSetupSteps, TriforgeSetupShot, TriforgeSetupLog -->
+    <_TfSetup Condition="'$(TriforgeGame)' != ''">$(_TfSetup) -Game &quot;$(TriforgeGame.TrimEnd('\'))&quot;</_TfSetup>
+    <_TfSetup Condition="'$(TriforgeSetupAnswer)' != ''">$(_TfSetup) -Answer &quot;$(TriforgeSetupAnswer.TrimEnd('\'))&quot;</_TfSetup>
+    <_TfSetup Condition="'$(TriforgeSetupSteps)' != ''">$(_TfSetup) -Steps &quot;$(TriforgeSetupSteps)&quot;</_TfSetup>
+    <_TfSetup Condition="'$(TriforgeSetupShot)' != ''">$(_TfSetup) -Shot &quot;$(TriforgeSetupShot)&quot;</_TfSetup>
+    <_TfSetup Condition="'$(TriforgeSetupLog)' != ''">$(_TfSetup) -Log &quot;$(TriforgeSetupLog)&quot;</_TfSetup>
   </PropertyGroup>
 
   <Target Name="TriforgeSetup" BeforeTargets="ResolveAssemblyReferences;TriforgeLaunchSettings"
-          Condition="!Exists('$(TriforgeDir)Triforge.Api.dll') or ('$(_TfSetupMode)' == 'build' and '$(_TfNewer)' == 'true')">
+          Condition="!Exists('$(TriforgeDir)Triforge.Api.dll') or ('$(_TfSetupMode)' == 'build' and ('$(_TfNewer)' == 'true' or '$(_TfNoData)' == 'true'))">
     <Exec Command="$(_TfSetup) -Mode $(_TfSetupMode)" ContinueOnError="$([MSBuild]::ValueOrDefault('$(DesignTimeBuild)', 'false'))" />
   </Target>
 
@@ -97,6 +107,8 @@
   <Target Name="TriforgeCheckGame" AfterTargets="TriforgeSetup" BeforeTargets="ResolveAssemblyReferences" Condition="'$(DesignTimeBuild)' != 'true'">
     <Error Condition="!Exists('$(TriforgeDir)Triforge.Api.dll')"
            Text="This mod has no copy of Triforge yet: build again and choose the game's folder (the one with Triforge.exe)." />
+    <Warning Condition="Exists('$(TriforgeDir)Triforge.Api.dll') and !Exists('$(TriforgeDir)Assets\zelda3_assets.dat')"
+             Text="This mod's copy of Triforge has no game data: Play cannot start. Start the installed Triforge, add your ROM there, then build again." />
   </Target>
 
   <!-- Publish: always into the mod's own folder for it, emptied first (a file removed from the mod is not packed),

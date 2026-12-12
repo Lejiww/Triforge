@@ -1,0 +1,46 @@
+TRIFORGE - MAKING MODS
+======================
+
+Triforge.Templates.nupkg is the mod template: a project that builds your mod, starts the game with it (Play, with
+the dev panel beside it) and makes the one file you share with the players (.tfmod).
+
+You need: Windows, the .NET 9 SDK (https://dotnet.microsoft.com/download), and Visual Studio 2022 or any editor.
+
+1. Start Triforge once (Launcher\TriforgeLauncher.exe) and add your ROM: a mod is tried on your own game.
+2. Install the template, once (in a terminal, from this folder):
+       dotnet new install Triforge.Templates.nupkg
+3. Create a mod: Visual Studio's New project > "Triforge mod", or
+       dotnet new triforge-mod -n MyMod --modAuthor "Me"
+4. Build it (or open it in Visual Studio): it asks where Triforge is - this folder's parent, the one with
+   Triforge.exe - and makes the mod its own copy of the game.
+5. Play: F5 in Visual Studio, or   dotnet run
+6. Share: Publish in Visual Studio, or   dotnet publish -p:PublishProfile=Triforge   (the .tfmod is in the
+   project's .triforge\Packages).
+
+The guide, the API's reference and a complete example (Small Quest) are in Triforge's repository:
+https://github.com/Lejiww/Triforge (docs/MODDING.md, docs/api, mods/SmallQuest). The API's comments show in the
+editor as you type (Triforge.Api.xml).
+
+
+FRANÇAIS
+--------
+Triforge.Templates.nupkg est le modèle de mod : un projet qui compile votre mod, lance le jeu avec lui (Play, avec
+le panneau de développement à côté) et fabrique le fichier à partager avec les joueurs (.tfmod).
+
+Il faut : Windows, le SDK .NET 9 (https://dotnet.microsoft.com/download), et Visual Studio 2022 ou tout autre
+éditeur.
+
+1. Lancer Triforge une fois (Launcher\TriforgeLauncher.exe) et ajouter votre ROM : un mod s'essaie sur votre jeu.
+2. Installer le modèle, une fois (dans un terminal, depuis ce dossier) :
+       dotnet new install Triforge.Templates.nupkg
+3. Créer un mod : Nouveau projet > « Triforge mod » dans Visual Studio, ou
+       dotnet new triforge-mod -n MonMod --modAuthor "Moi"
+4. Le compiler (ou l'ouvrir dans Visual Studio) : il demande où est Triforge - le dossier parent de celui-ci, celui
+   de Triforge.exe - et fait au mod sa propre copie du jeu.
+5. Jouer : F5 dans Visual Studio, ou   dotnet run
+6. Partager : Publier dans Visual Studio, ou   dotnet publish -p:PublishProfile=Triforge   (le .tfmod est dans
+   .triforge\Packages du projet).
+
+Le guide, la référence de l'API et un exemple complet (Small Quest) sont dans le dépôt de Triforge :
+https://github.com/Lejiww/Triforge (docs/MODDING.md, docs/api, mods/SmallQuest). Les commentaires de l'API
+s'affichent dans l'éditeur pendant la saisie (Triforge.Api.xml).

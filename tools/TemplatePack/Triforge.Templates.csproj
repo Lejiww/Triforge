@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- The mod template as a NuGet package (Triforge.Templates): tools/install-template.sh packs and installs it here;
-       later published, for a mod maker's single command. -->
+       tools/package-release.sh packs it at the release's version (Windows' package has it in ModKit\). -->
   <PropertyGroup>
     <PackageType>Template</PackageType>
     <PackageId>Triforge.Templates</PackageId>
-    <Version>4.7.0</Version>
+    <Version>1.0.0</Version>
     <Title>Triforge mod template</Title>
     <Authors>Triforge</Authors>
     <Description>A mod for Triforge: Play builds it and starts the game in the debug mode with this mod (with every mod of the solution in a solution).</Description>
