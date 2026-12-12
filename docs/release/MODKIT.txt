@@ -17,8 +17,8 @@ You need: Windows, the .NET 9 SDK (https://dotnet.microsoft.com/download), and V
 6. Share: Publish in Visual Studio, or   dotnet publish -p:PublishProfile=Triforge   (the .tfmod is in the
    project's .triforge\Packages).
 
-The guide, the API's reference and a complete example (Small Quest) are in Triforge's repository:
-https://github.com/Lejiww/Triforge (docs/MODDING.md, docs/api, mods/SmallQuest). The API's comments show in the
+The guides, the API's reference and a complete example (Small Quest) are in Triforge's repository:
+https://github.com/Lejiww/Triforge (its wiki, also in docs/wiki; mods/SmallQuest). The API's comments show in the
 editor as you type (Triforge.Api.xml).
 
 
@@ -42,5 +42,5 @@ Il faut : Windows, le SDK .NET 9 (https://dotnet.microsoft.com/download), et Vis
    .triforge\Packages du projet).
 
 Le guide, la référence de l'API et un exemple complet (Small Quest) sont dans le dépôt de Triforge :
-https://github.com/Lejiww/Triforge (docs/MODDING.md, docs/api, mods/SmallQuest). Les commentaires de l'API
+https://github.com/Lejiww/Triforge (son wiki, en anglais, aussi dans docs/wiki ; docs/MODDING.md en français ; mods/SmallQuest). Les commentaires de l'API
 s'affichent dans l'éditeur pendant la saisie (Triforge.Api.xml).

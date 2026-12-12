@@ -14,7 +14,8 @@ mods n'existent que pour eux :
 - des emplacements de sprites au-delà des 16 de la console ;
 - des images en vraies couleurs, en nombre illimité, sans limite de mémoire vidéo.
 
-La référence de l'API (en anglais) : `docs/api/` (chaque type et chaque membre, générée depuis le jeu par
+Le wiki (en anglais) : `docs/wiki/` — des guides pas à pas, puis une page par type de l'API, publié comme wiki du
+dépôt. La référence de l'API (en anglais) : `docs/api/` (chaque type et chaque membre, générée depuis le jeu par
 `dotnet run --project tools/ApiReference`) et `docs/MODDING-API.md` (expliquée, avec des
 exemples). Les
 exemples sont dans `mods/LinkSpriteSwap` (l'apparence de Link, avec son propre écran et un aperçu animé),

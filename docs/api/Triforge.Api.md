@@ -10946,10 +10946,10 @@ The game's room objects by name: single pieces. Made with `new RoomObject(id, x,
 | `FloorStairsUpRoom` | 45 | Floor Stairs Up (room) (id 0x2D). |
 | `FloorStairsDownRoom` | 46 | Floor Stairs Down (room) (id 0x2E). |
 | `FloorStairsDown2Room` | 47 | Floor Stairs Down2 (room) (id 0x2F). |
-| `StairsNUnused` | 48 | Stairs [N](unused) (id 0x30). |
-| `StairsNLayer` | 49 | Stairs [N](layer) (id 0x31). |
-| `StairsNLayer2` | 50 | Stairs [N](layer) (id 0x32). |
-| `StairsSubmergedNLayer` | 51 | Stairs Submerged [N](layer) (id 0x33). |
+| `StairsNUnused` | 48 | Stairs [N] (unused) (id 0x30). |
+| `StairsNLayer` | 49 | Stairs [N] (layer) (id 0x31). |
+| `StairsNLayer2` | 50 | Stairs [N] (layer) (id 0x32). |
+| `StairsSubmergedNLayer` | 51 | Stairs Submerged [N] (layer) (id 0x33). |
 | `WaterLadder` | 53 | Water Ladder (id 0x35). |
 | `WaterLadderInactive` | 54 | Water Ladder Inactive (id 0x36). |
 | `WaterGateLarge` | 55 | Water Gate Large (id 0x37). |
@@ -10989,8 +10989,8 @@ The game's room objects by name: special objects (chests, pots, stairs, switches
 | `CellLock` | 24 | Cell Lock (id 0x18). |
 | `Chest` | 25 | Chest (id 0x19). |
 | `Stair` | 27 | Stair (id 0x1B). |
-| `StairSLayer` | 28 | Stair [S](Layer) (id 0x1C). |
-| `StairWetSLayer` | 29 | Stair Wet [S](Layer) (id 0x1D). |
+| `StairSLayer` | 28 | Stair [S] (Layer) (id 0x1C). |
+| `StairWetSLayer` | 29 | Stair Wet [S] (Layer) (id 0x1D). |
 | `StaircaseGoingUpUp` | 30 | Staircase going Up(Up) (id 0x1E). |
 | `StaircaseGoingDownUp` | 31 | Staircase Going Down (Up) (id 0x1F). |
 | `StaircaseGoingUpDown` | 32 | Staircase Going Up (Down) (id 0x20). |
@@ -11008,7 +11008,7 @@ The game's room objects by name: special objects (chests, pots, stairs, switches
 | `Unknown30` | 48 | ?? (id 0x30). |
 | `BigChest` | 49 | Big Chest (id 0x31). |
 | `BigChestOpen` | 50 | Big Chest Open (id 0x32). |
-| `StairsSubmergedSLayer` | 51 | Stairs Submerged [S](layer) (id 0x33). |
+| `StairsSubmergedSLayer` | 51 | Stairs Submerged [S] (layer) (id 0x33). |
 | `PipeRideMouthS` | 58 | Pipe Ride Mouth [S] (id 0x3A). |
 | `PipeRideMouthS2` | 59 | Pipe Ride Mouth [S] (id 0x3B). |
 | `PipeRideMouthE` | 60 | Pipe Ride Mouth [E] (id 0x3C). |

@@ -48,3 +48,19 @@ It must stay where the player can write (not `Program Files`, `/opt`, `/Applicat
 
 On Windows: unpack the zip anywhere, start `Launcher\TriforgeLauncher.exe`, give a ROM, play. The other systems' archives are built here but can only be tried on those systems: the game, the
 launcher (Photino: its native library for each system), the editor (Avalonia) and the server are all made for them.
+
+## The mod authors' wiki
+
+`docs/wiki/` (English) is the documentation of the modding API, written as the pages of a GitHub wiki: `Home.md`,
+`_Sidebar.md`, `_Footer.md`, the guides written by hand, then a page per type of the API made from the game's
+libraries and their comments (`API-Reference.md`, `Events-Index.md`, `Enums-Index.md` are their indexes).
+
+- `dotnet run --project tools/ApiReference` makes the reference pages again (after any change to the API or its
+  comments); it never touches a page written by hand, and refuses a guide named as a type.
+- `dotnet run --project tools/ApiReference -- --check-wiki` checks every link, reads every JSON example and builds
+  every C# example of the guides against the game's libraries (build the game first). An example that is not meant
+  to build is written as a `text` block.
+- `bash tools/wiki-publish.sh FOLDER` does both, then copies the pages into a clone of the repository's wiki
+  (`<repository>.wiki.git`) and commits there; it sends nothing.
+
+A guide's example is a whole class, members of a mod's class, or lines of its `Load` (they may use `context`).

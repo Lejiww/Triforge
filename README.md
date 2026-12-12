@@ -23,7 +23,7 @@ Ready-made packages (Windows, Linux, macOS) are in the releases; `docs/release/R
 | `src/Triforge.DevPanel/` | The dev panel (WPF): the mod maker's window beside the game (`--panel`: the start's steps, the log, the game driven from it), built into the game's `DevPanel/` |
 | `mods/` | The mods built beside the game: `Mod.props` (what every mod's project takes) and `SmallQuest`, a small complete game written with the API alone. The other mods are published apart |
 | `tools/` | ZeldaDiff (the port against the C, frame by frame), the test probe, the asset editor, Room Forge, the generators, `ModTemplate` (`dotnet new triforge-mod`: a mod with Visual Studio's Play), `ApiReference` (writes `docs/api/`) |
-| `docs/` | `MODDING.md` for mod authors; `EDITEUR.md` the GD Editor's guide for players; `api/` the API reference, generated; `MODDING-API.md` the API explained, with examples; `SERVEUR.md` the dedicated server; `dev/` the working notes; `release/` the packages' README |
+| `docs/` | `MODDING.md` for mod authors; `EDITEUR.md` the GD Editor's guide for players; `wiki/` the mod authors' wiki in English (guides, then a page per type of the API, generated; published as the repository's wiki); `api/` the API reference in three files, generated; `MODDING-API.md` the API explained, with examples; `SERVEUR.md` the dedicated server; `dev/` the working notes; `release/` the packages' README |
 
 The C reference is a clone of zelda3 in `external/zelda3-reference` (not versioned: it holds the ROM).
 Local test copies of the game (not versioned): `local/Triforge_test` for playing by hand
