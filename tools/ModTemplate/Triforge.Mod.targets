@@ -111,6 +111,13 @@
              Text="This mod's copy of Triforge has no game data: Play cannot start. Start the installed Triforge, add your ROM there, then build again." />
   </Target>
 
+  <!-- Every build: a warning for each file of the original game put in the mod (a ROM, the game's data): a mod never
+       holds one, and its package (.tfmod) refuses it -->
+  <Target Name="TriforgeCheckFiles" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true'">
+    <Exec Condition="Exists('$(TriforgeExe)')" Command="&quot;$(TriforgeExe)&quot; --check-files &quot;$(OutDir.TrimEnd('\'))&quot;"
+          WorkingDirectory="$([System.IO.Path]::GetDirectoryName('$(TriforgeExe)'))" ContinueOnError="true" />
+  </Target>
+
   <!-- Publish: always into the mod's own folder for it, emptied first (a file removed from the mod is not packed),
        whatever folder the publish profile names (the .tfmod is copied there too) -->
   <Target Name="TriforgePublishDir" BeforeTargets="PrepareForPublish">

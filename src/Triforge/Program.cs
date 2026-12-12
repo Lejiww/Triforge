@@ -16,6 +16,12 @@ if (System.Array.IndexOf(args, "--pack") >= 0)
     Triforge.Host.ConsoleOutput.Attach();
     System.Environment.Exit(Triforge.Modding.ModPackages.PackCommand(args));
 }
+// --check-files DIR: no game; warns about the original game's files in a mod's build (the mod template's build).
+if (System.Array.IndexOf(args, "--check-files") >= 0)
+{
+    Triforge.Host.ConsoleOutput.Attach();
+    System.Environment.Exit(Triforge.Modding.ModPackages.CheckFilesCommand(args));
+}
 bool debugProfile = false;
 for (int i = 0; i < args.Length; i++)
 {

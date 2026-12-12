@@ -398,6 +398,12 @@ internal static class ModPackages
             if (name.Equals(ManifestName, StringComparison.OrdinalIgnoreCase) || name.EndsWith(Extension, StringComparison.OrdinalIgnoreCase)
                 || name.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase) || rel.StartsWith(PackageFolder + "/", StringComparison.OrdinalIgnoreCase))
                 continue;
+            // a file of the original game (its ROM, the data made from it): never in a package - players bring their own game
+            if (GameFile(f) is { } what)
+            {
+                r.Errors.Add($"{rel} is {what}: a mod never holds the original game's files (players bring their own game). Take it out of the mod.");
+                continue;
+            }
             if (GameHasIt(rel, buildDir))
             {
                 gameOwn++;   // the game's own library (MonoGame, its sound decoders...) or native file: the game has it
@@ -565,6 +571,54 @@ internal static class ModPackages
             return null;
         }
         catch (Exception) { return "a .pdb that cannot be read"; }
+    }
+
+    /// <summary>
+    /// What a file of the original game is ("a ROM of the game", "the game's data"), null for any other file: a ROM
+    /// by its name (.sfc, .smc) or by what it holds (the game's title in a ROM's header, with or without a copier's
+    /// header), the game's data by its name (zelda3_assets...) or its signature. A mod never holds one.
+    /// </summary>
+    internal static string GameFile(string file)
+    {
+        string name = Path.GetFileName(file);
+        if (name.EndsWith(".sfc", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".smc", StringComparison.OrdinalIgnoreCase))
+            return "a ROM of the game";
+        if (name.StartsWith("zelda3_assets", StringComparison.OrdinalIgnoreCase))
+            return "the game's data";
+        try
+        {
+            var head = new byte[0x81c0 + 21];
+            int n;
+            using (var s = File.OpenRead(file))
+                n = s.ReadAtLeast(head, head.Length, throwOnEndOfStream: false);
+            bool At(int at, string text) => at + text.Length <= n && System.Text.Encoding.ASCII.GetString(head, at, text.Length) == text;
+            if (At(0, "Zelda3_v0"))
+                return "the game's data";
+            foreach (int at in new[] { 0x7fc0, 0x81c0 })
+                if (At(at, "THE LEGEND OF ZELDA") || At(at, "ZELDANODENSETSU"))
+                    return "a ROM of the game";
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+        return null;
+    }
+
+    /// <summary>
+    /// The program's --check-files DIR (a mod's build folder; the mod template's build runs it): a warning for each
+    /// file of the original game found there (lines a build shows as warnings). Always 0: the build goes on, the
+    /// package is what refuses them.
+    /// </summary>
+    public static int CheckFilesCommand(string[] args)
+    {
+        int i = Array.IndexOf(args, "--check-files");
+        string dir = i >= 0 && i + 1 < args.Length ? Path.GetFullPath(args[i + 1]) : null;
+        if (dir == null || !Directory.Exists(dir))
+            return 0;
+        string who = Path.GetFileName(dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        foreach (string f in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+            if (GameFile(f) is { } what)
+                Console.WriteLine($"{who}: warning TFGAME: {Path.GetRelativePath(dir, f)} is {what}: a mod never holds the original game's files (players bring their own game). Take it out of the mod: its package (.tfmod) refuses it.");
+        return 0;
     }
 
     // A library or native file the game has itself: not packed (the loader uses the game's anyway).

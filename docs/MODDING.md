@@ -556,6 +556,12 @@ Chaque mod expose dans son code :
 
 ## Un mod en un seul fichier (`.tfmod`)
 
+**Un mod ne contient jamais rien du jeu original** : ni ROM, ni données du jeu, ni graphismes, musiques ou textes
+qui en sont extraits (chaque joueur apporte son propre jeu ; un mod change le jeu par l'API). Le build avertit
+(`warning TFGAME`) pour chaque ROM ou fichier de données du jeu trouvé dans le mod, et le paquet les refuse. Ce
+contrôle reconnaît ces fichiers-là, pas une image ou un son que vous auriez extrait puis converti : cela reste votre
+responsabilité.
+
 Un `.tfmod` est le fichier à donner aux joueurs : ils le posent dans le dossier `Mods` du jeu. Au démarrage, le jeu
 l'installe dans `Mods/<Id>/` (vérifié fichier par fichier), puis le charge comme tout mod. Ensuite, seule la version
 compte : si la version installée est la même que celle du `.tfmod`, il n'est plus ouvert ; si elle est différente
