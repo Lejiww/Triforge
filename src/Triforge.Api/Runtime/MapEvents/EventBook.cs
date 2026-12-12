@@ -94,8 +94,14 @@ public sealed class EventBook
     public string SwitchName(int n) => GameState.IsGame(n) ? GameState.Switch(n)?.Name ?? "" : n >= 1 && n <= Switches.Count && !string.IsNullOrWhiteSpace(Switches[n - 1]) ? Switches[n - 1] : "";
     public string VariableName(int n) => GameState.IsGame(n) ? GameState.Variable(n)?.Name ?? "" : n >= 1 && n <= Variables.Count && !string.IsNullOrWhiteSpace(Variables[n - 1]) ? Variables[n - 1] : "";
 
-    /// <summary>A map's key: "area:2C" (an overworld area, its top left screen) or "room:104".</summary>
-    public static string MapKey(bool room, int id) => room ? $"room:{id:X3}" : $"area:{id:X2}";
+    /// <summary>The key of an overworld area's map (its top left screen), for <see cref="ScriptEvent.Map"/>.</summary>
+    public static string MapKey(AreaId area) => MapKey(false, (int)area);
+
+    /// <summary>The key of a room's map, for <see cref="ScriptEvent.Map"/>.</summary>
+    public static string MapKey(RoomId room) => MapKey(true, (int)room);
+
+    // "area:2C" or "room:104", as the game data files keep them
+    internal static string MapKey(bool room, int id) => room ? $"room:{id:X3}" : $"area:{id:X2}";
 
     /// <summary>The key of a map of the game data's own (<see cref="WorldBook"/>): "map:1A".</summary>
     public static string FieldKey(int id) => $"map:{id:X}";

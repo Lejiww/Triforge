@@ -3,7 +3,7 @@ namespace Triforge.Api;
 /// <summary>
 /// The game's scenery sheets (<c>Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]</c>), named after the
 /// places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a
-/// world (<c>Common</c>). <c>SheetNNN</c>: a sheet with no name yet (its number in the game's data).
+/// world (<c>Common</c>).
 /// </summary>
 public enum BackgroundSheetId
 {
@@ -77,9 +77,12 @@ public enum BackgroundSheetId
     DarkWorldCommon2 = 67,
     DarkWorldCommon3 = 68,
     DarkWorldWoodsAndMountain2 = 69,
-    Sheet070 = 70,
-    Sheet071 = 71,
-    Sheet072 = 72,
+    /// <summary>The Triforce's room after Ganon.</summary>
+    TriforceRoom = 70,
+    /// <summary>The special areas (the Master Sword's grove, Zora's waterfall, under the bridge), first part.</summary>
+    SpecialAreas1 = 71,
+    /// <summary>The special areas, second part.</summary>
+    SpecialAreas2 = 72,
     HyruleCastleArea1 = 73,
     EasternPalaceArea = 74,
     SanctuaryAndGraveyardArea1 = 75,
@@ -95,10 +98,14 @@ public enum BackgroundSheetId
     EasternPalaceAndDesertArea = 85,
     DeathMountainArea2 = 86,
     LostWoodsArea2 = 87,
-    Sheet088 = 88,
-    DarkWorldCommon4 = 89,
-    Sheet090 = 90,
-    LightWorldCommon4 = 91,
+    /// <summary>Death Mountain's animated tiles, first part.</summary>
+    MountainAnimatedTiles1 = 88,
+    /// <summary>Death Mountain's animated tiles, second part (the dark world's first frames).</summary>
+    MountainAnimatedTiles2 = 89,
+    /// <summary>The other areas' animated tiles (water), first part.</summary>
+    WaterAnimatedTiles1 = 90,
+    /// <summary>The other areas' animated tiles (water), second part (the light world's first frames).</summary>
+    WaterAnimatedTiles2 = 91,
     AnimatedTiles1 = 92,
     AnimatedTiles2 = 93,
     AnimatedTiles3 = 94,
@@ -120,6 +127,8 @@ public enum BackgroundSheetId
     Empty110 = 110,
     Empty111 = 111,
     Empty112 = 112,
-    Sheet113 = 113,
-    Sheet114 = 114,
+    /// <summary>A copy of the menus' words and item pictures (4 colors).</summary>
+    HudAndMenu1 = 113,
+    /// <summary>A copy of the HUD's digits, hearts and items (4 colors).</summary>
+    HudAndMenu2 = 114,
 }

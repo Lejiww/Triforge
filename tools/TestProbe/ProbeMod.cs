@@ -15,6 +15,7 @@ public sealed class ProbeMod : Mod
     private int _frame;
 
     private static ProbeBlob s_probeBlob;
+    private static bool s_api13Done;
 
     // A mod's sprite for PSPAWNFAR: a little blob that walks right and left.
     private sealed class ProbeBlob : ModSpriteType
@@ -2049,6 +2050,30 @@ public sealed class ProbeMod : Mod
                         $"set 1: {string.Join(",", Triforge.Api.Game.Graphics.SpriteSets.Get(1))}; sign of {Triforge.Api.AreaId.LostWoods}: {Triforge.Api.Game.World.Areas[Triforge.Api.AreaId.LostWoods].SignMessage?.Id}");
             }
             catch (Exception e) { ctx.Log("api names: FAILED " + e); }
+            // ModApi 13.0: the sheets all named, room objects by their enums, maps' keys by name, common events by name
+            Triforge.Api.Game.Events.World.RoomReady.Subscribe(_ =>
+            {
+                if (s_api13Done) return;
+                s_api13Done = true;
+                try
+                {
+                    var g = Triforge.Api.Game.Graphics;
+                    var room = Triforge.Api.RoomId.LinksHouse;
+                    var wall = g.Object(room, (Triforge.Api.RoomObjectId)0x01, 1, 0);
+                    var single = g.Object(room, (Triforge.Api.RoomSingleObject)0x00);
+                    var special = g.Object(room, (Triforge.Api.RoomSpecialObject)0x00);
+                    var asObject = g.Object(room, new Triforge.Api.RoomObject((Triforge.Api.RoomObjectId)0x01, 0, 0, 1, 0));
+                    var book = new Triforge.Api.EventBook();
+                    book.Common.Add(new Triforge.Api.CommonEvent { Id = book.NewCommonId(), Name = "probe common", Commands = { new Triforge.Api.EventCommand("comment", "probe") } });
+                    Triforge.Api.Game.Scripts.Use(book);
+                    bool byName = Triforge.Api.Game.Scripts.CallCommon("probe common"), missing = Triforge.Api.Game.Scripts.CallCommon("none such");
+                    ctx.Log($"api 13: {g.SpriteSheets[Triforge.Api.SpriteSheetId.GanonBat].Name}, {g.SpriteSheets[Triforge.Api.SpriteSheetId.IntroLegendBackdrop].Name}, " +
+                            $"{g.BackgroundSheets[Triforge.Api.BackgroundSheetId.WaterAnimatedTiles2].Name}; objects {wall.W}x{wall.H} {single.W}x{single.H} {special.W}x{special.H}, " +
+                            $"same {asObject.W == wall.W && asObject.H == wall.H}; keys {Triforge.Api.EventBook.MapKey(Triforge.Api.AreaId.LinksHouse)} {Triforge.Api.EventBook.MapKey(room)}; " +
+                            $"common by name {byName}, unknown {missing}");
+                }
+                catch (Exception e) { ctx.Log("api 13: FAILED " + e); }
+            });
             ctx.Log($"api: {Triforge.Api.Game.Sprites.Count} sprite types, {Triforge.Api.Game.Enemies.Count} enemies, {Triforge.Api.Game.Bosses.Count} bosses, " +
                     $"{Triforge.Api.Game.Npcs.Count} people, {Triforge.Api.Game.Pickups.Count} pickups, {Triforge.Api.Game.Props.Count} props, " +
                     $"{Triforge.Api.Game.Hazards.Count} hazards, {Triforge.Api.Game.Projectiles.Count} projectiles, {Triforge.Api.Game.Ancillas.Count} ancilla types, " +
@@ -2437,7 +2462,7 @@ public sealed class ProbeMod : Mod
             }
             // a sheet's picture back into it (the colors given are told apart): the game's bytes again
             var colors8 = new uint[] { 0, 0xff000010, 0xff002000, 0xff300000, 0xff404040, 0xff505000, 0xff006060, 0xff707070 };
-            var probeSheet = gfx.SpriteSheets[SpriteSheetId.Sheet032];
+            var probeSheet = gfx.SpriteSheets[SpriteSheetId.StalfosKnightAndZol];
             probeSheet.Replace(probeSheet.Picture(colors8), colors8);
             ctx.Log($"gfx: {probeSheet.Name} from its own picture: the game's bytes {probeSheet.Raw.SequenceEqual(probeSheet.OriginalRaw)}");
             probeSheet.Reset();

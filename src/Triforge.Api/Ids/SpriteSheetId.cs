@@ -2,16 +2,20 @@ namespace Triforge.Api;
 
 /// <summary>
 /// The game's sprite sheets (<c>Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]</c>), named after the sprites that draw
-/// from them. <c>SheetNNN</c>: a sheet with no name yet (its number in the game's data).
+/// from them.
 /// </summary>
 public enum SpriteSheetId
 {
-    Sheet000 = 0,
+    /// <summary>Link's rods, hammer and bow as he uses them, and what the game shows when it starts.</summary>
+    LinkRodsHammerBow = 0,
     /// <summary>The things every light world area shows: bushes, rocks, signs, the common items.</summary>
     OverworldCommon = 1,
-    Sheet002 = 2,
-    Sheet003 = 3,
-    Sheet004 = 4,
+    /// <summary>The Ether medallion's lightning and clouds.</summary>
+    EtherSpell = 2,
+    /// <summary>The Bombos medallion's flames; the explosions of some enemies (Lanmolas).</summary>
+    BombosSpell = 3,
+    /// <summary>The Quake medallion's serpent and shock waves.</summary>
+    QuakeSpell = 4,
     /// <summary>The game over screen's letters and fairy.</summary>
     GameOver = 5,
     /// <summary>Effects every place shows.</summary>
@@ -20,7 +24,8 @@ public enum SpriteSheetId
     CommonEffects2 = 7,
     /// <summary>The title screen's own pictures.</summary>
     TitleScreen = 8,
-    Sheet009 = 9,
+    /// <summary>A spell's clouds, light beam and sparkles the game never loads.</summary>
+    UnusedSpell = 9,
     /// <summary>The things every room shows: pots, keys, the common items, many people.</summary>
     DungeonCommon = 10,
     /// <summary>The things every dark world area shows.</summary>
@@ -51,8 +56,10 @@ public enum SpriteSheetId
     MoblinAndSnapdragon = 23,
     /// <summary>The catfish.</summary>
     Catfish = 24,
-    Sheet025 = 25,
-    Sheet026 = 26,
+    /// <summary>Kiki the monkey, Swamolas, the dark world's ravens.</summary>
+    KikiAndSwamola = 25,
+    /// <summary>Ganon as a bat, flying out of Agahnim's tower to the pyramid.</summary>
+    GanonBat = 26,
     /// <summary>Zirros and Pikits.</summary>
     ZirroAndPikit = 27,
     /// <summary>Rats, Ropes, Keese, the lost old man.</summary>
@@ -63,14 +70,16 @@ public enum SpriteSheetId
     MiniHelmasaurAndBeetle = 30,
     /// <summary>Stalfos, Baris, sparks, fire bars.</summary>
     StalfosAndBari = 31,
-    Sheet032 = 32,
+    /// <summary>Stalfos Knights, Zols and Gels, Babasus.</summary>
+    StalfosKnightAndZol = 32,
     /// <summary>Ganon, first part.</summary>
     Ganon1 = 33,
     /// <summary>Firesnakes and Hovers.</summary>
     FiresnakeAndHover = 34,
     /// <summary>Gibdos.</summary>
     Gibdo = 35,
-    Sheet036 = 36,
+    /// <summary>The dark world's rats, Ropes and Keese.</summary>
+    DarkRatsAndKeese = 36,
     /// <summary>Sluggulas.</summary>
     Sluggula = 37,
     /// <summary>Pengators and Freezors.</summary>
@@ -79,7 +88,8 @@ public enum SpriteSheetId
     RollersAndChainChomp = 39,
     /// <summary>Zazaks and Gibos.</summary>
     ZazakAndGibo = 40,
-    Sheet041 = 41,
+    /// <summary>Wizzrobes, the dark world's soldiers.</summary>
+    WizzrobeAndDarkSoldier = 41,
     /// <summary>Kodongos, spike blocks, Terrorpins.</summary>
     KodongoAndSpikes = 42,
     /// <summary>Nothing.</summary>
@@ -96,10 +106,14 @@ public enum SpriteSheetId
     Moldorm = 48,
     /// <summary>The Lanmolas.</summary>
     Lanmolas = 49,
-    Sheet050 = 50,
-    Sheet051 = 51,
-    Sheet052 = 52,
-    Sheet053 = 53,
+    /// <summary>The Triforce's room after Ganon: the Triforce, its light and sparkles.</summary>
+    TriforceRoom = 50,
+    /// <summary>Ganon, third part.</summary>
+    Ganon3 = 51,
+    /// <summary>The ending's people, first part.</summary>
+    Ending1 = 52,
+    /// <summary>The ending's people, second part.</summary>
+    Ending2 = 53,
     /// <summary>The Master Sword and the grove's animals.</summary>
     MasterSwordGrove = 54,
     /// <summary>The hobo under the bridge.</summary>
@@ -126,9 +140,12 @@ public enum SpriteSheetId
     Ganon2 = 65,
     /// <summary>Agahnim.</summary>
     Agahnim = 66,
-    Sheet067 = 67,
-    Sheet068 = 68,
-    Sheet069 = 69,
+    /// <summary>Agahnim casting, his energy balls.</summary>
+    AgahnimMagic = 67,
+    /// <summary>King Zora and the walking Zoras.</summary>
+    ZoraKing = 68,
+    /// <summary>Ganon, fourth part: his cape, his trident.</summary>
+    Ganon4 = 69,
     /// <summary>The javelin, bomb, assault and ball and chain soldiers.</summary>
     JavelinAndBombSoldiers = 70,
     /// <summary>Link's uncle and the priest.</summary>
@@ -157,12 +174,18 @@ public enum SpriteSheetId
     DungeonTraps1 = 82,
     /// <summary>Crystal and water switches, laser eyes.</summary>
     DungeonTraps2 = 83,
-    Sheet084 = 84,
-    Sheet085 = 85,
-    Sheet086 = 86,
-    Sheet087 = 87,
-    Sheet088 = 88,
-    Sheet089 = 89,
+    /// <summary>A block shrinking as it falls into a pit, the items' sparkles.</summary>
+    FallingBlocks = 84,
+    /// <summary>Agahnim's lightning and Zelda sent away, in the altar's scene.</summary>
+    AgahnimCutscene = 85,
+    /// <summary>The dungeon map's room shapes, third part.</summary>
+    DungeonMapRooms3 = 86,
+    /// <summary>The dungeon map's room shapes, fourth part.</summary>
+    DungeonMapRooms4 = 87,
+    /// <summary>Who follows Link: the purple chest and the super bomb.</summary>
+    PurpleChestAndSuperBomb = 88,
+    /// <summary>Who follows Link: the locksmith's man, Kiki the monkey.</summary>
+    Followers4 = 89,
     /// <summary>Pictures of the items Link receives.</summary>
     ReceivedItems1 = 90,
     /// <summary>Pictures of the items Link receives.</summary>
@@ -177,17 +200,22 @@ public enum SpriteSheetId
     LinkSwordsAndShields = 95,
     /// <summary>The items Link holds: rods, hammer, net, canes.</summary>
     LinkItems = 96,
-    Sheet097 = 97,
-    Sheet098 = 98,
-    Sheet099 = 99,
+    /// <summary>The dungeon map's floor numbers, frame and Link's head.</summary>
+    DungeonMapFloors = 97,
+    /// <summary>The dungeon map's room shapes, first part.</summary>
+    DungeonMapRooms1 = 98,
+    /// <summary>The dungeon map's room shapes, second part.</summary>
+    DungeonMapRooms2 = 99,
     /// <summary>Who follows Link.</summary>
     Followers1 = 100,
     /// <summary>Who follows Link.</summary>
     Followers2 = 101,
     /// <summary>Who follows Link.</summary>
     Followers3 = 102,
-    Sheet103 = 103,
-    Sheet104 = 104,
+    /// <summary>The pictures of the intro's legend (4 colors).</summary>
+    IntroLegend = 103,
+    /// <summary>The backdrop of the intro's legend (4 colors).</summary>
+    IntroLegendBackdrop = 104,
     /// <summary>The menus' own pictures and letters.</summary>
     Menu1 = 105,
     /// <summary>The menus' own pictures and letters.</summary>

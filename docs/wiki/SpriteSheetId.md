@@ -7,20 +7,20 @@
 public enum SpriteSheetId
 ```
 
-The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. `SheetNNN`: a sheet with no name yet (its number in the game's data).
+The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them.
 
 | Value | Number | What it is |
 |---|---|---|
-| `Sheet000` | 0 |  |
+| `LinkRodsHammerBow` | 0 | Link's rods, hammer and bow as he uses them, and what the game shows when it starts. |
 | `OverworldCommon` | 1 | The things every light world area shows: bushes, rocks, signs, the common items. |
-| `Sheet002` | 2 |  |
-| `Sheet003` | 3 |  |
-| `Sheet004` | 4 |  |
+| `EtherSpell` | 2 | The Ether medallion's lightning and clouds. |
+| `BombosSpell` | 3 | The Bombos medallion's flames; the explosions of some enemies (Lanmolas). |
+| `QuakeSpell` | 4 | The Quake medallion's serpent and shock waves. |
 | `GameOver` | 5 | The game over screen's letters and fairy. |
 | `CommonEffects1` | 6 | Effects every place shows. |
 | `CommonEffects2` | 7 | Effects and items every place shows (hearts, fairies, magic). |
 | `TitleScreen` | 8 | The title screen's own pictures. |
-| `Sheet009` | 9 |  |
+| `UnusedSpell` | 9 | A spell's clouds, light beam and sparkles the game never loads. |
 | `DungeonCommon` | 10 | The things every room shows: pots, keys, the common items, many people. |
 | `DarkWorldCommon` | 11 | The things every dark world area shows. |
 | `OctoroksAndCrabs` | 12 | Octoroks, Octoballoons, crabs. |
@@ -36,23 +36,23 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `HinoxAndRopa` | 22 | Hinoxes and Ropas. |
 | `MoblinAndSnapdragon` | 23 | Moblins, Snapdragons. |
 | `Catfish` | 24 | The catfish. |
-| `Sheet025` | 25 |  |
-| `Sheet026` | 26 |  |
+| `KikiAndSwamola` | 25 | Kiki the monkey, Swamolas, the dark world's ravens. |
+| `GanonBat` | 26 | Ganon as a bat, flying out of Agahnim's tower to the pyramid. |
 | `ZirroAndPikit` | 27 | Zirros and Pikits. |
 | `RatsAndKeese` | 28 | Rats, Ropes, Keese, the lost old man. |
 | `ArmosKnight` | 29 | The Armos Knights. |
 | `MiniHelmasaurAndBeetle` | 30 | Mini Helmasaurs, mini Moldorms, Hardhat Beetles, Terrorpins. |
 | `StalfosAndBari` | 31 | Stalfos, Baris, sparks, fire bars. |
-| `Sheet032` | 32 |  |
+| `StalfosKnightAndZol` | 32 | Stalfos Knights, Zols and Gels, Babasus. |
 | `Ganon1` | 33 | Ganon, first part. |
 | `FiresnakeAndHover` | 34 | Firesnakes and Hovers. |
 | `Gibdo` | 35 | Gibdos. |
-| `Sheet036` | 36 |  |
+| `DarkRatsAndKeese` | 36 | The dark world's rats, Ropes and Keese. |
 | `Sluggula` | 37 | Sluggulas. |
 | `PengatorAndFreezor` | 38 | Pengators and Freezors. |
 | `RollersAndChainChomp` | 39 | Rollers, Pokeys, Chain Chomps, the crystal switch. |
 | `ZazakAndGibo` | 40 | Zazaks and Gibos. |
-| `Sheet041` | 41 |  |
+| `WizzrobeAndDarkSoldier` | 41 | Wizzrobes, the dark world's soldiers. |
 | `KodongoAndSpikes` | 42 | Kodongos, spike blocks, Terrorpins. |
 | `Empty043` | 43 | Nothing. |
 | `PopoAndBeamos` | 44 | Popos and Beamos. |
@@ -61,10 +61,10 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `DebirandoAndWallCannons` | 47 | Debirandos and wall cannons. |
 | `Moldorm` | 48 | Moldorm. |
 | `Lanmolas` | 49 | The Lanmolas. |
-| `Sheet050` | 50 |  |
-| `Sheet051` | 51 |  |
-| `Sheet052` | 52 |  |
-| `Sheet053` | 53 |  |
+| `TriforceRoom` | 50 | The Triforce's room after Ganon: the Triforce, its light and sparkles. |
+| `Ganon3` | 51 | Ganon, third part. |
+| `Ending1` | 52 | The ending's people, first part. |
+| `Ending2` | 53 | The ending's people, second part. |
 | `MasterSwordGrove` | 54 | The Master Sword and the grove's animals. |
 | `Hobo` | 55 | The hobo under the bridge. |
 | `Mothula` | 56 | Mothula. |
@@ -78,9 +78,9 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `Trinexx2` | 64 | Trinexx, second part. |
 | `Ganon2` | 65 | Ganon, second part. |
 | `Agahnim` | 66 | Agahnim. |
-| `Sheet067` | 67 |  |
-| `Sheet068` | 68 |  |
-| `Sheet069` | 69 |  |
+| `AgahnimMagic` | 67 | Agahnim casting, his energy balls. |
+| `ZoraKing` | 68 | King Zora and the walking Zoras. |
+| `Ganon4` | 69 | Ganon, fourth part: his cape, his trident. |
 | `JavelinAndBombSoldiers` | 70 | The javelin, bomb, assault and ball and chain soldiers. |
 | `UncleAndPriest` | 71 | Link's uncle and the priest. |
 | `GuardsAndArchers` | 72 | The castle's guards and the archers. |
@@ -95,12 +95,12 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `SickKid` | 81 | The sick kid. |
 | `DungeonTraps1` | 82 | Pull switches, Anti-Fairies, spikes, bumpers, laser eyes. |
 | `DungeonTraps2` | 83 | Crystal and water switches, laser eyes. |
-| `Sheet084` | 84 |  |
-| `Sheet085` | 85 |  |
-| `Sheet086` | 86 |  |
-| `Sheet087` | 87 |  |
-| `Sheet088` | 88 |  |
-| `Sheet089` | 89 |  |
+| `FallingBlocks` | 84 | A block shrinking as it falls into a pit, the items' sparkles. |
+| `AgahnimCutscene` | 85 | Agahnim's lightning and Zelda sent away, in the altar's scene. |
+| `DungeonMapRooms3` | 86 | The dungeon map's room shapes, third part. |
+| `DungeonMapRooms4` | 87 | The dungeon map's room shapes, fourth part. |
+| `PurpleChestAndSuperBomb` | 88 | Who follows Link: the purple chest and the super bomb. |
+| `Followers4` | 89 | Who follows Link: the locksmith's man, Kiki the monkey. |
 | `ReceivedItems1` | 90 | Pictures of the items Link receives. |
 | `ReceivedItems2` | 91 | Pictures of the items Link receives. |
 | `ReceivedItems3` | 92 | Pictures of the items Link receives. |
@@ -108,14 +108,14 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `LinkSwords` | 94 | Link's sword as he swings it. |
 | `LinkSwordsAndShields` | 95 | Link's swords and shields. |
 | `LinkItems` | 96 | The items Link holds: rods, hammer, net, canes. |
-| `Sheet097` | 97 |  |
-| `Sheet098` | 98 |  |
-| `Sheet099` | 99 |  |
+| `DungeonMapFloors` | 97 | The dungeon map's floor numbers, frame and Link's head. |
+| `DungeonMapRooms1` | 98 | The dungeon map's room shapes, first part. |
+| `DungeonMapRooms2` | 99 | The dungeon map's room shapes, second part. |
 | `Followers1` | 100 | Who follows Link. |
 | `Followers2` | 101 | Who follows Link. |
 | `Followers3` | 102 | Who follows Link. |
-| `Sheet103` | 103 |  |
-| `Sheet104` | 104 |  |
+| `IntroLegend` | 103 | The pictures of the intro's legend (4 colors). |
+| `IntroLegendBackdrop` | 104 | The backdrop of the intro's legend (4 colors). |
 | `Menu1` | 105 | The menus' own pictures and letters. |
 | `Menu2` | 106 | The menus' own pictures and letters. |
 | `Menu3` | 107 | The HUD's and menus' item pictures. |

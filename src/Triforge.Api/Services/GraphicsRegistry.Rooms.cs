@@ -46,11 +46,32 @@ public sealed partial class GraphicsRegistry
     private readonly Dictionary<(int, int, int, int, int, int), RoomObjectPicture> s_objects = new();
 
     /// <summary>
-    /// Object <paramref name="id"/> of family <paramref name="family"/> (1 stretchable, size <paramref name="sx"/> x
-    /// <paramref name="sy"/>; 2 single pieces; 3 special) drawn on layer <paramref name="layer"/> (0 the main one, 1
-    /// the second) of game room <paramref name="room"/> (0x000-0x127)'s look.
+    /// Room object <paramref name="obj"/> (what it is and how far it stretches; its place is not used) drawn on layer
+    /// <paramref name="layer"/> (0 the main one, 1 the second) of game room <paramref name="room"/>'s look.
     /// </summary>
-    public RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0) => Object((int)room, family, id, sx, sy, layer);
+    public RoomObjectPicture Object(RoomId room, RoomObject obj, int layer = 0) => obj.Family switch
+    {
+        RoomObjectFamily.Stretchable => Object((int)room, 1, (int)obj.StretchableId!.Value, obj.SizeX, obj.SizeY, layer),
+        RoomObjectFamily.Single => Object((int)room, 2, (int)obj.SingleId!.Value, 0, 0, layer),
+        _ => Object((int)room, 3, (int)obj.SpecialId!.Value, 0, 0, layer),
+    };
+
+    /// <summary>Stretchable object <paramref name="id"/>, stretched <paramref name="sizeX"/> x <paramref name="sizeY"/>
+    /// (0-3 each way), drawn on layer <paramref name="layer"/> (0 the main one, 1 the second) of game room
+    /// <paramref name="room"/>'s look.</summary>
+    public RoomObjectPicture Object(RoomId room, RoomObjectId id, int sizeX = 0, int sizeY = 0, int layer = 0) =>
+        Object((int)room, 1, (int)id, sizeX, sizeY, layer);
+
+    /// <summary>Single piece <paramref name="id"/> drawn on layer <paramref name="layer"/> (0 the main one, 1 the second)
+    /// of game room <paramref name="room"/>'s look.</summary>
+    public RoomObjectPicture Object(RoomId room, RoomSingleObject id, int layer = 0) => Object((int)room, 2, (int)id, 0, 0, layer);
+
+    /// <summary>Special object <paramref name="id"/> (chests, pots, stairs...) drawn on layer <paramref name="layer"/>
+    /// (0 the main one, 1 the second) of game room <paramref name="room"/>'s look.</summary>
+    public RoomObjectPicture Object(RoomId room, RoomSpecialObject id, int layer = 0) => Object((int)room, 3, (int)id, 0, 0, layer);
+
+    // the GD Editor's form: family 1 stretchable, 2 single pieces, 3 special
+    internal RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0) => Object((int)room, family, id, sx, sy, layer);
     internal RoomObjectPicture Object(int room, int family, int id, int sx = 0, int sy = 0, int layer = 0)
     {
         if (family != 1) { sx = 0; sy = 0; }

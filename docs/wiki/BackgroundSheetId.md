@@ -7,7 +7,7 @@
 public enum BackgroundSheetId
 ```
 
-The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). `SheetNNN`: a sheet with no name yet (its number in the game's data).
+The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`).
 
 | Value | Number | What it is |
 |---|---|---|
@@ -81,9 +81,9 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `DarkWorldCommon2` | 67 |  |
 | `DarkWorldCommon3` | 68 |  |
 | `DarkWorldWoodsAndMountain2` | 69 |  |
-| `Sheet070` | 70 |  |
-| `Sheet071` | 71 |  |
-| `Sheet072` | 72 |  |
+| `TriforceRoom` | 70 | The Triforce's room after Ganon. |
+| `SpecialAreas1` | 71 | The special areas (the Master Sword's grove, Zora's waterfall, under the bridge), first part. |
+| `SpecialAreas2` | 72 | The special areas, second part. |
 | `HyruleCastleArea1` | 73 |  |
 | `EasternPalaceArea` | 74 |  |
 | `SanctuaryAndGraveyardArea1` | 75 |  |
@@ -99,10 +99,10 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `EasternPalaceAndDesertArea` | 85 |  |
 | `DeathMountainArea2` | 86 |  |
 | `LostWoodsArea2` | 87 |  |
-| `Sheet088` | 88 |  |
-| `DarkWorldCommon4` | 89 |  |
-| `Sheet090` | 90 |  |
-| `LightWorldCommon4` | 91 |  |
+| `MountainAnimatedTiles1` | 88 | Death Mountain's animated tiles, first part. |
+| `MountainAnimatedTiles2` | 89 | Death Mountain's animated tiles, second part (the dark world's first frames). |
+| `WaterAnimatedTiles1` | 90 | The other areas' animated tiles (water), first part. |
+| `WaterAnimatedTiles2` | 91 | The other areas' animated tiles (water), second part (the light world's first frames). |
 | `AnimatedTiles1` | 92 |  |
 | `AnimatedTiles2` | 93 |  |
 | `AnimatedTiles3` | 94 |  |
@@ -124,5 +124,5 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `Empty110` | 110 |  |
 | `Empty111` | 111 |  |
 | `Empty112` | 112 |  |
-| `Sheet113` | 113 |  |
-| `Sheet114` | 114 |  |
+| `HudAndMenu1` | 113 | A copy of the menus' words and item pictures (4 colors). |
+| `HudAndMenu2` | 114 | A copy of the HUD's digits, hearts and items (4 colors). |

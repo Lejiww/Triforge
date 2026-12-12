@@ -51,7 +51,8 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 | `static EventBook Beside(string assetsFile)` | The book beside a game data (an empty one when it has none). |
 | `static string FieldKey(int id)` | The key of a map of the game data's own (`WorldBook`): "map:1A". |
 | `static EventBook FromJson(string json)` |  |
-| `static string MapKey(bool room, int id)` | A map's key: "area:2C" (an overworld area, its top left screen) or "room:104". |
+| `static string MapKey(AreaId area)` | The key of an overworld area's map (its top left screen), for [ScriptEvent.Map](ScriptEvent). |
+| `static string MapKey(RoomId room)` | The key of a room's map, for [ScriptEvent.Map](ScriptEvent). |
 | `static string PathBeside(string assetsFile)` |  |
 
-**Types used here:** [CommonEvent](CommonEvent), [ScriptEvent](ScriptEvent), [StoryGate](StoryGate)
+**Types used here:** [AreaId](AreaId), [CommonEvent](CommonEvent), [RoomId](RoomId), [ScriptEvent](ScriptEvent), [StoryGate](StoryGate)

@@ -14,7 +14,7 @@ namespace Triforge.Api;
 /// commands run at once. Every command there is: <see cref="Commands"/>.
 /// <code>
 /// var book = new EventBook();
-/// var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(false, 0x2c), X = 20, Y = 18 };
+/// var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(AreaId.LinksHouse), X = 20, Y = 18 };
 /// sign.Pages[0].Commands.Add(new EventCommand("text", "Welcome home."));
 /// book.Events.Add(sign);
 /// Game.Scripts.Use(book);
@@ -81,6 +81,15 @@ public sealed class GameScripts
 
     /// <summary>Runs a common event of the book (after the commands at work); false when it has none of that id.</summary>
     public bool CallCommon(int id) => R.RunCommon(id);
+
+    /// <summary>Runs the common event named <paramref name="name"/> (after the commands at work); false when the book
+    /// has none of that name.</summary>
+    public bool CallCommon(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        var common = Book?.Common.Find(c => c.Name == name);
+        return common != null && R.RunCommon(common.Id);
+    }
 
     /// <summary>Runs commands now, after those at work, as a common event called (a book must be running: <see cref="Use"/>).</summary>
     public void Run(IEnumerable<EventCommand> commands)

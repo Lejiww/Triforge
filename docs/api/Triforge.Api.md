@@ -723,7 +723,7 @@ A sprite the game places in an overworld area: its tile (16 pixels) from the are
 public enum BackgroundSheetId
 ```
 
-The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). `SheetNNN`: a sheet with no name yet (its number in the game's data).
+The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`).
 
 | Value | | |
 |---|---|---|
@@ -797,9 +797,9 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `DarkWorldCommon2` | 67 |  |
 | `DarkWorldCommon3` | 68 |  |
 | `DarkWorldWoodsAndMountain2` | 69 |  |
-| `Sheet070` | 70 |  |
-| `Sheet071` | 71 |  |
-| `Sheet072` | 72 |  |
+| `TriforceRoom` | 70 | The Triforce's room after Ganon. |
+| `SpecialAreas1` | 71 | The special areas (the Master Sword's grove, Zora's waterfall, under the bridge), first part. |
+| `SpecialAreas2` | 72 | The special areas, second part. |
 | `HyruleCastleArea1` | 73 |  |
 | `EasternPalaceArea` | 74 |  |
 | `SanctuaryAndGraveyardArea1` | 75 |  |
@@ -815,10 +815,10 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `EasternPalaceAndDesertArea` | 85 |  |
 | `DeathMountainArea2` | 86 |  |
 | `LostWoodsArea2` | 87 |  |
-| `Sheet088` | 88 |  |
-| `DarkWorldCommon4` | 89 |  |
-| `Sheet090` | 90 |  |
-| `LightWorldCommon4` | 91 |  |
+| `MountainAnimatedTiles1` | 88 | Death Mountain's animated tiles, first part. |
+| `MountainAnimatedTiles2` | 89 | Death Mountain's animated tiles, second part (the dark world's first frames). |
+| `WaterAnimatedTiles1` | 90 | The other areas' animated tiles (water), first part. |
+| `WaterAnimatedTiles2` | 91 | The other areas' animated tiles (water), second part (the light world's first frames). |
 | `AnimatedTiles1` | 92 |  |
 | `AnimatedTiles2` | 93 |  |
 | `AnimatedTiles3` | 94 |  |
@@ -840,8 +840,8 @@ The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.Kak
 | `Empty110` | 110 |  |
 | `Empty111` | 111 |  |
 | `Empty112` | 112 |  |
-| `Sheet113` | 113 |  |
-| `Sheet114` | 114 |  |
+| `HudAndMenu1` | 113 | A copy of the menus' words and item pictures (4 colors). |
+| `HudAndMenu2` | 114 | A copy of the HUD's digits, hearts and items (4 colors). |
 
 <a id="behavior"></a>
 ## Behavior
@@ -2282,7 +2282,8 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 | `static EventBook Beside(string assetsFile)` | The book beside a game data (an empty one when it has none). |
 | `static string FieldKey(int id)` | The key of a map of the game data's own (`WorldBook`): "map:1A". |
 | `static EventBook FromJson(string json)` |  |
-| `static string MapKey(bool room, int id)` | A map's key: "area:2C" (an overworld area, its top left screen) or "room:104". |
+| `static string MapKey(AreaId area)` | The key of an overworld area's map (its top left screen), for [ScriptEvent.Map](#scriptevent). |
+| `static string MapKey(RoomId room)` | The key of a room's map, for [ScriptEvent.Map](#scriptevent). |
 | `static string PathBeside(string assetsFile)` |  |
 
 <a id="eventcommand"></a>
@@ -6161,7 +6162,7 @@ The events with commands (RPG Maker's events, as the GD Editor makes them), from
 
 ```csharp
 var book = new EventBook();
-var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(false, 0x2c), X = 20, Y = 18 };
+var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(AreaId.LinksHouse), X = 20, Y = 18 };
 sign.Pages[0].Commands.Add(new EventCommand("text", "Welcome home."));
 book.Events.Add(sign);
 Game.Scripts.Use(book);
@@ -6181,6 +6182,7 @@ Game.Scripts.Use(book);
 | | |
 |---|---|
 | `bool CallCommon(int id)` | Runs a common event of the book (after the commands at work); false when it has none of that id. |
+| `bool CallCommon(string name)` | Runs the common event named `name` (after the commands at work); false when the book has none of that name. |
 | `string Describe(EventCommand command)` | A command in words, as the GD Editor's list shows it. |
 | `void Run(IEnumerable<EventCommand> commands)` | Runs commands now, after those at work, as a common event called (a book must be running: [GameScripts.Use](#gamescripts)). |
 | `bool SelfSwitch(ScriptEvent e, char letter)` | An event's own switch (A, B, C or D). |
@@ -6523,7 +6525,10 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `void DrawWorldStanding(ModImage image, int frame, int x, int y, int footY = -2147483648, int priority = 2, bool flipX = false)` | Same as [GraphicsRegistry.DrawWorld](#graphicsregistry) for scenery standing on the ground with its foot at world `footY` (default: the picture's bottom), a post, a statue, a sign: in front of the game's sprites (Link, people, enemies) whose feet are above its foot, behind those below; among the mods' pictures the order by their foot stays. |
 | `void FitSprites(string originalData)` | From now on, every sprite that appears where its sheets or colours are not loaded is drawn with its own pictures (every graphic brings what it needs): for a game data edited from `originalData` (the original zelda3_assets.dat it was made from), whose own placements the game draws as ever. |
 | `void HideGameLayers(bool background, bool foreground)` | Hides some of the game's layers this frame (their tiles still make walls, water... as before): the game's background (BG2: the overworld's ground, a room's floor and walls) and foreground (BG1: roofs, trees' tops, a room's upper layer), to show the backdrop pictures or a picture of the mod's own instead. |
-| `RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0)` | Object `id` of family `family` (1 stretchable, size `sx` x `sy`; 2 single pieces; 3 special) drawn on layer `layer` (0 the main one, 1 the second) of game room `room` (0x000-0x127)'s look. |
+| `RoomObjectPicture Object(RoomId room, RoomObject obj, int layer = 0)` | Room object `obj` (what it is and how far it stretches; its place is not used) drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
+| `RoomObjectPicture Object(RoomId room, RoomSingleObject id, int layer = 0)` | Single piece `id` drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
+| `RoomObjectPicture Object(RoomId room, RoomSpecialObject id, int layer = 0)` | Special object `id` (chests, pots, stairs...) drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
+| `RoomObjectPicture Object(RoomId room, RoomObjectId id, int sizeX = 0, int sizeY = 0, int layer = 0)` | Stretchable object `id`, stretched `sizeX` x `sizeY` (0-3 each way), drawn on layer `layer` (0 the main one, 1 the second) of game room `room`'s look. |
 | `bool PersonHasDirections(PersonId kind)` | A person has the game's four directions (else only his front view, whatever his facing). |
 | `PersonPicture PersonPicture(PersonId kind, Facing facing = Facing.Down, int frame = 0)` | A person's picture facing `facing`, frame 0 or 1, and where its top left is from his place. |
 | `void ResetAll()` | Every change of every graphic away. |
@@ -13595,20 +13600,20 @@ The game's sprite graphics sets (kSpriteTilesets): 144 sets of 4 subsets (the sp
 public enum SpriteSheetId
 ```
 
-The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. `SheetNNN`: a sheet with no name yet (its number in the game's data).
+The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them.
 
 | Value | | |
 |---|---|---|
-| `Sheet000` | 0 |  |
+| `LinkRodsHammerBow` | 0 | Link's rods, hammer and bow as he uses them, and what the game shows when it starts. |
 | `OverworldCommon` | 1 | The things every light world area shows: bushes, rocks, signs, the common items. |
-| `Sheet002` | 2 |  |
-| `Sheet003` | 3 |  |
-| `Sheet004` | 4 |  |
+| `EtherSpell` | 2 | The Ether medallion's lightning and clouds. |
+| `BombosSpell` | 3 | The Bombos medallion's flames; the explosions of some enemies (Lanmolas). |
+| `QuakeSpell` | 4 | The Quake medallion's serpent and shock waves. |
 | `GameOver` | 5 | The game over screen's letters and fairy. |
 | `CommonEffects1` | 6 | Effects every place shows. |
 | `CommonEffects2` | 7 | Effects and items every place shows (hearts, fairies, magic). |
 | `TitleScreen` | 8 | The title screen's own pictures. |
-| `Sheet009` | 9 |  |
+| `UnusedSpell` | 9 | A spell's clouds, light beam and sparkles the game never loads. |
 | `DungeonCommon` | 10 | The things every room shows: pots, keys, the common items, many people. |
 | `DarkWorldCommon` | 11 | The things every dark world area shows. |
 | `OctoroksAndCrabs` | 12 | Octoroks, Octoballoons, crabs. |
@@ -13624,23 +13629,23 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `HinoxAndRopa` | 22 | Hinoxes and Ropas. |
 | `MoblinAndSnapdragon` | 23 | Moblins, Snapdragons. |
 | `Catfish` | 24 | The catfish. |
-| `Sheet025` | 25 |  |
-| `Sheet026` | 26 |  |
+| `KikiAndSwamola` | 25 | Kiki the monkey, Swamolas, the dark world's ravens. |
+| `GanonBat` | 26 | Ganon as a bat, flying out of Agahnim's tower to the pyramid. |
 | `ZirroAndPikit` | 27 | Zirros and Pikits. |
 | `RatsAndKeese` | 28 | Rats, Ropes, Keese, the lost old man. |
 | `ArmosKnight` | 29 | The Armos Knights. |
 | `MiniHelmasaurAndBeetle` | 30 | Mini Helmasaurs, mini Moldorms, Hardhat Beetles, Terrorpins. |
 | `StalfosAndBari` | 31 | Stalfos, Baris, sparks, fire bars. |
-| `Sheet032` | 32 |  |
+| `StalfosKnightAndZol` | 32 | Stalfos Knights, Zols and Gels, Babasus. |
 | `Ganon1` | 33 | Ganon, first part. |
 | `FiresnakeAndHover` | 34 | Firesnakes and Hovers. |
 | `Gibdo` | 35 | Gibdos. |
-| `Sheet036` | 36 |  |
+| `DarkRatsAndKeese` | 36 | The dark world's rats, Ropes and Keese. |
 | `Sluggula` | 37 | Sluggulas. |
 | `PengatorAndFreezor` | 38 | Pengators and Freezors. |
 | `RollersAndChainChomp` | 39 | Rollers, Pokeys, Chain Chomps, the crystal switch. |
 | `ZazakAndGibo` | 40 | Zazaks and Gibos. |
-| `Sheet041` | 41 |  |
+| `WizzrobeAndDarkSoldier` | 41 | Wizzrobes, the dark world's soldiers. |
 | `KodongoAndSpikes` | 42 | Kodongos, spike blocks, Terrorpins. |
 | `Empty043` | 43 | Nothing. |
 | `PopoAndBeamos` | 44 | Popos and Beamos. |
@@ -13649,10 +13654,10 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `DebirandoAndWallCannons` | 47 | Debirandos and wall cannons. |
 | `Moldorm` | 48 | Moldorm. |
 | `Lanmolas` | 49 | The Lanmolas. |
-| `Sheet050` | 50 |  |
-| `Sheet051` | 51 |  |
-| `Sheet052` | 52 |  |
-| `Sheet053` | 53 |  |
+| `TriforceRoom` | 50 | The Triforce's room after Ganon: the Triforce, its light and sparkles. |
+| `Ganon3` | 51 | Ganon, third part. |
+| `Ending1` | 52 | The ending's people, first part. |
+| `Ending2` | 53 | The ending's people, second part. |
 | `MasterSwordGrove` | 54 | The Master Sword and the grove's animals. |
 | `Hobo` | 55 | The hobo under the bridge. |
 | `Mothula` | 56 | Mothula. |
@@ -13666,9 +13671,9 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `Trinexx2` | 64 | Trinexx, second part. |
 | `Ganon2` | 65 | Ganon, second part. |
 | `Agahnim` | 66 | Agahnim. |
-| `Sheet067` | 67 |  |
-| `Sheet068` | 68 |  |
-| `Sheet069` | 69 |  |
+| `AgahnimMagic` | 67 | Agahnim casting, his energy balls. |
+| `ZoraKing` | 68 | King Zora and the walking Zoras. |
+| `Ganon4` | 69 | Ganon, fourth part: his cape, his trident. |
 | `JavelinAndBombSoldiers` | 70 | The javelin, bomb, assault and ball and chain soldiers. |
 | `UncleAndPriest` | 71 | Link's uncle and the priest. |
 | `GuardsAndArchers` | 72 | The castle's guards and the archers. |
@@ -13683,12 +13688,12 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `SickKid` | 81 | The sick kid. |
 | `DungeonTraps1` | 82 | Pull switches, Anti-Fairies, spikes, bumpers, laser eyes. |
 | `DungeonTraps2` | 83 | Crystal and water switches, laser eyes. |
-| `Sheet084` | 84 |  |
-| `Sheet085` | 85 |  |
-| `Sheet086` | 86 |  |
-| `Sheet087` | 87 |  |
-| `Sheet088` | 88 |  |
-| `Sheet089` | 89 |  |
+| `FallingBlocks` | 84 | A block shrinking as it falls into a pit, the items' sparkles. |
+| `AgahnimCutscene` | 85 | Agahnim's lightning and Zelda sent away, in the altar's scene. |
+| `DungeonMapRooms3` | 86 | The dungeon map's room shapes, third part. |
+| `DungeonMapRooms4` | 87 | The dungeon map's room shapes, fourth part. |
+| `PurpleChestAndSuperBomb` | 88 | Who follows Link: the purple chest and the super bomb. |
+| `Followers4` | 89 | Who follows Link: the locksmith's man, Kiki the monkey. |
 | `ReceivedItems1` | 90 | Pictures of the items Link receives. |
 | `ReceivedItems2` | 91 | Pictures of the items Link receives. |
 | `ReceivedItems3` | 92 | Pictures of the items Link receives. |
@@ -13696,14 +13701,14 @@ The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), 
 | `LinkSwords` | 94 | Link's sword as he swings it. |
 | `LinkSwordsAndShields` | 95 | Link's swords and shields. |
 | `LinkItems` | 96 | The items Link holds: rods, hammer, net, canes. |
-| `Sheet097` | 97 |  |
-| `Sheet098` | 98 |  |
-| `Sheet099` | 99 |  |
+| `DungeonMapFloors` | 97 | The dungeon map's floor numbers, frame and Link's head. |
+| `DungeonMapRooms1` | 98 | The dungeon map's room shapes, first part. |
+| `DungeonMapRooms2` | 99 | The dungeon map's room shapes, second part. |
 | `Followers1` | 100 | Who follows Link. |
 | `Followers2` | 101 | Who follows Link. |
 | `Followers3` | 102 | Who follows Link. |
-| `Sheet103` | 103 |  |
-| `Sheet104` | 104 |  |
+| `IntroLegend` | 103 | The pictures of the intro's legend (4 colors). |
+| `IntroLegendBackdrop` | 104 | The backdrop of the intro's legend (4 colors). |
 | `Menu1` | 105 | The menus' own pictures and letters. |
 | `Menu2` | 106 | The menus' own pictures and letters. |
 | `Menu3` | 107 | The HUD's and menus' item pictures. |

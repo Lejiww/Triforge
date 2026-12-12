@@ -499,9 +499,9 @@ internal sealed class MapEventRunner
     /// <summary>The map Link is in now ("area:2C", "room:104"), null between them.</summary>
     internal static string MapNow()
     {
-        if (Game.Memory.main_module_index == 7) return EventBook.MapKey(true, Game.Memory.dungeon_room_index);
+        if (Game.Memory.main_module_index == 7) return EventBook.MapKey((RoomId)Game.Memory.dungeon_room_index);
         if (Game.Memory.main_module_index is 9 or 0x0b && WorldBook.MapOf(Game.World.ModWorlds.Current) is int field and >= 0) return EventBook.FieldKey(field);
-        if (Game.Memory.main_module_index is 9 or 0x0b) return EventBook.MapKey(false, Game.Memory.overworld_area_index);
+        if (Game.Memory.main_module_index is 9 or 0x0b) return EventBook.MapKey((AreaId)Game.Memory.overworld_area_index);
         return null;
     }
 

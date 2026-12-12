@@ -86,7 +86,7 @@ folder.
 
 ```csharp
 Game.Scripts.UseFile(context.PathOf("Data/events.json"));
-Game.Scripts.CallCommon(3);              // the common event 3, now
+Game.Scripts.CallCommon("Open the gate");  // the common event of that name, now (or by its number: CallCommon(3))
 ```
 
 ## Good to know

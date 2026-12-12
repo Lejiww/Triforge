@@ -273,7 +273,7 @@ foreach (var t in Game.Texts.Engine.Search("save")) ctx.Log($"{t.Key} : {t.Text}
 Tous les graphismes du jeu se lisent, se remplacent et se remettent d'origine par `Game.Graphics` : les feuilles de
 tuiles des sprites et du décor (en numéros de couleurs ou en images), les palettes, les couleurs à l'écran, Link, la
 police de la boîte de texte, les images des boutons. Les mots dessinés en images (noms des objets du menu, PENDANTS,
-CRYSTALS...) sont dans les feuilles de sprites `Sheet103`, `Sheet104`, `Menu1`, `Menu2` et `Menu3` (`SpriteSheetId`).
+CRYSTALS...) sont dans les feuilles de sprites `Menu1`, `Menu2` et `Menu3` (`SpriteSheetId`).
 ```csharp
 var feuille = Game.Graphics.SpriteSheets[SpriteSheetId.Menu2];   // 128 x 64, 4 couleurs (le HUD, les menus)
 ModImage image = feuille.Picture();                      // en gris

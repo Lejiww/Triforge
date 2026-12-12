@@ -1,12 +1,20 @@
-# Triforge modding API reference (ModApi 12.0)
+# Triforge modding API reference (ModApi 13.0)
 
 Every public type and member, with its signature and its comment, generated from the libraries: `docs/api/`
 (`dotnet run --project tools/ApiReference` after a build). This file: the API explained, with examples.
 
+ModApi 13.0 (2026-12-12): the last numbers named. Every sheet has its name (`SpriteSheetId.GanonBat`,
+`EtherSpell`, `DungeonMapFloors`, `IntroLegend`...; `BackgroundSheetId.SpecialAreas1`, `WaterAnimatedTiles1`...: no
+`SheetNNN` left; `DarkWorldCommon4` / `LightWorldCommon4` are `MountainAnimatedTiles2` / `WaterAnimatedTiles2`, what the
+game loads them for). `Game.Graphics.Object(room, obj, layer)` takes a `RoomObject`, or a `RoomObjectId` and its size, a
+`RoomSingleObject`, a `RoomSpecialObject` (no more family number). `EventBook.MapKey(AreaId)` / `MapKey(RoomId)`.
+`Game.Scripts.CallCommon(name)`. Left as numbers on purpose: the sprite palettes' rows (0-7), layers (0-2), a mod's own
+switches, variables and common events.
+
 ModApi 12.0 (2026-12-12): names everywhere a number of the game's was asked. Messages: `MessageId`
 (`Game.Texts[MessageId.SignLostWoods]`, `Show`, `Cutscene.Say`, `Message.Id`; a data file's `"texts"` keys). Sheets:
 `SpriteSheetId`, `BackgroundSheetId` (`Game.Graphics.SpriteSheets[SpriteSheetId.Menu2]`, the sprite sets' four sheets,
-`"sheets": { "sprite Moldorm": ... }`; `SheetNNN`: a sheet with no name yet). Palettes: `PaletteId`
+`"sheets": { "sprite Moldorm": ... }`). Palettes: `PaletteId`
 (`Palettes[PaletteId.MainSprites]`, `"palettes": { "MainSprites": ... }`; `Palettes.Find(name)` for a name read from a
 file). Exits are objects: `Game.World.Exits[RoomId.EasternPalace1FEntrance]`, `Exits.Add` and `ModWorld.AddExit` give
 the `Exit`, `Room.Exit`, `AddWarp`, `Warp` and `EntranceArgs.WarpTo` take it. `HitBoxShape` (`Box32x28`), `RoomLayout`
@@ -38,7 +46,7 @@ the public API (`tools/ApiCheck` compiles them against it, so an internal member
 `Make` factories are gone; `RoomObject.Chest / BigChest / Pot`, `RoomSprite.KeyDrop` stay).
 - The events with commands (RPG Maker's) are public: `Game.Scripts` - `Use(EventBook)` / `UseFile(path)`, `Book`,
   `IsRunning`, `Commands` (the catalogue, `EventCommands`), `Switch(n)` / `SetSwitch(n, on)`, `Variable` /
-  `SetVariable`, `SelfSwitch` / `SetSelfSwitch(ScriptEvent, 'A')`, `CallCommon(id)`,
+  `SetVariable`, `SelfSwitch` / `SetSelfSwitch(ScriptEvent, 'A')`, `CallCommon(id)` / `CallCommon(name)`,
   `Run(IEnumerable<EventCommand>)` (a list of commands from code: `new EventCommand("text", "Hello [Name]!")`),
   `Describe`, `SavedValues`; the types `EventBook`, `ScriptEvent`, `EventPage`, `EventCommand`, `CommonEvent`,
   `EventTrigger`, `EventMove`, `EventPriority`, `StoryGate` / `GateKind`.
@@ -1755,8 +1763,8 @@ have it); `Game.Graphics.TilePixels(area, tile, transparent)` / `Tile(...)` a ma
 colors of any game area (not the loaded one; 2026-10-20: with the animated tiles' first frame, Death Mountain's
 and the Pyramid's black backdrop, a negative aux palette taken from the other world's twin area: 79 of the 82 areas
 pixel-identical to the game, Room Forge --owcheck), `Game.Graphics.Colors(area)` its 256 colors;
-`Game.Graphics.Object(room, family, id, sx, sy, layer)` (ModApi 3.8, the dungeon twin) one of the game's room
-objects as game room `room` (0x000-0x127)'s look draws it - drawn by the game's own routines apart from the game
+`Game.Graphics.Object(room, obj, layer)` (ModApi 3.8, the dungeon twin; ModApi 13.0: a `RoomObject`, or a `RoomObjectId`
++ its size, a `RoomSingleObject`, a `RoomSpecialObject`) one of the game's room objects as game room `room` (a `RoomId`)'s look draws it - drawn by the game's own routines apart from the game
 (Dungeon.DrawRoomApart: its memory put back), its pixels from that room's tile set (entrance 9's main one, the
 header's aux one, the animated tiles' first frame) and palette - an `ObjectPicture` (X0, Y0, W, H tiles from the
 object's own tile, `Image` / `Rgba` see-through where the room's bare floor shows the same, `Drawn`, `Solid` from the

@@ -9,7 +9,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AmbientSound](AmbientSound) | 13 | The game's ambient sound loops and commands (sound_effect_ambient): [GameSound.PlayAmbient](GameSound), [SoundBus.SetAmbient](SoundBus). |
 | [AncillaId](AncillaId) | 67 | Every ancilla type of the game (0x01-0x43: what Link's items and the scenes put in the world) by name. |
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
-| [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). `SheetNNN`: a sheet with no name yet (its number in the game's data). |
+| [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [Biome](Biome) | 10 | What kind of land an overworld area is ([Area.Biome](Area)): what lives there, what grows there. The Dark World's areas are the same lands as their Light World ones, darkened ([Area.IsDarkWorld](Area)). |
 | [BossId](BossId) | 18 | The game's sprite types of kind Boss (the same values as [SpriteId](SpriteId)). |
 | [BottleContent](BottleContent) | 9 | What a bottle holds ([Bottle.Content](Bottle)). |
@@ -78,7 +78,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [SpriteDrop](SpriteDrop) | 4 | What a sprite leaves when it dies (the game's sprite_die_action). |
 | [SpriteField](SpriteField) | 15 | The game's per-sprite numbers by their C names ([Sprite](Sprite)'s indexer). |
 | [SpriteId](SpriteId) | 243 | Every sprite type of the game (0x00-0xF2) by name. |
-| [SpriteSheetId](SpriteSheetId) | 108 | The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. `SheetNNN`: a sheet with no name yet (its number in the game's data). |
+| [SpriteSheetId](SpriteSheetId) | 108 | The game's sprite sheets (`Game.Graphics.SpriteSheets[SpriteSheetId.Moldorm]`), named after the sprites that draw from them. |
 | [SpriteState](SpriteState) | 12 | The game's state of a sprite's slot ([Sprite.State](Sprite)). |
 | [StoryEvent](StoryEvent) | 24 | Where the game's characters and bosses move the main story on. With each, the game writes its story state (given here); [GameStory.TakeOver](GameStory) leaves that to a mod (the rest happens as in the game: the item given, the follower, the cutscene, the warp). |
 | [StoryFlags](StoryFlags) | 6 | The main story's marks in the game file ([GameStory.Flags](GameStory)), besides its step ([GameStory.Progress](GameStory)). |

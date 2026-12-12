@@ -11,7 +11,7 @@ The events with commands (RPG Maker's events, as the GD Editor makes them), from
 
 ```csharp
 var book = new EventBook();
-var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(false, 0x2c), X = 20, Y = 18 };
+var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(AreaId.LinksHouse), X = 20, Y = 18 };
 sign.Pages[0].Commands.Add(new EventCommand("text", "Welcome home."));
 book.Events.Add(sign);
 Game.Scripts.Use(book);
@@ -33,6 +33,7 @@ Game.Scripts.Use(book);
 | Member | What it does |
 |---|---|
 | `bool CallCommon(int id)` | Runs a common event of the book (after the commands at work); false when it has none of that id. |
+| `bool CallCommon(string name)` | Runs the common event named `name` (after the commands at work); false when the book has none of that name. |
 | `string Describe(EventCommand command)` | A command in words, as the GD Editor's list shows it. |
 | `void Run(IEnumerable<EventCommand> commands)` | Runs commands now, after those at work, as a common event called (a book must be running: [GameScripts.Use](GameScripts)). |
 | `bool SelfSwitch(ScriptEvent e, char letter)` | An event's own switch (A, B, C or D). |
