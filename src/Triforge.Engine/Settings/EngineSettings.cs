@@ -1,0 +1,163 @@
+namespace Triforge.Engine.Settings;
+
+/// <summary>
+/// The engine's general settings (settings.json next to the game), applied at every start: the display, the HD
+/// effects, the sound, the controls, the system. What changes how the game plays belongs to each game file
+/// (<see cref="GameFileOptions"/>); the defaults of a new game file are <see cref="NewGameDefaults"/>.
+/// </summary>
+public sealed class EngineSettings
+{
+    public DisplaySettings Display { get; set; } = new();
+    public EffectSettings Effects { get; set; } = new();
+    public AudioSettings Audio { get; set; } = new();
+    public ControlSettings Controls { get; set; } = new();
+    public SystemSettings System { get; set; } = new();
+    public GameFileOptions NewGameDefaults { get; set; } = new();
+}
+
+public enum CounterPlace { Off, Title, Screen }
+
+public sealed class DisplaySettings
+{
+    /// <summary>"auto" (the window from WindowScale, the desktop in fullscreen) or "WxH".</summary>
+    public string Resolution { get; set; } = "auto";
+    /// <summary>The window as a multiple of the SNES picture (1-6), with Resolution "auto".</summary>
+    public int WindowScale { get; set; } = 3;
+    public bool Fullscreen { get; set; }
+    public bool FillScreen { get; set; }
+    public bool VSync { get; set; }
+    /// <summary>Pictures per second, 0 for no limit; the game itself stays at 60 frames per second.</summary>
+    public int FpsLimit { get; set; } = 60;
+    /// <summary>"4:3" (the SNES's), "auto" (the screen's shape), "16:9", "16:10", "18:9", "21:9", as the C reads it (", unchanged_sprites"
+    /// or ", no_visual_fixes" may follow). Applied at start.</summary>
+    public string AspectRatio { get; set; } = "4:3";
+    /// <summary>Sixteen more lines at the bottom. Applied at start.</summary>
+    public bool TallerScreen { get; set; }
+    public bool FastRenderer { get; set; }
+    /// <summary>A filter's name (Presentation.Shaders), "" for none.</summary>
+    public string Filter { get; set; } = "";
+    /// <summary>A screen effect's name, "" for none.</summary>
+    public string ScreenEffect { get; set; } = "";
+    public bool MotionSmoothing { get; set; } = true;
+    public CounterPlace ShowFps { get; set; }
+    public CounterPlace ShowUps { get; set; }
+    /// <summary>The time played on the game file (counted with its achievements), where the FPS go.</summary>
+    public CounterPlace ShowPlayTime { get; set; }
+}
+
+public enum WorldMapStyle { Original, OriginalHd, RealWorld, Parchment }
+public enum MapNamesMode { Off, Parchment, Always }
+
+public sealed class EffectSettings
+{
+    public bool Water { get; set; }
+    public bool WaterSurface { get; set; } = true;
+    public bool WaterFoam { get; set; } = true;
+    public bool WaterMist { get; set; } = true;
+    public bool Reflections { get; set; } = true;
+    public bool SkyReflection { get; set; } = true;
+    public bool WaterGlints { get; set; } = true;
+    public bool Caustics { get; set; }
+    public bool Lights { get; set; }
+    /// <summary>With the HD lights: the lit rooms in a dim light, their torches glowing, Link's lamp lighting around him.</summary>
+    public bool Ambience { get; set; }
+    public bool CloudShadows { get; set; }
+    public bool DarkMiasma { get; set; }
+    public bool Atmosphere { get; set; }
+    public bool SoftShadows { get; set; }
+    public WorldMapStyle WorldMap { get; set; } = WorldMapStyle.RealWorld;
+    /// <summary>The places' names on the Real world and Parchment maps.</summary>
+    public MapNamesMode MapNames { get; set; } = MapNamesMode.Parchment;
+    /// <summary>The other mode 7 scenes (the title's Triforce, the ending...) drawn at 4x.</summary>
+    public bool ZoomEffects { get; set; }
+    public bool NoSpriteLimit { get; set; }
+    public bool WideCamera { get; set; } = true;
+}
+
+public enum MsuMode { Off, Msu, Deluxe, Opuz, DeluxeOpuz }
+
+public sealed class AudioSettings
+{
+    public bool Enabled { get; set; } = true;
+    /// <summary>The whole sound's volume, 0-100 %.</summary>
+    public int Volume { get; set; } = 100;
+    public int Frequency { get; set; } = 44100;
+    public int Channels { get; set; } = 2;
+    public int Samples { get; set; } = 2048;
+    public bool Music { get; set; } = true;
+    public bool SoundEffects { get; set; } = true;
+    public MsuMode Msu { get; set; }
+    public string MsuPath { get; set; } = "";
+    /// <summary>The MSU music's volume, 0-100 %.</summary>
+    public int MsuVolume { get; set; } = 100;
+    public bool ResumeMsu { get; set; }
+}
+
+public sealed class ControlSettings
+{
+    /// <summary>The 12 SNES buttons on the keyboard (Up, Down, Left, Right, Select, Start, A, B, X, Y, L, R), by key name; "" the defaults.</summary>
+    public string Keyboard { get; set; } = "";
+    /// <summary>The pause menu's key, or two keys held together ("A & B"); "" the default.</summary>
+    public string KeyboardMenu { get; set; } = "";
+    /// <summary>The 12 SNES buttons on a controller, by input name; "" the defaults.</summary>
+    public string Gamepad { get; set; } = "";
+    public string GamepadMenu { get; set; } = "";
+    /// <summary>The sticks' dead zone (0-1).</summary>
+    public float Deadzone { get; set; } = 0.3f;
+    /// <summary>The left stick moves as the cross does.</summary>
+    public bool StickAsDpad { get; set; } = true;
+    /// <summary>1 the SNES's speed, 2 twice as fast.</summary>
+    public int GameSpeed { get; set; } = 1;
+    public bool TurboKey { get; set; } = true;
+    /// <summary>2, 4 or 8 times the normal speed while the turbo key is held.</summary>
+    public int TurboSpeed { get; set; } = 4;
+}
+
+public sealed class SystemSettings
+{
+    /// <summary>The game saved when it closes and resumed at the next start.</summary>
+    public bool Autosave { get; set; }
+    /// <summary>A button skips the opening story and the title (it plays before a game file is chosen).</summary>
+    public bool SkipIntro { get; set; }
+    /// <summary>The full-screen flashes softened (as the Virtual Console releases).</summary>
+    public bool DimFlashes { get; set; }
+    /// <summary>The texts' language (a language of the assets), "" the game's.</summary>
+    public string Language { get; set; } = "";
+    /// <summary>Link's look from a .zspr file, "" the game's.</summary>
+    public string LinkGraphics { get; set; } = "";
+    /// <summary>Link's hair as #RRGGBB (the Super Nintendo's 5 bits per channel), "" the game's own.</summary>
+    public string LinkHairColor { get; set; } = "";
+    /// <summary>The debug mode: the mod makers' tools (Ctrl+I: the inspector); see <see cref="Settings.DebugMode"/>.</summary>
+    public bool DebugMode { get; set; }
+}
+
+/// <summary>
+/// The options of one game file (saves/fileN.json): how the game plays for that adventure. A new game file takes
+/// <see cref="EngineSettings.NewGameDefaults"/>.
+/// </summary>
+public sealed class GameFileOptions
+{
+    public bool ItemsOnLR { get; set; }
+    public bool LRCycleLimit { get; set; }
+    public bool TurnWhileDashing { get; set; }
+    public bool MirrorToDarkWorld { get; set; }
+    public bool SwordCollectsItems { get; set; }
+    public bool SwordBreaksPots { get; set; }
+    public bool NoLowHealthBeep { get; set; }
+    public bool MaxInYellow { get; set; }
+    public bool MoreBombs { get; set; }
+    public bool BigWallet { get; set; }
+    public bool CarriedObjectsOnTop { get; set; }
+    public bool MushroomOnce { get; set; }
+    /// <summary>The open world (docs/dev/open-world.md): no screen transitions between the overworld's areas.</summary>
+    public bool OpenWorld { get; set; }
+    public bool BugFixes { get; set; }
+    public bool GameChangingBugFixes { get; set; }
+    public bool CancelBirdTravel { get; set; }
+    /// <summary>The world map shows only the places Link has been to (Host/Rendering/WorldMapArt).</summary>
+    public bool MapFog { get; set; }
+    /// <summary>The achievements of the game file (Achievements/AchievementBook): unlocked as it is played.</summary>
+    public bool Achievements { get; set; } = true;
+
+    public GameFileOptions Copy() => (GameFileOptions)MemberwiseClone();
+}

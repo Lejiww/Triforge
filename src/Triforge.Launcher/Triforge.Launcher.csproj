@@ -1,0 +1,34 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The launcher: where the player picks a profile and plays, and where the mods are installed and managed
+    (docs/dev/launcher.md). Its own program, beside the game: a window of the system's web view (Photino: WebView2 on
+    Windows, WebKit on macOS and Linux) showing its interface in HTML (ui/, served from the program itself through
+    app://), the work done in C# (Model/, Shell/Bridge: the page's requests as JSON messages). It never references the
+    engine and talks to the game only through files and the game's launch arguments (- -profile).
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <AssemblyName>TriforgeLauncher</AssemblyName>
+    <RootNamespace>Triforge.Launcher</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RollForward>Major</RollForward>
+    <ApplicationIcon>..\Triforge\Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- the game's data made from the player's ROM -->
+    <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Photino.NET" Version="4.0.16" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the interface, inside the program (served as app://localhost/...) -->
+    <EmbeddedResource Include="ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="news.json" LogicalName="news.json" />
+    <!-- the GD Editor's example project (New project, An example): only its own files, made by the editor's self test example8 -->
+    <EmbeddedResource Include="Example\**\*" LogicalName="example/%(RecursiveDir)%(Filename)%(Extension)" />
+    <None Include="..\Triforge\Icon.ico" Link="Icon.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

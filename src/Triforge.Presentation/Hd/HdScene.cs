@@ -1,0 +1,600 @@
+﻿using System.Collections.Generic;
+using Triforge.Snes;
+using Triforge.ZeldaGame;
+using static Triforge.ZeldaGame.Ram;
+using Triforge.Engine;
+
+namespace Triforge.Presentation.Hd;
+
+/// <summary>
+/// What the HD passes need to know of the game for the picture the PPU just drew, and nothing they can work out from
+/// its pixels: where the picture is (outdoors, a dark room, the rain...), the world's 8 x 8 tiles around it (water,
+/// chests), each row's world position, Link's lantern, the characters that get a contact shadow or a reflection, and
+/// the colors seen often on the water. Read from the game's RAM and the PPU's captures, never written; a few
+/// thousand steps at most (no loop over every pixel). The GPU makes the maps from it (Host/Rendering/HdPrep.cs).
+/// </summary>
+internal static class HdScene
+{
+    // ---- where the picture is
+
+    public static bool DarkRoom, Outdoors, Indoors, DarkWorld, LostWoods, Raining;
+    /// <summary>Link is inside (player_is_indoors, also while a house's spotlight closes): a chest's gold is no fire.</summary>
+    public static bool Chests;
+    /// <summary>Under the bridge (special area 0x80, x 0x100 and up): outdoors, but no rain falls there.</summary>
+    public static bool Sheltered => overworld_area_index == 0x80 && link_x_coord >= 0x100;
+    /// <summary>The picture in Super Nintendo pixels (256 + the side space, 224 or 240 lines).</summary>
+    public static int Width, Height;
+    /// <summary>World position (Super Nintendo pixels) of the picture's top-left pixel (the picture's camera).</summary>
+    public static float WorldLeft, WorldTop;
+    /// <summary>The game frame of the scene, and the place it shows (a room, or 0x10000 + an area): the flames' light is
+    /// smoothed from one frame to the next in the same place (HdPrep), started afresh in another.</summary>
+    public static int Frame, Place;
+
+    /// <summary>A dark room is being played (the game would draw its lantern cone).</summary>
+    public static bool InDarkRoom()
+    {
+        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        if (mod != 7)
+            return false;
+        if (hdr_dungeon_dark_with_lantern != 0)
+        {
+            s_wasDark = true;
+            return true;
+        }
+        if (main_module_index != 7 || submodule_index == 0)
+        {
+            s_wasDark = false;   // played as the game shows it: not dark
+            return false;
+        }
+        // between two rooms (a door, stairs), the lantern on, the room left dark: the game keeps its darkness and cone
+        // through the transition (hdr_dungeon_dark_with_lantern cleared as the next room loads), so the HD light too. A
+        // room the game shows lit (its header asking for darkness or not) stays lit through it.
+        return s_wasDark && link_item_torch != 0 && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
+    }
+
+    // The room was dark when last played (the game's hdr_dungeon_dark_with_lantern).
+    private static bool s_wasDark;
+
+    /// <summary>A mod draws the story's rainy night itself (<see cref="SkyFx.HideGameRain"/>) and Link is outdoors
+    /// under it (as OverworldOverlay_HandleRain decides, Misery Mire's rain aside): the game's overlay not drawn.</summary>
+    public static bool GameRainHidden()
+    {
+        if (!SkyFx.HideGameRain || !GameHost.PortAdditions) return false;   // (without the HD passes nothing would draw it)
+        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        return OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7)
+            && (byte)overworld_screen_index != 0x70 && GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2);
+    }
+
+    /// <summary>
+    /// A mod's sky is overcast (<see cref="SkyFx.CloudCover"/> 0.95 or more: rain, storm, snow) and Link is in the
+    /// Lost Woods under their sunlit canopy (overlay 0x9E, the sun's patches through the leaves, made by the color
+    /// math): no sun, the overlay not drawn (the woods' HD mist stays).
+    /// </summary>
+    public static bool SunHidden()
+    {
+        if (SkyFx.CloudCover is not float cc || cc < 0.95f) return false;
+        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        return OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7) && (byte)overlay_index == 0x9e;
+    }
+
+    // ---- the world around the picture
+
+    /// <summary>Each picture row's world position: x of the picture's column 0, y (BG2's scroll on that line).</summary>
+    public static float[] Rows = new float[0];
+    /// <summary>
+    /// The world's 8 x 8 tiles under the picture, <see cref="TileColumns"/> x <see cref="TileRows"/> from world tile
+    /// (<see cref="TileLeft"/>, <see cref="TileTop"/>): byte 0 = water (1 shallow, 2 deep), byte 1 = 255 a chest.
+    /// </summary>
+    public static uint[] Tiles = new uint[0];
+    public static int TileLeft, TileTop, TileColumns, TileRows;
+    private const int kMaxTileColumns = 128, kMaxTileRows = 64;
+    /// <summary>The columns the PPU drew (past the room's or the area's edge the side space stays black).</summary>
+    public static int DrawnFrom, DrawnTo;
+
+    // ---- lights
+
+    /// <summary>Link's lantern on the picture: its middle, the way he faces, r1, r2, strength, the ambient light and flicker.</summary>
+    public static float LightX, LightY, FaceX, FaceY, LightR1, LightR2, LightStrength, Ambient, Flicker;
+
+    /// <summary>The sun's light, 0 night .. 1 day (Game.Time's sun: the mod that makes time pass sets it; 1 without one).</summary>
+    public static float SunLight = 1;
+
+    /// <summary>
+    /// The windows of the house Link is in (its wall decor: [N] 0x3A/0x3B on the walls above and below, [W] 0x76/0x77 on
+    /// the walls left and right), each in the picture: x, y where the daylight comes in, and the way it goes (dx, dy).
+    /// </summary>
+    public static readonly List<(float X, float Y, float Dx, float Dy)> Windows = new();
+    public const int kMaxWindows = 12;
+    private static int s_windowsRoom = -1;
+    private static readonly List<(int X, int Y, int Dx, int Dy)> s_roomWindows = new();   // world pixels
+
+    /// <summary>A lit room in the dim light of the option Room ambience (Config.EnhAmbience): lit as a dark room is, softer.</summary>
+    public static bool Ambience;
+
+    /// <summary>The lights pass lights the picture itself (a dark room, or a lit one under the ambience).</summary>
+    public static bool Lit => DarkRoom || Ambience;
+    /// <summary>The contact shadows: the oval's middle on the picture and the character's level (4p + 2).</summary>
+    public static readonly List<(float X, float Y, int Level)> Shadows = new();
+
+    // ---- water
+
+    /// <summary>The picture shows water tiles: <see cref="WaterPixels"/> of its pixels (the shore tiles' aside).</summary>
+    public static bool HasWater;
+
+    /// <summary>
+    /// In a room, the water is drawn on BG1 (some rooms) rather than BG2: the layer with the more pixels on the water's
+    /// tiles. Only that layer's pixels are water: the other's drawn over the water's tiles (a pool's rim, a wall) stay
+    /// as they are.
+    /// </summary>
+    public static bool WaterOnBg1;
+    public static int WaterPixels;
+    /// <summary>The colors seen often on the water tiles (RGB), the shore tiles' pixels that show water are of them.</summary>
+    public static readonly List<(byte R, byte G, byte B)> WaterColors = new();
+    public const int kMaxWaterColors = 32;
+    /// <summary>The characters mirrored under their feet: columns left .. right, the feet's row, the height mirrored.</summary>
+    /// <summary>The characters mirrored on the water: their box, the row of the water under them (Feet), the height
+    /// mirrored, and the rows above Feet left out (Gap: a character floating, its shadow on the water not mirrored).</summary>
+    public static readonly List<(int Left, int Right, int Feet, int Height, int Gap)> Mirrors = new();
+    public const int kMaxMirrors = 18, kMaxShadows = 16;
+
+    /// <summary>
+    /// The scene of the picture just drawn. <paramref name="pixels"/>: the picture (BGRA bytes, <paramref name="scale"/>
+    /// times the Super Nintendo size), read only on the water tiles.
+    /// </summary>
+    public static void Update(Ppu ppu, int height, int frame, byte[] pixels, int pitch, int scale,
+                              bool water, bool lights, bool shadows, bool reflections)
+    {
+        int e = ppu.extraLeftRight;
+        Width = 256 + 2 * e;
+        Height = height;
+        DarkRoom = InDarkRoom();
+        Ambience = !DarkRoom && Indoors && Config.Instance.EnhAmbience && GameHost.PortAdditions;
+        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        // a room shown while it is entered (a hole fallen down: 0x11, a door's fade in: 0x06) is a room already: its
+        // water and lights from the first picture, not once Link lands
+        Indoors = mod == 7 || mod is 0x06 or 0x11 && player_is_indoors != 0;
+        Outdoors = OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7);
+        int area = overworld_screen_index & 0xff;
+        DarkWorld = Outdoors && (area & 0x40) != 0;
+        LostWoods = Outdoors && (area & 0x3f) == 0x00;
+        // As OverworldOverlay_HandleRain decides it (the story's rain rule: mods may turn it off or on).
+        Raining = Outdoors && (area == 0x70 || GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2)) && (Get_save_ow_event_info(0x70) & 0x20) == 0
+            && !GameRainHidden();   // a mod's rain instead
+        Frame = frame;
+        Place = Indoors ? dungeon_room_index : 0x10000 | overworld_screen_index;
+        WorldLeft = BG2HOFS_copy2 + MotionSmoothing.CamDX + ppu.viewShiftX - e;
+        WorldTop = BG2VOFS_copy2 + MotionSmoothing.CamDY - ppu.viewShiftY + 1;
+        Chests = lights && player_is_indoors != 0;
+        DrawnFrom = e - ppu.extraLeftCur;
+        DrawnTo = e + 256 + ppu.extraRightCur;
+
+        // the water is read on the overworld's map and in rooms only
+        bool waterHere = water && (Indoors || OwExtTilemap.IsOverworld(mod) && OwExtTilemap.Active && !(main_module_index == 14 && submodule_index == 7));
+        UpdateRows(ppu, waterHere);
+        UpdateTiles(waterHere, Chests);
+        HasWater = false;
+        WaterPixels = 0;
+        WaterColors.Clear();
+        Mirrors.Clear();
+        if (waterHere)
+        {
+            FindWaterColors(ppu, pixels, pitch, scale);
+            if (HasWater && reflections)
+                FindMirrors(ppu);
+        }
+        Shadows.Clear();
+        if (lights)
+        {
+            UpdateLantern(ppu, frame);
+            if (shadows)
+                FindShadows(ppu);
+        }
+    }
+
+    // Each row's world position, as the PPU drew it (the water is read where the background was drawn on each line).
+    private static void UpdateRows(Ppu ppu, bool water)
+    {
+        if (Rows.Length != Height * 2)
+            Rows = new float[Height * 2];
+        int e = ppu.extraLeftRight, sx = ppu.viewShiftX, sy = ppu.viewShiftY;
+        for (int row = 0; row < Height; row++)
+        {
+            int camX = (Indoors ? BG2HOFS_copy2 : ppu.extWorldX) + MotionSmoothing.CamDX, camY = (Indoors ? BG2VOFS_copy2 : ppu.extWorldY) + MotionSmoothing.CamDY;
+            int wx0 = camX + (((ppu.enhBg2H[row] - camX) << 22) >> 22);
+            int wy0 = camY + (((ppu.enhBg2V[row] - camY) << 22) >> 22);
+            Rows[row * 2] = wx0 - e + sx;
+            Rows[row * 2 + 1] = wy0 + row + 1 - sy;
+        }
+    }
+
+    // The tiles under the picture: those the rows show (water) and the picture's own place (chests).
+    private static void UpdateTiles(bool water, bool chests)
+    {
+        int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+        void Cover(float x0, float x1, float y0, float y1)
+        {
+            left = System.Math.Min(left, (int)System.Math.Floor(x0 / 8));
+            right = System.Math.Max(right, (int)System.Math.Floor(x1 / 8));
+            top = System.Math.Min(top, (int)System.Math.Floor(y0 / 8));
+            bottom = System.Math.Max(bottom, (int)System.Math.Floor(y1 / 8));
+        }
+        if (water)
+            for (int row = 0; row < Height; row++)
+                Cover(Rows[row * 2] + DrawnFrom, Rows[row * 2] + DrawnTo - 1, Rows[row * 2 + 1], Rows[row * 2 + 1]);
+        if (chests)
+            Cover((int)WorldLeft, (int)WorldLeft + Width - 1, (int)WorldTop - 1, (int)WorldTop - 2 + Height);
+        if (left > right)
+        {
+            TileColumns = TileRows = 0;
+            return;
+        }
+        TileLeft = left;
+        TileTop = top;
+        TileColumns = System.Math.Min(right - left + 1, kMaxTileColumns);
+        TileRows = System.Math.Min(bottom - top + 1, kMaxTileRows);
+        if (right - left + 1 > kMaxTileColumns || bottom - top + 1 > kMaxTileRows)
+            Diagnostics.GameLog.LogOnce("hdtiles", $"HD scene: the picture's rows span {right - left + 1} x {bottom - top + 1} tiles, more than the {kMaxTileColumns} x {kMaxTileRows} kept");
+        if (Tiles.Length < TileColumns * TileRows)
+            Tiles = new uint[kMaxTileColumns * kMaxTileRows];
+        if (chests)
+            FindChests();
+        for (int ty = 0; ty < TileRows; ty++)
+            for (int tx = 0; tx < TileColumns; tx++)
+            {
+                int wx = (TileLeft + tx) * 8, wy = (TileTop + ty) * 8;
+                uint t = 0;
+                if (water)
+                {
+                    int attr = Indoors ? RoomTileAttr(wx, wy) : OwExtTilemap.TileAttr(wx, wy);
+                    t = attr == 0x08 ? 2u : attr == 0x09 ? 1u : 0u;
+                }
+                if (chests && IsChest(wx, wy))
+                    t |= 0xff00;
+                Tiles[ty * TileColumns + tx] = t;
+            }
+    }
+
+    // A water tile next to a tile that is not water (on its four sides).
+    private static bool EdgeTile(float wx, float wy) =>
+        (TileAt(wx - 8, wy) & 0xff) == 0 || (TileAt(wx + 8, wy) & 0xff) == 0 || (TileAt(wx, wy - 8) & 0xff) == 0 || (TileAt(wx, wy + 8) & 0xff) == 0;
+
+    private static int TileAt(float wx, float wy)
+    {
+        int tx = (int)System.Math.Floor(wx / 8) - TileLeft, ty = (int)System.Math.Floor(wy / 8) - TileTop;
+        return (uint)tx < (uint)TileColumns && (uint)ty < (uint)TileRows ? (int)Tiles[ty * TileColumns + tx] : 0;
+    }
+
+    // Room tile attribute at a world position: water on either level counts (TileDetection_Execute's table).
+    private static int RoomTileAttr(int wx, int wy)
+    {
+        int offs = (wy & 0x1f8) * 8 + ((wx >> 3) & 63);
+        int a = g_ram[0x12000 + offs], b = g_ram[0x12000 + 0x1000 + offs];
+        return a is 0x08 or 0x09 ? a : b is 0x08 or 0x09 ? b : a;
+    }
+
+    // The room's chests' 8-px tiles (closed or opened, big ones too: 4 x 3 tiles from each chest's place), from the
+    // game's list (dung_chest_locations), read only.
+    private static readonly HashSet<int> s_chestTiles = new();
+
+    private static void FindChests()
+    {
+        s_chestTiles.Clear();
+        int n = System.Math.Max(dung_num_chests_x2, dung_num_bigkey_locks_x2) >> 1;
+        for (int i = 0; i < n && i < 64; i++)
+        {
+            int k = Get_dung_chest_locations(i);
+            if (k == 0)
+                continue;
+            int j = ((k & 0x7fff) >> 1) & 0xfff;
+            for (int dy = 0; dy < 3; dy++)
+                for (int dx = 0; dx < 4; dx++)
+                    s_chestTiles.Add((j + dy * 64 + dx) & 0xfff);
+        }
+    }
+
+    // A chest or a pot there (their gold and orange give no light): one of the room's chests' places (opened ones too), a
+    // closed chest's tile (attributes 0x58-0x5F) or a pot's (0x70-0x7F, the room's liftables), either level. (Not 0x27:
+    // the attribute of many solid things, the castle's lamps among them.)
+    private static bool IsChest(int wx, int wy)
+    {
+        int t = ((wy & 0x1f8) << 3) + ((wx & 0x1f8) >> 3);
+        if (s_chestTiles.Contains(t))
+            return true;
+        for (int lower = 0; lower <= 0x1000; lower += 0x1000)
+        {
+            byte attr = DungBigRoom.TryAttr(wx, wy, lower, out byte big) ? big : Get_dung_bg2_attr_table(t + lower);
+            if (attr >= 0x58 && attr <= 0x5f || (attr & 0xf0) == 0x70)
+                return true;
+        }
+        return false;
+    }
+
+    // ---- water
+
+    private static readonly Dictionary<int, int> s_colorCount = new();
+    private static readonly List<(int Color, int Count)> s_colorList = new();
+
+    // The colors of the water tiles' pixels and how often each is seen (the pixels the background drew on a water
+    // tile: the GPU's water mask, counted here on the water tiles alone). The shore tiles' pixels of a color seen at
+    // least max(16, all / 400) times are water too.
+    private static void FindWaterColors(Ppu ppu, byte[] pixels, int pitch, int scale)
+    {
+        s_colorCount.Clear();
+        int e = ppu.extraLeftRight, total = 0;
+        const int k = Ppu.kPpuExtraLeftRight;
+        // in a room: which of BG1 and BG2 the water is drawn on (the other's pixels on its tiles are not water)
+        WaterOnBg1 = false;
+        if (Indoors)
+        {
+            int bg1 = 0, bg2 = 0;
+            for (int row = 0; row < Height; row++)
+            {
+                float rx = Rows[row * 2], ry = Rows[row * 2 + 1];
+                int src = row * Ppu.kPpuXPixels + k - e;
+                for (int x = DrawnFrom; x < DrawnTo; x++)
+                    if ((TileAt((int)rx + x, ry) & 0xff) != 0)
+                    {
+                        int layer = ppu.EnhLayer(src + x);
+                        if (layer == 0) bg1++;
+                        else if (layer == 1) bg2++;
+                    }
+            }
+            WaterOnBg1 = bg1 > bg2;
+        }
+        for (int row = 0; row < Height; row++)
+        {
+            float rx = Rows[row * 2], ry = Rows[row * 2 + 1];
+            int src = row * Ppu.kPpuXPixels + k - e;
+            for (int x = DrawnFrom; x < DrawnTo;)
+            {
+                // a tile's run of pixels on this row
+                int wx = (int)rx + x;
+                int runEnd = System.Math.Min(DrawnTo, x + (8 - (wx & 7)));
+                // (in a room: a tile at the water's edge - a pool's rim drawn on it - teaches no color)
+                if ((TileAt(wx, ry) & 0xff) != 0 && !(Indoors && EdgeTile(wx, ry)))
+                    for (int i = x; i < runEnd; i++)
+                    {
+                        int layer = ppu.EnhLayer(src + i);
+                        if (!(layer == 5 || (WaterOnBg1 ? layer == 0 : layer == 1)))
+                            continue;
+                        int o = row * scale * pitch + i * scale * 4;
+                        int c = pixels[o + 2] | pixels[o + 1] << 8 | pixels[o] << 16;   // (BGRA bytes)
+                        s_colorCount[c] = s_colorCount.TryGetValue(c, out int n) ? n + 1 : 1;
+                        total++;
+                    }
+                x = runEnd;
+            }
+        }
+        HasWater = total != 0;
+        WaterPixels = total;
+        int min = System.Math.Max(16, total / 400);
+        s_colorList.Clear();
+        foreach (var (c, n) in s_colorCount)
+            if (n >= min)
+                s_colorList.Add((c, n));
+        if (s_colorList.Count > kMaxWaterColors)
+        {
+            s_colorList.Sort((a, b) => b.Count.CompareTo(a.Count));
+            Diagnostics.GameLog.LogOnce("hdwatercolors", $"HD scene: {s_colorList.Count} colors seen often on the water, the {kMaxWaterColors} most seen kept");
+        }
+        for (int i = 0; i < s_colorList.Count && i < kMaxWaterColors; i++)
+        {
+            int c = s_colorList[i].Color;
+            WaterColors.Add(((byte)c, (byte)(c >> 8), (byte)(c >> 16)));
+        }
+    }
+
+    // Link, the follower and the sprites in play, each mirrored under its feet (the lowest row its box shows a sprite
+    // pixel on), unless swimming (feet in deep water: in the water, not above it).
+    private static void FindMirrors(Ppu ppu)
+    {
+        Mirror(ppu, link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX, link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY, -4, 20, -12, 30);
+        // The follower (Zelda, the old man, the maiden...): drawn where the trail's point tagalong_var2 is.
+        if (follower_indicator != 0)
+        {
+            int t = tagalong_var2;
+            int fx = Get_tagalong_x_hi(t) << 8 | Get_tagalong_x_lo(t), fy = Get_tagalong_y_hi(t) << 8 | Get_tagalong_y_lo(t);
+            // (her own 16 pixels across only: Link, often right by her, would lend her his feet and his pixels)
+            Mirror(ppu, fx - BG2HOFS_copy2 - MotionSmoothing.CamDX, fy - BG2VOFS_copy2 - MotionSmoothing.CamDY, 0, 16, -12, 30);
+        }
+        for (int i = 0; i < 16; i++)
+        {
+            if (sprite_state[i] == 0)
+                continue;
+            int x = Sprite.Sprite_GetX(i) - BG2HOFS_copy2 - MotionSmoothing.CamDX;
+            int z = sprite_z[i];
+            int y = Sprite.Sprite_GetY(i) - BG2VOFS_copy2 - MotionSmoothing.CamDY - z;
+            // floating (a great fairy over her pond): the water under it is where its shadow lies, z further down (its
+            // place on the ground); its body mirrored from there, the shadow and the air under the body left out
+            Mirror(ppu, x, y, -8, 24, -16, 24, z > 0 ? y + z + 8 : int.MinValue, y + 24);
+        }
+    }
+
+    private static void Mirror(Ppu ppu, int relX, int relY, int x0, int x1, int y0, int y1, int ground = int.MinValue, int bodyBottom = 0)
+    {
+        if (Mirrors.Count >= kMaxMirrors)
+            return;
+        int e = ppu.extraLeftRight;
+        const int k = Ppu.kPpuExtraLeftRight;
+        int left = System.Math.Max(relX - ppu.viewShiftX + e + x0, 0);
+        int right = System.Math.Min(relX - ppu.viewShiftX + e + x1, Width);
+        int top = System.Math.Max(relY + ppu.viewShiftY + y0, 0);
+        int bottom = System.Math.Min(relY + ppu.viewShiftY + y1, Height);
+        if (left >= right || top >= bottom)
+            return;
+        int feet = -1;
+        if (ground != int.MinValue)
+        {
+            // floating: the water's surface at its ground, whatever is drawn below its body (its shadow, sparkles)
+            feet = ground + ppu.viewShiftY;
+            if (feet >= Height || feet <= top)
+                return;
+            bottom = feet + 1;
+        }
+        for (int row = bottom - 1; row >= top && feet < 0; row--)
+            for (int x = left; x < right; x++)
+                if (ppu.enhObj[row * Ppu.kPpuXPixels + k - e + x] != 0) { feet = row; break; }
+        if (feet < 0)
+            return;
+        int cx = (int)WorldLeft + (left + right) / 2, cy = (int)WorldTop + feet - 2;
+        if ((Indoors ? RoomTileAttr(cx, cy) : OwExtTilemap.TileAttr(cx, cy)) == 0x08)
+            return;
+        // a floating body: its shadow and the air under it are not mirrored, only the body above them
+        int gap = ground == int.MinValue ? 0 : System.Math.Clamp(feet - (bodyBottom + ppu.viewShiftY), 0, feet - top);
+        Mirrors.Add((left, right, feet, feet - top + 1, gap));
+    }
+
+    // ---- lights
+
+    private static void UpdateLantern(Ppu ppu, int frame)
+    {
+        int e = ppu.extraLeftRight;
+        Ambient = System.Math.Min(0.06f + 0.22f * dung_num_lit_torches, 0.95f);
+        bool lamp = link_item_torch != 0;
+        Flicker = 1f + 0.04f * (float)System.Math.Sin(frame * 0.21) + 0.03f * (float)System.Math.Sin(frame * 0.123 + 1.7);
+        LightX = link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX - ppu.viewShiftX + e + 8;
+        LightY = link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY + ppu.viewShiftY + 12;
+        int face = (link_direction_facing >> 1) & 3;   // 0 up, 1 down, 2 left, 3 right
+        FaceX = face == 2 ? -1 : face == 3 ? 1 : 0;
+        FaceY = face == 0 ? -1 : face == 1 ? 1 : 0;
+        // Link's light is his lamp's cone only: none without the lamp (LightR2 its length), and only where it is dark
+        LightR1 = 0;
+        LightR2 = lamp ? 88 : 0;
+        LightStrength = lamp ? 1f : 0f;
+        Windows.Clear();
+        if (Ambience)
+        {
+            // a lit room: a dim light rather than the dark, brighter with each torch that burns; no lamp (it is lit)
+            Ambient = System.Math.Min(0.58f + 0.08f * dung_num_lit_torches, 0.95f);
+            LightStrength = 0;
+            LightR2 = 0;
+            // a house by day: the sun comes in by its windows, and the room is brighter for it
+            if (SunLight > 0.01f && cur_palace_index_x2 == 0xff)
+            {
+                FindWindows();
+                foreach (var w in s_roomWindows)
+                    if (Windows.Count < kMaxWindows)
+                        Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx, w.Dy));
+                if (Windows.Count > 0)
+                    Ambient = System.Math.Min(Ambient + 0.08f * SunLight, 0.9f);
+            }
+        }
+    }
+
+    // The house's windows (once per room): its objects read from the game's room data as the game draws them
+    // (Dungeon_LoadRoom: three lists of 3-byte objects, each ended by 0xFFFF, its doors after 0xFFF0).
+    private static void FindWindows()
+    {
+        int room = dungeon_room_index;
+        if (room == s_windowsRoom)
+            return;
+        s_windowsRoom = room;
+        s_roomWindows.Clear();
+        try
+        {
+            byte[] data = Assets.g_asset_ptrs[Assets.kDungeonRoom_idx];
+            int at = Assets.g_asset_offsets[Assets.kDungeonRoom_idx] + RoomStore.RoomData(room) + 2;   // (its floors, its layout)
+            int x0 = (room & 0xf) * 512, y0 = (room >> 4) * 512;
+            for (int layer = 0; layer < 3; layer++)
+            {
+                bool doors = false;
+                for (int guard = 0; guard < 600 && at + 1 < data.Length; guard++)
+                {
+                    int d = data[at] | data[at + 1] << 8;
+                    if (d == 0xffff) { at += 2; break; }
+                    if (d == 0xfff0) { doors = true; at += 2; continue; }
+                    if (doors) { at += 2; continue; }
+                    int b0 = data[at], b1 = data[at + 1], id = data[at + 2];
+                    at += 3;
+                    if ((b0 & 0xfc) == 0xfc || id >= 0xf8)
+                        continue;
+                    if (id is not (0x3a or 0x3b or 0x76 or 0x77))
+                        continue;
+                    int x = b0 >> 2, y = b1 >> 2, n = ((b0 & 3) << 2 | (b1 & 3)) + 1;
+                    for (int k = 0; k < n; k++)
+                        if (id is 0x3a or 0x3b)
+                        {
+                            // above or below: 4 tiles wide, every 8; the light goes down from the wall above, up from below
+                            bool top = (y & 31) < 16;
+                            s_roomWindows.Add((x0 + (x + 8 * k + 2) * 8, y0 + (y + (top ? 3 : 0)) * 8, 0, top ? 1 : -1));
+                        }
+                        else
+                        {
+                            // left or right: 4 tiles high, every 8; the light goes right from the left wall, left from the right
+                            bool left = (x & 31) < 16;
+                            s_roomWindows.Add((x0 + (x + (left ? 3 : 0)) * 8, y0 + (y + 8 * k + 2) * 8, left ? 1 : -1, 0));
+                        }
+                }
+            }
+        }
+        catch (System.Exception) { s_roomWindows.Clear(); }
+        Diagnostics.GameLog.LogOnce($"windows{room:x}", $"HD daylight: room {room:x4}, {s_roomWindows.Count} window(s): " + string.Join(" ", s_roomWindows.ConvertAll(w => $"({w.X & 511},{w.Y & 511} {w.Dx},{w.Dy})")));
+    }
+
+    // The game's own shadows in the OAM drawn this frame (SpriteDraw_Shadow_custom: tile 0x6C, or 0x38 for the
+    // small one, palette 4), at OAM coordinates (relative to the camera, before the wide camera's shift).
+    private static readonly List<(int x, int y)> s_gameShadows = new();
+
+    // The characters in play on the ground with no shadow of their own, and drawn (some sprites are in play but draw
+    // nothing: hidden, waiting): a soft oval where the game puts its own shadows (SpriteDraw_Shadow: under the
+    // character's position, not its drawing, which a sword or a neighbour can stretch).
+    private static void FindShadows(Ppu ppu)
+    {
+        GameShadows(ppu);
+        int e = ppu.extraLeftRight;
+        const int k = Ppu.kPpuExtraLeftRight;
+        for (int i = 0; i < 16 && Shadows.Count < kMaxShadows; i++)
+        {
+            if (sprite_state[i] != 9 || sprite_z[i] != 0)
+                continue;   // not in play, or in the air
+            int relX = Sprite.Sprite_GetX(i) - BG2HOFS_copy2 - MotionSmoothing.CamDX, relY = Sprite.Sprite_GetY(i) - BG2VOFS_copy2 - MotionSmoothing.CamDY;
+            if (sprite_type[i] == 0x41 && sprite_C[i] != 0)
+                continue;   // a guard's probe (Sprite_SpawnProbeAlways): invisible, flying ahead of him to look for Link
+            if (sprite_type[i] == 0xbb && sprite_subtype2[i] == 0 && GameHost.Menus.IsShopKeeperHidden())
+                continue;   // a shopkeeper a mod hides (Api.Shops.KeeperHidden): its person has its own shadow
+            if (HasGameShadow(relX, relY))
+                continue;   // the game draws its own (sprite_flags3 & 0x10 is only one of the ways it does)
+            int bx = relX - ppu.viewShiftX + e, by = relY + ppu.viewShiftY;
+            if (bx < -16 || bx >= Width || by < -16 || by >= Height)
+                continue;   // not on the screen
+            bool drawn = false;
+            for (int y = System.Math.Max(by, 0); y < System.Math.Min(by + 16, Height) && !drawn; y++)
+                for (int x = System.Math.Max(bx, 0); x < System.Math.Min(bx + 16, Width); x++)
+                    if (ppu.enhObj[y * Ppu.kPpuXPixels + k - e + x] != 0) { drawn = true; break; }
+            if (!drawn)
+                continue;
+            // its OAM priority (Sprite_PrepOamCoord: sprite_oam_flags ^ sprite_obj_prio) as a level, 4p + 2
+            int level = (((sprite_oam_flags[i] ^ sprite_obj_prio[i]) >> 4) & 3) * 4 + 2;
+            Shadows.Add((bx + 8, by + 15, level));
+        }
+    }
+
+    private static void GameShadows(Ppu ppu)
+    {
+        s_gameShadows.Clear();
+        for (int index = 0; index < 0x100; index += 2)
+        {
+            int y = ppu.oam[index] >> 8;
+            if (y == 0xf0)
+                continue;
+            int tile = ppu.oam[index + 1] & 0x1ff, attr = ppu.oam[index + 1] >> 8;
+            if ((tile != 0x6c && tile != 0x38) || (attr & 0x0e) != 0x08)
+                continue;
+            int high = ppu.oam[0x100 + (index >> 4)] >> (index & 15);
+            s_gameShadows.Add(((ppu.oam[index] & 0xff) + (high & 1) * 256, y));
+        }
+    }
+
+    // A game shadow under the character at (relX, relY): the game puts it at its X, 2 to 11 pixels below its Y.
+    private static bool HasGameShadow(int relX, int relY)
+    {
+        foreach (var (x, y) in s_gameShadows)
+        {
+            int dx = ((x - relX) & 0x1ff) is var d && d >= 256 ? d - 512 : d;
+            int dy = ((y - relY) & 0xff) is var v && v >= 128 ? v - 256 : v;
+            if (System.Math.Abs(dx) <= 8 && dy >= -4 && dy <= 24)
+                return true;
+        }
+        return false;
+    }
+}

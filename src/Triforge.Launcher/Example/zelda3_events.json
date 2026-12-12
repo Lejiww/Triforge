@@ -1,0 +1,420 @@
+{
+  "Version": 1,
+  "Switches": [
+    "Gem found",
+    "Gem given back"
+  ],
+  "Variables": [],
+  "Events": [
+    {
+      "Id": 1,
+      "Name": "Elder",
+      "Map": "map:1",
+      "X": 23,
+      "Y": 22,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": 22,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": [
+            {
+              "Op": "balloon",
+              "N": [
+                -1,
+                0,
+                1
+              ],
+              "T": ""
+            },
+            {
+              "Op": "text",
+              "N": [],
+              "T": "Ah, a traveller! I dropped my gem\nin the Quiet Cave, north of here.\nWould you bring it back to me?"
+            }
+          ]
+        },
+        {
+          "Switch1": 1,
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": 22,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": [
+            {
+              "Op": "text",
+              "N": [],
+              "T": "My gem! You found it!\nThank you, thank you.\nPlease, take these rupees."
+            },
+            {
+              "Op": "ownitem",
+              "N": [
+                1,
+                0
+              ],
+              "T": ""
+            },
+            {
+              "Op": "rupees",
+              "N": [
+                50
+              ],
+              "T": ""
+            },
+            {
+              "Op": "sound",
+              "N": [
+                527
+              ],
+              "T": ""
+            },
+            {
+              "Op": "switch",
+              "N": [
+                2,
+                2,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        },
+        {
+          "Switch1": 2,
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": 22,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": [
+            {
+              "Op": "text",
+              "N": [],
+              "T": "Thank you again, young hero.\nThe village is peaceful today."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 2,
+      "Name": "Sign",
+      "Map": "map:1",
+      "X": 17,
+      "Y": 24,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": [
+            {
+              "Op": "text",
+              "N": [],
+              "T": "North: the Quiet Cave.\nSouth: the village."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 3,
+      "Name": "To the cave",
+      "Map": "map:1",
+      "X": 19,
+      "Y": 1,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Trigger": "Touch",
+          "Commands": [
+            {
+              "Op": "transfer",
+              "N": [
+                3,
+                2,
+                11,
+                12,
+                1,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 4,
+      "Name": "To the cave",
+      "Map": "map:1",
+      "X": 20,
+      "Y": 1,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Trigger": "Touch",
+          "Commands": [
+            {
+              "Op": "transfer",
+              "N": [
+                3,
+                2,
+                12,
+                12,
+                1,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 5,
+      "Name": "Gem chest",
+      "Map": "map:2",
+      "X": 12,
+      "Y": 3,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": 180,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": false,
+          "Commands": [
+            {
+              "Op": "sound",
+              "N": [
+                526
+              ],
+              "T": ""
+            },
+            {
+              "Op": "text",
+              "N": [],
+              "T": "You found the Lost Gem!\nPress Y to look at it."
+            },
+            {
+              "Op": "ownitem",
+              "N": [
+                1,
+                1
+              ],
+              "T": ""
+            },
+            {
+              "Op": "switch",
+              "N": [
+                1,
+                1,
+                1
+              ],
+              "T": ""
+            },
+            {
+              "Op": "selfswitch",
+              "N": [
+                0,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        },
+        {
+          "SelfSwitch": "A",
+          "Item": -1,
+          "Sprite": 180,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": false,
+          "Commands": [
+            {
+              "Op": "text",
+              "N": [],
+              "T": "It is empty."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 6,
+      "Name": "Out",
+      "Map": "map:2",
+      "X": 11,
+      "Y": 14,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Trigger": "Touch",
+          "Commands": [
+            {
+              "Op": "transfer",
+              "N": [
+                3,
+                1,
+                19,
+                3,
+                2,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "Id": 7,
+      "Name": "Out",
+      "Map": "map:2",
+      "X": 12,
+      "Y": 14,
+      "Pages": [
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Commands": []
+        },
+        {
+          "SelfSwitch": "",
+          "Item": -1,
+          "Sprite": -1,
+          "GameBehavior": false,
+          "Speed": 2,
+          "Stepping": true,
+          "Trigger": "Touch",
+          "Commands": [
+            {
+              "Op": "transfer",
+              "N": [
+                3,
+                1,
+                20,
+                3,
+                2,
+                1
+              ],
+              "T": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "Common": [
+    {
+      "Id": 1,
+      "Name": "The gem glows",
+      "Trigger": "Call",
+      "Commands": [
+        {
+          "Op": "sound",
+          "N": [
+            539
+          ],
+          "T": ""
+        },
+        {
+          "Op": "flash",
+          "N": [],
+          "T": ""
+        },
+        {
+          "Op": "text",
+          "N": [],
+          "T": "The gem glows softly in your hands.\nThe elder must miss it."
+        }
+      ]
+    }
+  ],
+  "NextEventId": 8,
+  "NextCommonId": 2
+}

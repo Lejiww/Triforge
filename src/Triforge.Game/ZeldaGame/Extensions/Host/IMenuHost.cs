@@ -1,0 +1,51 @@
+namespace Triforge.ZeldaGame;
+
+/// <summary>The menus and what is drawn over the game: the item menu's pages, the HUD, the maps, the shops, the bombs.</summary>
+public interface IMenuHost
+{
+    /// <summary>The HUD's parts are moved or hidden (<see cref="LayoutHud"/> asked as the HUD goes to the screen).</summary>
+    bool LaysOutHud { get; }
+    /// <summary>The HUD's 165 tiles (32 a row) as the game made them, laid out again in place.</summary>
+    void LayoutHud(ushort[] tiles);
+    /// <summary>A shop's ware (7 red potion ... 13 bee): its price, the game's given (the game data's own when changed).</summary>
+    int WarePrice(int ware, int price);
+    /// <summary>A ware whose price is not the game's: its price drawn under it (screen pixels of the ware's top left).</summary>
+    void DrawWarePrice(int x, int y, int price);
+    /// <summary>The item menu opens: its other pages start on the game's.</summary>
+    void OnItemMenuOpened();
+    /// <summary>
+    /// The item menu reads its buttons (true: L / R hold items): its other pages turn with L / R. True when the game's
+    /// menu must not read the buttons this frame.
+    /// </summary>
+    bool ItemMenuTakesInput(bool lrHoldItems);
+    /// <summary>How many pages the item menu shows besides the game's.</summary>
+    int ItemMenuPageCount();
+    /// <summary>The items besides the game's (Link's item menu page and Y button), null without them.</summary>
+    IModItemHost ModItems { get; }
+
+    /// <summary>The HUD's key icon left blank (as the game does with no key): another one is drawn.</summary>
+    bool HideHudKeyIcon { get; }
+    /// <summary>The item menu's big key (its dungeon items' corner) not drawn: another one is drawn.</summary>
+    bool HideMenuBigKey { get; }
+
+    /// <summary>X pressed for the map (Module09_00_PlayerControl): false keeps the game's map (and a world's own map
+    /// screen) from opening, something else shown instead.</summary>
+    bool MapOpens();
+    /// <summary>X pressed for the map in a dungeon the game has no map of: that dungeon's map screen.</summary>
+    void OpenModDungeonMap();
+
+    /// <summary>The ware in a shop's place (0-2) as the shopkeeper puts out his items (the game's item: his subtype 7-13); null keeps the game's.</summary>
+    IShopWare WareAt(int place, int item);
+    /// <summary>The game's ware (7-13) put at a shop's place (0-2) as the shopkeeper puts out his items, the game's given.</summary>
+    int ShopItem(int place, int item);
+    /// <summary>The shopkeeper is not there (someone else in his place): not drawn, silent, not in Link's way; his items still put out.</summary>
+    bool IsShopKeeperHidden();
+
+    /// <summary>Bomb_Draw (ancilla slot, screen x, y of the bomb lifted by z, its fuse flashing): true when another look
+    /// was drawn instead of the game's bomb or blast.</summary>
+    bool DrawsBomb(int k, int x, int y, int z, bool flashing);
+
+    /// <summary>The title screen's wait ran out (Intro_WaitPlayer, Intro_WaitBeforeAttract): true keeps the title waiting
+    /// another while instead of starting the attract mode.</summary>
+    bool TitleStays();
+}

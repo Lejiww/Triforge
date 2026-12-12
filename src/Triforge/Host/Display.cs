@@ -1,0 +1,171 @@
+using System;
+using System.Runtime.InteropServices;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Triforge.Host.DevTools;
+using Triforge.Snes;
+using Triforge.ZeldaGame;
+using Triforge.Presentation;
+using Triforge.Diagnostics;
+
+namespace Triforge.Host;
+
+/// <summary>
+/// The window: its size and fullscreen mode from the settings, VSync, its title (with the FPS counters when ShowFps =
+/// Title), and the size of the game's picture (the SNES's 256 x 224 plus the widescreen columns and the taller screen).
+/// </summary>
+public sealed class Display
+{
+    // The window is never smaller than this (the HD screens are made to fit it); not for the tests' pictures (TF_SHOT),
+    // whose window size is fixed.
+    private const int kMinWindowWidth = 960, kMinWindowHeight = 540;   // (16:9: a 1280 x 720 window keeps its height)
+
+    private readonly GraphicsDeviceManager _graphics;
+    private readonly GameWindow _window;
+    private (int, int, int, int, int, int) _appliedDisplay;
+    private bool _titlePerf;
+
+    public Display(GraphicsDeviceManager graphics, GameWindow window)
+    {
+        _graphics = graphics;
+        _window = window;
+    }
+
+    /// <summary>The game's picture: 256 + the extra columns on both sides.</summary>
+    public int SnesWidth { get; private set; } = 256;
+
+    /// <summary>The game's picture: 224, or 240 with the taller screen.</summary>
+    public int SnesHeight { get; private set; } = 224;
+
+    private static bool MinWindow => !TestRun.Requested;
+
+    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern void SDL_SetWindowMinimumSize(IntPtr window, int minW, int minH);
+
+    /// <summary>
+    /// ExtendedAspectRatio = auto: extra columns on each side so the picture has the shape of the screen
+    /// (the chosen Resolution, or the desktop), within the PPU's 96 extra columns. Same features as the
+    /// config parser adds for a fixed widescreen ratio.
+    /// </summary>
+    public static void ResolveAutoAspect(Config cfg)
+    {
+        if (!cfg.AutoAspect)
+            return;
+        double aspect;
+        if (cfg.WindowWidth > 0 && cfg.WindowHeight > 0)
+            aspect = (double)cfg.WindowWidth / cfg.WindowHeight;
+        else
+        {
+            var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            aspect = (double)mode.Width / mode.Height;
+        }
+        int h = cfg.ExtendY ? 240 : 224;
+        int extra = (int)Math.Round((aspect * h - 256) / 2);
+        cfg.ExtendedAspectRatio = (byte)Math.Clamp(extra, 0, (int)Ppu.kPpuExtraLeftRight);
+        if (cfg.ExtendedAspectRatio != 0)
+            cfg.Features0 |= Features.kFeatures0_ExtendScreen64 | Features.kFeatures0_WidescreenVisualFixes;
+    }
+
+    /// <summary>The picture's size, as the C's main.c: g_snes_width = extended_aspect_ratio * 2 + 256.</summary>
+    public void SetPictureSize(Config cfg)
+    {
+        SnesWidth = cfg.ExtendedAspectRatio * 2 + 256;
+        SnesHeight = cfg.ExtendY ? 240 : 224;
+    }
+
+    private (int, int, int, int, int, int) DisplayKey()
+    {
+        var cfg = Config.Instance;
+        return (cfg.WindowScale, cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, SnesWidth, SnesHeight);
+    }
+
+    /// <summary>
+    /// Window / fullscreen size from WindowScale, WindowSize ("Auto" or WxH) and Fullscreen:
+    /// windowed = WxH or the SNES picture times WindowScale; fullscreen = WxH as a real video mode
+    /// switch, or the desktop resolution (borderless) when WindowSize is Auto.
+    /// </summary>
+    public void ApplyMode()
+    {
+        var cfg = Config.Instance;
+        int windowScale = cfg.WindowScale == 0 ? 3 : Math.Min((int)cfg.WindowScale, 10);
+        bool fixedSize = cfg.WindowWidth > 0 && cfg.WindowHeight > 0;
+        bool fullscreen = cfg.Fullscreen != 0;
+        int w, h;
+        if (fixedSize)
+            (w, h) = (cfg.WindowWidth, cfg.WindowHeight);
+        else if (fullscreen)
+            (w, h) = (GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width, GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height);
+        else
+            (w, h) = (SnesWidth * windowScale, SnesHeight * windowScale);
+        if (!fullscreen && MinWindow)
+            (w, h) = (Math.Max(w, kMinWindowWidth), Math.Max(h, kMinWindowHeight));
+        _graphics.HardwareModeSwitch = fullscreen && fixedSize;
+        _graphics.PreferredBackBufferWidth = w;
+        _graphics.PreferredBackBufferHeight = h;
+        _graphics.IsFullScreen = fullscreen;
+        // VSync waits for the screen refresh (no tearing) but then the picture rate can't pass the refresh rate
+        // the driver really uses; off, the FPS limit paces drawing by itself.
+        _graphics.SynchronizeWithVerticalRetrace = cfg.VSync && cfg.FpsLimit > 0;
+        _appliedDisplay = DisplayKey();
+        _graphics.ApplyChanges();
+        if (MinWindow)
+            try { SDL_SetWindowMinimumSize(_window.Handle, kMinWindowWidth, kMinWindowHeight); }
+            catch (Exception ex) { GameLog.LogOnce("minsize", "window minimum size: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// The options menu changed a setting: only a change of the window / screen settings resizes the window (a size
+    /// set with the mouse stays); VSync alone keeps the size.
+    /// </summary>
+    public void ApplyLiveChanges(GraphicsDevice gd)
+    {
+        var cfg = Config.Instance;
+        bool vsync = cfg.VSync && cfg.FpsLimit > 0;
+        if (DisplayKey() != _appliedDisplay)
+            ApplyMode();
+        else if (_graphics.SynchronizeWithVerticalRetrace != vsync)
+        {
+            _graphics.PreferredBackBufferWidth = gd.PresentationParameters.BackBufferWidth;
+            _graphics.PreferredBackBufferHeight = gd.PresentationParameters.BackBufferHeight;
+            _graphics.SynchronizeWithVerticalRetrace = vsync;
+            _graphics.ApplyChanges();
+        }
+    }
+
+    /// <summary>The FPS counters' place changed (ShowFps), or they ticked while in the title.</summary>
+    public bool TitleOutOfDate(bool perfTick) => perfTick || PerfCounter.InTitle != _titlePerf;
+
+    /// <summary>The window's title, with the FPS / UPS counters when ShowFps = Title.</summary>
+    public void UpdateTitle(bool autoTest)
+    {
+        _titlePerf = PerfCounter.InTitle;
+        string title = "The Legend of Zelda: A Link to the Past" + (autoTest ? " [AUTOTEST]" : "");
+        if (_titlePerf)
+            title += " - " + PerfCounter.Text(PerfCounter.TitleMode);
+        if (_window.Title != title)
+            _window.Title = title;
+    }
+
+    /// <summary>
+    /// Where the picture goes in the window, centred: the largest whole multiple of its size, or with FillScreen the
+    /// largest size that keeps its shape. <paramref name="scale"/>: the whole multiple.
+    /// </summary>
+    public Rectangle PictureRect(Viewport view, out int scale)
+    {
+        int viewW = view.Width, viewH = view.Height;
+        int scaledW, scaledH;
+        scale = Math.Max(1, Math.Min(viewW / SnesWidth, viewH / SnesHeight));
+        if (Config.Instance.FillScreen)
+        {
+            float f = Math.Min((float)viewW / SnesWidth, (float)viewH / SnesHeight);
+            scaledW = (int)Math.Round(SnesWidth * f);
+            scaledH = (int)Math.Round(SnesHeight * f);
+        }
+        else
+        {
+            scaledW = SnesWidth * scale;
+            scaledH = SnesHeight * scale;
+        }
+        return new Rectangle((viewW - scaledW) / 2, (viewH - scaledH) / 2, scaledW, scaledH);
+    }
+}

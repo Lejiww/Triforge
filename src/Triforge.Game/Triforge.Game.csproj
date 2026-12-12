@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Layer 0-1: the original game. The SNES hardware (Snes/), the C port (ZeldaGame/; its additions in
+       ZeldaGame/Extensions/, the layers above reached only through GameHost), the logs, the music decoders. -->
+  <ItemGroup>
+    <PackageReference Include="Concentus" Version="2.2.2" />
+    <PackageReference Include="Concentus.Oggfile" Version="1.0.7" />
+    <PackageReference Include="NLayer" Version="1.16.0" />
+    <PackageReference Include="NVorbis" Version="0.10.5" />
+  </ItemGroup>
+  <!-- The engine's layers above see this one's internals (one assembly before the split); the mods do not. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Triforge.Engine" />
+    <InternalsVisibleTo Include="Triforge.Presentation" />
+    <InternalsVisibleTo Include="Triforge.Api" />
+    <InternalsVisibleTo Include="Triforge" />
+    <InternalsVisibleTo Include="TriforgeEditor" />
+  </ItemGroup>
+</Project>

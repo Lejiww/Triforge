@@ -1,0 +1,43 @@
+using System;
+using Microsoft.Xna.Framework;
+using Triforge.Presentation.Ui;
+
+namespace Triforge.Api;
+
+/// <summary>What the mods draw on the HD screens with their own pictures and the controller's buttons.</summary>
+public static class ModPainting
+{
+    /// <summary>A frame of a mod's picture drawn into a rectangle (sharp pixels when enlarged).</summary>
+    public static void Image(this UiPainter p, ModImage image, int frame, Rectangle dest, bool flipX = false)
+    {
+        if (image == null)
+            return;
+        image.FrameOrigin(frame, out int sx, out int sy);
+        p.DrawPixels(image.Pixels, new Rectangle(sx, sy, image.FrameWidth, image.FrameHeight), dest, flipX);
+    }
+
+    /// <summary>
+    /// Control hints with the controller's own buttons (<see cref="ButtonGraphics"/>, whole pixels), then
+    /// what they do: <c>p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))</c>.
+    /// Returns the width used.
+    /// </summary>
+    public static float PadHints(this UiPainter p, float x, float y, params (Buttons[] buttons, string what)[] hints)
+    {
+        float S = p.S;
+        float x0 = x, lh = p.LineHeight(UiTextSize.Small);
+        int k = Math.Max(1, (int)Math.Round((lh + 2 * S) / 11f));
+        foreach (var (buttons, what) in hints)
+        {
+            foreach (var b in buttons)
+            {
+                var img = ButtonGraphics.Instance.Of(b);
+                int w = img.FrameWidth * k, h = img.FrameHeight * k;
+                p.Image(img, 0, new Rectangle((int)x, (int)(y + (lh - h) / 2), w, h));
+                x += w + 3 * S;
+            }
+            x += 4 * S;
+            x += p.Text(what, x, y, UiTheme.Dim, UiTextSize.Small) + 18 * S;
+        }
+        return x - x0;
+    }
+}

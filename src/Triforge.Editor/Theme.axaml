@@ -1,0 +1,340 @@
+<!--
+  The editor's look, "Evening" (chosen by the user on 2026-11-16, the launcher's own colours): a warm plum night, honey
+  and cream; soft rounded islands with no lines between them; the chosen thing honey with dark text. Fraunces for the
+  titles, Nunito for the text. The same tokens in code: Views/Ui.cs.
+-->
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="Triforge.Editor.Theme">
+  <Styles.Resources>
+    <FontFamily x:Key="TextFont">avares://TriforgeEditor/Assets/Fonts#Nunito</FontFamily>
+    <FontFamily x:Key="TitleFont">avares://TriforgeEditor/Assets/Fonts#Fraunces</FontFamily>
+    <SolidColorBrush x:Key="Bg" Color="#1d1219"/>
+    <SolidColorBrush x:Key="S1" Color="#2c1c27"/>
+    <SolidColorBrush x:Key="S2" Color="#3a2734"/>
+    <SolidColorBrush x:Key="S3" Color="#3a2734"/>
+    <SolidColorBrush x:Key="S3Hover" Color="#4a3242"/>
+    <SolidColorBrush x:Key="Deep" Color="#150d12"/>
+    <SolidColorBrush x:Key="Frame" Color="#4a3442"/>
+    <!-- the edge of every field (text, list to choose, number): always seen, lighter under the mouse, gold when typing -->
+    <SolidColorBrush x:Key="Edge" Color="#6b5163"/>
+    <SolidColorBrush x:Key="EdgeHover" Color="#8c6d82"/>
+    <SolidColorBrush x:Key="TextControlBorderBrush" Color="#6b5163"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#8c6d82"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="TextControlBorderBrushDisabled" Color="#5e4656"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="#6b5163"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="#8c6d82"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushPressed" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#5e4656"/>
+    <SolidColorBrush x:Key="Bar" Color="#24161f"/>
+    <SolidColorBrush x:Key="BarTxt" Color="#f7ece2"/>
+    <SolidColorBrush x:Key="TabOn" Color="#3a2734"/>
+    <SolidColorBrush x:Key="Gold" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="Gold2" Color="#f7d49e"/>
+    <SolidColorBrush x:Key="GoldTxt" Color="#2a1820"/>
+    <SolidColorBrush x:Key="Ring" Color="#f7ece2"/>
+    <SolidColorBrush x:Key="Section" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="Txt" Color="#f7ece2"/>
+    <SolidColorBrush x:Key="Mut" Color="#b9a7b0"/>
+    <SolidColorBrush x:Key="Soft" Color="#3a2734"/>
+    <SolidColorBrush x:Key="Teal" Color="#d9c9d0"/>
+    <SolidColorBrush x:Key="Play" Color="#6cc47a"/>
+    <SolidColorBrush x:Key="PlayHover" Color="#82d68f"/>
+    <SolidColorBrush x:Key="PlayTxt" Color="#14301a"/>
+    <!-- the lists: the chosen line honey, its text dark; the line under the mouse lighter -->
+    <SolidColorBrush x:Key="TreeViewItemBackgroundSelected" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPointerOver" Color="#f7d49e"/>
+    <SolidColorBrush x:Key="TreeViewItemBackgroundSelectedPressed" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="TreeViewItemForegroundSelected" Color="#2a1820"/>
+    <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPointerOver" Color="#2a1820"/>
+    <SolidColorBrush x:Key="TreeViewItemForegroundSelectedPressed" Color="#2a1820"/>
+    <SolidColorBrush x:Key="TreeViewItemBackgroundPointerOver" Color="#4a3242"/>
+    <SolidColorBrush x:Key="TreeViewItemForeground" Color="#f7ece2"/>
+    <SolidColorBrush x:Key="TreeViewItemForegroundPointerOver" Color="#ffffff"/>
+    <SolidColorBrush x:Key="ListBoxItemBackgroundSelected" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPointerOver" Color="#f7d49e"/>
+    <SolidColorBrush x:Key="ListBoxItemBackgroundSelectedPressed" Color="#f2c17d"/>
+    <SolidColorBrush x:Key="ListBoxItemForegroundSelected" Color="#2a1820"/>
+    <SolidColorBrush x:Key="ListBoxItemForegroundSelectedPointerOver" Color="#2a1820"/>
+    <SolidColorBrush x:Key="ListBoxItemBackgroundPointerOver" Color="#4a3242"/>
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="OverlayCornerRadius">12</CornerRadius>
+  </Styles.Resources>
+
+  <Style Selector="Window">
+    <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
+    <Setter Property="FontSize" Value="14"/>
+    <Setter Property="Foreground" Value="{StaticResource Txt}"/>
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+  </Style>
+
+  <!-- islands: the panels, soft and rounded, no frame -->
+  <Style Selector="Border.island">
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+    <Setter Property="CornerRadius" Value="14"/>
+  </Style>
+  <Style Selector="Border.well">
+    <Setter Property="Background" Value="{StaticResource Deep}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="ClipToBounds" Value="True"/>
+  </Style>
+  <!-- a card in a panel (the side column's groups, an event's head, a row of settings) -->
+  <Style Selector="Border.card">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="Padding" Value="10"/>
+  </Style>
+  <!-- a dark chip over the map (its name, the hint, the zoom) -->
+  <Style Selector="Border.chip">
+    <Setter Property="Background" Value="#b8000000"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="Padding" Value="10,5"/>
+  </Style>
+  <Style Selector="TextBlock.title">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}"/>
+    <Setter Property="FontSize" Value="16"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+  </Style>
+  <Style Selector="TextBlock.head">
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}"/>
+    <Setter Property="FontSize" Value="13.5"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Foreground" Value="{StaticResource Section}"/>
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{StaticResource Mut}"/>
+  </Style>
+
+  <!-- buttons: rounded; under the mouse lighter; the main one and a toggle on: honey with dark text -->
+  <Style Selector="Button, ToggleButton">
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Background" Value="{StaticResource S3}"/>
+    <Setter Property="Foreground" Value="{StaticResource Txt}"/>
+    <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Padding" Value="14,8"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource S3Hover}"/>
+    <Setter Property="Foreground" Value="#ffffff"/>
+  </Style>
+  <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource S3Hover}"/>
+  </Style>
+  <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource S3}"/>
+    <Setter Property="Foreground" Value="{StaticResource Txt}"/>
+    <Setter Property="Opacity" Value="0.4"/>
+  </Style>
+  <!-- a button that stands for a field (a switch or a variable chosen in its window): drawn as the fields are -->
+  <Style Selector="Button.pick">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style Selector="Button.pick:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.pick:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource EdgeHover}"/>
+  </Style>
+  <Style Selector="Button.pick:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+  </Style>
+  <!-- the title bar's window buttons (Views/TitleChrome.cs): lighter on hover, close red -->
+  <Style Selector="Button.wc">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="CornerRadius" Value="0"/>
+  </Style>
+  <Style Selector="Button.wc:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.wc:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#22ffffff"/>
+  </Style>
+  <Style Selector="Button.wc.close:pointerover /template/ ContentPresenter#PART_ContentPresenter, Button.wc.close:pressed /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#c42b1c"/>
+  </Style>
+  <Style Selector="Button.wc.close:pointerover TextBlock">
+    <Setter Property="Foreground" Value="#ffffff"/>
+  </Style>
+  <Style Selector="Button.gold, ToggleButton:checked">
+    <Setter Property="Background" Value="{StaticResource Gold}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+  </Style>
+  <Style Selector="Button.gold:pointerover /template/ ContentPresenter#PART_ContentPresenter, ToggleButton:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Gold2}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+  </Style>
+  <Style Selector="ToggleButton:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Gold}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+  </Style>
+  <Style Selector="Button.gold:disabled /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Gold}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+  </Style>
+  <!-- Test here: green -->
+  <Style Selector="Button.play">
+    <Setter Property="Background" Value="{StaticResource Play}"/>
+    <Setter Property="Foreground" Value="{StaticResource PlayTxt}"/>
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+  </Style>
+  <Style Selector="Button.play:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource PlayHover}"/>
+    <Setter Property="Foreground" Value="{StaticResource PlayTxt}"/>
+  </Style>
+  <!-- a button on the plum bar or a card: the card's colour -->
+  <Style Selector="Button.flat, ToggleButton.flat">
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+  </Style>
+  <!-- a button over the map (the zoom): see-through white -->
+  <Style Selector="Button.onmap">
+    <Setter Property="Background" Value="#1affffff"/>
+    <Setter Property="Foreground" Value="#ffffff"/>
+    <Setter Property="Padding" Value="0"/>
+    <Setter Property="Width" Value="30"/>
+    <Setter Property="Height" Value="30"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <!-- the small round choices (the moment of the story, an event's pages) -->
+  <Style Selector="ToggleButton.pill">
+    <Setter Property="CornerRadius" Value="999"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="Padding" Value="11,5"/>
+    <Setter Property="FontSize" Value="13"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+  </Style>
+  <Style Selector="ToggleButton.pill:checked">
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+  </Style>
+  <!-- the side column's three big tabs (Place, Edit, Map): an icon over the name -->
+  <Style Selector="ToggleButton.bigtab">
+    <Setter Property="CornerRadius" Value="12,12,0,0"/>
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="Foreground" Value="{StaticResource Mut}"/>
+    <Setter Property="Height" Value="58"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="Normal"/>
+    <Setter Property="HorizontalAlignment" Value="Stretch"/>
+    <Setter Property="HorizontalContentAlignment" Value="Center"/>
+  </Style>
+  <Style Selector="ToggleButton.bigtab:checked /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.bigtab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource S2}"/>
+    <Setter Property="Foreground" Value="{StaticResource Txt}"/>
+  </Style>
+  <Style Selector="ToggleButton.bigtab:checked">
+    <Setter Property="FontWeight" Value="ExtraBold"/>
+  </Style>
+  <!-- the tabs of a panel: on the plum bar; the one chosen lighter, its name cream -->
+  <Style Selector="ToggleButton.tab">
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+    <Setter Property="Foreground" Value="{StaticResource Mut}"/>
+    <Setter Property="FontFamily" Value="{StaticResource TitleFont}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Padding" Value="14,7"/>
+    <Setter Property="FontSize" Value="15"/>
+  </Style>
+  <Style Selector="ToggleButton.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource S3Hover}"/>
+    <Setter Property="Foreground" Value="#ffffff"/>
+  </Style>
+  <Style Selector="ToggleButton.tab:checked /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Gold}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+  </Style>
+  <!-- an object of the palette: its picture on a tile, ringed honey when it is the brush -->
+  <Style Selector="Button.obj">
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="5"/>
+    <Setter Property="Margin" Value="0,0,6,6"/>
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+    <Setter Property="BorderThickness" Value="2"/>
+    <Setter Property="BorderBrush" Value="Transparent"/>
+  </Style>
+  <Style Selector="Button.obj.on">
+    <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+    <Setter Property="Background" Value="{StaticResource S3Hover}"/>
+  </Style>
+  <Style Selector="Button.obj.on /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="BorderBrush" Value="{StaticResource Gold}"/>
+    <Setter Property="Background" Value="{StaticResource S3Hover}"/>
+  </Style>
+
+  <!-- the menus -->
+  <Style Selector="Menu">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+  <Style Selector="Menu > MenuItem">
+    <Setter Property="CornerRadius" Value="6"/>
+    <Setter Property="Foreground" Value="{StaticResource BarTxt}"/>
+    <Setter Property="FontFamily" Value="{StaticResource TextFont}"/>
+    <Setter Property="FontSize" Value="13.5"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Padding" Value="10,4"/>
+  </Style>
+  <Style Selector="MenuFlyoutPresenter, ContextMenu">
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+    <Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Frame}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <Style Selector="FlyoutPresenter">
+    <Setter Property="Background" Value="{StaticResource S1}"/>
+    <Setter Property="CornerRadius" Value="14"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Frame}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="8"/>
+    <Setter Property="MaxWidth" Value="900"/>
+    <Setter Property="MaxHeight" Value="900"/>
+  </Style>
+
+  <Style Selector="TreeViewItem">
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="MinHeight" Value="30"/>
+  </Style>
+  <Style Selector="ListBoxItem">
+    <Setter Property="CornerRadius" Value="8"/>
+  </Style>
+  <Style Selector="ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource Gold}"/>
+    <Setter Property="Foreground" Value="{StaticResource GoldTxt}"/>
+  </Style>
+
+  <Style Selector="TextBox, ComboBox, NumericUpDown">
+    <Setter Property="CornerRadius" Value="8"/>
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="12,9"/>
+  </Style>
+  <Style Selector="TextBox.search">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="CornerRadius" Value="10"/>
+  </Style>
+  <Style Selector="ComboBox">
+    <Setter Property="Background" Value="{StaticResource Bg}"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <!-- (transparent: its arrows take its background and would paint it square over the edge's rounded corners) -->
+  <Style Selector="NumericUpDown">
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+  </Style>
+  <!-- the number's own text box: its edge is the NumericUpDown's -->
+  <Style Selector="NumericUpDown TextBox">
+    <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <!-- a list (the event's commands, the database's rows...): its edge seen as the fields' -->
+  <Style Selector="ListBox">
+    <Setter Property="BorderBrush" Value="{StaticResource Edge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="8"/>
+  </Style>
+  <Style Selector="GridSplitter">
+    <Setter Property="Background" Value="Transparent"/>
+  </Style>
+</Styles>

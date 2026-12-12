@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mod loading screen's text (Segoe UI, Latin letters with accents). -->
+<XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
+  <Asset Type="Graphics:FontDescription">
+    <FontName>Inter.ttf</FontName>
+    <Size>18</Size>
+    <Spacing>0</Spacing>
+    <UseKerning>true</UseKerning>
+    <Style>Regular</Style>
+    <DefaultCharacter>?</DefaultCharacter>
+    <CharacterRegions>
+      <CharacterRegion><Start>&#32;</Start><End>&#126;</End></CharacterRegion>
+      <CharacterRegion><Start>&#160;</Start><End>&#255;</End></CharacterRegion>
+      <CharacterRegion><Start>&#338;</Start><End>&#339;</End></CharacterRegion>
+      <CharacterRegion><Start>&#8226;</Start><End>&#8226;</End></CharacterRegion>
+      <CharacterRegion><Start>&#8230;</Start><End>&#8230;</End></CharacterRegion>
+      <CharacterRegion><Start>&#8592;</Start><End>&#8595;</End></CharacterRegion>
+      <CharacterRegion><Start>&#8249;</Start><End>&#8250;</End></CharacterRegion>
+      <CharacterRegion><Start>&#9670;</Start><End>&#9670;</End></CharacterRegion>
+    </CharacterRegions>
+  </Asset>
+</XnaContent>

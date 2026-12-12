@@ -1,0 +1,13 @@
+{
+  "sprites": {},
+  "effects": {},
+  "ownItems": [
+    {
+      "id": 1,
+      "name": "Lost Gem",
+      "icon": "items/own_1.png",
+      "does": "common",
+      "common": 1
+    }
+  ]
+}

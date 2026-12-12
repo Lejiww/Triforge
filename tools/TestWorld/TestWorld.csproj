@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Automated tests only (never shipped): the modding API's test ground, builds into the game's Mods/TestWorld folder like a mod. -->
+  <Import Project="..\..\mods\Mod.props" />
+</Project>

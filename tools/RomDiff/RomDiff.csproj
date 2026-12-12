@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Triforge\Triforge.csproj" />
+    <ProjectReference Include="..\..\src\Triforge.RomData\Triforge.RomData.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the reference's variable names in the reports, as ZeldaDiff gives them -->
+    <Compile Include="..\ZeldaDiff\RamSymbols.cs" Link="Reporting\RamSymbols.cs" />
+    <!-- Built by native\build.bat from external/zelda3-reference's emulator; not versioned. -->
+    <None Include="native\out\romref.dll" Condition="Exists('native\out\romref.dll')" CopyToOutputDirectory="PreserveNewest" Link="romref.dll" />
+    <None Include="native\out\romref.pdb" Condition="Exists('native\out\romref.pdb')" CopyToOutputDirectory="PreserveNewest" Link="romref.pdb" />
+    <Compile Remove="native\**" />
+  </ItemGroup>
+</Project>

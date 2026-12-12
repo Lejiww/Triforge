@@ -1,0 +1,576 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using Triforge.Engine.Settings;
+using Triforge.Presentation.Ui;
+using Triforge.ZeldaGame;
+
+namespace Triforge.Presentation.Settings;
+
+/// <summary>One line of the options menu: a choice among <see cref="Choices"/>, or an action (<see cref="Run"/>).</summary>
+internal sealed class Setting
+{
+    public string Label;          // shown in the list (game font: no accents, no ':')
+    public string Help;           // shown under the list, word-wrapped
+    public string[] ChoiceHelp;   // optional: help of each choice, shown instead of Help for the current one
+    public Func<string> HelpNote; // optional: a line added under the help (whose options these are)
+    public string HelpText => (ChoiceHelp != null ? ChoiceHelp[Current] : Help) + (HelpNote != null ? " " + HelpNote() : "");
+    public string Key;            // a name for the line (its place in the tab, the original choices)
+    public string[] Choices;      // displayed values
+    public Func<int> Get;         // current choice
+    public Action<int> Set;       // store a choice
+    public bool NeedsRestart;     // stored now, taken by the game at its next start
+    public int AtStart = -1;      // a NeedsRestart setting's choice when the game started
+    public bool WaitsForRestart => NeedsRestart && AtStart >= 0 && AtStart != Current;
+    public bool IsExit;
+    public string Tab;            // the options menu's tab
+    // Depends on the original game's content (rooms, items... hard-coded by the setting's code) rather than on
+    // the engine alone: hidden and forced off when the maker plays a modified game. None of the current ones.
+    public bool OriginalGameOnly;
+    public uint FeatureBit;       // the game's Features0 bit of a game file's option
+    public int Original = -1;     // choice matching the original Super Nintendo game (-1: a display preference, kept)
+    public Action Run;            // an action line (reset, open a mod's screen): A / left / right runs it
+    public Func<int, Question> AskBefore;   // optional: a question before going to that choice (null: none)
+    public Func<int> Swatch;      // optional: a color shown on the line (BGR555, -1: none)
+    public Func<string> Value;    // optional: a line that only shows something (no choice, no action)
+    public string IconFile;       // optional: a picture shown before the label (a mod's icon; "" : the engine's Triforce)
+
+    public int Current => Get();
+}
+
+/// <summary>
+/// The options menu's settings: the engine's general ones (<see cref="SettingsStore.General"/>, settings.json) and
+/// the options of the game file being played (<see cref="SettingsStore.Current"/>, saves/fileN.json; the new games'
+/// defaults while none is). A change goes to the game at once (<see cref="SettingsStore.ApplyLive"/>, then
+/// <see cref="Changed"/>), except the picture's shape, taken at the next start.
+/// </summary>
+internal static class GameSettings
+{
+    /// <summary>
+    /// True while the original A Link to the Past content is played; false once a mod runs. Settings flagged
+    /// <see cref="Setting.OriginalGameOnly"/> (code tied to the original content rather than to the engine) are then
+    /// hidden and forced off.
+    /// </summary>
+    public static bool OriginalGame = true;
+
+    /// <summary>Raised after a setting changed (the host applies render flags, features, window size).</summary>
+    public static event Action Changed;
+
+    private static readonly string[] kOnOff = { "Off", "On" };
+
+    public const string GameFileTab = "GAME FILE";
+
+    /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder.</summary>
+    public static string[] Tabs => s_modLines.Count != 0 ? kTabsWithMods : kTabs;
+    private static readonly string[] kTabs = { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
+    private static readonly string[] kTabsWithMods = { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM", "MODS" };
+
+    // MODS tab: one line per mod found, opening its page (information and the mod's own screens).
+    private static readonly List<Setting> s_modLines = new();
+
+    public static readonly List<Setting> All = Build();
+
+    /// <summary>Settings of a tab; OriginalGameOnly ones are hidden while a modified game is played.</summary>
+    public static List<Setting> InTab(int tab)
+    {
+        string name = Tabs[tab];
+        if (name == "MODS")
+            return new List<Setting>(s_modLines);
+        var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly));
+        l.Add(ResetLine(tab));
+        return l;
+    }
+
+
+    // ---- the groups of a tab's settings (their headers in the list), in their order; a setting not named here goes
+    // under its tab's last group, the reset line under none
+    private static readonly (string Tab, string Group, string[] Keys)[] kGroups =
+    {
+        (GameFileTab, "This game file", new[] { "PlayTime", "Achievements" }),
+        (GameFileTab, "Items and buttons", new[] { "ItemSwitchLR", "ItemSwitchLRLimit", "TurnWhileDashing", "CollectItemsWithSword",
+            "BreakPotsWithSword", "MoreActiveBombs", "CarryMoreRupees", "CancelBirdTravel" }),
+        (GameFileTab, "The world", new[] { "OpenWorld", "MapFog", "MirrorToDarkworld", "MushroomOnce" }),
+        (GameFileTab, "On the screen", new[] { "ShowMaxItemsInYellow", "CarriedObjectsOnTop", "DisableLowHealthBeep" }),
+        (GameFileTab, "Bug fixes", new[] { "MiscBugFixes", "GameChangingBugFixes" }),
+        ("VIDEO", "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
+        ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
+        ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
+        ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
+        ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
+        ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
+            "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
+        ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
+        ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
+        ("AUDIO", "Sound", new[] { "Volume", "Music", "SoundEffects" }),
+        ("AUDIO", "Quality", new[] { "AudioFrequency" }),
+        ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
+        ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone" }),
+        ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress" }),
+        ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
+        ("SYSTEM", "Making mods", new[] { "DebugMode" }),
+    };
+
+    /// <summary>
+    /// A tab's settings in their groups' order, each with its group's name (null: the reset line, under no group).
+    /// </summary>
+    public static List<(string Group, Setting Setting)> Grouped(int tab)
+    {
+        string name = Tabs[tab];
+        var items = InTab(tab);
+        var groups = kGroups.Where(g => g.Tab == name).ToList();
+        var result = new List<(string, Setting)>();
+        if (groups.Count == 0)
+        {
+            foreach (var st in items)
+                result.Add((st.Key == "Reset" ? null : "", st));
+            return result;
+        }
+        var placed = new HashSet<Setting>();
+        foreach (var g in groups)
+            foreach (var key in g.Keys)
+                foreach (var st in items.Where(i => i.Key == key && !placed.Contains(i)))
+                {
+                    result.Add((g.Group, st));
+                    placed.Add(st);
+                }
+        string last = groups[^1].Group;
+        int at = result.Count;
+        foreach (var st in items.Where(i => !placed.Contains(i) && i.Key != "Reset"))
+            result.Add((last, st));
+        foreach (var st in items.Where(i => i.Key == "Reset"))
+            result.Add((null, st));
+        return result;
+    }
+
+    private static readonly Dictionary<string, Setting> s_reset = new();
+
+    private static Setting ResetLine(int tab)
+    {
+        string t = Tabs[tab];
+        if (!s_reset.TryGetValue(t, out var r))
+            s_reset[t] = r = new Setting
+            {
+                Key = "Reset", Label = EngineTexts.OptionsResetLine.Original, Choices = new[] { EngineTexts.OptionsResetOk.Original },
+                Tab = t, Get = () => 0, Set = v => { },
+                Run = () => ResetTab(Array.IndexOf(Tabs, t)),
+                Help = t == "VIDEO" ? EngineTexts.OptionsResetHelpVideo.Original : EngineTexts.OptionsResetHelp.Original,
+            };
+        return r;
+    }
+
+    /// <summary>The MODS tab's lines (Modding.ModsTab: a line per mod, opening its page).</summary>
+    public static void SetModLines(IEnumerable<Setting> lines)
+    {
+        s_modLines.Clear();
+        s_modLines.AddRange(lines);
+    }
+
+    /// <summary>Reset line chosen: every setting of the tab back to its original game choice.</summary>
+    public static void ResetTab(int tab)
+    {
+        foreach (var s in InTab(tab))
+            if (s.Original >= 0 && s.Current != s.Original)
+                s.Set(s.Original);
+        SettingsStore.ApplyLive();
+        Changed?.Invoke();
+    }
+
+    /// <summary>Choice changed in the menu: stored, then given to the game.</summary>
+    public static void Choose(Setting s, int choice)
+    {
+        s.Set(choice);
+        SettingsStore.ApplyLive();
+        Changed?.Invoke();
+    }
+
+    /// <summary>A setting changed outside <see cref="Choose"/> (a screen of its own): given to the game.</summary>
+    public static void ApplyChanged()
+    {
+        SettingsStore.ApplyLive();
+        Changed?.Invoke();
+    }
+
+    /// <summary>The menu closes: settings.json and the game file's options written.</summary>
+    public static void Save() => SettingsStore.Save();
+
+    private static EngineSettings G => SettingsStore.General;
+    private static GameFileOptions F => SettingsStore.Current;
+
+    /// <summary>Whose options the GAME FILE tab shows.</summary>
+    private static string WhoseOptions() => SettingsStore.CurrentFile != 0
+        ? EngineTexts.OptionsWhoseFile.Format(SettingsStore.CurrentFile)
+        : EngineTexts.OptionsWhoseNone.Text;
+
+    // original: the choice of the Super Nintendo game (0 off, 1 on), -1 for a display preference that a reset keeps
+    private static Setting Toggle(string tab, string key, string label, Func<bool> get, Action<bool> set, string help,
+                                  int original = 0) => new Setting
+    {
+        Tab = tab, Key = key, Label = label, Help = help, Choices = kOnOff,
+        Get = () => get() ? 1 : 0, Set = v => set(v != 0), Original = original,
+    };
+
+    private static Setting FileOption(string key, string label, uint bit, Func<GameFileOptions, bool> get,
+                                      Action<GameFileOptions, bool> set, string help)
+    {
+        var s = Toggle(GameFileTab, key, label, () => get(F), v => set(F, v), help);
+        s.FeatureBit = bit;
+        s.HelpNote = WhoseOptions;
+        return s;
+    }
+
+    private static Setting Pick<T>(string tab, string key, string label, string[] choices, T[] values, Func<T> get,
+                                   Action<T> set, string help, int original = -1) => new Setting
+    {
+        Tab = tab, Key = key, Label = label, Help = help, Choices = choices,
+        Get = () => Math.Max(0, Array.IndexOf(values, get())), Set = v => set(values[v]), Original = original,
+    };
+
+    private static List<Setting> Build() => new List<Setting>
+    {
+        // ---- GAME FILE: how the game plays, each game file its own (the game's [Features]) ----
+        PlayTime(),
+        FileOption("ItemSwitchLR", "Items on L and R", Features.kFeatures0_SwitchLR, o => o.ItemsOnLR, (o, v) => o.ItemsOnLR = v,
+            "L and R switch the equipped item. In the item menu hold X or L or R to put the selected item on that button and Y plus a direction reorders the items."),
+        FileOption("ItemSwitchLRLimit", "L and R: first four only", Features.kFeatures0_SwitchLRLimit, o => o.LRCycleLimit, (o, v) => o.LRCycleLimit = v,
+            "With Items on L and R turned on the L and R buttons only cycle through the first four items of the menu instead of all of them."),
+        FileOption("TurnWhileDashing", "Turn while dashing", Features.kFeatures0_TurnWhileDashing, o => o.TurnWhileDashing, (o, v) => o.TurnWhileDashing = v,
+            "Lets Link change direction while dashing with the Pegasus Boots. In the original game a dash always goes straight until it hits something or is stopped."),
+        FileOption("MirrorToDarkworld", "Mirror to the Dark World", Features.kFeatures0_MirrorToDarkworld, o => o.MirrorToDarkWorld, (o, v) => o.MirrorToDarkWorld = v,
+            "The Magic Mirror can also warp Link from the Light World to the Dark World. In the original game it only works from the Dark World back to the Light World."),
+        FileOption("CollectItemsWithSword", "Sword picks up items", Features.kFeatures0_CollectItemsWithSword, o => o.SwordCollectsItems, (o, v) => o.SwordCollectsItems = v,
+            "A sword swing picks up hearts and rupees and other items lying on the ground so you no longer have to walk over them."),
+        FileOption("BreakPotsWithSword", "Sword breaks pots", Features.kFeatures0_BreakPotsWithSword, o => o.SwordBreaksPots, (o, v) => o.SwordBreaksPots = v,
+            "With the Master Sword or a better sword a swing breaks pots instead of only lifting them. The weakest sword keeps the original behavior."),
+        FileOption("DisableLowHealthBeep", "No low health beep", Features.kFeatures0_DisableLowHealthBeep, o => o.NoLowHealthBeep, (o, v) => o.NoLowHealthBeep = v,
+            "Turns off the repeated warning beep that plays while Link has very little health left."),
+        FileOption("ShowMaxItemsInYellow", "Full counters in yellow", Features.kFeatures0_ShowMaxItemsInYellow, o => o.MaxInYellow, (o, v) => o.MaxInYellow = v,
+            "The rupee and bomb and arrow counters turn yellow when they reach their maximum so you know you cannot carry more."),
+        FileOption("MoreActiveBombs", "Four bombs at once", Features.kFeatures0_MoreActiveBombs, o => o.MoreBombs, (o, v) => o.MoreBombs = v,
+            "Up to four bombs can be on screen at the same time. The original game only allows two."),
+        FileOption("CarryMoreRupees", "Big wallet", Features.kFeatures0_CarryMoreRupees, o => o.BigWallet, (o, v) => o.BigWallet = v,
+            "The wallet holds ten times more rupees than in the original game. The rupee counter grows to show the extra digit."),
+        FileOption("CarriedObjectsOnTop", "Carried items in front", Features.kFeatures0_CarriedObjectsOnTop, o => o.CarriedObjectsOnTop, (o, v) => o.CarriedObjectsOnTop = v,
+            "An item that Link carries over his head such as a pot or a rock stays visible in front of cell bars and wall tops. In the original game part of it hides behind them."),
+        FileOption("MushroomOnce", "Mushroom taken once", Features.kFeatures0_MushroomOnce, o => o.MushroomOnce, (o, v) => o.MushroomOnce = v,
+            "The mushroom of the Lost Woods does not come back once Link took it. In the original game it is there again until the witch's powder is ready."),
+        FileOption("OpenWorld", "Open world", Features.kFeatures0_OpenWorld, o => o.OpenWorld, (o, v) => o.OpenWorld = v,
+            "No screen change between the areas of the Light and the Dark World: the view follows Link from one to the next. Where the two areas do not look alike the view fades out and in. Enemies move only while Link can see them."),
+        FileOption("MapFog", "Map fog", 0, o => o.MapFog, (o, v) => o.MapFog = v,
+            "The world map shows only the places Link has been to. The rest stays under the clouds on the Real world map and is not drawn yet on the Parchment. The places count from the start of the game file."),
+        FileOption("CancelBirdTravel", "Cancel the bird's flight", Features.kFeatures0_CancelBirdTravel, o => o.CancelBirdTravel, (o, v) => o.CancelBirdTravel = v,
+            "While choosing where the bird flies Link with the flute pressing X cancels the trip and leaves Link where he was."),
+        Kept(FileOption("Achievements", "Achievements", 0, o => o.Achievements, (o, v) => o.Achievements = v,
+            "Achievements are unlocked as this game file is played: the game's own and those of the mods. Each game file has its own. Off nothing is unlocked and nothing pops up. They are listed in the pause menu.")),
+        FileOption("MiscBugFixes", "Bug fixes", Features.kFeatures0_MiscBugFixes, o => o.BugFixes, (o, v) => o.BugFixes = v,
+            "Fixes various bugs and glitches of the original game. These fixes do not change how the game plays."),
+        FileOption("GameChangingBugFixes", "Bug fixes that change play", Features.kFeatures0_GameChangingBugFixes, o => o.GameChangingBugFixes, (o, v) => o.GameChangingBugFixes = v,
+            "Fixes deeper bugs of the original game. Some well known tricks and glitches that speedrunners use will no longer work."),
+
+        // ---- VIDEO ----
+        Pick("VIDEO", "WindowScale", "Window size", new[] { "x1", "x2", "x3", "x4", "x5", "x6" }, new[] { 1, 2, 3, 4, 5, 6 },
+            () => Math.Clamp(G.Display.WindowScale, 1, 6), v => { G.Display.WindowScale = v; if (!G.Display.Fullscreen) G.Display.Resolution = "auto"; },
+            "Size of the game window as a multiple of the Super Nintendo picture. Bigger values give a bigger window. Choosing one sets Resolution back to Auto."),
+        Resolution(),
+        Toggle("VIDEO", "FillScreen", "Fill screen", () => G.Display.FillScreen, v => G.Display.FillScreen = v,
+            "Scales the picture to fill the window or the screen. Off keeps every pixel exactly the same size which can leave black borders around the picture.", original: -1),
+        Toggle("VIDEO", "Fullscreen", "Fullscreen", () => G.Display.Fullscreen, v => G.Display.Fullscreen = v,
+            "Shows the game on the whole screen instead of in a window.", original: -1),
+        Pick("VIDEO", "Filter", "Filter", Shaders.FilterLabels, Shaders.FilterNames, () => G.Display.Filter ?? "", v => G.Display.Filter = v,
+            null, original: 0),
+        Pick("VIDEO", "ScreenEffect", "Screen effect", Shaders.EffectLabels, Shaders.EffectNames, () => G.Display.ScreenEffect ?? "", v => G.Display.ScreenEffect = v,
+            null, original: 0),
+        Pick("VIDEO", "FpsLimit", "FPS limit", new[] { "30", "50", "60", "90", "120", "144", "160", "Max" }, new[] { 30, 50, 60, 90, 120, 144, 160, 0 },
+            () => G.Display.FpsLimit, v => G.Display.FpsLimit = v,
+            "Most pictures shown per second. The game always runs at its normal speed of sixty frames per second whatever you pick. Max draws as fast as the computer can and never waits for the screen.", original: 2),
+        Toggle("VIDEO", "VSync", "VSync", () => G.Display.VSync, v => G.Display.VSync = v,
+            "Waits for the screen to refresh before showing a picture so no tearing line appears. The FPS can then not go past the refresh rate your screen really uses.", original: -1),
+        Toggle("VIDEO", "MotionSmoothing", "Motion smoothing", () => G.Display.MotionSmoothing, v => G.Display.MotionSmoothing = v,
+            "With an FPS limit above 60, the pictures between two of the game's frames show the scrolling and the characters part of the way, so the motion looks as smooth as the screen allows. The game itself still runs at 60 frames per second; the picture shows about half a frame later."),
+        Toggle("VIDEO", "NewRenderer", "Fast renderer", () => G.Display.FastRenderer, v => G.Display.FastRenderer = v,
+            "A faster graphics engine that draws a whole line at once. It is always used for a wide or taller screen since only it can draw the extra space."),
+        AspectRatio(),
+        Toggle("VIDEO", "ExtendY", "Taller screen", () => G.Display.TallerScreen, v => G.Display.TallerScreen = v,
+            "Shows sixteen more lines at the bottom of the picture."),
+        Toggle("VIDEO", "WideCamera", "Wide camera", () => G.Effects.WideCamera, v => G.Effects.WideCamera = v,
+            "With a wide or taller screen the view stays inside the current area at its edges so no black band shows. Link is then off center near the edges."),
+        HairColor(),
+        Pick("VIDEO", "ShowFps", "Show FPS", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+            () => G.Display.ShowFps, v => G.Display.ShowFps = v,
+            "Frames per second of the display. How many pictures your screen shows each second. Title puts it in the window title and Screen in the top right corner.", original: 0),
+        Pick("VIDEO", "ShowPlayTime", "Show play time", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+            () => G.Display.ShowPlayTime, v => G.Display.ShowPlayTime = v,
+            "The time played on the game file, as the FPS are shown. It stops while the game is paused. Title puts it in the window title and Screen in the top right corner. A plus after it: the game file was begun before its time was counted.", original: 0),
+        Pick("VIDEO", "ShowUps", "Show UPS", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+            () => G.Display.ShowUps, v => G.Display.ShowUps = v,
+            "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed. Title puts it in the window title and Screen in the top right corner.", original: 0),
+
+        // ---- HD EFFECTS ----
+        Pick("HD EFFECTS", "WorldMap", "World map", new[] { "Original", "Original HD", "Real world", "Parchment" },
+            new[] { WorldMapStyle.Original, WorldMapStyle.OriginalHd, WorldMapStyle.RealWorld, WorldMapStyle.Parchment }, () => G.Effects.WorldMap, v => G.Effects.WorldMap = v,
+            null, original: 0),
+        Pick("HD EFFECTS", "MapNames", "Place names", new[] { "Off", "On the parchment", "Always" },
+            new[] { MapNamesMode.Off, MapNamesMode.Parchment, MapNamesMode.Always }, () => G.Effects.MapNames, v => G.Effects.MapNames = v,
+            "The names of the places (Kakariko Village, Hyrule Castle, Lake Hylia...) written on the world map: in ink on the Parchment map, and if you want also as small labels on the Real world map. With the map fog, only the places Link has seen.", original: 0),
+        Toggle("HD EFFECTS", "EnhancedMode7", "HD zoom effects", () => G.Effects.ZoomEffects, v => G.Effects.ZoomEffects = v,
+            "Draws the game's other zoom and rotation effects (the title's Triforce, the ending...) at a much higher resolution than the Super Nintendo could. The world map has its own choice."),
+        Toggle("HD EFFECTS", "EnhWater", "HD water", () => G.Effects.Water, v => G.Effects.Water = v,
+            "Enhancement. Lakes rivers and moats get smooth waves drawn at the full size of your screen. The water bends what lies under it and rain makes rings on it. The game itself is not changed."),
+        Toggle("HD EFFECTS", "EnhWaterSurface", "Water surface", () => G.Effects.WaterSurface, v => G.Effects.WaterSurface = v,
+            "Enhancement. With HD water the water is drawn anew at the full size of your screen in the color of each place, deeper and darker away from the shore, with fine moving waves. Off the effects are laid over the game's own water."),
+        Toggle("HD EFFECTS", "EnhWaterFoam", "Foam on the shores", () => G.Effects.WaterFoam, v => G.Effects.WaterFoam = v,
+            "Enhancement. With the HD water surface soft foam laps along the shores."),
+        Toggle("HD EFFECTS", "EnhWaterMist", "Mist over lakes", () => G.Effects.WaterMist, v => G.Effects.WaterMist = v,
+            "Enhancement. With HD water now and then a thin veil of mist drifts low over lakes and rivers. Never in the rain."),
+        Toggle("HD EFFECTS", "EnhReflections", "Reflections", () => G.Effects.Reflections, v => G.Effects.Reflections = v,
+            "Enhancement. With HD water Link and the enemies and people standing by the water are mirrored in it and the reflection ripples with the waves."),
+        Toggle("HD EFFECTS", "EnhSkyReflection", "Sky in the water", () => G.Effects.SkyReflection, v => G.Effects.SkyReflection = v,
+            "Enhancement. With HD water the sky and the clouds passing over are mirrored in the water. The same clouds as their shadows. Grey in the rain. Indoors the dim light of the room."),
+        Toggle("HD EFFECTS", "EnhWaterGlints", "Sun glints", () => G.Effects.WaterGlints, v => G.Effects.WaterGlints = v,
+            "Enhancement. With HD water the sun shines softly on the waves. No glints under the shadow of a cloud. Indoors the light of the room glints faintly."),
+        Toggle("HD EFFECTS", "EnhCaustics", "Caustics", () => G.Effects.Caustics, v => G.Effects.Caustics = v,
+            "Enhancement. With HD water faint moving patterns of light play on the bottom of shallow water."),
+        Toggle("HD EFFECTS", "EnhLights", "Torches and lamps light", () => G.Effects.Lights, v => G.Effects.Lights = v,
+            "Enhancement. Torches flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link toward where he looks instead of the hard cone."),
+        Toggle("HD EFFECTS", "EnhAmbience", "Room ambience", () => G.Effects.Ambience, v => G.Effects.Ambience = v,
+            "Enhancement. With HD lights the lit rooms are in a dim light: their torches glow, Link's lamp lights around him and the more torches burn the brighter the room. The dark rooms stay as the game has them."),
+        Toggle("HD EFFECTS", "EnhCloudShadows", "Cloud shadows", () => G.Effects.CloudShadows, v => G.Effects.CloudShadows = v,
+            "Enhancement. The shadows of big soft clouds drift with the wind over the whole overworld. More clouds in the rain and in the Dark World."),
+        Toggle("HD EFFECTS", "EnhDarkMiasma", "Dark World miasma", () => G.Effects.DarkMiasma, v => G.Effects.DarkMiasma = v,
+            "Enhancement. In the Dark World a purple haze creeps over the ground and dim sparks of dark magic drift up into the air."),
+        Toggle("HD EFFECTS", "EnhAtmosphere", "Atmosphere", () => G.Effects.Atmosphere, v => G.Effects.Atmosphere = v,
+            "Enhancement. Mist floats in the Lost Woods. Fine rain falls during the storm and the Dark World looks colder."),
+        Toggle("HD EFFECTS", "EnhShadows", "Soft shadows", () => G.Effects.SoftShadows, v => G.Effects.SoftShadows = v,
+            "Enhancement. Enemies and people that have no shadow of their own get a soft shadow on the ground under their feet."),
+        Toggle("HD EFFECTS", "NoSpriteLimits", "No sprite limit", () => G.Effects.NoSpriteLimit, v => G.Effects.NoSpriteLimit = v,
+            "Removes the limit of sprites per line of the console. Objects no longer flicker or vanish when many are on screen at the same time."),
+
+        // ---- AUDIO ----
+        Toggle("AUDIO", "Music", "Music", () => G.Audio.Music, v => G.Audio.Music = v,
+            "Plays the background music. Turn it off to keep only the sound effects while you play. The game itself is not changed so music cues still happen silently.", original: 1),
+        Toggle("AUDIO", "SoundEffects", "Sound effects", () => G.Audio.SoundEffects, v => G.Audio.SoundEffects = v,
+            "Plays the sound effects such as sword swings and menu sounds and enemy noises. Turn it off to keep only the music.", original: 1),
+
+        Pick("AUDIO", "Volume", "Volume", new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
+            new[] { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 }, () => (int)Math.Round(Math.Clamp(G.Audio.Volume, 0, 100) / 10.0) * 10, v => G.Audio.Volume = v,
+            "How loud the whole sound plays, music and sound effects together.", original: 10),
+        Restart(Pick("AUDIO", "AudioFrequency", "Sound quality", new[] { "32000 Hz", "44100 Hz", "48000 Hz" }, new[] { 32000, 44100, 48000 },
+            () => G.Audio.Frequency <= 32000 ? 32000 : G.Audio.Frequency >= 48000 ? 48000 : 44100, v => G.Audio.Frequency = v,
+            "How many sound samples are played per second. 32000 Hz is the Super Nintendo's own; 44100 Hz and 48000 Hz suit most sound cards. Taken at the next start.", original: 1)),
+
+        // ---- CONTROLS ----
+        Pick("CONTROLS", "GameSpeed", "Game speed", new[] { "Normal", "x2" }, new[] { 1, 2 }, () => G.Controls.GameSpeed >= 2 ? 2 : 1,
+            v => G.Controls.GameSpeed = v,
+            "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. The turbo key still goes faster.", original: 0),
+        Toggle("CONTROLS", "TurboKey", "Turbo key", () => G.Controls.TurboKey, v => G.Controls.TurboKey = v,
+            "While the key left of the one key is held the game runs faster as set by Turbo speed. On a French keyboard it is the square key under Escape."),
+        Pick("CONTROLS", "TurboSpeed", "Turbo speed", new[] { "x2", "x4", "x8" }, new[] { 2, 4, 8 }, () => G.Controls.TurboSpeed, v => G.Controls.TurboSpeed = v,
+            "How much faster the game runs while the turbo key is held. Two four or eight times the normal speed. The sound plays faster too like a fast forward.", original: 1),
+        Toggle("CONTROLS", "StickAsDpad", "Stick moves Link", () => G.Controls.StickAsDpad,
+            v => { G.Controls.StickAsDpad = v; Triforge.Presentation.Input.InputBindings.StickAsDpad = v; },
+            "A controller's left stick moves Link as the cross does. Off: only the cross moves him.", original: 1),
+        Pick("CONTROLS", "Deadzone", "Stick dead zone", new[] { "10%", "20%", "30%", "40%", "50%" }, new[] { 10, 20, 30, 40, 50 },
+            () => (int)Math.Clamp(Math.Round(G.Controls.Deadzone * 10) * 10, 10, 50),
+            v => { G.Controls.Deadzone = v / 100f; Triforge.Presentation.Input.InputBindings.Deadzone = v / 100f; },
+            "How far a stick must be pushed before it counts. More if Link moves on his own with a worn stick; less for a light touch.", original: 2),
+
+        // ---- SYSTEM ----
+        Toggle("SYSTEM", "Autosave", "Autosave", () => G.System.Autosave, v => G.System.Autosave = v,
+            "Saves the current game when you quit and resumes it right where you were the next time the game starts."),
+        Toggle("SYSTEM", "SkipIntroOnKeypress", "Skip the intro", () => G.System.SkipIntro, v => G.System.SkipIntro = v,
+            "Pressing a button during the opening story and the title sequence jumps straight to the file select screen instead of waiting."),
+        Toggle("SYSTEM", "DimFlashes", "Dim flashes", () => G.System.DimFlashes, v => G.System.DimFlashes = v,
+            "Softens the bright full screen flashes such as lightning like in the Virtual Console releases. Easier on the eyes."),
+        DebugLine(),
+    }.Select(WithChoiceHelp).Select(WithStartChoice).ToList();
+
+    // The debug mode: the mod makers' tools. Turning it on is asked first: what it is for, its keys.
+    private static Setting DebugLine()
+    {
+        var s = Toggle("SYSTEM", "DebugMode", "Debug mode", () => G.System.DebugMode, v => G.System.DebugMode = v,
+            "The tools of the mod makers: the inspector over the game, live. Always on when the game is started from a mod's project in Visual Studio.");
+        s.AskBefore = v => v != 1 ? null : DebugQuestion();
+        return s;
+    }
+
+    // The debug mode's tools are made for 720p at least: a smaller window is made 1280 x 720 first (asked), a smaller
+    // screen cannot have them.
+    private static Question DebugQuestion()
+    {
+        const int MinW = 1280, MinH = 720;
+        var keys = new[] { (EngineTexts.DebugKeyInspector.Text, EngineTexts.DebugKeyInspectorWhat.Text), (EngineTexts.DebugKeyOverlay.Text, EngineTexts.DebugKeyOverlayWhat.Text) };
+        var window = UiScreens.WindowSize;
+        if (window.X >= MinW && window.Y >= MinH || window.X == 0)
+            return new Question(EngineTexts.DebugTitle, EngineTexts.DebugText, keys, EngineTexts.DebugYes, EngineTexts.DebugNo);
+        int screenW = int.MaxValue, screenH = int.MaxValue;
+        try
+        {
+            var mode = Microsoft.Xna.Framework.Graphics.GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            (screenW, screenH) = (mode.Width, mode.Height);
+        }
+        catch (Exception) { }
+        if (screenW < MinW || screenH < MinH)
+            return new Question(EngineTexts.DebugTitle, EngineTexts.DebugTooSmall.Format(screenW, screenH), Array.Empty<(string, string)>(), null, EngineTexts.DebugOk);
+        return new Question(EngineTexts.DebugTitle, EngineTexts.DebugText + "\n\n" + EngineTexts.DebugSmall.Format(window.X, window.Y), keys,
+            EngineTexts.DebugEnlarge, EngineTexts.DebugNo)
+        {
+            // a window of 1280 x 720 (in fullscreen, the screen at that size)
+            Before = () => G.Display.Resolution = $"{MinW}x{MinH}",
+        };
+    }
+
+    // Link's hair: the game's own, or a color picked (the color picker, its preview Link's heads).
+    private static Setting HairColor()
+    {
+        var s = new Setting
+        {
+            Tab = "VIDEO", Key = "LinkHairColor", Label = "Hair color", Choices = new[] { "Original", "Custom" },
+            Help = "The color of Link's hair, picked among the colors the Super Nintendo can show. Original is the game's own pink. Link drawn from other graphics keeps his own colors.",
+            Get = () => string.IsNullOrEmpty(G.System.LinkHairColor) ? 0 : 1,
+            Set = v => { if (v == 0) G.System.LinkHairColor = ""; },
+            Original = 0,
+            Swatch = () => Config.Instance?.LinkHairColor is int c && c >= 0 ? c : LinkHair.Original(LinkHeads.Mail),
+        };
+        s.Run = () =>
+        {
+            int mail = LinkHeads.Mail;
+            string help = LinkHair.IsGameLook(mail) ? EngineTexts.HairHelp : EngineTexts.HairOtherLook;
+            UiScreens.Open(new ColorPickerScreen(EngineTexts.HairTitle, help, Config.Instance?.LinkHairColor ?? -1,
+                LinkHair.Original(mail), kHairColors, c =>
+                {
+                    G.System.LinkHairColor = c < 0 ? "" : Hex(c);
+                    ApplyChanged();
+                }, (p, box, c) => DrawHeads(p, box, mail, c)));
+        };
+        return s;
+    }
+
+    // Ready hair colors (BGR555): blond, light brown, brown, black, grey, white, red, orange, green, blue, purple.
+    private static readonly int[] kHairColors =
+    {
+        Bgr(30, 26, 12), Bgr(22, 15, 8), Bgr(14, 8, 4), Bgr(5, 5, 6), Bgr(17, 17, 18), Bgr(30, 30, 30),
+        Bgr(27, 5, 4), Bgr(30, 15, 3), Bgr(6, 22, 8), Bgr(6, 12, 28), Bgr(18, 8, 26),
+    };
+
+    private static int Bgr(int r, int g, int b) => r | g << 5 | b << 10;
+
+    // #RRGGBB of a BGR555 color, each channel as the screen shows it (read back as the same 5 bits)
+    private static string Hex(int c)
+    {
+        uint rgba = LinkHeads.Rgba(c);
+        return $"#{rgba & 0xff:X2}{rgba >> 8 & 0xff:X2}{rgba >> 16 & 0xff:X2}";
+    }
+
+    // The preview: Link's heads (down, side) with that hair, as big as the box allows in whole pixels.
+    private static void DrawHeads(UiPainter p, Microsoft.Xna.Framework.Rectangle box, int mail, int hair)
+    {
+        int n = LinkHeads.Shown.Length;
+        int scale = Math.Max(1, Math.Min((box.Width - 16) / (n * 16 + (n - 1) * 4), (box.Height - 16) / 16));
+        int w = (n * 16 + (n - 1) * 4) * scale, x = box.X + (box.Width - w) / 2, y = box.Y + (box.Height - 16 * scale) / 2;
+        for (int i = 0; i < n; i++)
+            p.Pixels(16, 16, LinkHeads.Head(LinkHeads.Shown[i], mail, hair),
+                new Microsoft.Xna.Framework.Rectangle(x + i * 20 * scale, y, 16 * scale, 16 * scale));
+    }
+
+    // The time played on the game file (counted with its achievements): only shown.
+    private static Setting PlayTime() => new Setting
+    {
+        Tab = GameFileTab, Key = "PlayTime", Label = "Play time", Choices = new[] { "" },
+        Get = () => 0, Set = v => { },
+        Value = () =>
+        {
+            var (frames, fromStart) = Engine.Achievements.AchievementBook.PlayTimeOf(SettingsStore.CurrentFile);
+            return frames < 0 ? "-" : Engine.Achievements.AchievementBook.FormatTime(frames) + (fromStart ? "" : "+");
+        },
+        Help = "The time played on this game file. It stops while the game is paused: the pause menu, the item menu and the maps. A game file begun before its time was counted shows the time since, with a plus. Shown while a game file is played.",
+    };
+
+    // A choice the original game has no say in (not a way of playing): a reset to the original keeps it.
+    private static Setting Kept(Setting s)
+    {
+        s.Original = -1;
+        return s;
+    }
+
+    private static Setting WithStartChoice(Setting s)
+    {
+        if (s.NeedsRestart)
+            s.AtStart = s.Current;
+        return s;
+    }
+
+    // The filters', effects' and maps' help is per choice.
+    private static Setting WithChoiceHelp(Setting s)
+    {
+        s.ChoiceHelp = s.Key switch
+        {
+            "Filter" => Shaders.FilterHelp,
+            "ScreenEffect" => Shaders.EffectHelp,
+            "WorldMap" => new[]
+            {
+                "The map of the Light and the Dark World (the X button, the flute) as the Super Nintendo shows it.",
+                "The game's own map drawn at a much higher resolution than the Super Nintendo could: the same picture, sharp.",
+                "Enhancement. The map shows the real world, drawn with the game's own tiles and colors, every screen as Link sees it, as sharp as the screen allows, seen slightly tilted, its edges a shore that goes round every tree and hill, clouds drifting over it and casting their shadows; Link, the dungeons and every mark stay where they are. The game itself is not changed.",
+                "Enhancement. The real world, drawn with the game's own tiles and colors, inked on an old parchment lying on a wooden table: its edges worn and browned, an ink frame around the world, a compass rose in its corner; Link, the dungeons and every mark stay where they are. The game itself is not changed.",
+            },
+            _ => s.ChoiceHelp,
+        };
+        return s;
+    }
+
+    private static Setting Restart(Setting s)
+    {
+        s.NeedsRestart = true;
+        return s;
+    }
+
+    /// <summary>Features0 bits of OriginalGameOnly settings (forced off when a modified game is played).</summary>
+    public static uint OriginalGameFeatureMask
+    {
+        get
+        {
+            uint m = 0;
+            foreach (var s in All)
+                if (s.OriginalGameOnly)
+                    m |= s.FeatureBit;
+            return m;
+        }
+    }
+
+    private static Setting AspectRatio() => Pick("VIDEO", "ExtendedAspectRatio", "Aspect ratio",
+        new[] { "Auto", "4x3", "16x9", "16x10", "18x9", "21x9" }, new[] { "auto", "4:3", "16:9", "16:10", "18:9", "21:9" },
+        () => (G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim(), v => G.Display.AspectRatio = v,
+        "Shows more of the world on the sides. Auto matches the shape of your screen or of the chosen resolution. Rooms stay dark past their walls.",
+        original: 1);
+
+    /// <summary>
+    /// The resolution: "Auto" or one of the display modes of the main screen. In a window it sets the window size
+    /// (instead of Window size); in fullscreen it switches the screen to that video mode.
+    /// </summary>
+    private static Setting Resolution()
+    {
+        var modes = new List<string>();
+        try
+        {
+            foreach (var m in Microsoft.Xna.Framework.Graphics.GraphicsAdapter.DefaultAdapter.SupportedDisplayModes)
+                if (m.Width >= 640 && m.Height >= 480 && !modes.Contains($"{m.Width}x{m.Height}"))
+                    modes.Add($"{m.Width}x{m.Height}");
+        }
+        catch (Exception) { }  // no graphics adapter (e.g. ZeldaDiff): only "Auto"
+        string set = G.Display.Resolution;
+        if (!string.IsNullOrEmpty(set) && !set.Equals("auto", StringComparison.OrdinalIgnoreCase) && !modes.Contains(set))
+            modes.Add(set);   // keep a size set by hand
+        modes.Sort((a, b) =>
+        {
+            int[] x = Array.ConvertAll(a.Split('x'), int.Parse), y = Array.ConvertAll(b.Split('x'), int.Parse);
+            return x[0] != y[0] ? x[0].CompareTo(y[0]) : x[1].CompareTo(y[1]);
+        });
+        var choices = new List<string> { "Auto" };
+        choices.AddRange(modes);
+        var values = new List<string> { "auto" };
+        values.AddRange(modes);
+        return Pick("VIDEO", "WindowSize", "Resolution", choices.ToArray(), values.ToArray(),
+            () => string.IsNullOrEmpty(G.Display.Resolution) ? "auto" : G.Display.Resolution.ToLowerInvariant() == "auto" ? "auto" : G.Display.Resolution,
+            v => G.Display.Resolution = v,
+            "Auto uses Window size in a window and the desktop resolution in fullscreen. Pick a resolution to size the window exactly or to switch the screen to it in fullscreen.");
+    }
+}

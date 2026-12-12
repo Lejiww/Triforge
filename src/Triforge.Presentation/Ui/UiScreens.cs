@@ -1,0 +1,422 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+
+namespace Triforge.Presentation.Ui;
+
+/// <summary>
+/// What the player did this frame, from the keyboard, the controllers and the mouse: directions (repeating while
+/// held), confirm / back, the previous / next tab, a page up / down, and the mouse (position, a click, the wheel).
+/// Through the player's bindings (Input.InputBindings): the SNES directions, A (confirm), B (back), L / R (tabs),
+/// Y / X (page up / down); and always the arrows, Enter / Space, Escape / Backspace, Q / E and Page up / down.
+/// </summary>
+public sealed class UiInput
+{
+    internal UiInput() { }
+
+    /// <summary>Up pressed this frame, or repeating while held.</summary>
+    public bool Up { get; internal set; }
+    /// <summary>Down pressed this frame, or repeating while held.</summary>
+    public bool Down { get; internal set; }
+    /// <summary>Left pressed this frame, or repeating while held.</summary>
+    public bool Left { get; internal set; }
+    /// <summary>Right pressed this frame, or repeating while held.</summary>
+    public bool Right { get; internal set; }
+    /// <summary>Confirm pressed this frame (A, Enter, Space).</summary>
+    public bool Confirm { get; internal set; }
+    /// <summary>Back pressed this frame (B, Escape, Backspace).</summary>
+    public bool Back { get; internal set; }
+    /// <summary>The previous tab asked for this frame (L, Q).</summary>
+    public bool PrevTab { get; internal set; }
+    /// <summary>The next tab asked for this frame (R, E).</summary>
+    public bool NextTab { get; internal set; }
+    /// <summary>A page up asked for this frame (Y, Page up).</summary>
+    public bool PageUp { get; internal set; }
+    /// <summary>A page down asked for this frame (X, Page down).</summary>
+    public bool PageDown { get; internal set; }
+    /// <summary>Select pressed (as the player bound it, or a test script's).</summary>
+    public bool Select { get; internal set; }
+    /// <summary>The mouse's position, in window pixels.</summary>
+    public Point Mouse { get; internal set; }
+    /// <summary>The mouse moved this frame.</summary>
+    public bool MouseMoved { get; internal set; }
+    /// <summary>The left mouse button pressed this frame.</summary>
+    public bool Click { get; internal set; }
+    /// <summary>The wheel's steps this frame (+ up).</summary>
+    public int Wheel { get; internal set; }
+    /// <summary>The right mouse button pressed this frame.</summary>
+    public bool RightClick { get; internal set; }
+    /// <summary>The left mouse button held down.</summary>
+    public bool MouseDown { get; internal set; }
+    /// <summary>The characters typed this frame (the system's keyboard layout, accents included; no control character).</summary>
+    public string Text { get; internal set; } = "";
+    /// <summary>The keyboard's whole state, for screens that need more (a key to bind, a shortcut).</summary>
+    public KeyboardState Keyboard { get; internal set; }
+    /// <summary>The first controller's whole state, for screens that need more.</summary>
+    public GamePadState Pad { get; internal set; }
+
+    /// <summary>Anything pressed this frame (a direction, a button, a click, the wheel).</summary>
+    public bool Any => Up || Down || Left || Right || Confirm || Back || PrevTab || NextTab || PageUp || PageDown || Click || Wheel != 0;
+}
+
+/// <summary>An HD screen of the engine: drawn at the window's size over the paused game.</summary>
+public abstract class UiScreen
+{
+    /// <summary>The screen asked to close (<see cref="Close"/>); the engine takes it away.</summary>
+    public bool IsClosed { get; private set; }
+
+    /// <summary>Closes the screen (at the end of this frame).</summary>
+    public void Close() => IsClosed = true;
+
+    /// <summary>Seconds since the screen opened.</summary>
+    public double Age { get; internal set; }
+
+    /// <summary>One frame of the screen: what the player did.</summary>
+    public abstract void Update(UiInput input);
+
+    /// <summary>Draws the screen, at the window's size.</summary>
+    public abstract void Draw(UiPainter p);
+
+    /// <summary>Called once when the screen closes.</summary>
+    public virtual void OnClose() { }
+
+    /// <summary>Called once after the screen closed (after OnClose), by whoever opened it.</summary>
+    public event Action Closed;
+
+    internal void RaiseClosed() => Closed?.Invoke();
+
+    /// <summary>The game shows through, dimmed (pause menus), or the theme's background covers it.</summary>
+    public virtual bool ShowsGame => true;
+
+    /// <summary>
+    /// The sound goes on while this screen is open (the game's music, a preview), as under the game's own item menu;
+    /// else the game is silent with its frames paused.
+    /// </summary>
+    public virtual bool KeepsSound => false;
+
+    /// <summary>The game runs under it (the inspector's Run), its buttons still the screen's; else it is paused.</summary>
+    public virtual bool RunsGame => false;
+
+    /// <summary>The game showing through is dimmed (pause menus); a screen over the playing game (a chat line) keeps it bright.</summary>
+    public virtual bool DimsGame => true;
+
+    /// <summary>Window pixels it keeps on the right (a side panel): the game's picture fits in the rest.</summary>
+    public virtual int ReserveRight(int windowWidth, int windowHeight) => 0;
+
+    /// <summary>
+    /// It takes the whole keyboard (typed text, every key): the host's own keys (P, F1-F10, F12...) wait while it is
+    /// on top. Ctrl+I still toggles the inspector.
+    /// </summary>
+    public virtual bool TakesKeyboard => false;
+}
+
+/// <summary>
+/// The HD screens open, a stack (the options over the pause menu...): the top one gets the input, all are drawn
+/// bottom up. The game is paused while one is open (the host). A screen that throws closes (it is logged).
+/// </summary>
+internal static class UiScreens
+{
+    private static readonly List<UiScreen> s_stack = new();
+    private static readonly List<Texture2D> s_pool = new();
+    private static KeyboardState s_prevKb;
+    private static MouseState s_prevMouse;
+    private static int s_held = -1;
+    private static double s_heldFor;   // seconds the direction has been held
+
+    // Held directions repeat in real time (the host runs one update per picture, 60 to several hundred a second).
+    internal const double RepeatDelay = 0.40, RepeatEvery = 0.08;
+    private static double s_time;
+
+    public static bool IsOpen => s_stack.Count != 0;
+
+    /// <summary>The window's size (pixels), as last drawn.</summary>
+    public static Point WindowSize { get; private set; }
+
+    /// <summary>The top screen's type name (diagnostics), or "".</summary>
+    public static string TopName => s_stack.Count != 0 ? s_stack[^1].GetType().Name : "";
+
+    /// <summary>An open screen keeps the sound going (<see cref="UiScreen.KeepsSound"/>).</summary>
+    public static bool KeepsSound
+    {
+        get
+        {
+            foreach (var s in s_stack)
+                if (s.KeepsSound)
+                    return true;
+            return false;
+        }
+    }
+    public static UiScreen Top => s_stack.Count != 0 ? s_stack[^1] : null;
+
+    /// <summary>The top screen lets the game run under it (<see cref="UiScreen.RunsGame"/>).</summary>
+    public static bool RunsGame => Top?.RunsGame == true;
+
+    /// <summary>The top screen takes the whole keyboard (<see cref="UiScreen.TakesKeyboard"/>).</summary>
+    public static bool TakesKeyboard => Top?.TakesKeyboard == true;
+
+    /// <summary>The window pixels the top screen keeps on the right (<see cref="UiScreen.ReserveRight"/>), at most half.</summary>
+    public static int ReservedRight(int windowWidth, int windowHeight)
+    {
+        var top = Top;
+        if (top == null)
+            return 0;
+        try { return Math.Clamp(top.ReserveRight(windowWidth, windowHeight), 0, windowWidth / 2); }
+        catch (Exception) { return 0; }
+    }
+
+    private static int s_steps;
+
+    /// <summary>One game frame wanted while a screen keeps the game paused (the inspector's Step).</summary>
+    public static void StepGame() => s_steps++;
+
+    /// <summary>The host: a game frame was asked for (taken).</summary>
+    public static bool TakeStep()
+    {
+        if (s_steps == 0)
+            return false;
+        s_steps--;
+        return true;
+    }
+
+    private static readonly System.Text.StringBuilder s_typed = new();
+
+    /// <summary>The host: a character typed (the window's text input), given to the screens with the next frame.</summary>
+    public static void Typed(char c)
+    {
+        if (!char.IsControl(c) && s_stack.Count != 0)   // typed while playing: no screen's
+            lock (s_typed)
+                if (s_typed.Length < 256)
+                    s_typed.Append(c);
+    }
+
+    public static void Open(UiScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        s_stack.Add(screen);
+        s_justOpened = true;
+        lock (s_typed) s_typed.Clear();   // what was typed before is not the new screen's   // buttons already down (the one that opened it) do not count
+    }
+
+    private static bool s_justOpened;
+
+    public static void CloseAll()
+    {
+        while (s_stack.Count != 0)
+        {
+            var s = s_stack[^1];
+            s.Close();
+            Pop(s);
+        }
+    }
+
+    /// <summary>
+    /// One frame of the top screen (host, 60 times a second; the window having the focus or not). Scripted: the
+    /// game's buttons held by a test script (TF_HOLD bits: B 1, Y 2, Start 8, Up 16, Down 32, Left 64, Right 128,
+    /// A 256, X 512, L 1024, R 2048), as the controller's.
+    /// </summary>
+    public static void Update(double seconds, bool active, int scripted = 0)
+    {
+        s_time += seconds;
+        foreach (var s in s_stack)
+            s.Age += seconds;
+        var top = Top;
+        if (top == null)
+            return;
+        var input = Read(active, scripted, seconds);
+        try { top.Update(input); }
+        catch (Exception ex)
+        {
+            Fail(top, "Update", ex);
+            top.Close();
+        }
+        for (int i = s_stack.Count - 1; i >= 0; i--)
+            if (s_stack[i].IsClosed)
+                Pop(s_stack[i]);
+    }
+
+    private static void Pop(UiScreen s)
+    {
+        s_stack.Remove(s);
+        try { s.OnClose(); }
+        catch (Exception ex) { Fail(s, "OnClose", ex); }
+        try { s.RaiseClosed(); }
+        catch (Exception ex) { Fail(s, "Closed", ex); }
+    }
+
+    /// <summary>
+    /// Draws the screens over what the host drew: the game's picture in <paramref name="gameView"/> (window pixels),
+    /// <paramref name="gameWidth"/> x <paramref name="gameHeight"/> game pixels (256 wide plus the wide sides).
+    /// </summary>
+    public static void Draw(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
+    {
+        WindowSize = new Point(gd.Viewport.Width, gd.Viewport.Height);
+        if (s_stack.Count == 0)
+            return;
+        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
+        p.Begin();
+        var bottom = s_stack[0];
+        if (bottom.ShowsGame && bottom.DimsGame)
+            p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0, 120));
+        foreach (var s in s_stack.ToArray())
+        {
+            p.Alpha = (float)Math.Min(1, s.Age / 0.18);   // a quick fade in
+            try { s.Draw(p); }
+            catch (Exception ex)
+            {
+                Fail(s, "Draw", ex);
+                s.Close();
+            }
+        }
+        p.End();
+    }
+
+    private static readonly List<Action<UiPainter>> s_hud = new();
+
+    /// <summary>The layer running other screens beside these (the mods'), set at start.</summary>
+    public static IUiHost Host { get; set; } = new StandaloneUiHost();
+
+    /// <summary>A drawing over the game's picture while the game runs (Game.Ui.Hud).</summary>
+    public static void AddHud(Action<UiPainter> draw) { lock (s_hud) s_hud.Add(draw); }
+
+    /// <summary>
+    /// Draws the HD HUD drawings over the game's picture, under the screens; none while a screen is open (the game
+    /// waits then).
+    /// </summary>
+    public static void DrawHud(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
+    {
+        Action<UiPainter>[] draws;
+        lock (s_hud) draws = s_hud.ToArray();
+        if (draws.Length == 0 || s_stack.Count != 0 || Host.OtherScreenOpen)
+            return;
+        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
+        p.Begin();
+        foreach (var d in draws)
+        {
+            p.Alpha = 1f;
+            try { d(p); }
+            catch (Exception ex)
+            {
+                Host.HudFailed(d, ex);
+                lock (s_hud) s_hud.Remove(d);
+            }
+        }
+        p.End();
+    }
+
+    /// <summary>The P key's pause: a dark band across the game's picture with "PAUSE".</summary>
+    /// <summary>Something drawn in the HD look over the game's picture by the engine itself (the HD map's control hints).</summary>
+    internal static void Paint(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight, Action<UiPainter> draw)
+    {
+        if (!UiTheme.Ready)
+            return;
+        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
+        p.Begin();
+        draw(p);
+        p.End();
+    }
+
+    public static void DrawPaused(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
+    {
+        if (!UiTheme.Ready)
+            return;
+        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
+        p.Begin();
+        float lh = p.LineHeight(UiTextSize.Title);
+        int bandH = (int)(lh * 1.8f), y = gameView.Y + (gameView.Height - bandH) / 2;
+        p.Fill(new Rectangle(gameView.X, y, gameView.Width, bandH), Color.Black * 0.7f);
+        p.Fill(new Rectangle(gameView.X, y, gameView.Width, Math.Max(1, (int)(2 * p.S))), UiTheme.Gold * 0.6f);
+        p.Fill(new Rectangle(gameView.X, y + bandH - Math.Max(1, (int)(2 * p.S)), gameView.Width, Math.Max(1, (int)(2 * p.S))), UiTheme.Gold * 0.6f);
+        p.TextCentered(EngineTexts.PauseBand, gameView.X + gameView.Width / 2f, y + (bandH - lh) / 2f, UiTheme.Gold, UiTextSize.Title);
+        p.End();
+    }
+
+    // A screen that throws: reported, then closed.
+    private static void Fail(UiScreen s, string where, Exception ex) => Host.ScreenFailed(s, where, ex);
+
+    private static int s_prevBits;
+    private static bool s_prevMenu;
+
+    private static string TakeTyped(bool active)
+    {
+        lock (s_typed)
+        {
+            string t = active ? s_typed.ToString() : "";
+            s_typed.Clear();
+            return t;
+        }
+    }
+
+    private static UiInput Read(bool active, int scripted, double seconds)
+    {
+        var kb = active ? Keyboard.GetState() : default;
+        var pad = active ? GamePad.GetState(PlayerIndex.One) : default;
+        // The SNES buttons as the player bound them (keyboard and every controller), plus a test script's (same bits).
+        int bits = (active ? Input.InputBindings.KeyboardBits(kb) | Input.InputBindings.ControllerBits() : 0) | scripted;
+        bool menu = active && Input.InputBindings.MenuHeld(kb);   // the pause menu's own inputs go back too
+        if (s_justOpened)
+        {
+            // A screen just opened: what is held now is what opened it, not a press for the new screen.
+            s_justOpened = false;
+            s_prevKb = kb;
+            s_prevBits = bits;
+            s_prevMenu = menu;
+            s_held = -2;
+        }
+        var mouse = active ? Mouse.GetState() : s_prevMouse;
+        bool K(Keys k) => kb.IsKeyDown(k) && !s_prevKb.IsKeyDown(k);
+        bool Held(Input.SnesButton b) => (bits & 1 << Input.InputBindings.Bit[(int)b]) != 0;
+        bool P(Input.SnesButton b) => Held(b) && (s_prevBits & 1 << Input.InputBindings.Bit[(int)b]) == 0;
+
+        // Directions repeat while held: the first move at once, then after RepeatDelay every RepeatEvery seconds.
+        // The arrows and Page up / down always work, whatever the bindings (a player can't lock themselves out).
+        int dir = kb.IsKeyDown(Keys.Up) || Held(Input.SnesButton.Up) ? 0
+                : kb.IsKeyDown(Keys.Down) || Held(Input.SnesButton.Down) ? 1
+                : kb.IsKeyDown(Keys.Left) || Held(Input.SnesButton.Left) ? 2
+                : kb.IsKeyDown(Keys.Right) || Held(Input.SnesButton.Right) ? 3
+                : kb.IsKeyDown(Keys.PageUp) || Held(Input.SnesButton.Y) ? 4
+                : kb.IsKeyDown(Keys.PageDown) || Held(Input.SnesButton.X) ? 5 : -1;
+        bool fire = false;
+        if (s_held == -2)
+            s_held = dir;   // held through the opening: waits for a release
+        else if (dir != s_held)
+        {
+            s_held = dir;
+            s_heldFor = 0;
+            fire = dir >= 0;
+        }
+        else if (dir >= 0)
+        {
+            double before = s_heldFor;
+            s_heldFor += seconds;
+            fire = s_heldFor >= RepeatDelay && Math.Floor((s_heldFor - RepeatDelay) / RepeatEvery) != Math.Floor((before - RepeatDelay) / RepeatEvery);
+        }
+
+        var input = new UiInput
+        {
+            Up = fire && dir == 0, Down = fire && dir == 1, Left = fire && dir == 2, Right = fire && dir == 3,
+            PageUp = fire && dir == 4, PageDown = fire && dir == 5,
+            // SNES A confirms, B goes back, L / R switch tabs; Enter / Space, Escape / Backspace and Q / E always do.
+            Confirm = K(Keys.Enter) || K(Keys.Space) || P(Input.SnesButton.A),
+            Select = P(Input.SnesButton.Select),
+            Back = K(Keys.Escape) || K(Keys.Back) || P(Input.SnesButton.B) || menu && !s_prevMenu,
+            PrevTab = K(Keys.Q) || P(Input.SnesButton.L),
+            NextTab = K(Keys.E) || P(Input.SnesButton.R),
+            Mouse = mouse.Position,
+            MouseMoved = mouse.Position != s_prevMouse.Position,
+            Click = mouse.LeftButton == ButtonState.Pressed && s_prevMouse.LeftButton == ButtonState.Released,
+            RightClick = mouse.RightButton == ButtonState.Pressed && s_prevMouse.RightButton == ButtonState.Released,
+            MouseDown = mouse.LeftButton == ButtonState.Pressed,
+            Text = TakeTyped(active),
+            Wheel = (mouse.ScrollWheelValue - s_prevMouse.ScrollWheelValue) / 120,
+            Keyboard = kb,
+            Pad = pad,
+        };
+        s_prevKb = kb;
+        s_prevBits = bits;
+        s_prevMenu = menu;
+        s_prevMouse = mouse;
+        return input;
+    }
+}

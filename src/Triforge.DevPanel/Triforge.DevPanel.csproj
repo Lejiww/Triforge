@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The dev panel: the window a mod maker watches the game from (the game opens it, as the mod template's
+    Play does). Its own program, beside the game (DevPanel\ in the game's folder), talking to it through a named pipe
+    (the program's Host/DevTools/DevPanelLink). Windows only (WPF); the game does not depend on it.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>Triforge.DevPanel</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RollForward>Major</RollForward>
+    <ApplicationIcon>..\Triforge\Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="..\Triforge\Branding\triforge_logo.png" Link="Assets\triforge_logo.png" />
+    <Resource Include="..\Triforge\Icon.ico" Link="Assets\Icon.ico" />
+    <!-- the UI's fonts (the game's own: Inter, OFL) -->
+    <Resource Include="..\Triforge\Content\Fonts\Inter.ttf" Link="Assets\Fonts\Inter.ttf" />
+    <Resource Include="Assets\Fonts\TriforgeSerif.ttf" />
+  </ItemGroup>
+</Project>

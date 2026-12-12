@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The GD Editor's part of the game (its database, its maps, its rooms, its events with commands) built again here as a
+    mod would be: against the public API only (Triforge.Api, Triforge.Presentation). A member of the API that is not
+    public, or a layer under it, used by one of these files fails this build, and with it the solution's: what the
+    editor does stays something any mod can do.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <OutputType>Library</OutputType>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS0618;CS0436</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Triforge.Api\Triforge.Api.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Triforge.Presentation\Triforge.Presentation.csproj" Private="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\Triforge.Api\Runtime\GameDatabase.cs" Link="GameDatabase.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\WorldBook.cs" Link="WorldBook.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\RoomBook.cs" Link="RoomBook.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectItems.cs" Link="ProjectItems.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectTitle.cs" Link="ProjectTitle.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Graphics\DatabaseLook.cs" Link="DatabaseLook.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\MapEvents\*.cs" Exclude="..\..\src\Triforge.Api\Runtime\MapEvents\EventBook.cs;..\..\src\Triforge.Api\Runtime\MapEvents\EventCommands.cs" LinkBase="MapEvents" />
+  </ItemGroup>
+</Project>

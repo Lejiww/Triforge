@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using Triforge.Snes;
+using Triforge.ZeldaGame;
+using static Triforge.ZeldaGame.Ram;
+
+using Triforge.Modding;
+
+namespace Triforge.Api;
+
+/// <summary>How the game treats a tile (its tile attribute): Link, enemies and shots all follow it.</summary>
+public enum TileBehavior : byte
+{
+    Floor = 0x00,
+    Solid = 0x01,
+    ThickGrass = 0x04,
+    DeepWater = 0x08,
+    ShallowWater = 0x09,
+    MovingFloor = 0x0c,
+    Spikes = 0x0d,
+    Ice = 0x0e,
+    Pit = 0x20,
+}
+
+/// <summary>The game's layer a mod's tile picture goes on (see <see cref="TileRegistry.SetPicture"/>).</summary>
+public enum TileLayer
+{
+    /// <summary>The background (BG2: the overworld's ground, a room's floor and walls), under Link.</summary>
+    Ground,
+    /// <summary>The background with its high priority (over the sprites the game draws low, like the game's high walls).</summary>
+    GroundHigh,
+    /// <summary>The foreground (BG1: a room's upper layer, the overworld's overlays), under Link.</summary>
+    Upper,
+    /// <summary>The foreground with its high priority: over Link (roofs, tree tops, arches).</summary>
+    Top,
+}
+
+/// <summary>
+/// Tiles of the mods: behaviors and pictures, per 8-pixel tile, beyond the game's graphics and tile set.
+/// - Behaviors, whatever the tile looks like: give tiles the behavior that matches a picture (a wall, water, a
+///   pit, ice...). Outdoors they hold in the game's overworld or in a mod's world; in a room they are written into
+///   the room's behavior table each time Link comes in. Any of the game's attribute values may be given.
+/// - Pictures (<see cref="SetPicture"/>, <see cref="SetPictureInRoom"/>): any picture in true colors (no palette,
+///   no video memory: any number of new tiles) made part of the game's background or foreground layer at a world
+///   place, replacing the game's tile there: it scrolls, hides behind or over Link as the layer does.
+/// </summary>
+public sealed partial class TileRegistry
+{
+    /// <summary>The one TileRegistry (<c>Game</c> gives it).</summary>
+    internal static readonly TileRegistry Instance = new();
+
+    private TileRegistry() { }
+
+    private readonly Dictionary<(ModWorld world, int x, int y), byte> s_outdoors = new();
+    private readonly Dictionary<int, Dictionary<(int x, int y, bool upper), byte>> s_rooms = new();
+
+    /// <summary>
+    /// Outdoors: the 8-pixel tile at world pixel (x, y) (as Game.Link.X / Y) of a world (null: the game's overworld)
+    /// behaves as <paramref name="behavior"/>; null puts the game's back.
+    /// </summary>
+    public void SetOutdoors(ModWorld world, int x, int y, TileBehavior? behavior)
+    {
+        var key = (world, x >> 3, y >> 3);
+        if (behavior is TileBehavior b) s_outdoors[key] = (byte)b; else s_outdoors.Remove(key);
+        ModHost.World.OverworldTileAttr = s_outdoors.Count == 0 ? null : OutdoorsAttr;
+    }
+
+    /// <summary>
+    /// What the 8-pixel tile at world pixel (x, y) of the place Link is in does (the game's or a mod's): outdoors
+    /// anywhere in the area loaded, indoors in the room (either level: water and pits win). Null where nothing is
+    /// known (outside the area). Read only: e.g. to find ground to spawn on.
+    /// </summary>
+    public TileBehavior? BehaviorAt(int x, int y)
+    {
+        if (WorldRegistry.Instance.IsIndoors)
+        {
+            int offs = (y & 0x1f8) * 8 + ((x >> 3) & 63);
+            byte a = Triforge.ZeldaGame.Ram.g_ram[0x12000 + offs], b = Triforge.ZeldaGame.Ram.g_ram[0x13000 + offs];
+            return (TileBehavior)(b is 0x08 or 0x09 or 0x20 ? b : a);
+        }
+        int attr = ZeldaGame.OwExtTilemap.TileAttr(x, y);
+        if (attr < 0)
+            return null;
+        if (ModHost.World.OverworldTileAttr != null)
+            attr = ModHost.World.OverworldTileAttr(x, y, (byte)attr);
+        return (TileBehavior)attr;
+    }
+
+    /// <summary>Outdoors: a rectangle of 8-pixel tiles from world pixel (x, y), w x h tiles.</summary>
+    public void SetOutdoors(ModWorld world, int x, int y, int w, int h, TileBehavior? behavior)
+    {
+        for (int ty = 0; ty < h; ty++)
+            for (int tx = 0; tx < w; tx++)
+                SetOutdoors(world, x + tx * 8, y + ty * 8, behavior);
+    }
+
+    /// <summary>
+    /// In a room: the 8-pixel tile (x, y) (0-63, room tiles like RoomObject) of the lower layer (or the upper one)
+    /// behaves as <paramref name="behavior"/> from the next time Link enters it; null puts the game's back.
+    /// </summary>
+    public void SetInRoom(int room, int x, int y, TileBehavior? behavior, bool upper = false)
+    {
+        if (!s_rooms.TryGetValue(room, out var d))
+            s_rooms[room] = d = new();
+        if (behavior is TileBehavior b) d[(x & 63, y & 63, upper)] = (byte)b; else d.Remove((x & 63, y & 63, upper));
+    }
+
+    // ---- Pictures in the game's layers ----
+
+    // Outdoors by world (null: the game's) and side (Dark World), in rooms by room: the tiles of each layer (BG1, BG2)
+    // by world tile, as the PPU takes them.
+    private readonly Dictionary<(ModWorld world, bool dark), Dictionary<long, Ppu.ExtBgTile>[]> s_outPictures = new();
+    private readonly Dictionary<int, Dictionary<long, Ppu.ExtBgTile>[]> s_roomPictures = new();
+    private int s_roomShown = -1, s_roomBefore = -1;
+
+    /// <summary>
+    /// Outdoors: a frame of a picture with its top left at world pixel (x, y) (multiples of 8, as Game.Link.X / Y) of a
+    /// world (null: the game's overworld; <paramref name="darkWorld"/>: its Dark World side), on a layer of the
+    /// game, replacing the game's tiles it covers (its transparent pixels show what is behind that layer). Any size
+    /// (cut in 8 x 8 tiles). <paramref name="behavior"/>: the behavior of the tiles it covers (null: the game's).
+    /// Placing another picture over it replaces those tiles; <see cref="ClearPicture"/> takes them away.
+    /// </summary>
+    public void SetPicture(ModWorld world, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground,
+                                  TileBehavior? behavior = null, bool darkWorld = false)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        if (!s_outPictures.TryGetValue((world, darkWorld), out var maps))
+            s_outPictures[(world, darkWorld)] = maps = NewMaps();
+        Place(maps, x, y, image, frame, layer);
+        if (behavior != null)
+            SetOutdoors(world, x, y, image.FrameWidth / 8, image.FrameHeight / 8, behavior);
+    }
+
+    /// <summary>
+    /// In a room: a frame of a picture with its top left at room pixel (x, y) (multiples of 8; a room is 512 x 512),
+    /// as <see cref="SetPicture"/>. <paramref name="behavior"/> goes to the tiles it covers in the layer's behavior
+    /// table (the lower one for Ground, the upper one for Upper / Top) from the next time Link enters.
+    /// </summary>
+    public void SetPictureInRoom(int room, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground,
+                                        TileBehavior? behavior = null)
+    {
+        ArgumentNullException.ThrowIfNull(image);
+        if (!s_roomPictures.TryGetValue(room, out var maps))
+            s_roomPictures[room] = maps = NewMaps();
+        Place(maps, RoomRegistry.Instance.WorldX(room, x), RoomRegistry.Instance.WorldY(room, y), image, frame, layer);
+        s_bigHead = -1;
+        if (behavior != null)
+            for (int ty = 0; ty < image.FrameHeight / 8; ty++)
+                for (int tx = 0; tx < image.FrameWidth / 8; tx++)
+                    SetInRoom(room, (x >> 3) + tx, (y >> 3) + ty, behavior, layer >= TileLayer.Upper);
+    }
+
+    /// <summary>Takes away the pictures' tiles of a w x h pixel rectangle outdoors (both layers): the game's show again.</summary>
+    public void ClearPicture(ModWorld world, int x, int y, int w, int h, bool darkWorld = false)
+    {
+        if (s_outPictures.TryGetValue((world, darkWorld), out var maps))
+            Clear(maps, x, y, w, h);
+    }
+
+    /// <summary>Takes away the pictures' tiles of a w x h pixel rectangle of a room (both layers).</summary>
+    public void ClearPictureInRoom(int room, int x, int y, int w, int h)
+    {
+        if (s_roomPictures.TryGetValue(room, out var maps))
+            Clear(maps, RoomRegistry.Instance.WorldX(room, x), RoomRegistry.Instance.WorldY(room, y), w, h);
+        s_bigHead = -1;
+    }
+
+    // A big room's parts' pictures together (they are kept by world tile), made again when one changes.
+    private Dictionary<long, Ppu.ExtBgTile>[] s_bigMaps;
+    private int s_bigHead = -1;
+
+    private Dictionary<long, Ppu.ExtBgTile>[] BigRoomPictures()
+    {
+        if (s_bigHead == DungBigRoom.Head)
+            return s_bigMaps;
+        Dictionary<long, Ppu.ExtBgTile>[] m = null;
+        foreach (int r in DungBigRoom.ActiveParts)
+            if (s_roomPictures.TryGetValue(r, out var p))
+                m = m == null ? p : Merge(m, p);
+        s_bigHead = DungBigRoom.Head;
+        return s_bigMaps = m;
+    }
+
+    private Dictionary<long, Ppu.ExtBgTile>[] NewMaps() => [new(), new()];
+
+    private void Place(Dictionary<long, Ppu.ExtBgTile>[] maps, int x, int y, ModImage image, int frame, TileLayer layer)
+    {
+        image.FrameOrigin(frame, out int sx, out int sy);
+        var map = maps[layer >= TileLayer.Upper ? 0 : 1];
+        bool high = layer == TileLayer.GroundHigh || layer == TileLayer.Top;
+        var px = image.Pixels;
+        for (int ty = 0; ty < image.FrameHeight / 8; ty++)
+            for (int tx = 0; tx < image.FrameWidth / 8; tx++)
+            {
+                var t = new Ppu.ExtBgTile { Pixels = new ushort[64], High = high };
+                for (int r = 0; r < 8; r++)
+                    Array.Copy(px.Pixels, (sy + ty * 8 + r) * px.Width + sx + tx * 8, t.Pixels, r * 8, 8);
+                map[Ppu.ExtBgKey((x >> 3) + tx, (y >> 3) + ty)] = t;
+            }
+    }
+
+    private void Clear(Dictionary<long, Ppu.ExtBgTile>[] maps, int x, int y, int w, int h)
+    {
+        for (int ty = 0; ty < (h + 7) / 8; ty++)
+            for (int tx = 0; tx < (w + 7) / 8; tx++)
+                foreach (var m in maps)
+                    m.Remove(Ppu.ExtBgKey((x >> 3) + tx, (y >> 3) + ty));
+    }
+
+    // Before the picture is drawn: the pictures of where Link is (in a room, also the one he leaves during the
+    // scroll between them), with the world position of each layer's scroll.
+    internal void ForDrawing(Ppu ppu)
+    {
+        Dictionary<long, Ppu.ExtBgTile>[] maps = null;
+        if (WorldRegistry.Instance.IsIndoors)
+        {
+            int room = dungeon_room_index;
+            if (room != s_roomShown)
+            {
+                s_roomBefore = s_roomShown;
+                s_roomShown = room;
+            }
+            s_roomPictures.TryGetValue(room, out maps);
+            if (DungBigRoom.Active)
+                maps = BigRoomPictures();   // a big room: every part's pictures
+            if (submodule_index != 0 && s_roomPictures.TryGetValue(s_roomBefore, out var before))
+                maps = maps == null ? before : Merge(maps, before);
+        }
+        else
+        {
+            s_roomShown = -1;
+            s_outPictures.TryGetValue((ModWorldRegistry.Instance.Current, savegame_is_darkworld != 0), out maps);
+        }
+        ppu.extBgTiles = maps;
+        if (maps == null)
+            return;
+        ppu.extBgWorldX[0] = BG1HOFS_copy2;
+        ppu.extBgWorldY[0] = BG1VOFS_copy2;
+        ppu.extBgWorldX[1] = BG2HOFS_copy2;
+        ppu.extBgWorldY[1] = BG2VOFS_copy2;
+    }
+
+    private Dictionary<long, Ppu.ExtBgTile>[] Merge(Dictionary<long, Ppu.ExtBgTile>[] a, Dictionary<long, Ppu.ExtBgTile>[] b)
+    {
+        var m = NewMaps();
+        for (int i = 0; i < 2; i++)
+        {
+            foreach (var kv in b[i]) m[i][kv.Key] = kv.Value;
+            foreach (var kv in a[i]) m[i][kv.Key] = kv.Value;
+        }
+        return m;
+    }
+
+    private byte OutdoorsAttr(int x, int y, byte attr) =>
+        s_outdoors.TryGetValue((ModWorldRegistry.Instance.Current, x >> 3, y >> 3), out byte b) ? b : attr;
+
+    private int s_pendingRoom = -1;
+
+    // ModHooks, when Link enters a room: its behaviors go over the game's once the room is fully loaded (the game
+    // builds the room's behavior table during the transition).
+    internal void RoomEntered(int room) => s_pendingRoom = s_rooms.ContainsKey(room) ? room : -1;
+
+    // A part of a big room was loaded into WRAM (ZeldaGame/DungBigRoom.cs): its behaviors go over the game's.
+    internal void ApplyRoomAttributes(int room)
+    {
+        if (s_rooms.TryGetValue(room, out var d))
+            foreach (var ((x, y, upper), b) in d)
+                Set_dung_bg2_attr_table(y * 64 + x + (upper ? 0x1000 : 0), b);
+    }
+
+    internal void AfterFrame()
+    {
+        if (s_pendingRoom < 0 || !WorldRegistry.Instance.IsPlaying || !WorldRegistry.Instance.IsIndoors)
+            return;
+        if (dungeon_room_index == s_pendingRoom && s_rooms.TryGetValue(s_pendingRoom, out var d))
+            foreach (var ((x, y, upper), b) in d)
+                Set_dung_bg2_attr_table(y * 64 + x + (upper ? 0x1000 : 0), b);
+        s_pendingRoom = -1;
+    }
+}

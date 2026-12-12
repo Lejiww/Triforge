@@ -1,0 +1,603 @@
+using Triforge.RomData;
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading.Tasks;
+using Photino.NET;
+using Triforge.Launcher.Model;
+
+namespace Triforge.Launcher.Shell;
+
+/// <summary>
+/// The page and the program talking: the page sends {id, do, args} (a button's request), the program does it and
+/// answers {id, ok, data} or {id, ok: false, error}; it also tells the page {event: "state"} when things changed by
+/// themselves (the game closed). Every request is checked here: the page asks, the program decides.
+/// </summary>
+internal sealed class Bridge
+{
+    private readonly PhotinoWindow _window;
+    private Process _game;
+    private Profile _playing;
+
+    public Bridge(PhotinoWindow window) => _window = window;
+
+    /// <summary>What happens with the page's first message (the tests' --TF_BRIDGETEST): its text, once.</summary>
+    public Action<string> OnReady { get; set; }
+
+    public void Receive(object sender, string message)
+    {
+        JsonNode req;
+        try { req = JsonNode.Parse(message); }
+        catch (JsonException) { return; }
+        var id = req?["id"]?.GetValue<int>() ?? 0;
+        string what = req?["do"]?.GetValue<string>() ?? "";
+        var args = req?["args"] as JsonObject ?? new JsonObject();
+        if (what == "rendered")   // the page drew itself (what it drew, for the tests)
+        {
+            var ready = OnReady;
+            OnReady = null;
+            ready?.Invoke(args.ToJsonString());
+            Answer(id, true, null);
+            return;
+        }
+        // the work in the background (copies, zips); the answer on the window's thread
+        Task.Run(() =>
+        {
+            try
+            {
+                var data = Do(what, args);
+                Answer(id, true, data);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or JsonException)
+            {
+                Answer(id, false, null, ex.Message);
+            }
+        });
+    }
+
+    private void Answer(int id, bool ok, object data, string error = null)
+    {
+        string json = JsonSerializer.Serialize(new { id, ok, data, error }, State.Json);
+        _window.Invoke(() => _window.SendWebMessage(json));
+    }
+
+    private void Tell(string evt, object data)
+    {
+        string json = JsonSerializer.Serialize(new { @event = evt, data }, State.Json);
+        _window.Invoke(() => _window.SendWebMessage(json));
+    }
+
+    private static string Str(JsonObject a, string key) => a[key]?.GetValue<string>();
+
+    /// <summary>Whether a GD Editor has a game data's folder open (its editor.lock, its process still there).</summary>
+    private static bool EditorHolds(string folder)
+    {
+        string path = Path.Combine(folder, "editor.lock");
+        try
+        {
+            if (!File.Exists(path) || !int.TryParse(File.ReadAllText(path).Trim(), out int pid)) return false;
+            using var p = System.Diagnostics.Process.GetProcessById(pid);
+            return !p.HasExited && p.ProcessName.StartsWith("TriforgeEditor", StringComparison.OrdinalIgnoreCase);
+        }
+        catch { return false; }
+    }
+
+    private Profile ProfileOf(JsonObject a) =>
+        ProfileStore.Find(Str(a, "profile")) ?? throw new InvalidOperationException("This profile is no longer there.");
+
+    private InstalledMod ModOf(Profile p, JsonObject a) =>
+        p.Mods.FirstOrDefault(m => Path.GetFileName(m.Folder) == Str(a, "mod")) ?? throw new InvalidOperationException("This mod is no longer there.");
+
+    private void NotWhilePlaying()
+    {
+        if (_game is { HasExited: false })
+            throw new InvalidOperationException("Close the game before changing its files.");
+    }
+
+    private object Do(string what, JsonObject a)
+    {
+        switch (what)
+        {
+            // ------------------------------------------------------------ a profile's ROM (GameData)
+            case "rom.pick":
+            {
+                var files = Ui(() => _window.ShowOpenFile("Your A Link to the Past ROM", Documents, false, new[] { ("SNES ROM", new[] { "*.sfc", "*.smc" }) }));
+                return files == null || files.Length == 0 ? null : files[0];
+            }
+            case "rom.add":
+            {
+                var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
+                string file = Str(a, "file");
+                if (string.IsNullOrEmpty(file) || !File.Exists(file))
+                    throw new InvalidDataException("This file is no longer there.");
+                if (new FileInfo(file).Length > 0x800000)
+                    throw new InvalidDataException("This file is not a ROM of A Link to the Past.");
+                return UseRom(p, File.ReadAllBytes(file));
+            }
+            case "rom.recognise":
+            {
+                byte[] bytes = Str(a, "file") is { Length: > 0 } f && File.Exists(f) ? File.ReadAllBytes(f) : FromBase64(Str(a, "data"));
+                var (name, label, language) = GameData.Recognise(bytes);
+                return new { name, label, language };
+            }
+            case "rom.drop":
+            {
+                var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
+                byte[] bytes;
+                try { bytes = Convert.FromBase64String(Str(a, "data") ?? ""); }
+                catch (FormatException) { throw new InvalidDataException("This file could not be read."); }
+                return UseRom(p, bytes);
+            }
+            case "data.rename":
+                GameData.Rename(Str(a, "sha1"), Str(a, "name"));
+                return State.Of(_playing, true);
+            case "data.remove":
+            {
+                string sha = Str(a, "sha1");
+                if (_game is { HasExited: false } && _playing != null && string.Equals(_playing.Rom, sha, StringComparison.OrdinalIgnoreCase))
+                    throw new InvalidOperationException("Close the game before taking its data away.");
+                GameData.Remove(sha);
+                return State.Of(_playing, true);
+            }
+            case "rom.use":
+            {
+                var p = ProfileOf(a);
+                var e = GameData.Find(Str(a, "sha1")) ?? throw new InvalidOperationException("This ROM is no longer there.");
+                NotWhilePlayingProfile(p);
+                p.Rom = e.Sha1;
+                p.Save();
+                ProfileStore.Reload();
+                return State.Of(_playing, true);
+            }
+            case "news":
+                return News.Read().GetAwaiter().GetResult();
+            case "asset":
+                return Assets.Read(Str(a, "name")) ?? throw new InvalidOperationException("No such picture.");
+            case "ready":
+                FilmMissingTitles();
+                ProfileStore.Reload();
+                return State.Of(_playing, true);
+            case "state":
+                ProfileStore.Reload();
+                return State.Of(_playing, true);
+
+            // ------------------------------------------------------------ the window (its own title bar)
+            case "window.drag":
+                _window.Invoke(() => _window.Offset(a["dx"]!.GetValue<int>(), a["dy"]!.GetValue<int>()));
+                return null;
+            case "window.resize":
+                _window.Invoke(() => _window.SetSize(Math.Max(1024, _window.Width + a["dw"]!.GetValue<int>()), Math.Max(700, _window.Height + a["dh"]!.GetValue<int>())));
+                return null;
+            case "window.minimize":
+                _window.Invoke(() => _window.SetMinimized(true));
+                return null;
+            case "window.maximize":
+                _window.Invoke(() => _window.SetMaximized(!_window.Maximized));
+                return null;
+            case "window.close":
+                _window.Invoke(() => _window.Close());
+                return null;
+
+            // ------------------------------------------------------------ the tools (each works on a whole game data)
+            case "data.createFrom":
+            {
+                var e = GameData.CreateFrom(Str(a, "base"), Str(a, "name"));
+                return new { sha1 = e.Sha1, name = e.Shown, state = State.Of(_playing, true) };
+            }
+            case "data.pickShared":
+            {
+                var files = Ui(() => _window.ShowOpenFile("A game shared with the GD Editor", Documents, false, new[] { ("Triforge game", new[] { "*" + SharedGame.Extension }) }));
+                return files == null || files.Length == 0 ? null : files[0];
+            }
+            case "data.addShared":
+            {
+                string file = Str(a, "file");
+                if (string.IsNullOrEmpty(file) || !File.Exists(file)) throw new InvalidDataException("This file is no longer there.");
+                var e = GameData.AddShared(file);
+                return new { sha1 = e.Sha1, name = e.Shown, state = State.Of(_playing, true) };
+            }
+            case "data.createProject":
+            {
+                var e = Str(a, "kind") == "example" ? GameData.CreateExample(Str(a, "base"), Str(a, "name"))
+                    : GameData.CreateProject(Str(a, "base"), Str(a, "name"), Str(a, "kind") == "empty", a["width"]?.GetValue<int>() ?? 30, a["height"]?.GetValue<int>() ?? 30);
+                return new { sha1 = e.Sha1, name = e.Shown, state = State.Of(_playing, true) };
+            }
+            case "editor.open":
+            {
+                var e = GameData.Find(Str(a, "sha1")) ?? throw new InvalidOperationException("This game data is no longer there.");
+                if (EditorHolds(e.Folder)) throw new InvalidOperationException("This game data is already open in the GD Editor.");
+                var editor = GameInstall.OpenEditor(e, out string problem) ?? throw new InvalidOperationException(problem);
+                // the editor closed: its game data may have changed, or a new one been saved (Save as): the lists again
+                editor.EnableRaisingEvents = true;
+                editor.Exited += (_, _) => Tell("state", State.Of(_playing, true));
+                return State.Of(_playing, true);
+            }
+            // ------------------------------------------------------------ profiles
+            case "select":
+                ProfileStore.Select(ProfileOf(a));
+                return State.Of(_playing, true);
+            case "play":
+                return Play(ProfileOf(a));
+            case "create":
+            {
+                var p = ProfileStore.Create(ProfileStore.FreeName(Str(a, "name") ?? "New profile"));
+                ProfileStore.Reload();
+                return p.Id;
+            }
+            case "rename":
+            {
+                var p = ProfileOf(a);
+                string name = Str(a, "name")?.Trim();
+                if (!string.IsNullOrEmpty(name))
+                {
+                    p.Name = name;
+                    p.Save();
+                }
+                ProfileStore.Reload();
+                return State.Of(_playing, true);
+            }
+            case "notes":
+            {
+                var p = ProfileOf(a);
+                p.Notes = Str(a, "text") ?? "";
+                p.Save();
+                return null;
+            }
+            // ------------------------------------------------------------ the launcher's own settings
+            case "launcher.set":
+            {
+                var s = LauncherSettings.Current;
+                string key = Str(a, "key");
+                var v = a["value"];
+                switch (key)
+                {
+                    case "whilePlaying": s.WhilePlaying = v!.GetValue<string>(); break;
+                    case "copyBeforeGame": s.CopyBeforeGame = v!.GetValue<bool>(); break;
+                    case "copiesKept": s.CopiesKept = v!.GetValue<int>(); break;
+                    case "startPage": s.StartPage = v!.GetValue<string>(); break;
+                    case "reduceMotion": s.ReduceMotion = v!.GetValue<bool>(); break;
+                    default: throw new InvalidOperationException($"Unknown setting: {key}");
+                }
+                s.Save();
+                return State.Of(_playing, true);
+            }
+            case "launcher.folder":
+            {
+                string which = Str(a, "which");
+                string folder = which switch
+                {
+                    "game" => GameInstall.Folder,
+                    "profiles" => ProfileStore.ProfilesFolder,
+                    "deleted" => Path.Combine(ProfileStore.LauncherFolder, "deleted"),
+                    _ => null,
+                } ?? throw new InvalidOperationException("No such folder.");
+                Directory.CreateDirectory(folder);
+                OpenFolder(folder);
+                return null;
+            }
+            case "launcher.emptyDeleted":
+            {
+                string deleted = Path.Combine(ProfileStore.LauncherFolder, "deleted");
+                if (Directory.Exists(deleted))
+                    Directory.Delete(deleted, true);
+                return State.Of(_playing, true);
+            }
+            case "clip":
+            {
+                var p = ProfileOf(a);
+                var c = Moments.Of(p).FirstOrDefault(x => x.Scene == Str(a, "scene")) ?? throw new InvalidOperationException("This clip is no longer there.");
+                return Moments.Read(c);
+            }
+            case "cover":
+            {
+                var p = ProfileOf(a);
+                p.Cover = Str(a, "scene");
+                p.Save();
+                return State.Of(_playing, true);
+            }
+            case "achievements":
+            {
+                var p = ProfileOf(a);
+                var list = Achievements.Of(p);
+                return new
+                {
+                    sources = list.Select(x => x.Source).Distinct().OrderBy(x => x == "game" ? 0 : 1).ThenBy(x => x).Select(x => new
+                    {
+                        id = x, name = Achievements.SourceName(p, x), total = list.Count(e => e.Source == x), done = list.Count(e => e.Source == x && e.At != null),
+                    }).ToArray(),
+                    known = File.Exists(Path.Combine(p.SavesFolder, "achievements.json")),
+                    list = list.Select(e => new { e.Id, e.Source, e.Name, e.Description, e.Hidden, e.Goal, e.At, e.Progress, e.Clean, e.Files }).ToArray(),
+                };
+            }
+            case "duplicate":
+            {
+                var copy = ProfileStore.Duplicate(ProfileOf(a));
+                ProfileStore.Reload();
+                return copy.Id;
+            }
+            case "delete":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                ProfileStore.Delete(p);
+                ProfileStore.Reload();
+                if (ProfileStore.Selected?.Id == p.Id || ProfileStore.Selected == null)
+                    ProfileStore.Select(ProfileStore.All.FirstOrDefault());
+                return State.Of(_playing, true);
+            }
+            case "share":
+            {
+                var p = ProfileOf(a);
+                string to = Ui(() => _window.ShowSaveFile("Share the profile (its mods and settings, no game file)", Path.Combine(Documents, p.Name + ".zip"), Zip("Triforge profile")));
+                if (string.IsNullOrEmpty(to))
+                    return null;
+                using (var fs = File.Create(to))
+                    ProfileStore.Export(p, fs);
+                return Path.GetFileName(to);
+            }
+            case "importProfile":
+            {
+                var files = Ui(() => _window.ShowOpenFile("Import a profile", Documents, false, Zip("Triforge profile")));
+                if (files == null || files.Length == 0)
+                    return null;
+                Profile p;
+                using (var fs = File.OpenRead(files[0]))
+                    p = ProfileStore.Import(fs);
+                ProfileStore.Reload();
+                return p.Id;
+            }
+            case "folder":
+                OpenFolder(ProfileOf(a).Folder);
+                return null;
+
+            // ------------------------------------------------------------ a profile's game options (through the game)
+            case "options.read":
+                return GameOptions.Read(ProfileOf(a));
+            case "options.write":
+            {
+                var p = ProfileOf(a);
+                if (_game is { HasExited: false } && _playing?.Id == p.Id)
+                    throw new InvalidOperationException("This profile is being played: change its options in the game (Select in the item menu).");
+                var changes = new System.Collections.Generic.List<string>();
+                if (a["changes"] is JsonArray arr)
+                    foreach (var c in arr)
+                        changes.Add(c!.GetValue<string>());
+                return GameOptions.Write(p, changes);
+            }
+
+            // ------------------------------------------------------------ the mods of this computer
+            case "mods.list":
+                return ModsBridge.List();
+            case "mod.details":
+                return ModsBridge.Details(Str(a, "id"));
+            case "library.addFile":
+            {
+                var files = Ui(() => _window.ShowOpenFile("Add mods to the library", Documents, true, new[] { ("Triforge mod", new[] { "*.tfmod" }) }));
+                return files == null || files.Length == 0 ? null : ModsBridge.Add(files);
+            }
+            case "library.drop":
+                return ModsBridge.Drop(a);
+            case "library.remove":
+                Library.Remove(Str(a, "id"));
+                return null;
+            case "mod.install":
+            {
+                NotWhilePlaying();
+                var ids = new System.Collections.Generic.List<string>();
+                if (a["profiles"] is JsonArray arr)
+                    foreach (var x in arr)
+                        ids.Add(x!.GetValue<string>());
+                return ModsBridge.Install(Str(a, "id"), ids, a["newProfile"]?.GetValue<bool>() == true);
+            }
+            case "mod.update":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                string problem = ModsBridge.Update(p, Str(a, "mod"));
+                if (problem != null)
+                    throw new InvalidOperationException(problem);
+                return State.Of(_playing, true);
+            }
+            case "open.url":
+                ModsBridge.OpenUrl(Str(a, "url"));
+                return null;
+
+            // ------------------------------------------------------------ a profile's mods
+            case "mod.toggle":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                var m = ModOf(p, a);
+                p.SetOn(m, m.Off);
+                return State.Of(_playing, true);
+            }
+            case "mod.remove":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                p.Remove(ModOf(p, a));
+                return State.Of(_playing, true);
+            }
+            case "mod.log":
+            {
+                var p = ProfileOf(a);
+                return p.LogOf(ModOf(p, a));
+            }
+
+            // ------------------------------------------------------------ a profile's game files and their copies
+            case "backup.make":
+            {
+                var copy = Backups.Make(ProfileOf(a));
+                if (copy == null)
+                    throw new InvalidOperationException("This profile has no game file yet.");
+                return State.Of(_playing, true);
+            }
+            case "backup.restore":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                var copy = Backups.Of(p).FirstOrDefault(c => Path.GetFileName(c.Path) == Str(a, "copy")) ?? throw new InvalidOperationException("This copy is no longer there.");
+                using (var fs = File.OpenRead(copy.Path))
+                    Backups.Restore(p, fs);
+                return State.Of(_playing, true);
+            }
+            case "saves.export":
+            {
+                var p = ProfileOf(a);
+                string to = Ui(() => _window.ShowSaveFile("Export the game files", Path.Combine(Documents, p.Name + " - game files.zip"), Zip("Game files")));
+                if (string.IsNullOrEmpty(to))
+                    return null;
+                using (var fs = File.Create(to))
+                    Backups.Write(p, fs);
+                return Path.GetFileName(to);
+            }
+            case "saves.import":
+            {
+                NotWhilePlaying();
+                var p = ProfileOf(a);
+                var files = Ui(() => _window.ShowOpenFile("Import game files", Documents, false, Zip("Game files")));
+                if (files == null || files.Length == 0)
+                    return null;
+                using (var fs = File.OpenRead(files[0]))
+                    Backups.Restore(p, fs);
+                return State.Of(_playing, true);
+            }
+        }
+        throw new InvalidOperationException($"Unknown request: {what}");
+    }
+
+    private static (string, string[])[] Zip(string name) => new[] { (name, new[] { "*.zip" }) };
+
+    private static string Documents => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+
+    // A dialog of the system, shown from the window's thread; its answer.
+    private T Ui<T>(Func<T> show)
+    {
+        T result = default;
+        var done = new TaskCompletionSource();
+        _window.Invoke(() =>
+        {
+            try { result = show(); }
+            finally { done.SetResult(); }
+        });
+        done.Task.Wait();
+        return result;
+    }
+
+    private void NotWhilePlayingProfile(Profile p)
+    {
+        if (_game is { HasExited: false } && _playing?.Id == p.Id)
+            throw new InvalidOperationException("Close the game before changing its ROM.");
+    }
+
+    /// <summary>
+    /// The game data added before their title screen was filmed get theirs, one after the other, behind the page (the
+    /// page is told the state again after each one: the profiles' pictures).
+    /// </summary>
+    private void FilmMissingTitles()
+    {
+        var missing = GameData.All().Where(e => !File.Exists(e.TitleClipPath) && File.Exists(e.DataPath)).ToList();
+        if (missing.Count == 0 || _filming)
+            return;
+        _filming = true;
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            try
+            {
+                foreach (var e in missing)
+                    if (_game is not { HasExited: false } && GameInstall.FilmTitle(e, _ => { }))
+                        Tell("state", State.Of(_playing, true));
+            }
+            finally { _filming = false; }
+        });
+    }
+
+    private volatile bool _filming;
+
+    private static byte[] FromBase64(string data)
+    {
+        try { return Convert.FromBase64String(data ?? ""); }
+        catch (FormatException) { throw new InvalidDataException("This file could not be read."); }
+    }
+
+    /// <summary>
+    /// A ROM the player chose: read, its data made (its progress told to the page), and the profile's when one is given.
+    /// The state, the data's SHA-1 and whether it was there already.
+    /// </summary>
+    private object UseRom(Profile p, byte[] bytes)
+    {
+        if (p != null)
+            NotWhilePlayingProfile(p);
+        // its steps for the player: the ROM read, the world, the pictures and the text, then the title filmed
+        double last = -1;
+        string lastStep = null;
+        void Told(double f, string step)
+        {
+            if (f - last >= 0.02 || f >= 1 || step != lastStep)
+            {
+                last = f;
+                lastStep = step;
+                Tell("rom.progress", new { f, step });
+            }
+        }
+        Told(0, "rom");
+        var e = GameData.Add(bytes, (f, what) =>
+            Told(f * 0.8, what is "overworld" or "dungeons" or "music" ? "world" : what == null ? "rom" : "pictures"), out bool existed);
+        Told(0.8, "loading");
+        GameInstall.FilmTitle(e, f => Told(0.8 + f * 0.2, "loading"));
+        Told(1, "loading");
+        if (p != null)
+        {
+            p.Rom = e.Sha1;
+            p.Save();
+        }
+        ProfileStore.Reload();
+        return new { state = State.Of(_playing, true), sha1 = e.Sha1, existed, name = e.Shown };
+    }
+
+    private object Play(Profile p)
+    {
+        if (_game is { HasExited: false })
+            throw new InvalidOperationException("The game is running already.");
+        ProfileStore.Select(p);
+        var game = GameInstall.Play(p, out string problem);
+        if (game == null)
+            throw new InvalidOperationException(problem);
+        _game = game;
+        _playing = p;
+        string mode = LauncherSettings.Current.WhilePlaying;
+        bool comeBack = mode == "minimize";
+        if (mode == "close")
+        {
+            _window.Invoke(() => _window.Close());   // the game goes on alone
+            return State.Of(_playing, true);
+        }
+        if (comeBack)
+            _window.Invoke(() => _window.SetMinimized(true));
+        game.EnableRaisingEvents = true;
+        game.Exited += (_, _) =>
+        {
+            _game = null;
+            _playing = null;
+            ProfileStore.Reload();
+            if (comeBack)
+                _window.Invoke(() => _window.SetMinimized(false));
+            Tell("state", State.Of(null, true));
+        };
+        ProfileStore.Reload();
+        return State.Of(_playing, true);
+    }
+
+    private static void OpenFolder(string folder)
+    {
+        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
+            : OperatingSystem.IsMacOS() ? new ProcessStartInfo("open", $"\"{folder}\"")
+            : new ProcessStartInfo("xdg-open", $"\"{folder}\"");
+        psi.UseShellExecute = false;
+        try { Process.Start(psi); }
+        catch (Exception) { }
+    }
+}

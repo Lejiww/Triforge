@@ -1,0 +1,593 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+
+namespace Triforge.Presentation.Ui;
+
+/// <summary>Size of text: the help and details, the lists, the titles.</summary>
+public enum UiTextSize { Small, Normal, Large, Title }
+
+/// <summary>
+/// Drawing of the HD screens at the window's size: the theme's background, panels, text (any letter the font has,
+/// '?' for the others), wrapping, icons, toggles, arrows, pictures. Positions are window pixels; <see cref="S"/> is
+/// the scale of the design (1 at a 720-pixel high window) to size things with. Used between Begin and End.
+/// </summary>
+public sealed class UiPainter
+{
+    private readonly SpriteBatch _sb;
+    private readonly GraphicsDevice _gd;
+    private readonly List<Texture2D> _pool;
+    private int _poolUsed;
+
+    /// <summary>The window's size, the design's scale, the screen's opacity (fades), the time in seconds.</summary>
+    public int Width { get; }
+    public int Height { get; }
+    public float S { get; }
+    public float Alpha { get; set; } = 1;
+    public double Time { get; }
+
+    /// <summary>Where the game's picture is in the window (window pixels).</summary>
+    public Rectangle GameView { get; internal set; }
+    internal int GameWidth = 256, GameHeight = 224;
+
+    /// <summary>
+    /// A point of the game's 256-wide view (game pixels: the wide sides are negative / past 256, as Game.Link.ScreenX)
+    /// in window pixels, e.g. to draw around Link.
+    /// </summary>
+    public Vector2 GamePoint(float x, float y) => new(
+        GameView.X + (x + (GameWidth - 256) / 2f) * GameView.Width / GameWidth,
+        GameView.Y + y * GameView.Height / GameHeight);
+
+    /// <summary>Window pixels per game pixel.</summary>
+    public float GameScale => GameView.Height / (float)GameHeight;
+
+    internal UiPainter(SpriteBatch sb, GraphicsDevice gd, List<Texture2D> pool, double time)
+    {
+        _sb = sb;
+        _gd = gd;
+        _pool = pool;
+        Time = time;
+        Width = gd.Viewport.Width;
+        Height = gd.Viewport.Height;
+        S = Math.Min(Height / 720f, Width / 1280f);   // the design's 1280 x 720 fits, whatever the window's shape
+    }
+
+    internal void Begin() => _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
+
+    private static readonly RasterizerState s_scissor = new() { ScissorTestEnable = true, CullMode = CullMode.None };
+    private bool _clipped;
+    private RasterizerState Raster => _clipped ? s_scissor : null;
+
+    /// <summary>From now on only what falls inside <paramref name="r"/> is drawn (a scrolled panel); null: everywhere again.</summary>
+    public void Clip(Rectangle? r)
+    {
+        _sb.End();
+        _clipped = r != null;
+        if (r is Rectangle c)
+            _gd.ScissorRectangle = Rectangle.Intersect(c, new Rectangle(0, 0, Width, Height));
+        Begin();
+    }
+    internal void End() => _sb.End();
+
+    // ---- Background ----
+
+    private static readonly (float x, float y, float speed, float size, float phase, bool gold)[] s_sparkles = MakeSparkles();
+
+    private static (float, float, float, float, float, bool)[] MakeSparkles()
+    {
+        var r = new Random(1);
+        var a = new (float, float, float, float, float, bool)[60];
+        for (int i = 0; i < a.Length; i++)
+            a[i] = ((float)r.NextDouble(), (float)r.NextDouble(), 0.02f + (float)r.NextDouble() * 0.05f, 3 + (float)r.NextDouble() * 6,
+                    (float)(r.NextDouble() * Math.PI * 2), r.Next(3) != 0);
+        return a;
+    }
+
+    /// <summary>The theme's background over the whole window: gradient, sparkles drifting up (opacity: over the game).</summary>
+    public void Background(float opacity = 1)
+    {
+        Fill(new Rectangle(0, 0, Width, Height), UiTheme.Top * opacity);   // flat, the Triforge look
+    }
+
+    /// <summary>A soft glow (an ellipse fading out) centerd at c.</summary>
+    public void Glow(Vector2 c, float rx, float ry, Color color) =>
+        _sb.Draw(UiTheme.Dot, new Rectangle((int)(c.X - rx), (int)(c.Y - ry), (int)(2 * rx), (int)(2 * ry)), color * Alpha);
+
+    /// <summary>The logo with its height <paramref name="height"/>, its top left at (x, y); returns its width.</summary>
+    public float Logo(float x, float y, float height)
+    {
+        var l = UiTheme.Logo;
+        if (l == null)
+            return 0;
+        float w = height * l.Width / l.Height;
+        _sb.Draw(l, new Rectangle((int)x, (int)y, (int)w, (int)height), Color.White * Alpha);
+        return w;
+    }
+
+    // ---- Shapes ----
+
+    public void Fill(Rectangle r, Color c) => _sb.Draw(UiTheme.Pixel, r, c * Alpha);
+
+    /// <summary>A panel: dark rounded inside, a thin golden frame (brighter with an accent).</summary>
+    public void Panel(Rectangle r, Color? accent = null)
+    {
+        Fill(r, UiTheme.Panel);
+        Frame(r, UiTheme.PanelLine, Math.Max(1, (int)MathF.Round(2 * S)));
+    }
+
+    /// <summary>A rounded rectangle filled with <paramref name="c"/> (corners of radius <paramref name="radius"/>).</summary>
+    public void Round(Rectangle r, Color c, float radius) => Fill(r, c);   // square, the Triforge look
+
+    /// <summary>A rounded rectangle's frame (about 1.5 pixels at the UI's scale).</summary>
+    public void RoundFrame(Rectangle r, Color c, float radius) => Frame(r, c, Math.Max(1, (int)MathF.Round(2 * S)));   // square
+
+    /// <summary>The chosen thing's ring: white outside, dark inside (the Triforge look).</summary>
+    public void Ringed(Rectangle r)
+    {
+        int t = Math.Max(2, (int)MathF.Round(3 * S));
+        Frame(new Rectangle(r.X - t, r.Y - t, r.Width + 2 * t, r.Height + 2 * t), UiTheme.RingColor, t);
+        Frame(r, UiTheme.RingGap, t);
+    }
+
+    /// <summary>A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows).</summary>
+    public void Triangle(Vector2 c, int dir, float size, Color color)
+    {
+        int h = Math.Max(3, (int)size);
+        for (int i = 0; i < h; i++)
+        {
+            int w = Math.Max(1, (int)((h / 2f - Math.Abs(i - (h - 1) / 2f)) * 1.0f));
+            int x0 = dir > 0 ? (int)(c.X - h / 4f) : (int)(c.X + h / 4f) - w;
+            Fill(new Rectangle(x0, (int)(c.Y - h / 2f) + i, w, 1), color);
+        }
+    }
+
+    /// <summary>A crisp disc.</summary>
+    public void Circle(Vector2 c, float r, Color color) =>
+        _sb.Draw(UiTheme.Circle, new Rectangle((int)MathF.Round(c.X - r), (int)MathF.Round(c.Y - r), (int)MathF.Round(2 * r), (int)MathF.Round(2 * r)), color * Alpha);
+
+    // A round texture (64 x 64) drawn as a rounded rectangle: its quarters at the corners, its middle lines along the
+    // sides, its middle stretched inside.
+    private void NineSlice(Texture2D t, Rectangle r, Color c, float radius)
+    {
+        int rad = (int)MathF.Round(Math.Min(radius, Math.Min(r.Width, r.Height) / 2f));
+        if (rad < 1) { Fill(r, c); return; }
+        c *= Alpha;
+        int h = t.Width / 2;
+        void D(Rectangle dst, Rectangle src) { if (dst.Width > 0 && dst.Height > 0) _sb.Draw(t, dst, src, c); }
+        int iw = r.Width - 2 * rad, ih = r.Height - 2 * rad;
+        D(new Rectangle(r.X, r.Y, rad, rad), new Rectangle(0, 0, h, h));
+        D(new Rectangle(r.Right - rad, r.Y, rad, rad), new Rectangle(h, 0, h, h));
+        D(new Rectangle(r.X, r.Bottom - rad, rad, rad), new Rectangle(0, h, h, h));
+        D(new Rectangle(r.Right - rad, r.Bottom - rad, rad, rad), new Rectangle(h, h, h, h));
+        D(new Rectangle(r.X + rad, r.Y, iw, rad), new Rectangle(h, 0, 1, h));
+        D(new Rectangle(r.X + rad, r.Bottom - rad, iw, rad), new Rectangle(h, h, 1, h));
+        D(new Rectangle(r.X, r.Y + rad, rad, ih), new Rectangle(0, h, h, 1));
+        D(new Rectangle(r.Right - rad, r.Y + rad, rad, ih), new Rectangle(h, h, h, 1));
+        D(new Rectangle(r.X + rad, r.Y + rad, iw, ih), new Rectangle(h, h, 1, 1));
+    }
+
+    public void Frame(Rectangle r, Color c, int thickness)
+    {
+        Fill(new Rectangle(r.X, r.Y, r.Width, thickness), c);
+        Fill(new Rectangle(r.X, r.Bottom - thickness, r.Width, thickness), c);
+        Fill(new Rectangle(r.X, r.Y, thickness, r.Height), c);
+        Fill(new Rectangle(r.Right - thickness, r.Y, thickness, r.Height), c);
+    }
+
+    public void Disc(Vector2 c, float r, Color color) =>
+        _sb.Draw(UiTheme.Dot, new Rectangle((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r)), color * Alpha);
+
+    public void Line(Vector2 a, Vector2 b, float width, Color c)
+    {
+        var d = b - a;
+        _sb.Draw(UiTheme.Pixel, a, null, c * Alpha, MathF.Atan2(d.Y, d.X), new Vector2(0, 0.5f), new Vector2(d.Length(), width), SpriteEffects.None, 0);
+    }
+
+    /// <summary>A small arrow head pointing left (-1) or right (+1), centerd at c.</summary>
+    public void Arrow(Vector2 c, int dir, float size, Color color)
+    {
+        var tip = c + new Vector2(dir * size / 2, 0);
+        Line(tip, c + new Vector2(-dir * size / 2, -size * 0.55f), size * 0.22f, color);
+        Line(tip, c + new Vector2(-dir * size / 2, size * 0.55f), size * 0.22f, color);
+    }
+
+    /// <summary>A check mark in a disc (done), or a cross (failed).</summary>
+    public void Check(Vector2 c, float r, Color disc, bool cross = false)
+    {
+        Disc(c, r, disc);
+        var ink = UiTheme.Top;
+        if (cross)
+        {
+            Line(c + new Vector2(-r * 0.45f, -r * 0.45f), c + new Vector2(r * 0.45f, r * 0.45f), r * 0.28f, ink);
+            Line(c + new Vector2(-r * 0.45f, r * 0.45f), c + new Vector2(r * 0.45f, -r * 0.45f), r * 0.28f, ink);
+        }
+        else
+        {
+            Line(c + new Vector2(-r * 0.5f, 0), c + new Vector2(-r * 0.1f, r * 0.45f), r * 0.28f, ink);
+            Line(c + new Vector2(-r * 0.1f, r * 0.45f), c + new Vector2(r * 0.55f, -r * 0.45f), r * 0.28f, ink);
+        }
+    }
+
+    /// <summary>An on / off switch with its knob, its right edge at x, centerd on y.</summary>
+    public Rectangle Toggle(float right, float y, bool on, bool focused)
+    {
+        float w = 52 * S, h = 28 * S;
+        var r = new Rectangle((int)(right - w), (int)(y - h / 2), (int)w, (int)h);
+        Round(r, on ? UiTheme.Switch : UiTheme.SwitchOff, h / 2);
+        if (focused)
+            RoundFrame(r, UiTheme.Gold * 0.9f, h / 2);
+        float kx = on ? r.Right - h / 2 : r.X + h / 2;
+        Circle(new Vector2(kx, r.Y + h / 2), h / 2 - 4 * S, on ? Color.White : new Color(142, 136, 168));
+        return r;
+    }
+
+    // ---- Text ----
+
+    public SpriteFont Font(UiTextSize size) => size >= UiTextSize.Large ? UiTheme.TitleFont : UiTheme.TextFont;
+
+    public float Scale(UiTextSize size) => S * size switch
+    {
+        UiTextSize.Small => 0.78f, UiTextSize.Normal => 0.95f, UiTextSize.Large => 0.68f, _ => 0.9f,
+    };
+
+    public float LineHeight(UiTextSize size) => Font(size).LineSpacing * Scale(size);
+
+    public Vector2 Measure(string text, UiTextSize size) => Font(size).MeasureString(Safe(Font(size), text ?? "")) * Scale(size);
+
+    /// <summary>Text with its top left at (x, y); returns its width.</summary>
+    public float Text(string text, float x, float y, Color color, UiTextSize size = UiTextSize.Normal)
+    {
+        if (string.IsNullOrEmpty(text))
+            return 0;
+        var f = Font(size);
+        string t = Safe(f, text);
+        float sc = Scale(size);
+        _sb.DrawString(f, t, new Vector2(MathF.Round(x), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
+        return f.MeasureString(t).X * sc;
+    }
+
+    /// <summary>Text with its top right at (right, y).</summary>
+    public void TextRight(string text, float right, float y, Color color, UiTextSize size = UiTextSize.Normal) =>
+        Text(text, right - Measure(text, size).X, y, color, size);
+
+    /// <summary>Text centerd on x.</summary>
+    public void TextCentered(string text, float cx, float y, Color color, UiTextSize size = UiTextSize.Normal) =>
+        Text(text, cx - Measure(text, size).X / 2, y, color, size);
+
+    /// <summary>Text centerd on x, <paramref name="zoom"/> times its size's letters (a big title); returns its height.</summary>
+    public float TextCentered(string text, float cx, float y, Color color, UiTextSize size, float zoom)
+    {
+        if (string.IsNullOrEmpty(text))
+            return 0;
+        var f = Font(size);
+        string t = Safe(f, text);
+        float sc = Scale(size) * zoom;
+        var m = f.MeasureString(t) * sc;
+        _sb.DrawString(f, t, new Vector2(MathF.Round(cx - m.X / 2), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
+        return f.LineSpacing * sc;
+    }
+
+    /// <summary>Wrapped text in a column of the given width, at most maxLines lines; returns the height used.</summary>
+    public float Paragraph(string text, float x, float y, float width, Color color, UiTextSize size = UiTextSize.Normal, int maxLines = int.MaxValue)
+    {
+        var lines = Wrap(text, width, size, maxLines);
+        float lh = LineHeight(size);
+        for (int i = 0; i < lines.Count; i++)
+            Text(lines[i], x, y + i * lh, color, size);
+        return lines.Count * lh;
+    }
+
+    public List<string> Wrap(string text, float width, UiTextSize size, int maxLines = int.MaxValue)
+    {
+        var lines = new List<string>();
+        foreach (string para in (text ?? "").Split('\n'))
+        {
+            var cur = new StringBuilder();
+            foreach (string word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            {
+                string next = cur.Length == 0 ? word : cur + " " + word;
+                if (cur.Length != 0 && Measure(next, size).X > width)
+                {
+                    lines.Add(cur.ToString());
+                    cur.Clear().Append(word);
+                }
+                else
+                    cur.Clear().Append(next);
+            }
+            lines.Add(cur.ToString());
+        }
+        if (lines.Count > maxLines)
+        {
+            lines.RemoveRange(maxLines, lines.Count - maxLines);
+            lines[^1] = Ellipsis(lines[^1] + "…", width, size);
+        }
+        return lines;
+    }
+
+    /// <summary>The text cut with "…" to fit a width.</summary>
+    public string Ellipsis(string text, float width, UiTextSize size)
+    {
+        text ??= "";
+        if (Measure(text, size).X <= width)
+            return text;
+        while (text.Length > 1 && Measure(text + "…", size).X > width)
+            text = text[..^1];
+        return text + "…";
+    }
+
+    // Letters the font lacks (other scripts) shown as '?' rather than failing.
+    internal static string Safe(SpriteFont f, string text)
+    {
+        foreach (char ch in text)
+            if (!f.Characters.Contains(ch))
+            {
+                var sb = new StringBuilder(text.Length);
+                foreach (char c in text)
+                    sb.Append(f.Characters.Contains(c) ? c : '?');
+                return sb.ToString();
+            }
+        return text;
+    }
+
+    /// <summary>A key or button name in a little box (control hints); returns its width.</summary>
+    public float Key(string key, float x, float y)
+    {
+        var m = Measure(key, UiTextSize.Small);
+        var r = new Rectangle((int)x, (int)(y - 3 * S), (int)(m.X + 16 * S), (int)(m.Y + 5 * S));
+        Round(r, UiTheme.KeyCap, 5 * S);
+        RoundFrame(r, UiTheme.KeyCapLine, 5 * S);
+        Text(key, x + 8 * S, y, UiTheme.Gold, UiTextSize.Small);
+        return r.Width;
+    }
+
+    /// <summary>
+    /// Control hints along a line: pairs of a key and what it does, each key shown as the Super Nintendo pad's own
+    /// button(s) (A, B, X, Y, L, R, the cross; any other as a key cap); returns the width used.
+    /// </summary>
+    public float Hints(float x, float y, params (string key, string what)[] hints) => Hints(x, y, true, hints);
+
+    /// <summary>The width <c>Hints</c> takes.</summary>
+    public float HintsWidth(params (string key, string what)[] hints) => Hints(0, 0, false, hints);
+
+    private float Hints(float x, float y, bool draw, (string key, string what)[] hints)
+    {
+        float x0 = x, cy = y + LineHeight(UiTextSize.Small) / 2;
+        foreach (var (key, what) in hints)
+        {
+            var pad = PadOf(key);
+            if (pad == null)
+                x += (draw ? Key(key, x, y) : Measure(key, UiTextSize.Small).X + 16 * S) + 6 * S;
+            else
+                foreach (var b in pad)
+                    x += PadButton(b, x, cy, draw) + 4 * S;
+            x += 4 * S;
+            x += (draw ? Text(what, x, y, UiTheme.Dim, UiTextSize.Small) : Measure(what, UiTextSize.Small).X) + 18 * S;
+        }
+        return x - x0;
+    }
+
+    // The pad's buttons of a key's help (null: not one of them, a key cap).
+    private static string[] PadOf(string key)
+    {
+        if (key == EngineTexts.KeysConfirm.Text) return new[] { "A" };
+        if (key == EngineTexts.KeysBack.Text) return new[] { "B" };
+        if (key == EngineTexts.KeysUpDown.Text) return new[] { "UpDown" };
+        if (key == EngineTexts.KeysLeftRight.Text) return new[] { "LeftRight" };
+        if (key == EngineTexts.KeysArrows.Text) return new[] { "Cross" };
+        if (key == EngineTexts.KeysTab.Text) return new[] { "L", "R" };
+        if (key == EngineTexts.KeysPages.Text) return new[] { "X", "Y" };
+        return null;
+    }
+
+    /// <summary>
+    /// One of the Super Nintendo pad's buttons, its left at x, centred on cy: A (red), B (yellow), X (blue), Y (green)
+    /// as round buttons with their letter, L and R as grey shoulder buttons, the cross (Cross, UpDown, LeftRight: the
+    /// ways lit in gold), Start and Select. Returns its width.
+    /// </summary>
+    public float PadButton(string b, float x, float cy, bool draw = true)
+    {
+        float d = 22 * S, r = d / 2;
+        switch (b)
+        {
+            case "A" or "B" or "X" or "Y":
+            {
+                if (!draw) return d;
+                var col = b switch { "A" => new Color(216, 48, 48), "B" => new Color(240, 192, 32), "X" => new Color(48, 96, 208), _ => new Color(64, 160, 64) };
+                var c = new Vector2(x + r, cy);
+                Circle(c, r, new Color(18, 14, 30));
+                Circle(c, r - 1.5f * S, col);
+                Circle(c + new Vector2(-r * 0.25f, -r * 0.3f), r * 0.35f, Color.White * 0.22f);
+                var m = Measure(b, UiTextSize.Small);
+                Text(b, c.X - m.X / 2, c.Y - m.Y / 2, b == "B" ? new Color(60, 40, 0) : Color.White, UiTextSize.Small);
+                return d;
+            }
+            case "L" or "R":
+            {
+                float w = 30 * S, h = 18 * S;
+                if (!draw) return w;
+                var rr = new Rectangle((int)x, (int)(cy - h / 2), (int)w, (int)h);
+                Round(rr, new Color(18, 14, 30), h / 2);
+                Round(new Rectangle(rr.X + (int)(1.5f * S), rr.Y + (int)(1.5f * S), rr.Width - (int)(3 * S), rr.Height - (int)(3 * S)), new Color(178, 176, 192), h / 2);
+                var m = Measure(b, UiTextSize.Small);
+                Text(b, rr.Center.X - m.X / 2, cy - m.Y / 2, new Color(40, 36, 56), UiTextSize.Small);
+                return w;
+            }
+            case "Start" or "Select":
+            {
+                float w = 26 * S, h = 10 * S;
+                if (!draw) return w;
+                var rr = new Rectangle((int)x, (int)(cy - h / 2), (int)w, (int)h);
+                Round(rr, new Color(18, 14, 30), h / 2);
+                Round(new Rectangle(rr.X + (int)S, rr.Y + (int)S, rr.Width - (int)(2 * S), rr.Height - (int)(2 * S)), new Color(120, 116, 136), h / 2);
+                return w;
+            }
+            default:
+            {
+                // the cross: its arms, the ways asked lit
+                if (!draw) return d;
+                float t = d * 0.36f;
+                var c = new Vector2(x + r, cy);
+                var dark = new Color(18, 14, 30);
+                Round(new Rectangle((int)(c.X - t / 2 - S), (int)(c.Y - r - S), (int)(t + 2 * S), (int)(d + 2 * S)), dark, 3 * S);
+                Round(new Rectangle((int)(c.X - r - S), (int)(c.Y - t / 2 - S), (int)(d + 2 * S), (int)(t + 2 * S)), dark, 3 * S);
+                var arm = new Color(92, 88, 108);
+                Round(new Rectangle((int)(c.X - t / 2), (int)(c.Y - r), (int)t, (int)d), arm, 2 * S);
+                Round(new Rectangle((int)(c.X - r), (int)(c.Y - t / 2), (int)d, (int)t), arm, 2 * S);
+                bool ud = b is "UpDown" or "Cross", lr = b is "LeftRight" or "Cross";
+                var lit = UiTheme.Gold;
+                if (ud)
+                {
+                    Round(new Rectangle((int)(c.X - t / 2), (int)(c.Y - r), (int)t, (int)(r - t / 2)), lit, 2 * S);
+                    Round(new Rectangle((int)(c.X - t / 2), (int)(c.Y + t / 2), (int)t, (int)(r - t / 2)), lit, 2 * S);
+                }
+                if (lr)
+                {
+                    Round(new Rectangle((int)(c.X - r), (int)(c.Y - t / 2), (int)(r - t / 2), (int)t), lit, 2 * S);
+                    Round(new Rectangle((int)(c.X + t / 2), (int)(c.Y - t / 2), (int)(r - t / 2), (int)t), lit, 2 * S);
+                }
+                return d;
+            }
+        }
+    }
+
+    // ---- Pictures ----
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Snes.Ppu.ExtImage, Texture2D> s_images = new();
+
+    /// <summary>The part <paramref name="source"/> of a picture drawn into a rectangle (sharp pixels when enlarged).</summary>
+    internal void DrawPixels(Snes.Ppu.ExtImage ext, Rectangle source, Rectangle dest, bool flipX = false)
+    {
+        if (ext == null)
+            return;
+        if (!s_images.TryGetValue(ext, out var tex))
+        {
+            tex = new Texture2D(_gd, ext.Width, ext.Height);
+            var px = new Color[ext.Pixels.Length];
+            for (int i = 0; i < px.Length; i++)
+            {
+                ushort c = ext.Pixels[i];
+                px[i] = (c & 0x8000) == 0 ? Color.Transparent
+                      : new Color((c & 31) * 255 / 31, (c >> 5 & 31) * 255 / 31, (c >> 10 & 31) * 255 / 31);
+            }
+            tex.SetData(px);
+            s_images.Add(ext, tex);
+        }
+        _sb.End();
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, Raster);
+        _sb.Draw(tex, Sharp(source.Width, source.Height, dest), source, Color.White * Alpha, 0, Vector2.Zero,
+                 flipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        _sb.End();
+        Begin();
+    }
+
+    /// <summary>
+    /// Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels).
+    /// The textures are reused from frame to frame.
+    /// </summary>
+    // A pixel picture of w x h made as big as it fits in dest by a whole number (every pixel the same size, not a
+    // mush of pixels one wider than the next), centered in it.
+    private static Rectangle Sharp(int w, int h, Rectangle dest)
+    {
+        int scale = Math.Min(dest.Width / Math.Max(w, 1), dest.Height / Math.Max(h, 1));
+        if (scale < 1)
+            return dest;
+        int dw = w * scale, dh = h * scale;
+        return new Rectangle(dest.X + (dest.Width - dw) / 2, dest.Y + (dest.Height - dh) / 2, dw, dh);
+    }
+
+    private static readonly Dictionary<string, Texture2D> s_photos = new();
+
+    /// <summary>
+    /// A picture file (PNG / JPG) drawn in its true colors and smoothed (an illustration, a photo), not
+    /// as pixel art: <paramref name="source"/> is the part of the picture to show (null: all of it), stretched into
+    /// <paramref name="dest"/>. Loaded once per path. Returns the picture's size (0 x 0: none at that path).
+    /// </summary>
+    public Point Photo(string path, Rectangle dest, Rectangle? source = null, float alpha = 1)
+    {
+        if (!s_photos.TryGetValue(path, out var tex))
+        {
+            try { tex = System.IO.File.Exists(path) ? Texture2D.FromFile(_gd, path) : null; }
+            catch { tex = null; }
+            s_photos[path] = tex;
+        }
+        if (tex == null)
+            return Point.Zero;
+        _sb.End();
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
+        _sb.Draw(tex, dest, source, Color.White * (Alpha * alpha));
+        _sb.End();
+        Begin();
+        return new Point(tex.Width, tex.Height);
+    }
+
+    private static readonly Dictionary<string, (DateTime At, Texture2D Tex)> s_fresh = new();
+
+    /// <summary>
+    /// A picture file that may change while the game runs (a preview taken during play): loaded again when its file is
+    /// newer, smoothed, cut to fill <paramref name="dest"/> (its middle kept). False: no file there.
+    /// </summary>
+    public bool FreshPhoto(string path, Rectangle dest)
+    {
+        var at = System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path) : DateTime.MinValue;
+        if (at == DateTime.MinValue)
+            return false;
+        if (!s_fresh.TryGetValue(path, out var e) || e.At != at)
+        {
+            e.Tex?.Dispose();
+            Texture2D tex;
+            try
+            {
+                using var f = System.IO.File.OpenRead(path);
+                tex = Texture2D.FromStream(_gd, f);
+            }
+            catch { return false; }
+            s_fresh[path] = e = (at, tex);
+        }
+        // fill the box, the picture's middle kept
+        float k = Math.Max(dest.Width / (float)e.Tex.Width, dest.Height / (float)e.Tex.Height);
+        int sw = (int)(dest.Width / k), sh = (int)(dest.Height / k);
+        var src = new Rectangle((e.Tex.Width - sw) / 2, (e.Tex.Height - sh) / 2, sw, sh);
+        _sb.End();
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
+        _sb.Draw(e.Tex, dest, src, Color.White * Alpha);
+        _sb.End();
+        Begin();
+        return true;
+    }
+
+    public void Pixels(int w, int h, uint[] rgba, Rectangle dest)
+    {
+        Texture2D t = null;
+        while (_poolUsed < _pool.Count)
+        {
+            var c = _pool[_poolUsed];
+            if (c.Width == w && c.Height == h)
+            {
+                t = c;
+                break;
+            }
+            c.Dispose();
+            _pool.RemoveAt(_poolUsed);
+        }
+        if (t == null)
+        {
+            t = new Texture2D(_gd, w, h);
+            _pool.Insert(_poolUsed, t);
+        }
+        _poolUsed++;
+        var px = new Color[w * h];
+        for (int i = 0; i < px.Length; i++)
+        {
+            uint c = rgba[i];
+            px[i] = (c >> 24) < 128 ? Color.Transparent : new Color(c | 0xff000000);
+        }
+        t.SetData(px);
+        _sb.End();
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, Raster);
+        _sb.Draw(t, Sharp(w, h, dest), Color.White * Alpha);
+        _sb.End();
+        Begin();
+    }
+}

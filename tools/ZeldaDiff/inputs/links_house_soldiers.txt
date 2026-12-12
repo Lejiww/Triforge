@@ -1,0 +1,25 @@
+# Use with --load 1 (Sanctuary after the escape): save and quit, continue from Link's house, walk out south.
+# Area 0x2C has the soldiers; with --custom --widescreen 72 --tall the green one must load (frame ~1375).
+10 START
+70 SELECT
+130 DOWN
+150 A
+330 START
+370 START
+410 START
+450 START
+490 START
+530 START
+570 START
+610 START
+650 START
+690 START
+730 START
+770 START
+810 START
+850 START
+890 START
+930 START
+970 START
+1010 START
+1100-1500 DOWN

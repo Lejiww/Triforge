@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Checks Triforge.RomData against the zelda3 asset tool: the data made from a ROM, asset by asset, against a
+       zelda3_assets.dat the tool made from the same ROM (default: external/zelda3-reference's). -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\src\Triforge.RomData\Triforge.RomData.csproj" />
+  </ItemGroup>
+</Project>

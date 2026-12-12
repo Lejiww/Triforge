@@ -1,0 +1,35 @@
+# Build output
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Runtime / debug output
+*.log
+debug_dump/
+saves/
+screenshots/
+
+# Nintendo ROM and ROM-derived data (copyrighted, never commit)
+*.sfc
+*.smc
+zelda3_assets.dat
+zelda3_assets.bps
+# the HD world map pictures (drawn after the game's own map): the user's, copied in, never versioned
+src/Triforge/Assets/HDMaps/
+
+# ZeldaDiff native build output (zelda3ref.dll built from external/zelda3-reference)
+tools/ZeldaDiff/native/out/
+tools/RomDiff/native/out/
+
+# Kept inside the project but never versioned: the zelda3 C reference (holds the ROM) and the local test copies
+external/
+local/
+__pycache__/
+
+# Visual Studio's publish profiles of the repo's mods (each one's own folder: never in git)
+mods/*/Properties/PublishProfiles/
+
+# A mod's screenshots show the game's own graphics: never in git (kept on this PC for its package)
+mods/*/Package/screenshots/

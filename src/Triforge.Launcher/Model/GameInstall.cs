@@ -1,0 +1,148 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+
+namespace Triforge.Launcher.Model;
+
+/// <summary>
+/// The game the launcher runs: its folder (--GAME, else the launcher's own folder, else the one above it: the game's
+/// Launcher\ folder; in the repository, the game's build beside the launcher's), its program, and starting it with a
+/// profile (--profile) and the game's data made from its ROM (--assets).
+/// </summary>
+public static class GameInstall
+{
+    /// <summary>The game's program name on this system.</summary>
+    public static string ExeName => OperatingSystem.IsWindows() ? "Triforge.exe" : "Triforge";
+
+    /// <summary>The game's folder, or null when none was found.</summary>
+    public static string Folder { get; } = Find();
+
+    private static string Find()
+    {
+        string given = LaunchArgs.Get("GAME");
+        if (!string.IsNullOrEmpty(given))
+            return Has(given) ? Path.GetFullPath(given) : null;
+        string own = AppContext.BaseDirectory;
+        string up = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(own));
+        // (the repository: src\Triforge.Launcher\bin\<configuration>\net9.0 beside src\Triforge\bin\<configuration>\net9.0)
+        string config = up == null ? null : Path.GetFileName(Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(own)));
+        string repo = config == null ? null : Path.GetFullPath(Path.Combine(own, "..", "..", "..", "..", "Triforge", "bin", config, "net9.0"));
+        foreach (string f in new[] { own, up, repo })
+            if (f != null && Has(f))
+                return Path.GetFullPath(f);
+        return null;
+    }
+
+    private static bool Has(string folder) => File.Exists(Path.Combine(folder, ExeName));
+
+    /// <summary>The map editor's program (in the game's Editor folder), or null when it is not there.</summary>
+    public static string EditorPath
+    {
+        get
+        {
+            if (Folder == null) return null;
+            string p = Path.Combine(Folder, "Editor", OperatingSystem.IsWindows() ? "TriforgeEditor.exe" : "TriforgeEditor");
+            return File.Exists(p) ? p : null;
+        }
+    }
+
+    /// <summary>
+    /// Opens the map editor on a game data (only the launcher does: --launcher, the data's file, its name and id).
+    /// Null and <paramref name="problem"/> when it cannot.
+    /// </summary>
+    public static Process OpenEditor(GameData.Entry e, out string problem)
+    {
+        problem = null;
+        string exe = EditorPath;
+        if (exe == null) { problem = "The GD Editor was not found beside the game."; return null; }
+        string data = GameData.DataOf(e);
+        if (data == null) { problem = "This game data could not be read."; return null; }
+        var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false };
+        foreach (string arg in new[] { "--launcher", "--assets", data, "--name", e.Shown, "--id", e.Sha1 })
+            psi.ArgumentList.Add(arg);
+        try { return Process.Start(psi); }
+        catch (Exception ex) { problem = "The GD Editor could not start: " + ex.Message; return null; }
+    }
+
+    /// <summary>
+    /// The game's title screen filmed for a game data just added (its --TF_TITLECLIP: the game runs hidden and silent
+    /// on a profile of its own, films about 12 seconds and quits): <paramref name="progress"/> from 0 to 1. Whether the
+    /// clip was made (none: the profiles keep the launcher's own picture until they have clips).
+    /// </summary>
+    public static bool FilmTitle(GameData.Entry e, Action<double> progress)
+    {
+        if (Folder == null || File.Exists(e.TitleClipPath))
+            return File.Exists(e.TitleClipPath);
+        string work = Path.Combine(ProfileStore.LauncherFolder, "title-clip");
+        var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName))
+        {
+            WorkingDirectory = Folder, UseShellExecute = false, RedirectStandardOutput = true, CreateNoWindow = true,
+        };
+        foreach (string arg in new[] { "--profile", work, "--assets", e.DataPath, "--TF_NOAUDIO=1", "--TF_TITLECLIP=" + e.TitleClipPath })
+            psi.ArgumentList.Add(arg);
+        try
+        {
+            Directory.CreateDirectory(work);
+            using var p = Process.Start(psi);
+            p.OutputDataReceived += (_, line) =>
+            {
+                // "clip 60/240"
+                var m = line.Data == null ? null : System.Text.RegularExpressions.Regex.Match(line.Data, @"^clip (\d+)/(\d+)$");
+                if (m is { Success: true })
+                    progress(double.Parse(m.Groups[1].Value) / double.Parse(m.Groups[2].Value));
+            };
+            p.BeginOutputReadLine();
+            if (!p.WaitForExit(TimeSpan.FromMinutes(2)))
+                p.Kill(true);
+            p.WaitForExit();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
+                                   or System.ComponentModel.Win32Exception) { }
+        try { Directory.Delete(work, true); }   // (the game's run there left nothing worth keeping)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        return File.Exists(e.TitleClipPath);
+    }
+
+    /// <summary>
+    /// Starts the game with that profile, after a copy of its game files (Backups). The game's process, or null with
+    /// the reason it could not start.
+    /// </summary>
+    public static Process Play(Profile profile, out string problem)
+    {
+        problem = null;
+        if (Folder == null)
+        {
+            problem = "The game was not found beside the launcher.";
+            return null;
+        }
+        string data = GameData.DataFor(profile);
+        if (data == null)
+        {
+            problem = "Choose this profile's ROM first.";
+            return null;
+        }
+        try
+        {
+            if (LauncherSettings.Current.CopyBeforeGame)
+                Backups.Make(profile);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // no copy: the game still starts
+        var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName)) { WorkingDirectory = Folder, UseShellExecute = false };
+        psi.ArgumentList.Add("--profile");
+        psi.ArgumentList.Add(profile.Folder);
+        psi.ArgumentList.Add("--assets");
+        psi.ArgumentList.Add(data);
+        try
+        {
+            var p = Process.Start(psi);
+            profile.LastPlayed = DateTime.Now;
+            profile.Save();
+            return p;
+        }
+        catch (Exception ex)
+        {
+            problem = "The game could not start: " + ex.Message;
+            return null;
+        }
+    }
+}

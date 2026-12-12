@@ -1,0 +1,134 @@
+# The code's operands and small tables another version holds its own way (the PAL versions retimed for 50 frames a
+# second: durations about 5/6 of the USA's, speeds about 6/5), read by the game through VersionTables.Byte / Word /
+# Bytes / Words under these names (the C's value when a version has none). Each line: name, the USA's address of the
+# operand or the table (BB:AAAA), its size (bytes, or words with w), what it is. tools/RomData/find_code_operands.py
+# finds them in another ROM and prints its RomLayout.CodeOperands. A line @Version[,Version...] name BB:AAAA gives a
+# version's place by hand (a table it laid out otherwise, which the search cannot place).
+kPushPressurePlate_Delay        01:C5E9  1    PushPressurePlate: subsubmodule_index = 32
+kRoomTag_GanonDoor_DelayHigh    01:C79E  1    RoomTag_GanonDoor: R16 = 0x364 (its high byte)
+kMovingWall_Speed               01:CA68  1    MovingWall_MoveALittle: + 0x22
+kDungeon_EdgeTransitionTop      02:8876  1    Dungeon_TryScreenEdgeTransition: y < 4
+kOverworld_EdgeTransitionTop    02:A9EB  1    OverworldHandleTransitions: t < 4
+kOverworld_Func6B_Tab2          02:BFF2  4w   OverworldScrollTransition: when Link follows the scroll
+kGanonEmerges_BatDelay          02:9FB8  1    Module18_GanonEmerges: subsubmodule_index = 128
+kTriforceRoom_TriangleSpeed     0C:CB08  1    TriforceRoom_HandlePoly: intro_y_vel[1] = 5
+kReceivingBombos_SpellAt        07:860D  1    LinkState_ReceivingBombos: the spell at frame 160
+kDashTab1                       07:8F65  3    LinkState_Dashing: the dash's sound masks
+kEtherAnimDelays                07:A503  12   LinkItem_Ether: its animation's delays
+kBombosAnimDelays               07:A5E3  20   LinkItem_Bombos: its animation's delays
+kQuakeAnimDelays                07:A6CA  12   LinkItem_Quake: its animation's delays
+kLinkSpinDelays                 07:A7F4  12   LinkState_SpinAttack: the spin's delays
+kBugNet_FirstDelay              07:B013  1    LinkItem_Net: link_delay_timer_spin_attack = 3
+kBugNet_NextDelay               07:B03E  1    LinkItem_Net: link_delay_timer_spin_attack = 3 (the next steps)
+kDoSwordInteractionWithTiles_y  07:CFCC  40w  TileDetect_MainHandler: where the sword reaches (y)
+kSpeedMod                       07:E227  26   Link_HandleVelocity: Link's speeds (the C adds a 27th, 0)
+kWallCannon_Spawn_Xvel          05:816E  4    Sprite_66_WallCannonVerticalLeft: its shots' speeds
+kWallCannon_Spawn_Yvel          05:8172  4
+@France,Germany,Europe kWallCannon_Spawn_Xvel 05:816B   (its two tables overlapping)
+@France,Germany,Europe kWallCannon_Spawn_Yvel 05:816D
+kJavelinProjectile_Xvel         05:D0AB  8    SoldierThrowing_Common: the javelins' speeds
+kJavelinProjectile_Yvel         05:D0B1  8
+kMoblinSpear_Xvel               06:99E5  4    Moblin_MaterializeSpear: the spear's speeds
+kMoblinSpear_Yvel               06:99E7  4
+kSpriteHeld_Throw_Xvel          06:DF61  4    SpriteModule_Carried: a thrown object's speeds
+kSpriteHeld_Throw_Yvel          06:DF65  4
+kFluteAardvark_Delay            06:B02D  19   Sprite_FluteKid_Stumpy: its delays
+kFireRod_Xvel2                  08:8050  12   the fire rod's speeds
+kFireRod_Yvel2                  08:805C  12
+kBoomerang_Tab0                 09:81B3  4    AncillaAdd_Boomerang: its speeds
+kOverlordSpawnBall_Xvel         09:C016  4    Overlord_SpawnCannonBall: the balls' speeds
+kOverlordSpawnBall_Yvel         09:C01A  4
+kOverworldMap_Table3            0A:BAC6  8w   the world map's scroll steps
+kEnding1_3_Tab0                 0E:9A0A  16w  the credits' scenes' scroll targets
+@France kEnding1_3_Tab0 0A:81F0   (its credits moved: found by its values)
+@Germany kEnding1_3_Tab0 0E:C280
+kEnding_Func2_Delay             0E:A60D  27   the end's sprites' delays
+kDeath_AnimCtr1                 0F:F5D2  15   the death's animation's delays
+kSpawnFirePhlegm_Xvel           1E:9363  4    Sprite_SpawnFirePhlegm: its speeds
+kSpawnFirePhlegm_Yvel           1E:9365  4
+kSpawnBee_InitVel               1E:DC7B  8    the bees' speeds
+kSpawnBee_XY                    1E:DC83  8
+kPriestDying_Delay              05:DD3A  1    Priest_Dying: sprite_delay_aux2 = 128
+kFallingSquare_Delay            09:BBDD  1    Overlord0A_FallingSquare: overlord_gen2 = 16
+kGiantMoldorm_LowHealth         1D:D768  1    Sprite_GiantMoldorm: low health under 3 (both its tests: 1D:D7C6 too)
+kCatfish_MedallionXvel          1D:E17B  1    Catfish_RegurgitateMedallion: sprite_x_vel = 24
+kKiki_FleeHop                   1E:E34B  1    Kiki_Flee: its hop (| 16)
+kKiki_InitialSpeed              1E:E447  1    Kiki_OfferInitialService: its speed (9)
+kKiki_InitialDelay              1E:E460  1    Kiki_OfferInitialService: sprite_delay_main = 32
+kBombDraw_Blink                 08:9F07  1    Bomb_Draw: its blink from 0x20
+kByrnaSpark_Turn                08:DD57  1    Ancilla31_ByrnaSpark: the sparkles' turn (+ 3)
+kDuck_FlapDelay                 08:DF6B  1    Ancilla27_Duck: ancilla_arr3 = 3
+kDeathPrepFaint_Delay           0F:FA82  1    Death_PrepFaint: some_animation_timer = 5
+kHud_MenuDownStep               0D:DE5F  1    Hud_BringMenuDown: its step (8)
+kHud_MenuDownEnd                0D:DE64  1    Hud_BringMenuDown: where it stops (0xFF18: its low byte)
+kHud_MenuUpStep                 0D:DFC0  1    Hud_CloseMenu: its step (8)
+kBomb_Tab0                      08:9543  11   the bombs' fuse steps
+kAncilla_Liftable_Yvel          08:9952  4    Ancilla_HandleLiftLogic: a thrown bomb's speeds
+kAncilla_Liftable_Xvel          08:9956  4
+kShootBow_Yvel                  09:9088  4    AncillaAdd_Arrow: the arrows' speeds
+kShootBow_Xvel                  09:908C  4
+kIceRod_Yvel                    09:985B  4    AncillaAdd_IceRodShot: its speeds
+kIceRod_Xvel                    09:985F  4
+kSwordBeam_Yvel                 0F:F65F  4    AddSwordBeam: its speeds and spin
+kSwordBeam_Xvel                 0F:F663  4
+kSwordBeam_S                    0F:F667  4
+kDungMap_Tab40                  0A:EA77  2w   DungeonMap_ScrollFloors: the floors' scroll steps
+kDungMap_Tab39                  0A:EA7B  2w
+kWorldMap_PlayerControl_MaskY   0A:BB47  1    WorldMap_PlayerControl: the map's scroll kept even (& ~1: its low byte)
+kWorldMap_PlayerControl_MaskX   0A:BB8D  1
+kWorldMap_SetUpHDMA_MaskY       0A:BD0D  1    WorldMap_SetUpHDMA: the same
+kWorldMap_SetUpHDMA_MaskX       0A:BD46  1
+kPoDEntrance_Step1              1B:CB30  1    Overworld_AnimateEntrance_PoD: its four steps' length (0x20)
+kPoDEntrance_Step2              1B:CB4C  1
+kPoDEntrance_Step3              1B:CB71  1
+kPoDEntrance_Step4              1B:CB96  1
+kVirqTrigger_Title              0C:C377  1    Intro_InitGfx_Helper: the line the title's polyhedron starts at (0x90)
+kVirqTrigger_Game               02:818F  1    Module05_LoadFile: the line the game's polyhedron starts at (0x30)
+kSpotlight_delta_size           00:F302  4w   SpotlightInternal: the spotlight's steps
+kSpotlight_goal                 00:F30A  4w   SpotlightInternal: its goals
+kIntroNightTint_Red             02:8365  1    Module_PreDungeon: the first scene's night tint (red 0x30)
+kIntroNightTint_Green           02:8369  1    (green 0x50)
+kText_WaitDurations             0E:D3AF  16w  the text's waits
+kIntroTitleMusicAt              0C:C4B1  1    Intro_HandleAllTriforceAnimations: the title's music when poly_config1 is 113
+kOwNewScreen_BottomBound        02:E599  1    Overworld_LoadNewScreenProperties: the scroll's bottom bound (0xE4)
+kBee_Speed                      1E:DDC8  1    Bee_Main: its speed towards its target (20)
+kPlayerBee_Speed                1E:DF69  1    Sprite_B2_PlayerBee: its speed (32)
+kSpawnFireball_Speed            0D:DA5D  1    Sprite_SpawnFireball: its speed (0x20)
+kFlyingTile_Speed               1E:BC5D  1    Sprite_94_Tile: its speed towards Link (32; both its calls)
+kAttract_LegendFrames           0C:EE62  1w   Attract_InitGraphics: attract_legend_ctr = 0x1010
+kAttractPolkaDots_Mask          0C:F129  1    AttractDramatize_PolkaDots: frame_counter & 3
+kAttractMap_ZoomEnd             0C:F17A  1    AttractDramatize_WorldMap: the zoom's end (0)
+kAttractMap_FadeFrom            0C:F17E  1    AttractDramatize_WorldMap: the fade from 15
+kAttractMap_ZoomStep            0C:F190  1    AttractDramatize_WorldMap: the zoom's step (1)
+kCreditsSprite_LastLine         0E:A770  1w   Credits_SpriteDraw_Single: R16 at 0x26F
+kCreditsSprite_ShowFrom         0E:AA06  1w   Credits_SpriteDraw_Single: from R16 0x180
+kCredits_StopDelay              0E:C3B1  1    Credits_StopCreditsScroll: R16 = 0xC0
+kCredits_FadeOutFixedColDelay   0E:BD6B  1    Credits_FadeOutFixedCol: subsubmodule_index = 16
+kFireRod_Yvel                   08:8064  4    AncillaAdd_FireRodShot: its speeds
+kFireRod_Xvel                   08:8068  4
+@France,Germany,Europe,Canada kFireRod_Yvel 08:8064   (inside kFireRod_Yvel2: its code around it moved)
+kSetFixedCol_Special            0B:FE75  1w   Overworld_SetFixedColAndScroll: the backdrop's colours (0x19C6, 0x2669, 0x2A32)
+kSetFixedCol_Light              0B:FEA9  1w
+kSetFixedCol_Dark               0B:FEB3  1w
+kGetOwBgColor_Default           0E:D625  1w   Palette_GetOwBgColor: the same colours
+kGetOwBgColor_Special           0E:D640  1w
+kGetOwBgColor_Light             0E:D645  1w
+kGetOwBgColor_Dark              0E:D64F  1w
+@France kGetOwBgColor_Light 07:FC75   (its code moved to bank 07)
+kSetFixedCol_MountainX          0B:FEE7  1w   Overworld_SetFixedColAndScroll: the fixed colour of the mountains (cv 0x8C4C26: X's low byte, then Y)
+kSetFixedCol_MountainY          0B:FEEA  1w
+kSetFixedCol_DarkMountainX      0B:FEFC  1w   (cv 0x874A26)
+kSetFixedCol_DarkMountainY      0B:FEFF  1w
+kRestoreColdata_PyramidX        0E:D8BF  1w   Palette_Restore_Coldata: the same fixed colours (0x894F33, 0x8C4C26, 0x874A26)
+kRestoreColdata_PyramidY        0E:D8C2  1w
+kRestoreColdata_MountainX       0E:D8D1  1w
+kRestoreColdata_MountainY       0E:D8D4  1w
+kRestoreColdata_DarkMountainX   0E:D8E3  1w
+kRestoreColdata_DarkMountainY   0E:D8E6  1w
+@France kSetFixedCol_MountainY 0F:FEF2   (its code moved to bank 0F)
+@France,Germany kSetFixedCol_DarkMountainX 0F:FF04
+@France kRestoreColdata_DarkMountainY 07:FF16   (its code moved to bank 07)
+kOpenSpotlight2_MountainX       02:9AA1  1w   OpenSpotlight_Next2: the mountains' fixed colours again (0x8C4C26, 0x874A26)
+kOpenSpotlight2_MountainY       02:9AA4  1w
+kOpenSpotlight2_DarkMountainX   02:9AB8  1w
+kOpenSpotlight2_DarkMountainY   02:9ABB  1w

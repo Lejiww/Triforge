@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The dedicated server (as Minecraft's): a console program beside the game (Triforge.Server.exe in the game's folder,
+    sharing its libraries and its game data). Triforge.Server [folder]: the server's folder (its server.json, Mods,
+    saves; "server" beside the program by default).
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <OutputPath>..\Triforge\bin\$(Configuration)\</OutputPath>
+    <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == ''"></RuntimeIdentifier>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge\Triforge.csproj" />
+  </ItemGroup>
+</Project>

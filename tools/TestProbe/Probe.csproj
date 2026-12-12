@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Automated tests only (never shipped): builds into the game's Mods/Probe folder like a mod. -->
+  <Import Project="..\..\mods\Mod.props" />
+  <PropertyGroup>
+    <AssemblyName>Probe</AssemblyName>
+  </PropertyGroup>
+  <!-- unlike a mod, the tests read the game and the engine directly -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Triforge.Game\Triforge.Game.csproj" Private="false" />
+    <ProjectReference Include="..\..\src\Triforge.Engine\Triforge.Engine.csproj" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The map editor (Avalonia: Windows, macOS, Linux): started alone, it asks which game data to open (the launcher's,
+    a zelda3_assets.dat or a ROM), then shows every map of the game as the game itself draws it - the overworld's areas
+    and every room - with the map tree and the tiles. The game's engine runs inside it, hidden and silent, to draw them.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TriforgeEditor</AssemblyName>
+    <RootNamespace>Triforge.Editor</RootNamespace>
+    <BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="12.1.4" />
+    <!-- the hidden test of the windows (the selftest argument): drawn off screen, pictures saved -->
+    <PackageReference Include="Avalonia.Headless" Version="12.1.4" />
+    <PackageReference Include="Avalonia.Skia" Version="12.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- the launcher's fonts (Fraunces, Nunito: SIL Open Font License, their licences beside them) and logo -->
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
+    <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
+  </ItemGroup>
+
+</Project>

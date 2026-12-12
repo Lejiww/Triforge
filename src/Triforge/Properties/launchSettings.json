@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "Triforge (debug profile)": {
+      "commandName": "Project",
+      "commandLineArgs": "--debug-profile"
+    }
+  }
+}

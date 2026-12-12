@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Layer 2: the engine's own additions on top of the game (saving while playing, the game's font). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Game\Triforge.Game.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+  <!-- The engine's layers above see this one's internals (one assembly before the split); the mods do not. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Triforge.Presentation" />
+    <InternalsVisibleTo Include="Triforge.Api" />
+    <InternalsVisibleTo Include="Triforge" />
+  </ItemGroup>
+</Project>

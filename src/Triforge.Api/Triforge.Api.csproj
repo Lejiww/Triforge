@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Layer 4: the mods and their API, one library. What a mod uses is in the namespace Triforge.Api, everything as
+       objects under Game:
+       Core/ Actors/ Types/ Behaviours/ Ids/   the game as objects (actors by kind, their types, their AI, every id)
+       Texts/ Graphics/ World/ Data/ Net/       texts, graphics, the world and the items, JSON definitions, the network
+       Services/                                the rest of the game, as Game's objects (Game.Sound, Game.Rooms...),
+                                                and the API's types (Mod, ModContext, ModWorld, RoomObject...)
+       Tools/                                   the mod makers' tools (the inspector, the debug overlay)
+       The machinery is internal, in the namespace Triforge.Modding: Runtime/ (the mods' loading, the hooks around the
+       game frame, the log), Host/ (the answers to the game: GameHost's parts), Screens/ (the mods' screens). -->
+  <PropertyGroup>
+    <!-- its XML comments beside the library: the API's reference (tools/ApiReference) and Visual Studio's help -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="LiteNetLib" Version="2.1.5" />
+    <ProjectReference Include="..\Triforge.Presentation\Triforge.Presentation.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- the program sees the machinery (the loader, the hooks); the mods do not -->
+    <InternalsVisibleTo Include="Triforge" />
+    <!-- the map editor: the game texts read and written as the game decodes and encodes them -->
+    <InternalsVisibleTo Include="TriforgeEditor" />
+  </ItemGroup>
+</Project>

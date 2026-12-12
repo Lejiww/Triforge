@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Layer 3: what the player sees and touches. The HD passes (Hd/), the shaders' choices, the HD screens (Ui/),
+       the input (Input/), the settings (Settings/). -->
+  <!-- its XML comments beside the library: the mods' API reference (tools/ApiReference) and Visual Studio's help on it -->
+  <PropertyGroup>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Engine\Triforge.Engine.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+  </ItemGroup>
+  <!-- The engine's layers above see this one's internals (one assembly before the split); the mods do not. -->
+  <ItemGroup>
+    <InternalsVisibleTo Include="Triforge.Api" />
+    <InternalsVisibleTo Include="Triforge" />
+    <InternalsVisibleTo Include="ZeldaDiff" />
+  </ItemGroup>
+</Project>

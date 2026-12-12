@@ -1,0 +1,10 @@
+<Project>
+  <!-- Shared by the engine's projects (src/): the target framework and the compiler settings of the port. -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Triforge</RootNamespace>
+    <!-- Triforge's version: the game's, the launcher's, the editor's (Game.Version for the mods) -->
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+</Project>

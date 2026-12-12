@@ -1,0 +1,76 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RollForward>Major</RollForward>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredCompilation>false</TieredCompilation>
+  </PropertyGroup>
+  <PropertyGroup>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Icon.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Remove="Icon.ico" />
+    <None Remove="Icon.bmp" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Icon.ico">
+      <LogicalName>Icon.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Icon.bmp">
+      <LogicalName>Icon.bmp</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <!-- The program: puts the layers together (TriforgeEngine, Host/) and holds the content (shaders, fonts, pictures). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" />
+    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Assets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Branding\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- HQx (LGPL 2.1, apart from the rest): its tables, its licence and its effect's source next to the built effect -->
+    <Content Include="Content\Shaders\Hqx\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Content\Map\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Content\Shaders\Hqx.fx" Link="Content\Shaders\Hqx\Hqx.fx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- The dev panel (Windows, WPF), opened by the game for a mod maker: built with the game and put beside it in
+       DevPanel\. The game does not reference it. Not in a build for another system (a release for macOS or Linux). -->
+  <PropertyGroup>
+    <_TfWithDevPanel Condition="'$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win'))">true</_TfWithDevPanel>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(_TfWithDevPanel)' == 'true'">
+    <ProjectReference Include="..\Triforge.DevPanel\Triforge.DevPanel.csproj" ReferenceOutputAssembly="false" Private="false"
+                      SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net9.0-windows" />
+  </ItemGroup>
+  <!-- The launcher (Avalonia: Windows, macOS, Linux), where the player picks a profile and manages the mods: built with
+       the game and put beside it in Launcher\. The game does not reference it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Launcher\Triforge.Launcher.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyLauncher" AfterTargets="Build">
+    <ItemGroup>
+      <_Launcher Include="..\Triforge.Launcher\bin\$(Configuration)\net9.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Launcher)" DestinationFiles="@(_Launcher->'$(OutDir)Launcher\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <!-- The map editor (Avalonia: Windows, macOS, Linux): every map of the game as the game draws it, with its map tree
+       and tiles; built with the game and put beside it in Editor\. The game does not reference it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Editor\Triforge.Editor.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+  <Target Name="CopyEditor" AfterTargets="Build">
+    <ItemGroup>
+      <_Editor Include="..\Triforge.Editor\bin\$(Configuration)\net9.0\**\*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_Editor)" DestinationFiles="@(_Editor->'$(OutDir)Editor\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+  <Target Name="CopyDevPanel" AfterTargets="Build" Condition="'$(_TfWithDevPanel)' == 'true'">
+    <ItemGroup>
+      <_DevPanel Include="..\Triforge.DevPanel\bin\$(Configuration)\net9.0-windows\**\*" Exclude="..\Triforge.DevPanel\bin\$(Configuration)\net9.0-windows\panel.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_DevPanel)" DestinationFiles="@(_DevPanel->'$(OutDir)DevPanel\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+  </Target>
+</Project>

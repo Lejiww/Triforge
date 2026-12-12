@@ -1,0 +1,149 @@
+using System;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using Triforge.ZeldaGame;
+
+namespace Triforge.Host;
+
+/// <summary>
+/// The keyboard and the controllers each update: the SNES buttons through the player's bindings
+/// (Presentation.Input.InputBindings, settings.json controls) and the host's own keys - P pause, the turbo key,
+/// Escape / the menu input for the pause menu, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
+/// mode F3 the debug overlay (F3+B its hitboxes; Shift / Ctrl+F3 still the slot's) and Ctrl+I the inspector. A screen
+/// that takes the keyboard (the inspector) leaves only Ctrl+I.
+/// </summary>
+public sealed class InputRouter
+{
+    private readonly Action<string> _openPauseMenu;
+    private readonly Action _toggleAutoTest;
+    private readonly Action<int, int> _stateSlot;
+
+    private KeyboardState _prevKeyboard;
+    private int _inputState;          // the keyboard and the controllers' buttons
+    private byte _gamepadButtons;     // the controllers' directions (dropped when the keyboard holds one)
+    private bool _menuHeld;
+    private bool _screenWasOpen;      // a screen was open: the game ignores the buttons until they are released
+
+    /// <param name="openPauseMenu">opens the pause menu, on a question ("Reset") or none</param>
+    /// <param name="stateSlot">(ZeldaRtl.kSaveLoad_*, slot)</param>
+    public InputRouter(Action<string> openPauseMenu, Action toggleAutoTest, Action<int, int> stateSlot)
+    {
+        _openPauseMenu = openPauseMenu;
+        _toggleAutoTest = toggleAutoTest;
+        _stateSlot = stateSlot;
+    }
+
+    /// <summary>The P key's pause (the dev panel's too).</summary>
+    public bool Paused { get; set; }
+
+    /// <summary>The turbo key is held, or the dev panel's turbo is on.</summary>
+    public bool Turbo { get; private set; }
+
+    /// <summary>The dev panel's turbo: on until turned off.</summary>
+    public bool TurboLatched { get; set; }
+
+    /// <summary>The buttons for a screen over the paused game: keyboard and controllers together.</summary>
+    public int ScreenButtons => _inputState | _gamepadButtons;
+
+    /// <summary>A screen is open over the game: its buttons are not the game's once it closes.</summary>
+    public void ScreenOpen() => _screenWasOpen = true;
+
+    /// <summary>Reads the keyboard and the controllers (only while the window has the focus).</summary>
+    public void Update(bool windowActive)
+    {
+        // Keys typed in another window (or one left held when the focus went) must not move Link.
+        Presentation.Input.InputBindings.WindowActive = windowActive;
+        KeyboardState kb = windowActive ? Keyboard.GetState() : default;
+        GamePad.GetState(PlayerIndex.One);
+
+        int padBits = windowActive ? Presentation.Input.InputBindings.ControllerBits() : 0;
+        _inputState = Presentation.Input.InputBindings.KeyboardBits(kb) | padBits & ~0xf0;
+        _gamepadButtons = (byte)(padBits & 0xf0);
+
+        // the inspector types and has its own keys: the host's wait (only Ctrl+I closes it)
+        bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
+        if (keysFree && Pressed(kb, Keys.P))
+            Paused = !Paused;
+        Turbo = TurboLatched || Config.Instance.TurboKey && Presentation.Input.TurboKey.IsHeld();   // the key left of 1 (² on AZERTY)
+
+        // The pause menu: Escape, or the player's menu key / controller input (one, or two held together)
+        bool menuHeld = windowActive && Presentation.Input.InputBindings.MenuHeld(kb);
+        bool menuPressed = Pressed(kb, Keys.Escape) || menuHeld && !_menuHeld;
+        _menuHeld = menuHeld;
+        if (menuPressed && Api.ModScreens.Instance.IsOpen)
+            Api.ModScreens.Instance.Current.Close();   // it leaves a mod's screen first
+        else if (menuPressed && !Presentation.Ui.UiScreens.IsOpen)
+            _openPauseMenu(null);   // pause menu instead of closing the game at once (an HD screen takes it as Back)
+
+        if (keysFree && Pressed(kb, Keys.F12))
+            _toggleAutoTest();
+
+        for (int i = 0; i < 10 && keysFree; i++)
+        {
+            if (Pressed(kb, Keys.F1 + i))
+            {
+                bool shift = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift);
+                bool ctrl = kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
+                if (i == 2 && !shift && !ctrl && Triforge.Engine.Settings.DebugMode.IsOn)
+                    continue;   // F3 alone: the debug overlay (below)
+                _stateSlot(shift ? ZeldaRtl.kSaveLoad_Save : ctrl ? ZeldaRtl.kSaveLoad_Replay : ZeldaRtl.kSaveLoad_Load, i);
+            }
+        }
+        if (keysFree && Triforge.Engine.Settings.DebugMode.IsOn)
+            DebugOverlayKeys(kb);
+
+        // The inspector (the mod makers' tools): Ctrl+I, in the debug mode only
+        if (Pressed(kb, Keys.I) && (kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl)) && Triforge.Engine.Settings.DebugMode.IsOn)
+            Triforge.Api.Inspector.Instance.Toggle();
+
+        // Reset: asked first, as in the pause menu
+        if (Pressed(kb, Keys.R) && (kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl)) && !Presentation.Ui.UiScreens.IsOpen)
+            _openPauseMenu("Reset");
+
+        _prevKeyboard = kb;
+    }
+
+    /// <summary>
+    /// The game's buttons this frame, with <paramref name="scripted"/> ones added (autotest, TF_HOLD). A screen just
+    /// closed: the buttons still down (the one that closed it) are not presses for the game (the file select would
+    /// take the B that closed the options as choosing them again). The d-pad goes through at once: a direction held
+    /// from the menu walks on, as after the game's own item menu.
+    /// </summary>
+    public int GameButtons(int scripted)
+    {
+        int inputs = _inputState;
+        if ((_inputState & 0xf0) != 0)
+            _gamepadButtons = 0;
+        inputs |= _gamepadButtons;
+        inputs |= scripted;
+        if (_screenWasOpen)
+        {
+            const int kButtons = JoypadButtons.All & ~JoypadButtons.Directions;
+            if ((inputs & kButtons) != 0)
+                inputs &= ~kButtons;
+            else
+                _screenWasOpen = false;
+        }
+        return inputs;
+    }
+
+    // F3 as Minecraft's: released with no other key, the debug overlay on or off; F3+B, the hitboxes
+    private bool _f3Combo;
+
+    private void DebugOverlayKeys(KeyboardState kb)
+    {
+        bool f3 = kb.IsKeyDown(Keys.F3), f3Before = _prevKeyboard.IsKeyDown(Keys.F3);
+        bool mods = kb.IsKeyDown(Keys.LeftShift) || kb.IsKeyDown(Keys.RightShift) || kb.IsKeyDown(Keys.LeftControl) || kb.IsKeyDown(Keys.RightControl);
+        if (f3 && !f3Before)
+            _f3Combo = mods;   // Shift / Ctrl+F3: the state slot's, not the overlay
+        if (f3 && Pressed(kb, Keys.B))
+        {
+            Triforge.Api.Game.Ui.Debug.Hitboxes = !Triforge.Api.Game.Ui.Debug.Hitboxes;
+            _f3Combo = true;
+        }
+        if (!f3 && f3Before && !_f3Combo)
+            Triforge.Api.Game.Ui.Debug.IsOn = !Triforge.Api.Game.Ui.Debug.IsOn;
+    }
+
+    private bool Pressed(KeyboardState kb, Keys key) => kb.IsKeyDown(key) && _prevKeyboard.IsKeyUp(key);
+}

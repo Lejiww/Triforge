@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <PlatformTarget>x64</PlatformTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Triforge\Triforge.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Built by native\build.bat from external/zelda3-reference; not versioned. -->
+    <None Include="native\out\zelda3ref.dll" Condition="Exists('native\out\zelda3ref.dll')" CopyToOutputDirectory="PreserveNewest" Link="zelda3ref.dll" />
+    <None Include="native\out\zelda3ref.pdb" Condition="Exists('native\out\zelda3ref.pdb')" CopyToOutputDirectory="PreserveNewest" Link="zelda3ref.pdb" />
+    <Compile Remove="native\**" />
+  </ItemGroup>
+</Project>

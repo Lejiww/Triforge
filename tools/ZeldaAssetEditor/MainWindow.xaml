@@ -1,0 +1,376 @@
+<Window x:Class="ZeldaAssetEditor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ctrl="clr-namespace:ZeldaAssetEditor.Controls"
+        Title="Zelda 3 Asset Editor"
+        Width="1400" Height="900"
+        Background="{StaticResource DarkBg}"
+        WindowStartupLocation="CenterScreen">
+
+    <DockPanel>
+
+        <!-- ═══════════════════════════════════════════ MENU ═══════════════════════════════════════════ -->
+        <Menu DockPanel.Dock="Top" Background="{StaticResource DarkBg2}" Foreground="{StaticResource TextBrush}">
+            <MenuItem Header="_File" Foreground="{StaticResource TextBrush}">
+                <MenuItem Header="_Open" Click="Menu_Open" InputGestureText="Ctrl+O"/>
+                <MenuItem Header="_Save" Click="Menu_Save" InputGestureText="Ctrl+S"/>
+                <MenuItem Header="Save _As..." Click="Menu_SaveAs"/>
+                <Separator/>
+                <MenuItem Header="Export _PNG..." Click="Menu_ExportPng"/>
+                <MenuItem Header="_Import PNG..." Click="Menu_ImportPng"/>
+                <MenuItem Header="Export A_ll..." Click="Menu_ExportAll"/>
+                <Separator/>
+                <MenuItem Header="E_xit" Click="Menu_Exit"/>
+            </MenuItem>
+            <MenuItem Header="_Edit" Foreground="{StaticResource TextBrush}">
+                <MenuItem Header="_Undo" Click="Menu_Undo" InputGestureText="Ctrl+Z"/>
+                <MenuItem Header="_Redo" Click="Menu_Redo" InputGestureText="Ctrl+Y"/>
+            </MenuItem>
+            <MenuItem Header="_Help" Foreground="{StaticResource TextBrush}">
+                <MenuItem Header="_About" Click="Menu_About"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ═══════════════════════════════════════════ TOOLBAR ═══════════════════════════════════════════ -->
+        <ToolBarTray DockPanel.Dock="Top" Background="{StaticResource DarkBg2}">
+            <ToolBar Background="{StaticResource DarkBg2}" Band="0" BandIndex="0">
+                <Button Content="Zoom +" Click="ZoomIn_Click" ToolTip="Zoom In"/>
+                <Button Content="Zoom -" Click="ZoomOut_Click" ToolTip="Zoom Out"/>
+            </ToolBar>
+        </ToolBarTray>
+
+        <!-- ═══════════════════════════════════════════ STATUS BAR ═══════════════════════════════════════════ -->
+        <StatusBar DockPanel.Dock="Bottom" Background="{StaticResource DarkBg2}">
+            <TextBlock x:Name="StatusText" Foreground="{StaticResource DimTextBrush}" Text="Ready"/>
+        </StatusBar>
+
+        <!-- ═══════════════════════════════════════════ MAIN CONTENT ═══════════════════════════════════════════ -->
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left Panel: Asset Tree -->
+            <TreeView x:Name="AssetTree" Grid.Column="0"
+                      SelectedItemChanged="AssetTree_SelectedItemChanged"
+                      BorderThickness="0"
+                      Padding="4"/>
+
+            <!-- Splitter -->
+            <GridSplitter Grid.Column="1" Width="4"
+                          Background="{StaticResource BorderBrush}"
+                          HorizontalAlignment="Center"
+                          VerticalAlignment="Stretch"/>
+
+            <!-- Right Panel: Tab Control -->
+            <TabControl x:Name="EditorTabs" Grid.Column="2" BorderThickness="0">
+
+                <!-- ════════════════════ TAB 1: SPRITE EDITOR ════════════════════ -->
+                <TabItem Header="Sprite Editor">
+                    <Grid Margin="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="220"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Sprite Canvas Area -->
+                        <DockPanel Grid.Column="0">
+                            <!-- Top toolbar for sprite -->
+                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,6">
+                                <TextBlock Text="Palette:" Foreground="{StaticResource TextBrush}"
+                                           VerticalAlignment="Center" Margin="0,0,6,0"/>
+                                <ComboBox x:Name="PaletteSelector" Width="140"
+                                          SelectionChanged="PaletteSelector_Changed">
+                                    <ComboBoxItem Content="MainSpr"/>
+                                    <ComboBoxItem Content="DungBg"/>
+                                    <ComboBoxItem Content="OverworldBg"/>
+                                    <ComboBoxItem Content="Sword"/>
+                                    <ComboBoxItem Content="Shield"/>
+                                    <ComboBoxItem Content="SpriteAux1"/>
+                                    <ComboBoxItem Content="SpriteAux3"/>
+                                    <ComboBoxItem Content="ArmorGloves"/>
+                                    <ComboBoxItem Content="MiscSprite"/>
+                                    <ComboBoxItem Content="Hud"/>
+                                    <ComboBoxItem Content="OwMapPal"/>
+                                    <ComboBoxItem Content="PalaceMapBg"/>
+                                    <ComboBoxItem Content="PalaceMapSpr"/>
+                                    <ComboBoxItem Content="OwBgAux12"/>
+                                    <ComboBoxItem Content="OwBgAux3"/>
+                                </ComboBox>
+                                <CheckBox x:Name="GridToggle" Content="Pixel Grid" IsChecked="True"
+                                          Checked="GridToggle_Changed" Unchecked="GridToggle_Changed"
+                                          VerticalAlignment="Center" Margin="16,0,0,0"/>
+                                <CheckBox x:Name="TileGridToggle" Content="Tile Grid" IsChecked="True"
+                                          Checked="GridToggle_Changed" Unchecked="GridToggle_Changed"
+                                          VerticalAlignment="Center" Margin="12,0,0,0"/>
+                            </StackPanel>
+
+                            <!-- Sub-sheet list with horizontal scroll -->
+                            <Border DockPanel.Dock="Bottom" Height="72"
+                                    Background="{StaticResource DarkBg2}"
+                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                    Margin="0,6,0,0">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Disabled">
+                                    <ListBox x:Name="SubSheetList"
+                                             Background="Transparent" BorderThickness="0"
+                                             SelectionChanged="SubSheetList_SelectionChanged"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal"/>
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                    </ListBox>
+                                </ScrollViewer>
+                            </Border>
+
+                            <!-- Canvas -->
+                            <Border Background="{StaticResource DarkBg2}"
+                                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                              VerticalScrollBarVisibility="Auto">
+                                    <ctrl:PixelCanvas x:Name="SpriteCanvas"/>
+                                </ScrollViewer>
+                            </Border>
+                        </DockPanel>
+
+                        <!-- Right info panel -->
+                        <Border Grid.Column="1" Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                Margin="8,0,0,0" Padding="8">
+                            <StackPanel>
+                                <TextBlock Text="Palette" Foreground="{StaticResource AccentBrush}"
+                                           FontWeight="Bold" FontSize="13" Margin="0,0,0,6"/>
+                                <ctrl:PaletteGrid x:Name="SpritePalette"/>
+
+                                <TextBlock Text="Pixel Position" Foreground="{StaticResource AccentBrush}"
+                                           FontWeight="Bold" FontSize="13" Margin="0,12,0,4"/>
+                                <TextBlock x:Name="PixelPosLabel" Foreground="{StaticResource DimTextBrush}"
+                                           Text="--"/>
+
+                                <TextBlock Text="Selected Color" Foreground="{StaticResource AccentBrush}"
+                                           FontWeight="Bold" FontSize="13" Margin="0,12,0,4"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                    <Rectangle x:Name="SelectedColorRect" Width="24" Height="24"
+                                               Stroke="{StaticResource BorderBrush}" StrokeThickness="1"/>
+                                    <TextBlock x:Name="SelectedColorLabel"
+                                               Foreground="{StaticResource DimTextBrush}"
+                                               VerticalAlignment="Center" Margin="8,0,0,0"
+                                               Text="--"/>
+                                </StackPanel>
+
+                                <TextBlock Text="Sprite Info" Foreground="{StaticResource AccentBrush}"
+                                           FontWeight="Bold" FontSize="13" Margin="0,12,0,4"/>
+                                <TextBlock x:Name="SpriteInfoLabel" Foreground="{StaticResource DimTextBrush}"
+                                           TextWrapping="Wrap" Text="No sprite loaded"/>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ════════════════════ TAB 2: PALETTE EDITOR ════════════════════ -->
+                <TabItem Header="Palette Editor">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Palette set selector -->
+                        <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,8">
+                            <TextBlock Text="Palette Set:" Foreground="{StaticResource TextBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <ComboBox x:Name="PaletteSetSelector" Width="180"/>
+                        </StackPanel>
+
+                        <!-- Palette grid display -->
+                        <Border Grid.Row="1" Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                Padding="8" Margin="0,0,0,8">
+                            <StackPanel>
+                                <ctrl:PaletteGrid x:Name="PaletteEditor" CellSize="40" Columns="16"/>
+                                <TextBlock x:Name="PaletteInfoLabel"
+                                           Foreground="{StaticResource DimTextBrush}"
+                                           Margin="0,8,0,0" Text="Select a color to edit"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Color editor -->
+                        <Border Grid.Row="2" Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                Padding="12">
+                            <StackPanel>
+                                <TextBlock Text="Color Editor" Foreground="{StaticResource AccentBrush}"
+                                           FontWeight="Bold" FontSize="13" Margin="0,0,0,10"/>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="120"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Sliders -->
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Red" Foreground="{StaticResource TextBrush}"
+                                                   Margin="0,0,0,2"/>
+                                        <Slider x:Name="RedSlider" Minimum="0" Maximum="255"
+                                                ValueChanged="ColorSlider_ValueChanged"/>
+
+                                        <TextBlock Text="Green" Foreground="{StaticResource TextBrush}"
+                                                   Margin="0,8,0,2"/>
+                                        <Slider x:Name="GreenSlider" Minimum="0" Maximum="255"
+                                                ValueChanged="ColorSlider_ValueChanged"/>
+
+                                        <TextBlock Text="Blue" Foreground="{StaticResource TextBrush}"
+                                                   Margin="0,8,0,2"/>
+                                        <Slider x:Name="BlueSlider" Minimum="0" Maximum="255"
+                                                ValueChanged="ColorSlider_ValueChanged"/>
+                                    </StackPanel>
+
+                                    <!-- Preview and values -->
+                                    <StackPanel Grid.Column="1" Margin="16,0,0,0"
+                                                HorizontalAlignment="Center">
+                                        <Rectangle x:Name="ColorPreviewRect" Width="48" Height="48"
+                                                   Stroke="{StaticResource BorderBrush}"
+                                                   StrokeThickness="1" Margin="0,0,0,8"/>
+                                        <TextBlock Text="SNES:" Foreground="{StaticResource DimTextBrush}"/>
+                                        <TextBlock x:Name="SnesColorValue"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   FontFamily="Consolas" Text="$0000"/>
+                                        <TextBlock Text="Hex:" Foreground="{StaticResource DimTextBrush}"
+                                                   Margin="0,4,0,0"/>
+                                        <TextBlock x:Name="HexColorValue"
+                                                   Foreground="{StaticResource TextBrush}"
+                                                   FontFamily="Consolas" Text="#000000"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Buttons -->
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="Apply" Click="ApplyColorButton_Click"
+                                            Width="80" Margin="0,0,8,0"/>
+                                    <Button Content="Reset" Click="ResetColorButton_Click"
+                                            Width="80"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ════════════════════ TAB 3: TILEMAP VIEWER ════════════════════ -->
+                <TabItem Header="Tilemap Viewer">
+                    <DockPanel Margin="8">
+                        <TextBlock x:Name="TilemapInfoLabel" DockPanel.Dock="Bottom"
+                                   Foreground="{StaticResource DimTextBrush}"
+                                   Margin="0,6,0,0" Text="No tilemap loaded"/>
+                        <Border Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                          VerticalScrollBarVisibility="Auto">
+                                <Image x:Name="TilemapImage" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                       Stretch="None"/>
+                            </ScrollViewer>
+                        </Border>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ════════════════════ TAB 4: ANIMATION PREVIEW ════════════════════ -->
+                <TabItem Header="Animation">
+                    <Grid Margin="8">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="80"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Animation preview area -->
+                        <Border Grid.Row="0" Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <Image x:Name="AnimPreview" RenderOptions.BitmapScalingMode="NearestNeighbor"
+                                   Stretch="None"/>
+                        </Border>
+
+                        <!-- Animation controls -->
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,8,0,8">
+                            <Button Content="Play" Click="PlayAnim_Click" Width="60" Margin="0,0,6,0"/>
+                            <Button Content="Stop" Click="StopAnim_Click" Width="60" Margin="0,0,16,0"/>
+                            <TextBlock Text="FPS:" Foreground="{StaticResource TextBrush}"
+                                       VerticalAlignment="Center" Margin="0,0,6,0"/>
+                            <Slider x:Name="FpsSlider" Width="120" Minimum="1" Maximum="60" Value="12"
+                                    ValueChanged="FpsSlider_ValueChanged"
+                                    VerticalAlignment="Center"/>
+                            <TextBlock x:Name="FpsLabel" Foreground="{StaticResource TextBrush}"
+                                       VerticalAlignment="Center" Margin="8,0,0,0" Text="12 FPS"/>
+                            <TextBlock x:Name="FrameCountLabel" Foreground="{StaticResource DimTextBrush}"
+                                       VerticalAlignment="Center" Margin="16,0,0,0" Text=""/>
+                        </StackPanel>
+
+                        <!-- Frame strip -->
+                        <Border Grid.Row="2" Background="{StaticResource DarkBg2}"
+                                BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <ListBox x:Name="FrameStrip" Background="Transparent" BorderThickness="0">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                            </ListBox>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- ════════════════════ TAB 5: DATA TABLE ════════════════════ -->
+                <TabItem Header="Data Table">
+                    <DockPanel Margin="8">
+                        <!-- Controls bar -->
+                        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,8">
+                            <CheckBox x:Name="HexDisplayToggle" Content="Hex Display"
+                                      Checked="HexDisplayToggle_Changed"
+                                      Unchecked="HexDisplayToggle_Changed"
+                                      VerticalAlignment="Center"/>
+                            <TextBlock Text="Columns:" Foreground="{StaticResource TextBrush}"
+                                       VerticalAlignment="Center" Margin="16,0,6,0"/>
+                            <ComboBox x:Name="ColCountSelector" Width="70"
+                                      SelectionChanged="ColCountSelector_Changed">
+                                <ComboBoxItem Content="8"/>
+                                <ComboBoxItem Content="16"/>
+                                <ComboBoxItem Content="32"/>
+                            </ComboBox>
+                        </StackPanel>
+
+                        <TextBlock x:Name="DataTableInfoLabel" DockPanel.Dock="Bottom"
+                                   Foreground="{StaticResource DimTextBrush}"
+                                   Margin="0,6,0,0" Text="No data loaded"/>
+
+                        <DataGrid x:Name="DataTable" AutoGenerateColumns="True"
+                                  IsReadOnly="True" CanUserAddRows="False"
+                                  BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"/>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ════════════════════ TAB 6: HEX VIEWER ════════════════════ -->
+                <TabItem Header="Hex Viewer">
+                    <DockPanel Margin="8">
+                        <TextBlock x:Name="HexInfoLabel" DockPanel.Dock="Bottom"
+                                   Foreground="{StaticResource DimTextBrush}"
+                                   Margin="0,6,0,0" Text="No data loaded"/>
+                        <TextBox x:Name="HexView"
+                                 FontFamily="Consolas" FontSize="12"
+                                 IsReadOnly="True"
+                                 ScrollViewer.VerticalScrollBarVisibility="Visible"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                                 Background="{StaticResource DarkBg2}"
+                                 Foreground="{StaticResource TextBrush}"
+                                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                                 AcceptsReturn="True" TextWrapping="NoWrap"/>
+                    </DockPanel>
+                </TabItem>
+
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</Window>

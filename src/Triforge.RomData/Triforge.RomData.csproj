@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The game's data made from the player's own ROM: the zelda3 asset tool (assets/*.py of the reference: its extraction
+    from the ROM, then its compilation into zelda3_assets.dat) in C#, every step as the tool does it, the result byte
+    for byte the tool's (tools/RomData: RomDataCheck). Which ROM it is (RomVersions) and where each thing is in it
+    (RomLayout) are apart from the work, so another version of the game is one more layout. References nothing:
+    the launcher uses it (it never references the engine).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <RootNamespace>Triforge.RomData</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,78 @@
+using static Triforge.ZeldaGame.Ram;
+
+namespace Triforge.ZeldaGame;
+
+/// <summary>
+/// Port (modding, Api.GameItems): the item menu's pictures (its 2 x 2 tiles of BG3) and equipping a Y item the
+/// way the menu does, for a mod that shows the items its own way. Nothing here runs unless a mod calls it.
+/// </summary>
+public static partial class Hud
+{
+    private static ushort[] Tiles(ItemBoxGfx g) => new[] { g.v0, g.v1, g.v2, g.v3 };
+
+    /// <summary>The menu's picture of a Y item (HUD item 1-20) as the player has it now (Hud_GetIconForItem).</summary>
+    internal static ushort[] IconTiles(int hudItem) => Tiles(Hud_GetIconForItem(hudItem));
+
+    /// <summary>The menu's picture of a Y item (HUD item 1-20) at any level, owned or not (kHudItemBoxGfxPtrs).</summary>
+    internal static ushort[] IconTiles(int hudItem, int level)
+    {
+        var t = kHudItemBoxGfxPtrs[hudItem - 1];
+        return Tiles(t[System.Math.Clamp(level, 0, t.Length - 1)]);
+    }
+
+    /// <summary>The menu's picture of a bottle holding <paramref name="content"/> (link_bottle_info's values).</summary>
+    internal static ushort[] BottleTiles(int content)
+    {
+        var t = kHudItemBoxGfxPtrs[kHudItem_BottleOld - 1];
+        return Tiles(t[System.Math.Clamp(content, 0, t.Length - 1)]);
+    }
+
+    /// <summary>The menu's picture of a piece of equipment: 0 sword, 1 shield, 2 armor, 3 gloves, 4 boots, 5 flippers, 6 moon pearl.</summary>
+    internal static ushort[] EquipmentTiles(int kind, int level)
+    {
+        var t = kind switch
+        {
+            0 => kHudItemSword, 1 => kHudItemShield, 2 => kHudItemArmor, 3 => kHudItemGloves,
+            4 => kHudItemBoots, 5 => kHudItemFlippers, _ => kHudItemMoonPearl,
+        };
+        return Tiles(t[System.Math.Clamp(level, 0, t.Length - 1)]);
+    }
+
+    /// <summary>The menu's picture of pendant 0-2 (link_which_pendants' bit), owned or its empty place (2 x 2 tiles).</summary>
+    internal static ushort[] PendantTiles(int pendant, bool owned) =>
+        Tiles((pendant == 0 ? kHudPendants0 : pendant == 1 ? kHudPendants1 : kHudPendants2)[owned ? 1 : 0]);
+
+    /// <summary>The menu's picture of a crystal, owned or its empty place (2 x 1 tiles, Hud_DrawProgressIcons_Crystals).</summary>
+    // The HUD's counters' icons (kHudInventoryBg): rupee and key 8 x 8, bomb and arrow 16 x 8 (silver: 0x2486-7).
+    internal static ushort[] RupeeTiles => new ushort[] { 0x3ca8 };
+    internal static ushort[] BombTiles => new ushort[] { 0x2c88, 0x2c89 };
+    internal static ushort[] ArrowTiles(bool silver) => silver ? new ushort[] { 0x2486, 0x2487 } : new ushort[] { 0x20a7, 0x20a9 };
+    internal static ushort[] KeyTiles => new ushort[] { 0x2871 };
+
+    // The item menu's heart (kHudItemHeartPieces), with 0-3 pieces of it.
+    internal static ushort[] HeartPieceTiles(int pieces) => Tiles(kHudItemHeartPieces[System.Math.Clamp(pieces, 0, 3)]);
+
+    internal static ushort[] CrystalTiles(bool owned) => owned ? new ushort[] { 0x2D44, 0x2D45 } : new ushort[] { 0x3146, 0x3147 };
+
+    /// <summary>
+    /// Puts a Y item (HUD item 1-20; the bottle with <paramref name="bottle"/> 1-4) on Y as the menu does when it closes
+    /// on it: Hud_UpdateEquippedItem, Hud_CloseMenu's end, then the HUD redrawn (Hud_RefreshIcon).
+    /// </summary>
+    internal static void EquipItem(int hudItem, int bottle)
+    {
+        hud_cur_item = (byte)hudItem;
+        if (hudItem == kHudItem_BottleOld && kNewStyleInventory == 0 && bottle >= 1)
+            link_item_bottle_index = (byte)bottle;
+        Hud_UpdateEquippedItem();
+        if (current_item_y != 5 && current_item_y != 6)
+        {
+            eq_debug_variable = 2;
+            link_debug_value_1 = 0;
+        }
+        else
+        {
+            eq_debug_variable = 0;
+        }
+        Hud_RefreshIcon();
+    }
+}

@@ -1,0 +1,416 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Triforge.Presentation.Settings;
+
+namespace Triforge.Presentation.Ui;
+
+/// <summary>
+/// Any text there is, the game's or the engine's: its name, the text it was made with, the text shown now (set:
+/// another, everywhere it shows).
+/// </summary>
+public interface IText
+{
+    /// <summary>Its name: a message's number, an engine text's key.</summary>
+    string Name { get; }
+
+    /// <summary>The text it was made with.</summary>
+    string Original { get; }
+
+    /// <summary>The text shown now; set it to show another (null: the original back).</summary>
+    string Text { get; set; }
+
+    /// <summary>A mod changed it.</summary>
+    bool IsChanged { get; }
+
+    /// <summary>The original back.</summary>
+    void Reset();
+}
+
+/// <summary>
+/// One text of the engine's own screens (the options, the pause menu, the mods' pages, the loading screen...): its
+/// key, the text it was made with, the text shown now (a mod may change it). A text with {0}, {1}... has parts filled
+/// in when shown (<see cref="Format"/>).
+/// </summary>
+public sealed class EngineText : IText
+{
+    private string _set;
+
+    internal EngineText(string key, string original, string where)
+    {
+        Key = key;
+        Original = original ?? "";
+        Where = where;
+    }
+
+    /// <summary>Its name, by screen and use ("pause.continue", "options.VIDEO.Filter.label", "hints.back").</summary>
+    public string Key { get; }
+
+    public string Name => Key;
+
+    /// <summary>Where it shows, in words.</summary>
+    public string Where { get; }
+
+    /// <summary>The text it was made with.</summary>
+    public string Original { get; }
+
+    /// <summary>The text shown now; set it to show another (null: the original back).</summary>
+    public string Text
+    {
+        get => _set ?? Original;
+        set => _set = value;
+    }
+
+    public bool IsChanged => _set != null;
+
+    public void Reset() => _set = null;
+
+    /// <summary>The text with its {0}, {1}... filled in (a changed text that does not fit them: the original's).</summary>
+    public string Format(params object[] parts)
+    {
+        try { return string.Format(CultureInfo.InvariantCulture, Text, parts); }
+        catch (FormatException) { return string.Format(CultureInfo.InvariantCulture, Original, parts); }
+    }
+
+    public override string ToString() => Text;
+
+    public static implicit operator string(EngineText t) => t?.Text;
+}
+
+/// <summary>
+/// Every text of the engine's own screens, by key: the ones written in the screens' code (declared here, all of them
+/// known from the start) and the options' (each setting's label, help, choices and choices' help, the tabs), made
+/// from the settings when asked. Mods read and change them (Triforge.Api's Game.Texts.Engine).
+/// </summary>
+internal static class EngineTexts
+{
+    private static readonly Dictionary<string, EngineText> s_byKey = new(StringComparer.Ordinal);
+    private static readonly List<EngineText> s_all = new();
+
+    static EngineTexts() { }   // every declared text made at the first use of the class
+
+    private static EngineText Add(string key, string original, string where)
+    {
+        var t = new EngineText(key, original, where);
+        s_byKey[key] = t;
+        s_all.Add(t);
+        return t;
+    }
+
+    /// <summary>A text by key, or null.</summary>
+    public static EngineText Find(string key)
+    {
+        if (s_byKey.TryGetValue(key, out var t))
+            return t;
+        MakeSettings();
+        return s_byKey.TryGetValue(key, out t) ? t : null;
+    }
+
+    /// <summary>Every text: the declared ones, then the options' (every setting, every tab, the reset lines).</summary>
+    public static IReadOnlyList<EngineText> All
+    {
+        get
+        {
+            MakeSettings();
+            return s_all.ToList();
+        }
+    }
+
+    // ---- the options' texts, from the settings ----
+
+    /// <summary>A tab's name as shown.</summary>
+    public static string Tab(string tab) => Of($"options.tab.{tab}", tab, "the options' tabs").Text;
+
+    /// <summary>A setting's label as shown.</summary>
+    public static string Label(Setting s) => IsReset(s) ? OptionsResetLine.Text : Of($"{Base(s)}.label", s.Label, Where(s)).Text;
+
+    /// <summary>A setting's help as shown (the current choice's when each has its own), with its note.</summary>
+    public static string Help(Setting s)
+    {
+        if (IsReset(s))
+            return (s.Tab == "VIDEO" ? OptionsResetHelpVideo : OptionsResetHelp).Text;
+        string help = s.ChoiceHelp != null
+            ? Of($"{Base(s)}.choicehelp.{s.Current}", s.ChoiceHelp[s.Current], Where(s)).Text
+            : Of($"{Base(s)}.help", s.Help, Where(s)).Text;
+        return s.HelpNote != null ? help + " " + s.HelpNote() : help;
+    }
+
+    /// <summary>One of a setting's choices as shown.</summary>
+    public static string Choice(Setting s, int i) => IsReset(s) ? OptionsResetOk.Text : Of($"{Base(s)}.choice.{i}", s.Choices[i], Where(s)).Text;
+
+    // each tab's last line, the same texts for all (declared below)
+    private static bool IsReset(Setting s) => s.Key == "Reset" && s.Run != null;
+
+    private static string Base(Setting s) => $"options.{s.Tab}.{s.Key ?? s.Label}";
+
+    private static string Where(Setting s) => $"the options, tab {s.Tab}, \"{s.Label}\"";
+
+    private static EngineText Of(string key, string original, string where) =>
+        s_byKey.TryGetValue(key, out var t) ? t : Add(key, original, where);
+
+    private static void MakeSettings()
+    {
+        foreach (var tab in GameSettings.Tabs)
+            Tab(tab);
+        for (int i = 0; i < GameSettings.Tabs.Length; i++)
+            foreach (var s in GameSettings.InTab(i))
+            {
+                if (IsReset(s))
+                    continue;
+                Label(s);
+                if (s.Help != null) Of($"{Base(s)}.help", s.Help, Where(s));
+                for (int c = 0; c < (s.Choices?.Length ?? 0); c++)
+                    Choice(s, c);
+                for (int c = 0; c < (s.ChoiceHelp?.Length ?? 0); c++)
+                    Of($"{Base(s)}.choicehelp.{c}", s.ChoiceHelp[c], Where(s));
+            }
+    }
+
+    // ---- the texts written in the screens' code ----
+
+    // the keys' help at the foot of the screens
+    public static readonly EngineText HintChoose = Add("hints.choose", "Choose", "the keys' help");
+    public static readonly EngineText HintChange = Add("hints.change", "Change", "the keys' help");
+    public static readonly EngineText HintSelect = Add("hints.select", "Select", "the keys' help");
+    public static readonly EngineText HintOpen = Add("hints.open", "Open", "the keys' help");
+    public static readonly EngineText HintTab = Add("hints.tab", "Tab", "the keys' help");
+    public static readonly EngineText HintBack = Add("hints.back", "Back", "the keys' help");
+    public static readonly EngineText KeysUpDown = Add("keys.updown", "↑ ↓", "the keys' help");
+    public static readonly EngineText KeysLeftRight = Add("keys.leftright", "← →", "the keys' help");
+    public static readonly EngineText KeysConfirm = Add("keys.confirm", "Enter / A", "the keys' help");
+    public static readonly EngineText KeysBack = Add("keys.back", "Esc / B", "the keys' help");
+    public static readonly EngineText KeysTab = Add("keys.tab", "Q E / L R", "the keys' help");
+    public static readonly EngineText KeysArrows = Add("keys.arrows", "← → ↑ ↓", "the keys' help");
+    public static readonly EngineText KeysPages = Add("keys.pages", "Page / X Y", "the keys' help");
+
+    // the achievements (the pause menu's Achievements, the card of one unlocked)
+    public static readonly EngineText HintScroll = Add("hints.scroll", "Scroll", "the keys' help");
+    public static readonly EngineText PauseAchievements = Add("pause.achievements", "Achievements", "the pause menu");
+    public static readonly EngineText AchTitle = Add("ach.title", "Achievements", "the achievements' title");
+    public static readonly EngineText AchGameSet = Add("ach.gameset", "A Link to the Past", "the achievements: the original game's set");
+    public static readonly EngineText AchUnlocked = Add("ach.unlocked", "Achievement unlocked", "the card of an achievement unlocked");
+    public static readonly EngineText AchFoundTitle = Add("ach.found.title", "Achievements", "the card when a game file opens with achievements already done");
+    public static readonly EngineText AchFoundText = Add("ach.found.text", "{0} already earned in this game file", "the card when a game file opens ({0}: how many)");
+    public static readonly EngineText AchSecretName = Add("ach.secret.name", "???", "the achievements: a hidden one's name");
+    public static readonly EngineText AchSecretText = Add("ach.secret.text", "A hidden achievement. Keep playing to find it.", "the achievements: a hidden one's text");
+    public static readonly EngineText AchLocked = Add("ach.locked", "Locked", "the achievements: one not unlocked yet");
+    public static readonly EngineText AchNoFile = Add("ach.nofile", "Start or load a game file to earn achievements.", "the achievements: no game file played");
+    public static readonly EngineText AchOff = Add("ach.off", "Achievements are off for this game file (Options, Game file).", "the achievements: turned off");
+    public static readonly EngineText AchCleanNote = Add("ach.clean", "Earned with no state loaded, turbo or debug mode", "the achievements: what the small Triforce means");
+
+    // the color picker (the options' Hair color)
+    public static readonly EngineText HintShade = Add("hints.shade", "Shade", "the color picker's keys");
+    public static readonly EngineText HintHue = Add("hints.hue", "Hue", "the color picker's keys");
+    public static readonly EngineText HintReady = Add("hints.ready", "Ready colors", "the color picker's keys");
+    public static readonly EngineText ColorKeep = Add("color.keep", "OK", "the color picker's buttons");
+    public static readonly EngineText ColorOriginal = Add("color.original", "Original", "the color picker's buttons");
+    public static readonly EngineText ColorCancel = Add("color.cancel", "Cancel", "the color picker's buttons");
+    public static readonly EngineText HairTitle = Add("hair.title", "Link's hair", "the hair color picker's title");
+    public static readonly EngineText HairHelp = Add("hair.help", "Only the colors the Super Nintendo can show.", "the hair color picker");
+    public static readonly EngineText HairOtherLook = Add("hair.otherlook", "Link's graphics in use have their own colors: his hair keeps them.", "the hair color picker");
+
+    // the pause menu
+    public static readonly EngineText PauseContinue = Add("pause.continue", "Continue", "the pause menu");
+    public static readonly EngineText PauseOptions = Add("pause.options", "Options", "the pause menu");
+    public static readonly EngineText PauseSave = Add("pause.save", "Save", "the pause menu");
+    public static readonly EngineText PauseReset = Add("pause.reset", "Reset", "the pause menu");
+    public static readonly EngineText PauseQuit = Add("pause.quit", "Quit game", "the pause menu");
+    public static readonly EngineText PauseSaved = Add("pause.saved", "Saved", "the pause menu, once saved");
+    public static readonly EngineText PauseSaveAndReset = Add("pause.saveandreset", "Save and reset", "the pause menu's question");
+    public static readonly EngineText PauseSaveAndQuit = Add("pause.saveandquit", "Save and quit", "the pause menu's question");
+    public static readonly EngineText PauseResetNoSave = Add("pause.resetnosave", "Reset without saving", "the pause menu's question");
+    public static readonly EngineText PauseQuitNoSave = Add("pause.quitnosave", "Quit without saving", "the pause menu's question");
+    public static readonly EngineText PauseYesReset = Add("pause.yesreset", "Yes, reset", "the pause menu's question");
+    public static readonly EngineText PauseYesQuit = Add("pause.yesquit", "Yes, quit", "the pause menu's question");
+    public static readonly EngineText PauseBack = Add("pause.back", "Back", "the pause menu's question");
+    public static readonly EngineText PauseUnsaved = Add("pause.unsaved", "Your progress since the last save will be lost.", "the pause menu's question");
+    public static readonly EngineText PauseAskReset = Add("pause.askreset", "Reset the game?", "the pause menu's question");
+    public static readonly EngineText PauseAskQuit = Add("pause.askquit", "Quit the game?", "the pause menu's question");
+    public static readonly EngineText PauseBand = Add("pause.band", "PAUSE", "the band over the game while a screen pauses it");
+
+    // the options
+    public static readonly EngineText OptionsTitle = Add("options.title", "Options", "the options' title");
+    public static readonly EngineText OptionsOn = Add("options.on", "On", "the options' switches");
+    public static readonly EngineText OptionsOff = Add("options.off", "Off", "the options' switches");
+    public static readonly EngineText OptionsRestart = Add("options.restart", "restart", "the options: a setting waiting for the next start");
+    public static readonly EngineText OptionsAtOnce = Add("options.atonce", "Applies at once.", "the options' help");
+    public static readonly EngineText OptionsNextStart = Add("options.nextstart", "Applies the next time the game starts.", "the options' help");
+    public static readonly EngineText OptionsOriginal = Add("options.original", "Original game: {0}", "the options' help ({0}: the choice)");
+    public static readonly EngineText OptionsResetLine = Add("options.reset", "Reset to original", "the options: each tab's last line");
+    public static readonly EngineText OptionsResetOk = Add("options.reset.ok", "OK", "the options: each tab's last line");
+    public static readonly EngineText OptionsResetHelp = Add("options.reset.help", "Puts every setting of this tab back as in the original Super Nintendo game.", "the options: each tab's last line");
+    public static readonly EngineText OptionsResetHelpVideo = Add("options.reset.help.video", "Puts every setting of this tab back as in the original Super Nintendo game. No filter no effect and a four by three picture. The window and screen settings are kept.", "the options: the VIDEO tab's last line");
+    public static readonly EngineText OptionsWhoseFile = Add("options.whose.file", "These options belong to game file {0}.", "the options: GAME FILE's help ({0}: the file)");
+    public static readonly EngineText OptionsModsLauncher = Add("options.mods.launcher", "To add, update, turn off or remove mods: the launcher (My mods, and each profile's page).", "the options: a mod's line in MODS, its help");
+    public static readonly EngineText OptionsWhoseNone = Add("options.whose.none", "No game file is played: these are the options a new game file starts with.", "the options: GAME FILE's help");
+
+    // the debug mode, asked before it is turned on
+    public static readonly EngineText DebugTitle = Add("debug.title", "Debug mode", "the options: turning the debug mode on");
+    public static readonly EngineText DebugText = Add("debug.text", "The debug mode is for those who make mods: it turns on their tools. The inspector opens beside the game, paused or running: the actors (chosen with the mouse, right in the game), Link, the place, every text, the graphics, the mods' data files and the network, with actions on them. The debug overlay writes over the game what it is doing, as Minecraft's F3. It changes nothing in the game itself. Made for a window of at least 1280 x 720 (720p). Turn it on?", "the options: turning the debug mode on");
+    public static readonly EngineText DebugKeyInspector = Add("debug.key.inspector", "Ctrl + I", "the options: the debug mode's keys");
+    public static readonly EngineText DebugKeyInspectorWhat = Add("debug.key.inspector.what", "opens and closes the inspector (mouse and keyboard)", "the options: the debug mode's keys");
+    public static readonly EngineText DebugKeyOverlay = Add("debug.key.overlay", "F3", "the options: the debug mode's keys");
+    public static readonly EngineText DebugKeyOverlayWhat = Add("debug.key.overlay.what", "the debug overlay on or off; F3+B: the hitboxes", "the options: the debug mode's keys");
+    public static readonly EngineText DebugYes = Add("debug.yes", "Turn on", "the options: turning the debug mode on");
+    public static readonly EngineText DebugNo = Add("debug.no", "Cancel", "the options: turning the debug mode on");
+    public static readonly EngineText DebugSmall = Add("debug.small", "The window is {0} x {1}: the debug mode's tools need at least 1280 x 720 (720p). The window is made 1280 x 720 to turn it on.", "the options: turning the debug mode on in a small window ({0} x {1}: its size)");
+    public static readonly EngineText DebugEnlarge = Add("debug.enlarge", "Enlarge and turn on", "the options: turning the debug mode on in a small window");
+    public static readonly EngineText DebugTooSmall = Add("debug.toosmall", "This screen is {0} x {1}: the debug mode's tools need at least 1280 x 720 (720p), so it cannot be turned on here.", "the options: the debug mode refused on a small screen ({0} x {1}: its size)");
+    public static readonly EngineText DebugOk = Add("debug.ok", "OK", "the options: the debug mode refused on a small screen");
+
+    // the inspector (the debug mode's Ctrl+I): its tabs, buttons, actions
+    public static readonly EngineText InspTitle = Add("inspector.title", "Inspector", "the inspector");
+    public static readonly EngineText InspActors = Add("inspector.tab.actors", "Actors", "the inspector");
+    public static readonly EngineText InspLink = Add("inspector.tab.link", "Link", "the inspector");
+    public static readonly EngineText InspPlace = Add("inspector.tab.place", "Place", "the inspector");
+    public static readonly EngineText InspTexts = Add("inspector.tab.texts", "Texts", "the inspector");
+    public static readonly EngineText InspGraphics = Add("inspector.tab.graphics", "Graphics", "the inspector");
+    public static readonly EngineText InspData = Add("inspector.tab.data", "Data", "the inspector");
+    public static readonly EngineText InspNetwork = Add("inspector.tab.network", "Network", "the inspector");
+    public static readonly EngineText InspRun = Add("inspector.run", "Run", "the inspector");
+    public static readonly EngineText InspPause = Add("inspector.pause", "Pause", "the inspector");
+    public static readonly EngineText InspStep = Add("inspector.step", "Step", "the inspector");
+    public static readonly EngineText InspHitboxes = Add("inspector.hitboxes", "Hitboxes", "the inspector");
+    public static readonly EngineText InspClose = Add("inspector.close", "Close", "the inspector");
+    public static readonly EngineText InspRunning = Add("inspector.running", "the game runs", "the inspector");
+    public static readonly EngineText InspPaused = Add("inspector.paused", "the game is paused", "the inspector");
+    public static readonly EngineText InspSearch = Add("inspector.search", "Type to search", "the inspector");
+    public static readonly EngineText InspNothing = Add("inspector.nothing", "Nothing here.", "the inspector");
+    public static readonly EngineText InspChoose = Add("inspector.choose", "Choose a line (or an actor in the game) to see it here.", "the inspector");
+    public static readonly EngineText InspHints = Add("inspector.hints", "Tab: tab | Up, Down: line | Enter: action | F5: run, pause | F10: one frame | Ctrl+H: hitboxes | Esc: close", "the inspector");
+    public static readonly EngineText InspHeal = Add("inspector.action.heal", "Heal", "the inspector");
+    public static readonly EngineText InspHurt = Add("inspector.action.hurt", "Hurt", "the inspector");
+    public static readonly EngineText InspKill = Add("inspector.action.kill", "Kill", "the inspector");
+    public static readonly EngineText InspRemove = Add("inspector.action.remove", "Remove", "the inspector");
+    public static readonly EngineText InspLinkHere = Add("inspector.action.linkhere", "Link goes there", "the inspector");
+    public static readonly EngineText InspBringHere = Add("inspector.action.bringhere", "Bring it to Link", "the inspector");
+    public static readonly EngineText InspRefill = Add("inspector.action.refill", "Refill", "the inspector");
+    public static readonly EngineText InspEmpty = Add("inspector.action.empty", "Empty", "the inspector");
+    public static readonly EngineText InspMoreHearts = Add("inspector.action.moreheart", "+1 heart", "the inspector");
+    public static readonly EngineText InspLessHearts = Add("inspector.action.lessheart", "-1 heart", "the inspector");
+    public static readonly EngineText InspPlus100 = Add("inspector.action.plus100", "+100", "the inspector");
+    public static readonly EngineText InspPlus10 = Add("inspector.action.plus10", "+10", "the inspector");
+    public static readonly EngineText InspZero = Add("inspector.action.zero", "Zero", "the inspector");
+    public static readonly EngineText InspGive = Add("inspector.action.give", "Level +1", "the inspector");
+    public static readonly EngineText InspLower = Add("inspector.action.lower", "Level -1", "the inspector");
+    public static readonly EngineText InspTake = Add("inspector.action.take", "Take", "the inspector");
+    public static readonly EngineText InspKeyPlus = Add("inspector.action.keyplus", "+1 key", "the inspector");
+    public static readonly EngineText InspKeyMinus = Add("inspector.action.keyminus", "-1 key", "the inspector");
+    public static readonly EngineText InspBigKey = Add("inspector.action.bigkey", "Big key", "the inspector");
+    public static readonly EngineText InspMap = Add("inspector.action.map", "Map", "the inspector");
+    public static readonly EngineText InspCompass = Add("inspector.action.compass", "Compass", "the inspector");
+    public static readonly EngineText InspShowText = Add("inspector.action.showtext", "Show in the game", "the inspector");
+    public static readonly EngineText InspPrevPalette = Add("inspector.action.prevpalette", "Previous palette", "the inspector");
+    public static readonly EngineText InspNextPalette = Add("inspector.action.nextpalette", "Next palette", "the inspector");
+    public static readonly EngineText InspSpriteSheets = Add("inspector.sprites", "Sprite sheets", "the inspector");
+    public static readonly EngineText InspSceneSheets = Add("inspector.scenery", "Scenery sheets", "the inspector");
+    public static readonly EngineText InspApplyData = Add("inspector.action.applydata", "Apply every data file again", "the inspector");
+
+    // the mods' pages and menus
+    public static readonly EngineText OptionsPreview = Add("options.preview", "PREVIEW", "the options' help: the badge on an effect's picture");
+    public static readonly EngineText ModsTitle = Add("mods.title", "Mods", "a mod's page: the title");
+    public static readonly EngineText ModsMeta = Add("mods.meta", "Version {0}   •   by {1}   •   id {2}", "a mod's page ({0} version, {1} author, {2} id)");
+    public static readonly EngineText ModsRunning = Add("mods.running", "Running", "a mod's page");
+    public static readonly EngineText ModsCannotRun = Add("mods.cannotrun", "Cannot run", "a mod's page");
+    public static readonly EngineText ModsNoScreen = Add("mods.noscreen", "This mod has no screen of its own.", "a mod's page");
+    public static readonly EngineText ModsScreens = Add("mods.screens", "Screens", "a mod's page");
+    public static readonly EngineText ModsSettings = Add("mods.settings", "SETTINGS", "a mod's page: the title of its settings");
+    public static readonly EngineText ModsOpenSettings = Add("mods.settings.open", "Open", "a mod's page: a settings button");
+    public static readonly EngineText ModsNoSettings = Add("mods.settings.none", "No settings: this mod works as it is, there is nothing to set.", "a mod's page");
+    public static readonly EngineText ModsSettingsNotRunning = Add("mods.settings.notrunning", "Its settings show once it can run.", "a mod's page: a mod that cannot run");
+    public static readonly EngineText ModsAbout = Add("mods.about", "ABOUT", "a mod's page: what its package says");
+    public static readonly EngineText ModsLicense = Add("mods.license", "License", "a mod's page");
+    public static readonly EngineText ModsNeeds = Add("mods.needs", "Needs", "a mod's page: the mods it needs");
+    public static readonly EngineText ModsNeedsNone = Add("mods.needs.none", "No other mod", "a mod's page");
+    public static readonly EngineText ModsTags = Add("mods.tags", "Tags", "a mod's page");
+    public static readonly EngineText ModsApi = Add("mods.api", "Modding API", "a mod's page");
+    public static readonly EngineText ModsChanges = Add("mods.changes", "What changed", "a mod's page");
+    public static readonly EngineText ModMenuEmpty = Add("modmenu.empty", "This menu is empty.", "a mod's menu");
+    public static readonly EngineText ModMenuOk = Add("modmenu.ok", "OK", "a mod's menu: an action line");
+
+    // a game file saved with other mods
+    public static readonly EngineText SaveModsTitle = Add("savemods.title", "Game file {0}: other mods", "a game file saved with other mods ({0}: the file)");
+    public static readonly EngineText SaveModsIntro = Add("savemods.intro", "This game file was saved with other mods than the ones installed now.", "a game file saved with other mods");
+    public static readonly EngineText SaveModsMissing = Add("savemods.missing", "Missing mods ({0})", "a game file saved with other mods ({0}: how many)");
+    public static readonly EngineText SaveModsMissingHelp = Add("savemods.missing.help", "What they keep for this file is not lost: it stays saved and comes back as soon as they are installed again. Until then what they add is not in the game: their items are not in the inventory, their places and characters are not there, their rules do not apply. If Link was in one of their worlds, he starts from the game's own places.", "a game file saved with other mods");
+    public static readonly EngineText SaveModsMissingSave = Add("savemods.missing.save", "Saving the file without them keeps their data as it is, and writes this list again without them.", "a game file saved with other mods");
+    public static readonly EngineText SaveModsChanged = Add("savemods.changed", "Other versions ({0})", "a game file saved with other mods ({0}: how many)");
+    public static readonly EngineText SaveModsChangedHelp = Add("savemods.changed.help", "Each mod reads its data of this file again with its new version; most work on as before, a mod much changed may have reset some of what it kept.", "a game file saved with other mods");
+    public static readonly EngineText SaveModsAdded = Add("savemods.added", "Installed since ({0})", "a game file saved with other mods ({0}: how many)");
+    public static readonly EngineText SaveModsAddedHelp = Add("savemods.added.help", "They start with this file as with a new one.", "a game file saved with other mods");
+    public static readonly EngineText SaveModsMod = Add("savemods.mod", "•  {0}  ({1}, version {2})", "a game file saved with other mods: a mod ({0} name, {1} id, {2} version)");
+    public static readonly EngineText SaveModsChangedMod = Add("savemods.changedmod", "•  {0}  ({1}): saved with {2}, installed {3}", "a game file saved with other mods: a mod in another version ({0} name, {1} id, {2} saved, {3} installed)");
+    public static readonly EngineText SaveModsPlay = Add("savemods.play", "Play anyway", "a game file saved with other mods");
+    public static readonly EngineText SaveModsBack = Add("savemods.back", "Back", "a game file saved with other mods");
+
+    // the pictures the engine draws in the game's own style
+    public static readonly EngineText DungeonMapKeys = Add("dungeonmap.keys", "KEYS {0}", "a mod's dungeon map ({0}: how many)");
+    public static readonly EngineText DungeonMapBigKey = Add("dungeonmap.bigkey", "BIG KEY", "a mod's dungeon map");
+    public static readonly EngineText DungeonMapMap = Add("dungeonmap.map", "MAP", "a mod's dungeon map");
+    public static readonly EngineText DungeonMapCompass = Add("dungeonmap.compass", "COMPASS", "a mod's dungeon map");
+    public static readonly EngineText DungeonMapFloor = Add("dungeonmap.floor", "{0}F", "a mod's dungeon map: a floor above ground ({0}: 1, 2...)");
+    public static readonly EngineText DungeonMapBasement = Add("dungeonmap.basement", "B{0}", "a mod's dungeon map: a floor under ground ({0}: 1, 2...)");
+    public static readonly EngineText ItemPagesL = Add("items.pages.l", "L", "the item menu's pages: the button to the page before");
+    public static readonly EngineText ItemPagesR = Add("items.pages.r", "R", "the item menu's pages: the button to the next page");
+    public static readonly EngineText SpawnHouse = Add("spawn.house", "Link's house", "the four-place start menu (Story.SpawnMenuNames left null)");
+    public static readonly EngineText SpawnSanctuary = Add("spawn.sanctuary", "Sanctuary", "the four-place start menu (Story.SpawnMenuNames left null)");
+    public static readonly EngineText SpawnMountain = Add("spawn.mountain", "Mountain cave", "the four-place start menu (Story.SpawnMenuNames left null)");
+
+    // the loading screen
+    public static readonly EngineText LoadingAuthor = Add("loading.author", "by Lejiww", "the loading screen");
+    public static readonly EngineText LoadingSign = Add("loading.sign", "LEJIWW  •  TRIFORGE", "the loading screen");
+    public static readonly EngineText LoadingModsTitle = Add("loading.modstitle", "Mods", "the loading screen");
+    public static readonly EngineText LoadingNoMods = Add("loading.nomods", "No mods: the original game", "the loading screen");
+    public static readonly EngineText LoadingCount = Add("loading.count", "{0} / {1} mods {2}", "the loading screen ({0} ready, {1} in all, {2} how far)");
+    public static readonly EngineText LoadingInitialized = Add("loading.count.initialized", "initialized", "the loading screen: how far the mods are");
+    public static readonly EngineText LoadingContent = Add("loading.count.content", "with their content", "the loading screen: how far the mods are");
+    public static readonly EngineText LoadingFinished = Add("loading.count.finished", "finished", "the loading screen: how far the mods are");
+    public static readonly EngineText LoadingReady = Add("loading.count.ready", "ready", "the loading screen: how far the mods are");
+    public static readonly EngineText LoadingCouldNotLoad = Add("loading.couldnotload", "  •  {0} could not load", "the loading screen ({0}: how many)");
+    public static readonly EngineText LoadingErrorCount = Add("loading.errors.one", "  •  {0} error", "the loading screen ({0}: 1)");
+    public static readonly EngineText LoadingErrorsCount = Add("loading.errors.many", "  •  {0} errors", "the loading screen ({0}: how many)");
+    public static readonly EngineText LoadingWarningCount = Add("loading.warnings.one", "  •  {0} warning", "the loading screen ({0}: 1)");
+    public static readonly EngineText LoadingWarningsCount = Add("loading.warnings.many", "  •  {0} warnings", "the loading screen ({0}: how many)");
+    public static readonly EngineText LoadingModError = Add("loading.mod.error.one", "  ({0} error)", "the loading screen, a mod's line ({0}: 1)");
+    public static readonly EngineText LoadingModErrors = Add("loading.mod.error.many", "  ({0} errors)", "the loading screen, a mod's line ({0}: how many)");
+    public static readonly EngineText LoadingModWarning = Add("loading.mod.warning.one", "  ({0} warning)", "the loading screen, a mod's line ({0}: 1)");
+    public static readonly EngineText LoadingModWarnings = Add("loading.mod.warning.many", "  ({0} warnings)", "the loading screen, a mod's line ({0}: how many)");
+    public static readonly EngineText LoadingStartingIn = Add("loading.startingin", "  •  starting in {0:0.0} s", "the loading screen ({0}: seconds)");
+    public static readonly EngineText LoadingApi = Add("loading.api", "Modding API {0}", "the loading screen ({0}: the version)");
+    public static readonly EngineText LoadingProblems = Add("loading.problems", "Some mods had problems", "the loading screen");
+    public static readonly EngineText LoadingMore = Add("loading.more", "+ {0} more in the log ({1})", "the loading screen ({0}: how many, {1}: the log's file)");
+    public static readonly EngineText LoadingPrompt = Add("loading.prompt", "Enter / A: continue without them      L / Y: open the log      Esc: quit", "the loading screen");
+    public static readonly EngineText LoadingDone = Add("loading.phase.done", "Done", "the loading screen: the step");
+    public static readonly EngineText LoadingDoneErrors = Add("loading.phase.doneerrors", "Done, with errors", "the loading screen: the step");
+    public static readonly EngineText LoadingDoneFailedOne = Add("loading.phase.donefailed.one", "Done: {0} mod could not load", "the loading screen: the step ({0}: 1)");
+    public static readonly EngineText LoadingDoneFailedMany = Add("loading.phase.donefailed.many", "Done: {0} mods could not load", "the loading screen: the step ({0}: how many)");
+
+    // the loading's steps and each mod's (the loader's words, shown through these)
+    private static readonly EngineText[] kLoadingWords =
+    {
+        Add("loading.phase.starting", "Starting", "the loading screen: the step"),
+        Add("loading.phase.building", "Building the mods", "the loading screen: the step (mods being made, built first)"),
+        Add("loading.phase.looking", "Looking for mods", "the loading screen: the step"),
+        Add("loading.phase.checking", "Checking mods", "the loading screen: the step"),
+        Add("loading.phase.initializing", "Initializing mods", "the loading screen: the step"),
+        Add("loading.phase.content", "Loading mods' content", "the loading screen: the step"),
+        Add("loading.phase.finishing", "Finishing", "the loading screen: the step, and a mod's"),
+        Add("loading.step.waiting", "Waiting", "the loading screen: a mod's step"),
+        Add("loading.step.initializing", "Initializing", "the loading screen: a mod's step"),
+        Add("loading.step.initialized", "Initialized", "the loading screen: a mod's step"),
+        Add("loading.step.content", "Loading content", "the loading screen: a mod's step"),
+        Add("loading.step.contentloaded", "Content loaded", "the loading screen: a mod's step"),
+        Add("loading.step.finished", "Finished", "the loading screen: a mod's step"),
+        Add("loading.step.ready", "Ready", "the loading screen: a mod's step"),
+    };
+
+    /// <summary>One of the loader's words (a step) as shown; any other text (a mod's own step, a problem) as it is.</summary>
+    public static string LoadingWord(string english)
+    {
+        foreach (var t in kLoadingWords)
+            if (t.Original == english)
+                return t.Text;
+        return english;
+    }
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The places' names on the world map (Host/Rendering/WorldMapLabels): Georgia bold italic, large (drawn down to the map's size). -->
+<XnaContent xmlns:Graphics="Microsoft.Xna.Framework.Content.Pipeline.Graphics">
+  <Asset Type="Graphics:FontDescription">
+    <FontName>Georgia</FontName>
+    <Size>48</Size>
+    <Spacing>1</Spacing>
+    <UseKerning>true</UseKerning>
+    <Style>Bold, Italic</Style>
+    <DefaultCharacter>?</DefaultCharacter>
+    <CharacterRegions>
+      <CharacterRegion><Start>&#32;</Start><End>&#126;</End></CharacterRegion>
+      <CharacterRegion><Start>&#160;</Start><End>&#255;</End></CharacterRegion>
+    </CharacterRegions>
+  </Asset>
+</XnaContent>

@@ -1,0 +1,39 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Triforge",
+  "classifications": [
+    "Game",
+    "Mod",
+    "Triforge"
+  ],
+  "identity": "Triforge.Mod.CSharp",
+  "name": "Triforge mod",
+  "description": "A mod for Triforge: Play builds it and starts the game in the debug mode with this mod (with every mod of the solution in a solution).",
+  "shortName": "triforge-mod",
+  "sourceName": "MyMod",
+  "preferNameDirectory": true,
+  "tags": {
+    "language": "C#",
+    "type": "project"
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        "**/.triforge/**",
+        "**/Properties/launchSettings.json"
+      ]
+    }
+  ],
+  "symbols": {
+    "modAuthor": {
+      "type": "parameter",
+      "datatype": "text",
+      "defaultValue": "Me",
+      "replaces": "AUTHOR_NAME",
+      "description": "The mod's author, as the players see it."
+    }
+  }
+}

@@ -1,0 +1,86 @@
+<Project>
+  <!--
+    Shared build settings of the mods: a class library against the API (Triforge.Api.dll and the layers under it, not copied), built
+    straight into the game's Mods/<project name>/ folder with the mod's Content files, so running the game after a
+    build picks the mod up. Import it from a mod project:  <Import Project="..\Mod.props" />
+    Publish (Visual Studio's, any folder profile): the mod built in Release, then the publish panel opens, as the mod
+    template's (the package set there, kept in the project's Package folder; Compile asks where to save the .tfmod).
+    dotnet publish -c Release makes local\packages\(Id)-(Version).tfmod at once (copied into the profile's folder too).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <GameDir>$(MSBuildThisFileDirectory)..\src\Triforge\bin\$(Configuration)\net9.0\</GameDir>
+    <OutputPath>$(GameDir)Mods\$(MSBuildProjectName)\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <!-- Publish -->
+    <TriforgeExe>$(GameDir)Triforge.exe</TriforgeExe>
+    <TriforgePanelExe>$(GameDir)DevPanel\Triforge.DevPanel.exe</TriforgePanelExe>
+    <TriforgePublishWork>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\local\publish\$(MSBuildProjectName)\'))</TriforgePublishWork>
+    <TriforgePackagesDir>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\local\packages'))</TriforgePackagesDir>
+  </PropertyGroup>
+  <!-- Release (Publish): the .pdb a player gets names the source files /_/<project>/..., never this PC's folders (the
+       package refuses a .pdb that shows them) -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PathMap>$(MSBuildProjectDirectory)\=/_/$(MSBuildProjectName)/</PathMap>
+    <Deterministic>true</Deterministic>
+    <!-- no SourceLink: it would name the git repository's folder and its address -->
+    <EnableSourceLink>false</EnableSourceLink>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- the mods build against the API (Triforge.Api: everything as objects under Game, Memory for the RAM) and the HD screens
+         (Triforge.Presentation: Ui), never the layers under them -->
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Triforge.Api\Triforge.Api.csproj" Private="false" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)..\src\Triforge.Presentation\Triforge.Presentation.csproj" Private="false" />
+    <None Include="Content\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- its icon beside it, as an installed .tfmod has it (the MODS tab shows it) -->
+    <None Include="Package\icon.png" Link="package\icon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Package\icon.png')" />
+    <!-- Game is the API's (Triforge.Api.Game), not MonoGame's: a file using Microsoft.Xna.Framework (Color, Rectangle...)
+         reaches it with no ambiguity -->
+    <Using Include="Triforge.Api.Game" Alias="Game" />
+  </ItemGroup>
+
+  <!-- Publish: always into the mod's own folder for it, emptied first (a file removed from the mod is not packed),
+       whatever folder the publish profile names (the .tfmod is copied there too) -->
+  <Target Name="TriforgePublishDir" BeforeTargets="PrepareForPublish">
+    <PropertyGroup>
+      <_TfChosenDir>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(PublishDir)'))))</_TfChosenDir>
+      <PublishDir>$(TriforgePublishWork)</PublishDir>
+    </PropertyGroup>
+    <RemoveDir Directories="$(TriforgePublishWork)" />
+  </Target>
+
+  <!-- Publish: in Visual Studio, the publish panel opens (the mod's information, its package's pictures, website,
+       license, tags and notes set there, kept in the project's Package folder; its Compile asks where to save the
+       .tfmod); from a terminal (dotnet publish), the .tfmod is made at once in TriforgePackagesDir -->
+  <Target Name="TriforgePack" AfterTargets="Publish">
+    <PropertyGroup>
+      <_TfReport>$(TriforgePackagesDir)$(MSBuildProjectName).report.json</_TfReport>
+      <_TfChosen>$(_TfChosenDir.TrimEnd('\'))</_TfChosen>
+      <_TfWork>$(TriforgePublishWork.TrimEnd('\'))</_TfWork>
+      <_TfOut>$(TriforgePackagesDir.TrimEnd('\'))</_TfOut>
+      <_TfAssets>$(MSBuildProjectDirectory)\Package</_TfAssets>
+      <_TfCopy Condition="'$(_TfChosen)' != '' and '$(_TfChosen)' != '$(_TfWork)' and '$(_TfChosen)' != '$(_TfOut)'"> --pack-copy &quot;$(_TfChosen)&quot;</_TfCopy>
+      <_TfPack>&quot;$(TriforgeExe)&quot; --pack &quot;$(_TfWork)&quot; --pack-assets &quot;$(_TfAssets)&quot; --pack-out &quot;$(_TfOut)&quot;$(_TfCopy) --pack-report &quot;$(_TfReport)&quot;</_TfPack>
+      <_TfInVs Condition="'$(BuildingInsideVisualStudio)' == 'true' and Exists('$(TriforgePanelExe)')">true</_TfInVs>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(TriforgeExe)')" Text="No game to make the .tfmod with: $(TriforgeExe) is missing (build the game first)." />
+    <!-- Visual Studio: the publish panel -->
+    <Exec Condition="'$(_TfInVs)' == 'true'"
+          Command="powershell -NoProfile -Command &quot;Start-Process -FilePath '$(TriforgePanelExe)' -ArgumentList '--publish \&quot;$(_TfWork)\&quot; --package \&quot;$(_TfAssets)\&quot; --game \&quot;$(TriforgeExe)\&quot; --project \&quot;$(MSBuildProjectName)\&quot;'&quot;" />
+    <Message Condition="'$(_TfInVs)' == 'true'" Importance="high" Text="The publish panel is open: set the package there, then Compile." />
+    <!-- a terminal: the .tfmod at once -->
+    <Delete Condition="'$(_TfInVs)' != 'true'" Files="$(_TfReport)" />
+    <Exec Condition="'$(_TfInVs)' != 'true'" Command="$(_TfPack)" WorkingDirectory="$([System.IO.Path]::GetDirectoryName('$(TriforgeExe)'))" ContinueOnError="true">
+      <Output TaskParameter="ExitCode" PropertyName="_TfPackExit" />
+    </Exec>
+    <Error Condition="'$(_TfInVs)' != 'true' and '$(_TfPackExit)' != '0'" Text="The mod's .tfmod was not made: see the TFPACK lines above (what stops it)." />
+    <Message Condition="'$(_TfInVs)' != 'true' and '$(_TfPackExit)' == '0'" Importance="high" Text="The mod's .tfmod is in $(TriforgePackagesDir)" />
+  </Target>
+</Project>

@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    A Triforge mod. Opened in Visual Studio the first time, it asks where Triforge is on this computer and makes the
+    mod its own copy of the game (.triforge\Game: only what the game needs). Play (F5) in Visual Studio, or
+    dotnet run, builds it and starts that game in the debug mode with this mod only - or, in a solution, with every
+    mod of the solution. Publish (right click on the project, Publish) opens the publish panel: the mod's name,
+    version, author... from MyModMod.cs; its icon, banner, screenshots, website, license, tags and notes set there
+    (kept in the Package folder); Compile makes the mod's one file for the players, MyMod-(version).tfmod, where you
+    choose. Triforge.Mod.targets and Triforge.Setup.ps1 do it: no need to change them.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="Content\**\*;Data\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Import Project="Triforge.Mod.targets" />
+</Project>

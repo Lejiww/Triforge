@@ -1,0 +1,443 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Triforge.Host;
+using Triforge.Host.DevTools;
+using Triforge.Host.Rendering;
+using Triforge.ZeldaGame;
+using Triforge.Diagnostics;
+using Triforge.Engine;
+using Triforge.Presentation.Settings;
+using Triforge.Presentation;
+using Triforge.Presentation.Hd;
+
+namespace Triforge;
+
+/// <summary>
+/// The engine: puts the host's parts together and runs them in order each update and each picture. The game itself
+/// is the C port (ZeldaGame, ZeldaRtl); around it the window (<see cref="Display"/>), the pace (<see cref="FrameClock"/>),
+/// the game frames (<see cref="GameRunner"/>), the input (<see cref="InputRouter"/>), the sound
+/// (<see cref="AudioOutput"/>), the picture (<see cref="FrameRenderer"/>, <see cref="ShaderPipeline"/>,
+/// <see cref="Overlays"/>), the mods' loading (<see cref="ModStartup"/>), the saves (<see cref="SessionSaves"/>)
+/// and the test aids (<see cref="AutoTest"/>, <see cref="TestRun"/>).
+/// </summary>
+public sealed class TriforgeEngine : Game
+{
+    /// <summary>A replay runs at 8 times the speed.</summary>
+    private const bool ReplayTurbo = true;
+
+    private readonly GraphicsDeviceManager _graphics;
+    private readonly Display _display;
+    private readonly FrameClock _clock = new();
+    private readonly AudioOutput _audio = new();
+    private readonly Host.TestCover _testCover = new();   // the GD Editor's test getting ready: a loading screen over the game
+    private readonly AutoTest _autoTest = AutoTest.FromCommandLine();
+    private readonly TestRun _testRun = new();
+    private readonly DeterminismTest _determinism = new();   // --TF_DETERMINISM
+    private readonly PreviewShots _previews = new();   // the HD effects' pictures of the options, from the player's game
+    private readonly Moments _moments = new();
+    private readonly TitleClip _titleClip = TitleClip.Requested();   // --TF_TITLECLIP: the launcher's picture of a new game data         // the launcher's clips of a profile, from the player's game
+    private readonly SessionSaves _saves = new();
+    private readonly GameRunner _runner;
+    private readonly InputRouter _input;
+    private readonly Queue<Api.ModMenuEntry> _startupScreens = new();
+    private bool _pausedSeen;   // the game paused under a menu, as last told to the mods
+
+    private SpriteBatch _spriteBatch;
+    private Texture2D _pixel;
+    private HdLayers _hd;
+    private FrameRenderer _renderer;
+    private ShaderPipeline _shaders;
+    private Overlays _overlays;
+    private ModStartup _mods;
+    private bool _exitConfirmed;
+    private readonly DevPanelSession _panel;   // the dev panel's (--panel), or null
+
+    public TriforgeEngine()
+    {
+        _graphics = new GraphicsDeviceManager(this);
+        Content.RootDirectory = "Content";
+        IsMouseVisible = false;
+        // Game speed and picture rate are paced by hand in Update (60 game frames per second, FpsLimit pictures).
+        IsFixedTimeStep = false;
+
+        _display = new Display(_graphics, Window);
+        _runner = new GameRunner(_audio, _autoTest);
+        _input = new InputRouter(OpenPauseMenu, ToggleAutoTest, _runner.StateSlot);
+        if (DevPanelLink.Active)
+            _panel = new DevPanelSession(_runner, _input, () => { _exitConfirmed = true; Exit(); }, () => Window.Handle,
+                () => _mods?.WaitingForPlayer == true, () => _mods?.Continue());
+    }
+
+    protected override void Initialize()
+    {
+        ConnectGameHost();
+        GameStartup.FineTimer();
+        var cfg = GameStartup.LoadSettings();
+        GameStartup.LoadGame(cfg);
+        // Render flags and gameplay features (also applied again live from the options menu)
+        _runner.ApplySettings();
+        GameSettings.Changed += ApplyLiveSettings;
+        GameStartup.ConfigureGame(cfg);
+        _display.SetPictureSize(cfg);
+        _display.ApplyMode();
+        _display.UpdateTitle(_autoTest.Enabled);
+        Window.AllowUserResizing = true;
+        Window.TextInput += (_, e) => Presentation.Ui.UiScreens.Typed(e.Character);   // typed text for the HD screens (the inspector's search)
+
+        base.Initialize();
+    }
+
+    // What the original game asks of the program (its screens, its pictures) and of the mods.
+    private void ConnectGameHost()
+    {
+        GameHost.Services = new EngineServices(_runner, () => { _exitConfirmed = true; Exit(); }, ApplyLiveSettings);
+        Modding.ModHost.Connect();
+        GameHost.Events = new Engine.Settings.GameFileEvents(GameHost.Events);   // a game file's options follow it
+        Engine.Settings.SettingsStore.Applied += _runner.ApplySettings;
+        Presentation.Ui.UiScreens.Host = new Modding.ModUiHost();
+        Presentation.Ui.AchievementToast.Install();   // the card of an achievement unlocked (with or without mods)
+        Presentation.Ui.FileSelectTimes.Install();    // the time played on each game file, on the file select
+    }
+
+    protected override void LoadContent()
+    {
+        _spriteBatch = new SpriteBatch(GraphicsDevice);
+        _pixel = new Texture2D(GraphicsDevice, 1, 1, false, SurfaceFormat.Color);
+        _pixel.SetData(new[] { Color.White });
+
+        _hd = new HdLayers(GraphicsDevice, Content);
+        _renderer = new FrameRenderer(GraphicsDevice, _hd);
+        _renderer.Create(_display.SnesWidth, _display.SnesHeight, _runner.RenderFlags);
+        _shaders = new ShaderPipeline(GraphicsDevice, Content, _spriteBatch, _hd);
+        _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
+
+        _audio.Start(Config.Instance);
+
+        Presentation.Ui.UiTheme.Load(GraphicsDevice, Content);
+        Triforge.Api.DebugOverlay.Start(() => (_runner.FrameCount, _clock.Speed, _input.Paused));   // F3 in the debug mode
+        _mods = new ModStartup(GraphicsDevice);
+        _mods.Start();
+    }
+
+    /// <summary>The options menu changed a setting: picture shape, render flags, features, window size, fullscreen.</summary>
+    private void ApplyLiveSettings()
+    {
+        GameStartup.ApplyPictureShape(Config.Instance);
+        _display.SetPictureSize(Config.Instance);
+        _runner.ApplySettings();
+        _display.ApplyLiveChanges(GraphicsDevice);
+        _renderer.Invalidate();
+    }
+
+    // Once the mods are loaded (they may change the game's data): their startup screens, the saves, the test aids.
+    private void FinishStartup()
+    {
+        if (Modding.ModHooks.Started)
+            Modding.ModHooks.Launched();   // Game.Events.Program.Launched: before the startup screens
+        foreach (var s in Modding.ModLoader.StartupScreens)
+            _startupScreens.Enqueue(s);
+        switch (_testRun.TakeOpenAtStart())
+        {
+            case "pause": OpenPauseMenu(null); break;
+            case "quit": OpenPauseMenu("Quit"); break;
+            case "options": Presentation.Ui.UiScreens.Open(new Presentation.Ui.OptionsScreen()); break;
+        }
+        _saves.Load();
+        _panel?.Started();
+        Recorder.Init();   // TF_REC (the trailer's rushes): every picture of the TF_SHOT run, in lockstep
+        _testRun.Start();
+    }
+
+    // Escape: the pause menu (HD), saving, resetting and quitting through the game's own paths.
+    // ask: "Reset" / "Quit" opens it on that question (Ctrl+R, closing the window).
+    private void OpenPauseMenu(string ask) => Presentation.Ui.UiScreens.Open(new Presentation.Ui.PauseScreen(
+        GameSave.CanSave, GameSave.HasUnsavedProgress,
+        save: () => { lock (_audio.Lock) { GameSave.Save(); } },
+        reset: _runner.Reset,
+        quit: () => { _exitConfirmed = true; Exit(); }, ask));
+
+    private void ToggleAutoTest()
+    {
+        _autoTest.Toggle();
+        _display.UpdateTitle(_autoTest.Enabled);
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        if (_titleClip != null)
+            TitleClip.Hide(Window);
+        _panel?.Update();
+        if (_mods.Loading)
+        {
+            _panel?.Loading();
+            if (_mods.Update(gameTime, IsActive))
+            {
+                FinishStartup();
+                _clock.Hold();
+            }
+            else if (_mods.QuitRequested)
+                Exit();
+            base.Update(gameTime);
+            return;
+        }
+        // The mods' startup screens, one after the other, before the game's first frame.
+        while (_startupScreens.Count != 0 && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen)
+            Api.ModScreens.Instance.Open(_startupScreens.Dequeue());
+        // --TF_DETERMINISM: frames run as fast as the PC can, none drawn, then the game quits
+        if (_determinism.Active && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen)
+        {
+            if (_determinism.Run(_runner, 600))
+            {
+                _exitConfirmed = true;
+                Exit();
+            }
+            SuppressDraw();
+            base.Update(gameTime);
+            return;
+        }
+        if (_testRun.OpenDue(_runner.FrameCount, Presentation.Ui.UiScreens.IsOpen, out string ask))
+            OpenPauseMenu(ask);
+        _input.Update(IsActive);
+        IsMouseVisible = Presentation.Ui.UiScreens.IsOpen;
+
+        bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
+                      || Api.ModScreens.Instance.IsOpen && !Api.ModScreens.Instance.RunsGame || _input.Paused;
+        if (paused != _pausedSeen)
+        {
+            _pausedSeen = paused;
+            if (Modding.ModHooks.Started)
+                Modding.ModHooks.Paused(paused);   // Game.Events.Program.Paused / Resumed
+        }
+        if (Api.ModScreens.Instance.IsOpen)
+            UpdateModScreen(gameTime);
+        else if (Presentation.Ui.UiScreens.IsOpen)
+            UpdateHdScreens(gameTime);
+        else
+            UpdateGame();
+        base.Update(gameTime);
+    }
+
+    // A mod's screen: the game is paused until it closes, or runs under it without the player's buttons
+    // (ModScreen.RunsGame). (TF_SHOT: the frames still count, for the held buttons and the pictures.)
+    private void UpdateModScreen(GameTime gameTime)
+    {
+        int buttons = _input.ScreenButtons;
+        bool runs = Api.ModScreens.Instance.RunsGame;
+        if (_testRun.Active)
+        {
+            buttons |= _testRun.HeldButtons(_runner.FrameCount);
+            if (!runs)
+                _runner.CountPausedFrame();
+        }
+        Api.ModScreens.Instance.Update(buttons, gameTime.ElapsedGameTime.TotalSeconds);
+        if (runs)
+        {
+            _input.ScreenOpen();
+            UpdateGame(underScreen: true);
+            return;
+        }
+        PausedByScreen();
+        Thread.Sleep(10);
+    }
+
+    // The HD screens (pause menu, options, mods' pages and HD screens): the game is paused under them.
+    // (TF_SHOT: the frames still count, the held buttons drive the screens.)
+    private void UpdateHdScreens(GameTime gameTime)
+    {
+        int scripted = 0;
+        if (_testRun.Active)
+        {
+            scripted = _testRun.HeldButtons(_runner.FrameCount);
+            _runner.CountPausedFrame();
+        }
+        Presentation.Ui.UiScreens.Update(gameTime.ElapsedGameTime.TotalSeconds, IsActive, scripted);
+        // the inspector's Run: the game goes on under it (no button of the player's); its Step: one frame
+        if (Presentation.Ui.UiScreens.RunsGame)
+        {
+            _input.ScreenOpen();
+            UpdateGame(underScreen: true);
+            return;
+        }
+        if (Presentation.Ui.UiScreens.TakeStep())
+        {
+            RunGameFrame(0, 1);
+            _renderer.Invalidate();
+        }
+        if (Presentation.Ui.UiScreens.KeepsSound || Audio.PreviewPlaying)
+            _audio.RenderWhilePaused(Presentation.Ui.UiScreens.KeepsSound);   // the game paused, its music (or a preview) going on
+        PausedByScreen();
+    }
+
+    private void PausedByScreen()
+    {
+        _input.ScreenOpen();
+        _clock.Hold();
+        _clock.Speed = 1;
+    }
+
+    // The game's frames due by the clock, then whether a picture is due.
+    // underScreen: a screen lets the game run under it (the inspector's Run): no button of the player's then
+    private void UpdateGame(bool underScreen = false)
+    {
+        if (_display.TitleOutOfDate(PerfCounter.Tick()))
+            _display.UpdateTitle(_autoTest.Enabled);
+
+        if (_input.Paused)
+        {
+            _clock.Hold();
+            Thread.Sleep(10);
+            return;
+        }
+
+        // the autotest's and TF_HOLD's buttons on top of the player's
+        int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount);
+        int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(scripted));   // (the HD map's view takes its buttons)
+
+        var cfg = Config.Instance;
+        double now = _clock.Now;
+        int baseSpeed = cfg.GameSpeed >= 2 ? 2 : 1;
+        int speed = _input.Turbo ? Math.Max(baseSpeed, (int)cfg.TurboSpeed) : _runner.LastWasReplay && ReplayTurbo ? 8 : baseSpeed;
+        if (speed > 1 && !underScreen)
+            Engine.Achievements.AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");   // the game run faster than the console
+        _clock.Advance(now, speed, Recorder.Active);
+        int maxFrames = 4 * speed, ran = 0;
+        // Recording (TF_REC) or TF_FAST: the frames before the next picture wanted run at once, none drawn.
+        uint skipTo = Recorder.SkipTo(_runner.FrameCount, _testRun.NextShotFrame);
+        if (skipTo > _runner.FrameCount)
+            _clock.GameFrames = maxFrames = (int)Math.Min(skipTo - _runner.FrameCount, 2000);
+        bool toTitle = _titleClip != null && !_titleClip.AtTitle(_runner.FrameCount);   // (the launcher's picture: the intro run at once)
+        if (toTitle)
+            _clock.GameFrames = maxFrames = 600;
+        // the editor's test getting ready (a loading screen over it): the game's start and the way there run at once
+        bool covered = Host.TestCover.Hiding && !_testRun.Active;
+        if (covered)
+            _clock.GameFrames = maxFrames = 120;
+        _testCover.Update();
+        while (_clock.GameFrames >= 1 && ran < maxFrames && (underScreen || !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen)   // a screen opened: paused at once
+               && !(toTitle && _titleClip.AtTitle(_runner.FrameCount)))
+        {
+            _clock.GameFrames -= 1;
+            ran++;
+            // frames run at once (TF_REC, TF_FAST): TF_HOLD's buttons read at each of them, not once for the whole run
+            if (ran > 1 && _testRun.Active && !underScreen)
+                inputs = Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount)));
+            RunGameFrame(inputs, speed, covered);
+        }
+        if (ran == maxFrames && _clock.GameFrames > 1)
+            _clock.GameFrames = 1;   // too slow to keep up: drop the backlog instead of running in bursts
+        // a picture after a frame; with motion smoothing every picture is drawn anew (part of the way)
+        if (ran != 0 || MotionSmoothing.Active)
+            _renderer.Invalidate();
+
+        if (!_clock.PictureDue(now, cfg.FpsLimit, Recorder.Active))
+            SuppressDraw();
+    }
+
+    // One frame of the game, with its sound (no sound in turbo, it runs too fast to be heard).
+    private void RunGameFrame(int inputs, int speed, bool silent = false)
+    {
+        _runner.RunFrame(inputs);
+        _renderer.NewGameFrame();
+        if (silent) _audio.SilentFrame();
+        else _audio.AfterGameFrame(speed);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        if (_mods.Loading)
+        {
+            _mods.Draw(_spriteBatch);
+            base.Draw(gameTime);
+            return;
+        }
+        try
+        {
+            int w = _display.SnesWidth, h = _display.SnesHeight;
+            _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
+
+            // a side panel (the inspector) keeps the window's right: the picture fits in the rest
+            var view = GraphicsDevice.Viewport;
+            int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
+            var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
+            long pg = Profiler.Begin();
+            _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h);
+            Profiler.End("HD passes (GPU calls)", pg);
+            // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
+            bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
+                             || _titleClip != null;
+            if (_titleClip != null)
+            {
+                _titleClip.AfterGamePicture(GraphicsDevice, _shaders, _renderer.Picture, _display, _runner.FrameCount, w, h);
+                if (_titleClip.Done)
+                {
+                    _exitConfirmed = true;
+                    Exit();
+                }
+            }
+            _previews.AfterGamePicture(GraphicsDevice, picture, noPicture);
+            _moments.AfterGamePicture(GraphicsDevice, picture, noPicture);
+
+            // no turbo badge on the tests' pictures and the trailer's rushes
+            _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);
+            _autoTest.DrawIndicator(_spriteBatch, _pixel, picture, scale);
+            if (_testCover.Shown) _testCover.Draw(_spriteBatch, view);
+        }
+        catch (Exception ex)
+        {
+            GameLog.LogOnce("draw_crash", $"Draw CRASH: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+        }
+
+        Recorder.OnDraw(GraphicsDevice, _runner.FrameCount);
+        if (_panel != null)
+        {
+            _panel.Pictured();
+            if (_panel.ShotWanted is { } shot)
+            {
+                _panel.ShotWanted = null;
+                TestRun.SavePicture(GraphicsDevice, shot);
+                _panel.ShotSaved(shot);
+            }
+        }
+        if (_testRun.SaveShot(GraphicsDevice, _runner.FrameCount))
+        {
+            Recorder.Finish();
+            Exit();
+        }
+        base.Draw(gameTime);
+    }
+
+    protected override void EndDraw()
+    {
+        long p = Profiler.Begin();
+        base.EndDraw();   // the picture shown (waits for the screen with VSync)
+        Profiler.End("present (GPU + VSync wait)", p);
+        Profiler.FrameShown();
+    }
+
+    protected override void OnExiting(object sender, ExitingEventArgs args)
+    {
+        // Closing the window (its button, Alt+F4) while playing asks first, as Quit game in the pause menu does
+        // (closing again while it asks quits).
+        if (!_exitConfirmed && _saves.Read && !_testRun.Active && Presentation.Ui.UiScreens.TopName != nameof(Presentation.Ui.PauseScreen))
+        {
+            args.Cancel = true;
+            OpenPauseMenu("Quit");
+            return;
+        }
+        if (Modding.ModHooks.Started)
+            Modding.ModHooks.Quitting();
+        _saves.SaveOnExit();
+        Engine.Achievements.AchievementBook.Flush();   // the game file's time played and achievements written
+        Modding.ModLoader.UnloadAll();
+        GameLog.Close();
+        DevPanelLink.Stop();
+
+        _audio.Dispose();
+        _pixel?.Dispose();
+
+        base.OnExiting(sender, args);
+    }
+}
