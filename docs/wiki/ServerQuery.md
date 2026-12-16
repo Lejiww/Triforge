@@ -11,7 +11,10 @@ Asks a server how it is, without joining (no password: as Minecraft's server lis
 
 ```csharp
 var q = new ServerQuery("192.168.1.20");
-... each frame: q.Pump(); if (q.Done) show(q.Status ?? "offline") ...
+// then each frame, until it is done:
+q.Pump();
+if (q.Done)
+    Game.Log.Write("Servers", q.Status != null ? "online" : "offline");
 ```
 
 **Constructors**

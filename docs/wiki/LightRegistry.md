@@ -10,9 +10,9 @@ public sealed class LightRegistry
 Lights in the world: they light the night ([ScreenGrade.Darkness](ScreenGrade)) around them as Link's own light does around him (a lantern on a post, a camp fire, a glowing crystal...). By day, or anywhere the night is not set, they show nothing. Drawn by the engine in HD (the player's HD effects on); nothing here changes the game. A light belongs to a place: the game's Light or Dark World, a mod's world, or a room. Add one once (at load, or when its place is made) and keep it, or, for something that moves, call [LightRegistry.Glow](LightRegistry) each frame from its Update or Draw. Up to [LightRegistry.MaxShown](LightRegistry) are shown at once (Link's own included), the nearest to the view's middle first.
 
 ```csharp
-var lamp = Game.World.Lights.Outdoors(0x350, 0x680, 36, LightColor.Lantern, flicker: 0.3f);
-lamp.On = Clock.IsNight;           // later, any time
-Game.World.Lights.Glow(s.X + 8, s.Y + 8, 24, LightColor.Fire, flicker: 1f);   // a torch carried: each frame
+var lamp = Game.World.Lights.Outdoors(848, 1664, 36, LightColor.Lantern, flicker: 0.3f);
+lamp.On = Game.Time.IsNight;       // later, any time
+Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y + 8, 24, LightColor.Fire, flicker: 1f);   // a torch carried: each frame
 ```
 
 **Reached with** `Game.World.Lights`

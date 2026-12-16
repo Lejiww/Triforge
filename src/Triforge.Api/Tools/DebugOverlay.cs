@@ -15,7 +15,7 @@ namespace Triforge.Api;
 /// Left: the engine, the game's module, the place, Link, the camera; right: the actors, the slots, the mods, the
 /// memory, the network, the buttons held, then each mod's own lines (<see cref="Add"/>).
 /// <code>
-/// Game.Ui.Debug.Add("MyMod", () => $"slimes {slimes.Count}  next wave in {wave.Seconds} s");
+/// Game.Ui.Debug.Add("MyMod", () => $"rupees {Game.Link.Rupees}  hearts {Game.Link.Health}");
 /// </code>
 /// </summary>
 public sealed class DebugOverlay

@@ -10,8 +10,9 @@ public sealed class PropertyKey<T>
 A typed key for a mod's data on game objects: declare it once, use it on any object.
 
 ```csharp
-static readonly PropertyKey<int> Rage = new("MyMod.Rage", 0);
-            enemy.Properties.Set(Rage, enemy.Properties.Get(Rage) + 1);
+var rage = new PropertyKey<int>("MyMod.Rage", 0);   // kept in a static field of the mod
+foreach (var enemy in Game.Actors.Enemies)
+    enemy.Properties.Set(rage, enemy.Properties.Get(rage) + 1);
 ```
 
 **Constructors**

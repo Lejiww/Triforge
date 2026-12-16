@@ -26,6 +26,7 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     /// <summary>The block of the game's data that holds it.</summary>
     internal string Asset { get; }
 
+    /// <summary>A mod changed a color and the palette was not reset since.</summary>
     public bool IsChanged { get; private set; }
 
     /// <summary>How many colors it holds.</summary>
@@ -60,15 +61,18 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     /// <summary>Changes colors from color <paramref name="first"/> on (RGBA, 0xAABBGGRR).</summary>
     public void Set(int first, params uint[] colors) => Set(colors.Select((c, n) => (first + n, c)));
 
+    /// <summary>The game's own colors back; like any change, shown from the next place loaded.</summary>
     public void Reset()
     {
         GameData.Instance.Assets.Restore(Asset);
         IsChanged = false;
     }
 
+    /// <summary>Walks its colors (RGBA, 0xAABBGGRR), first to last.</summary>
     public IEnumerator<uint> GetEnumerator() => ((IEnumerable<uint>)All).GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Its name and how many colors it holds, for logs.</summary>
     public override string ToString() => $"{Name} ({Count} colors)";
 
     private void Set(IEnumerable<(int i, uint c)> colors)
@@ -146,6 +150,7 @@ public sealed class PaletteRegistry : IReadOnlyList<GamePalette>
     public int Count => _all.Count;
     /// <summary>A palette by its name as a data file writes it (<see cref="PaletteId"/>'s), or null.</summary>
     public GamePalette Find(string name) => _byName.TryGetValue(name, out var p) ? p : null;
+    /// <summary>Walks the game's palettes in <see cref="PaletteId"/>'s order.</summary>
     public IEnumerator<GamePalette> GetEnumerator() => _all.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }
@@ -176,6 +181,7 @@ public sealed class ScreenColors : IReadOnlyList<uint>
 
     private static int Check(int i) => (uint)i < 256 ? i : throw new ArgumentOutOfRangeException(nameof(i));
 
+    /// <summary>Walks the 256 colors on the screen now (RGBA, 0xAABBGGRR).</summary>
     public IEnumerator<uint> GetEnumerator()
     {
         for (int i = 0; i < 256; i++)

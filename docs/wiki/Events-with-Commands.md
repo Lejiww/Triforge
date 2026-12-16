@@ -12,7 +12,7 @@ not write code.
 ```csharp
 Game.Scripts.Run(new[]
 {
-    new EventCommand("text", "Thank you, [Name]."),
+    EventCommand.Say("Thank you, [Name]."),
     new EventCommand("rupees", null, 50),          // fifty rupees more
     new EventCommand("fullheal"),
 });
@@ -24,7 +24,7 @@ lists every kind with its name, its group and what its numbers mean; `Describe` 
 ```csharp
 foreach (var kind in Game.Scripts.Commands)
     context.Log($"{kind.Op}: {kind.Name}");
-context.Log(Game.Scripts.Describe(new EventCommand("text", "Hello")));
+context.Log(Game.Scripts.Describe(EventCommand.Say("Hello")));
 ```
 
 | Group | Commands |
@@ -65,13 +65,13 @@ if (elder != null)
         if (!Game.Scripts.Switch(WardenBeaten))
             Game.Scripts.Run(new[]
             {
-                new EventCommand("text", "A Warden has taken the Hollow, [Name]."),
-                new EventCommand("text", "It fears the old Bell."),
+                EventCommand.Say("A Warden has taken the Hollow, [Name]."),
+                EventCommand.Say("It fears the old Bell."),
             });
         else
             Game.Scripts.Run(new[]
             {
-                new EventCommand("text", "The Hollow is quiet again. Thank you."),
+                EventCommand.Say("The Hollow is quiet again. Thank you."),
                 new EventCommand("endgame"),
             });
     });

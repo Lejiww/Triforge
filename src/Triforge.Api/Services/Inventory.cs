@@ -12,12 +12,18 @@ namespace Triforge.Api;
 /// Added with <see cref="Inventory.AddPage"/>; the engine turns the pages with L / R in the game's item menu (its own
 /// page first), and a mod's screen that replaces that menu shows them too through <see cref="Inventory.Pages"/>.
 /// <code>
+/// using Microsoft.Xna.Framework;
+/// using Triforge.Presentation.Ui;
+///
 /// sealed class MyPage : InventoryPage
 /// {
 ///     public override string Title => "Quests";
 ///     public override void Draw(UiPainter p, Rectangle area) =>
 ///         p.Text("Find the three pendants", area.X + 10 * p.S, area.Y + 10 * p.S, UiTheme.Text);
 /// }
+/// </code>
+/// and, in the mod's Load:
+/// <code>
 /// Game.Items.Inventory.AddPage(new MyPage());
 /// </code>
 /// </summary>

@@ -9,7 +9,7 @@ public struct AreaArgs : IEquatable<AreaArgs>
 
 The area Link came into, and the mod's world it is in (null: the game's own overworld). `Area`: The area. `World`: The mod's world it is in (null: the game's overworld).
 
-**Reached with** `Game.Events.World.AreaEntered[...]`, `Game.Events.World.RoomLeft[...]`
+**Reached with** `Game.Events.World.AreaEntered[...]`, `Game.Events.World.CameOutdoors[...]`
 
 **Constructors**
 

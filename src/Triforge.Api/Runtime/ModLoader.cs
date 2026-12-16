@@ -94,14 +94,16 @@ internal static class ModLoader
                 e.Problem = missing;
             else if (!Mod.IsValidId(e.Mod.Id))
                 e.Problem = $"invalid id '{e.Mod.Id}' (letters, digits and '_', starting with a letter)";
-            else if (string.Equals(e.Mod.Id, CoreFileData.Id, StringComparison.OrdinalIgnoreCase))
-                e.Problem = $"the id '{e.Mod.Id}' is the game's own";
+            else if (Mod.IsReservedId(e.Mod.Id) || string.Equals(e.Mod.Id, CoreFileData.Id, StringComparison.OrdinalIgnoreCase))
+                e.Problem = $"the id '{e.Mod.Id}' is kept by the game: choose another";
             else if (!byId.TryAdd(e.Mod.Id, e))
                 e.Problem = $"id '{e.Mod.Id}' already used by {byId[e.Mod.Id].Folder}";
             else if (Safe(() => e.Mod.ApiVersion, out var api) is { } apiError)
                 e.Problem = apiError;
             else if (!ModApi.IsCompatible(api))
-                e.Problem = $"made for modding API {api}, the game has {ModApi.Version}";
+                e.Problem = ModApi.WhyNot(api);
+            else if (e.Assembly != null && ModApi.ReachesBeneath(e.Assembly) is { Count: > 0 } beneath)
+                ModLog.Write("loader", ModLogLevel.Warning, $"{e.Mod.Id} references {string.Join(", ", beneath)}, the game's own code under the API: it may stop working at any version");
         }
 
         // Dependency order (a mod after the ones it needs, "Id" or "Id>=1.2"); a missing, too old or broken dependency

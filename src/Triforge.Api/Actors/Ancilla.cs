@@ -28,32 +28,45 @@ public sealed class Ancilla : Actor
     public AncillaType AncillaType { get; }
     /// <summary>Its type's number.</summary>
     public AncillaId Id => AncillaType.Id;
+    /// <inheritdoc/>
     public override ActorType Type => AncillaType;
+    /// <inheritdoc/>
     public override ActorKind Kind => AncillaType.Kind;
+    /// <inheritdoc/>
     public override string Name => AncillaType.Name;
 
+    /// <summary>Its slot still holds this ancilla (false once the game or a mod removed it, or the slot was taken by another).</summary>
     public override bool Exists => AncillaTable.IsCurrent(Slot, _life);
+    /// <summary>The same as <see cref="Exists"/>: an ancilla has no health and no dying state.</summary>
     public override bool IsAlive => Exists;
 
+    /// <inheritdoc/>
     public override int X
     {
         get => ancilla_x_lo[Slot] | ancilla_x_hi[Slot] << 8;
         set { ancilla_x_lo[Slot] = (byte)value; ancilla_x_hi[Slot] = (byte)(value >> 8); }
     }
 
+    /// <inheritdoc/>
     public override int Y
     {
         get => ancilla_y_lo[Slot] | ancilla_y_hi[Slot] << 8;
         set { ancilla_y_lo[Slot] = (byte)value; ancilla_y_hi[Slot] = (byte)(value >> 8); }
     }
 
+    /// <summary>Height above the ground in pixels, -128..127 as the game keeps it.</summary>
     public override int Z { get => (sbyte)ancilla_z[Slot]; set => ancilla_z[Slot] = (byte)value; }
+    /// <inheritdoc/>
     public override int Floor { get => ancilla_floor[Slot]; set => ancilla_floor[Slot] = (byte)value; }
 
+    /// <inheritdoc/>
     public override int VelocityX { get => (sbyte)ancilla_x_vel[Slot]; set => ancilla_x_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityY { get => (sbyte)ancilla_y_vel[Slot]; set => ancilla_y_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityZ { get => (sbyte)ancilla_z_vel[Slot]; set => ancilla_z_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
 
+    /// <summary>The way it flies (the game's ancilla direction). Read as one of the four ways even while the game holds a diagonal there.</summary>
     public override Facing Facing
     {
         get => (Facing)(ancilla_dir[Slot] & 3);
@@ -79,6 +92,7 @@ public sealed class Ancilla : Actor
         }
     }
 
+    /// <summary>Moves by its x and y speed this frame, as the game moves ancillas (its height is not moved).</summary>
     public override void Move()
     {
         G.Ancilla.Ancilla_MoveX(Slot);
@@ -99,6 +113,7 @@ public sealed class Ancilla : Actor
             ancilla_type[Slot] = 0;
     }
 
+    /// <summary>Its kind, name and slot, for logs.</summary>
     public override string ToString() => $"{Kind} {Name} @{Slot}";
 }
 

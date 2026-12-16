@@ -40,15 +40,23 @@ public interface IBehavior
 ///         a.Step();
 ///     }
 /// }
+/// </code>
+/// and, in the mod's Load:
+/// <code>
 /// Game.Enemies[EnemyId.Octorok].Behavior = new Charge();
 /// </code>
 /// </summary>
 public abstract class Behavior : IBehavior
 {
+    /// <inheritdoc/>
     public virtual void Start(Actor actor) { }
+    /// <inheritdoc/>
     public abstract void Update(Actor actor);
+    /// <inheritdoc/>
     public virtual void Stop(Actor actor) { }
+    /// <inheritdoc/>
     public virtual void Damaged(Actor actor, int amount) { }
+    /// <inheritdoc/>
     public virtual void Died(Actor actor) { }
 
     /// <summary>
@@ -81,7 +89,9 @@ public abstract class Behavior : IBehavior
 /// </summary>
 public abstract class Behavior<T> : Behavior where T : Actor
 {
+    /// <summary>Calls <see cref="Start(T)"/> when the actor is a <typeparamref name="T"/>; nothing otherwise.</summary>
     public sealed override void Start(Actor actor) { if (actor is T t) Start(t); }
+    /// <summary>Calls <see cref="Update(T)"/> when the actor is a <typeparamref name="T"/>; any other actor runs the game's own behavior.</summary>
     public sealed override void Update(Actor actor)
     {
         if (actor is T t)
@@ -89,8 +99,11 @@ public abstract class Behavior<T> : Behavior where T : Actor
         else
             actor.RunOriginal();
     }
+    /// <summary>Calls <see cref="Stop(T)"/> when the actor is a <typeparamref name="T"/>; nothing otherwise.</summary>
     public sealed override void Stop(Actor actor) { if (actor is T t) Stop(t); }
+    /// <summary>Calls <see cref="Damaged(T, int)"/> when the actor is a <typeparamref name="T"/>; nothing otherwise.</summary>
     public sealed override void Damaged(Actor actor, int amount) { if (actor is T t) Damaged(t, amount); }
+    /// <summary>Calls <see cref="Died(T)"/> when the actor is a <typeparamref name="T"/>; nothing otherwise.</summary>
     public sealed override void Died(Actor actor) { if (actor is T t) Died(t); }
 
     /// <summary>Called once when it starts running an actor.</summary>

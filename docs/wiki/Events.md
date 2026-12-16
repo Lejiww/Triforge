@@ -30,12 +30,12 @@ Game.Link.Damaged.Subscribe(e => context.Log($"Link lost {e.Amount}"));        /
 
 ## Stopping what is about to happen
 
-Events named as something about to happen (`BeforeDamage`, `ItemGiving`, `ItemUsing`, `EntranceEntering`...) let a
+Events named as something about to happen (`Damaging`, `ItemGiving`, `ItemUsing`, `EntranceEntering`...) let a
 handler change it, or stop it with `Cancel`.
 
 ```csharp
 // Link takes half the damage, and none at all from a hammer
-Game.Events.Player.BeforeDamage.Subscribe(e =>
+Game.Events.Player.Damaging.Subscribe(e =>
 {
     if (e.ByHammer) e.Cancel = true;
     else e.Amount = Math.Max(1, e.Amount / 2);

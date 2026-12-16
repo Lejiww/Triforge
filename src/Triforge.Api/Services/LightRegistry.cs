@@ -10,14 +10,19 @@ namespace Triforge.Api;
 /// <param name="Blue">Blue.</param>
 public readonly record struct LightColor(float Red, float Green, float Blue)
 {
+    /// <summary>White light: the lit picture keeps its own colors.</summary>
     public static readonly LightColor White = new(1.00f, 1.00f, 1.00f);
     /// <summary>A lantern's warm light (the default; Link's own at full warmth is about this).</summary>
     public static readonly LightColor Lantern = new(1.12f, 0.94f, 0.70f);
     /// <summary>Ready light colors.</summary>
     public static readonly LightColor Candle = new(1.20f, 0.88f, 0.58f);
+    /// <summary>A fire's orange light, redder than <see cref="Candle"/>.</summary>
     public static readonly LightColor Fire = new(1.30f, 0.80f, 0.48f);
+    /// <summary>Moonlight: a cool light, a little blue.</summary>
     public static readonly LightColor Moon = new(0.85f, 0.95f, 1.15f);
+    /// <summary>A violet light (less green, more blue).</summary>
     public static readonly LightColor Magic = new(1.00f, 0.80f, 1.25f);
+    /// <summary>A crystal's light: cyan, with little red.</summary>
     public static readonly LightColor Crystal = new(0.75f, 1.10f, 1.20f);
 }
 
@@ -57,9 +62,9 @@ public sealed class WorldLight
 /// its Update or Draw. Up to <see cref="MaxShown"/> are shown at once (Link's own included), the nearest to the
 /// view's middle first.</para>
 /// <code>
-/// var lamp = Game.World.Lights.Outdoors(0x350, 0x680, 36, LightColor.Lantern, flicker: 0.3f);
-/// lamp.On = Clock.IsNight;           // later, any time
-/// Game.World.Lights.Glow(s.X + 8, s.Y + 8, 24, LightColor.Fire, flicker: 1f);   // a torch carried: each frame
+/// var lamp = Game.World.Lights.Outdoors(848, 1664, 36, LightColor.Lantern, flicker: 0.3f);
+/// lamp.On = Game.Time.IsNight;       // later, any time
+/// Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y + 8, 24, LightColor.Fire, flicker: 1f);   // a torch carried: each frame
 /// </code>
 /// </summary>
 public sealed partial class LightRegistry

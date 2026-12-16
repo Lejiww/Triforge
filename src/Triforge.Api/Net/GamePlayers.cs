@@ -55,6 +55,7 @@ public sealed class Player
     /// <summary>The mods' own values on the player (kept while the session lasts).</summary>
     public PropertyBag Properties { get; } = new();
 
+    /// <summary>The player's name and color, for logs.</summary>
     public override string ToString() => $"{Name} ({Color})";
 }
 
@@ -64,7 +65,7 @@ public sealed class Player
 /// <code>
 /// Game.Net.Session.Host("Ann");                 // or Join(...)
 /// Game.Players.ShowsLinks = true;               // this Link on the others' screens, theirs on this one
-/// Game.Players.Joined.Subscribe(p => Game.Ui.Notifications.Show($"{p.Name} joined"));
+/// Game.Players.Joined.Subscribe(p => Game.Log.Write("Players", $"{p.Name} joined"));
 /// </code>
 /// A Link is seen where both play the same place; the picture is the one the game drew on his player's screen (any
 /// Link sprite), in the player's color, his name over him.

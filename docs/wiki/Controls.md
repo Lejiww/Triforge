@@ -1,0 +1,121 @@
+# Controls
+
+The game is played with the twelve buttons of the Super Nintendo controller. Each button has one keyboard key and one controller input; the keyboard and every connected controller work at the same time.
+
+## The Super Nintendo buttons
+
+The controller column is for a controller the system recognises (Xbox, PlayStation, Switch and similar layouts), named as on an Xbox controller. The four face buttons keep their Super Nintendo *positions*: the right button is the SNES A, the bottom one the SNES B.
+
+| SNES button | Keyboard | Controller |
+|---|---|---|
+| Up | `↑` | D-pad Up |
+| Down | `↓` | D-pad Down |
+| Left | `←` | D-pad Left |
+| Right | `→` | D-pad Right |
+| A | `X` | B (right button) |
+| B | `Z` | A (bottom button) |
+| X | `S` | Y (top button) |
+| Y | `A` | X (left button) |
+| L | `C` | LB |
+| R | `V` | RB |
+| Start | `Enter` | Start |
+| Select | `Right Shift` | Back |
+
+`Select` opens the game's options while playing and in the item menu: see [Game Options](Game-Options).
+
+## The engine's keys
+
+These keys belong to Triforge itself, not to a Super Nintendo button.
+
+| Key | Does |
+|---|---|
+| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, **Reset**, **Quit game**. On a controller: a click of the right stick (R3). |
+| `P` | Pauses the game, and resumes it. |
+| Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo key** is on. |
+| `F1` … `F10` | Loads save state 1 … 10. |
+| `Shift` + `F1` … `F10` | Saves save state 1 … 10. |
+| `Ctrl` + `F1` … `F10` | Replays save state 1 … 10. |
+| `F11` | Saves the Super Nintendo picture of the frame as `screenshot_f<frame>.bmp` in the Triforge folder. |
+| `Ctrl` + `R` | Resets the game to the title screen, after asking. |
+| `F12` | A test aid of the engine (it plays buttons by itself). Not for play: press it again to turn it off. |
+
+A *save state* is a copy of the whole game at one instant, apart from the three game files: see [Saves and Backups](Saves-and-Backups#save-states). Loading one, or using the turbo, makes the achievements earned afterwards not clean: see [Achievements](Achievements#clean-achievements).
+
+Closing the window while a game is played asks first, as **Quit game** does.
+
+With **Debug mode** on (the mod makers' tools), `F3` shows the debug overlay, `F3` + `B` the hitboxes and `Ctrl` + `I` the inspector; `F3` alone then no longer loads save state 3.
+
+Keys act only while the game's window has the focus.
+
+## In the menus
+
+The pause menu, the options, the achievements and the mods' pages are driven the same way.
+
+| Action | Keyboard | SNES button |
+|---|---|---|
+| Move | Arrows | Directions |
+| Confirm | `Enter`, `Space` | A |
+| Back | `Esc`, `Backspace` | B |
+| Previous / next tab | `Q` / `E` | L / R |
+| Page up / down | `Page Up` / `Page Down` | Y / X |
+
+The mouse works too: pointing chooses, a click confirms, the wheel scrolls. A direction held repeats. The SNES buttons are read through your own bindings; the keyboard keys of this table always work.
+
+## The controller's stick and dead zone
+
+Both are in the options, tab CONTROLS, group **Controller**:
+
+- **Stick moves Link** (On by default): the left stick moves Link as the cross does.
+- **Stick dead zone** (30% by default; 10% to 50%): how far a stick must be pushed before it counts. Raise it if Link moves on his own with a worn stick.
+
+A trigger (LT, RT) counts as pressed past half of its travel.
+
+## Several controllers
+
+Every connected controller is read: up to four recognised controllers, and up to eight others (read by their raw buttons, axes and hats once a binding names one). They all press the same twelve buttons, so they all drive the same Link; there is no controller per player. When a direction is held on the keyboard, the controllers' directions are ignored.
+
+## Changing the keys and buttons
+
+The bindings are general settings of the profile, kept in its `settings.json` under `controls`. There are two ways to change them.
+
+### With the Controls mod
+
+The game's options have no rebinding screen of their own. The **Controls** mod (id `KeyConfig`, published apart from the game) adds one: Options, tab MODS, **Controls**. It shows the controller, and for each button its key and its controller input.
+
+1. Choose a button's card and confirm.
+2. Press the new key, or the new input on any controller. A key sets the button's key; anything on a controller sets its controller input.
+3. If another button had that input, the two are swapped.
+
+The same screen sets the pause menu's input (one input, or two held together), resets one button or all of them.
+
+### By hand, in settings.json
+
+Close the game first: it writes `settings.json` again when its options close.
+
+| Entry of `controls` | Content | Default |
+|---|---|---|
+| `keyboard` | Twelve key names separated by commas, in the order Up, Down, Left, Right, Select, Start, A, B, X, Y, L, R | `Up, Down, Left, Right, Right Shift, Return, x, z, s, a, c, v` |
+| `gamepad` | Twelve controller input names, same order | `DpadUp, DpadDown, DpadLeft, DpadRight, Back, Start, B, A, Y, X, Lb, Rb` |
+| `keyboardMenu` | The pause menu's key, or two keys held together written `A & B`. `Esc` always opens it too | `Escape` |
+| `gamepadMenu` | The pause menu's controller input, or two held together | `R3` |
+
+An empty entry means the defaults. An empty or unknown name between two commas leaves that button with no input.
+
+Controller input names:
+
+| Names | Input |
+|---|---|
+| `A`, `B`, `X`, `Y`, `Back`, `Guide`, `Start` | Buttons |
+| `Lb`, `Rb`, `L2`, `R2` | Shoulders and triggers |
+| `L3`, `R3` | Stick clicks |
+| `DpadUp`, `DpadDown`, `DpadLeft`, `DpadRight` | D-pad |
+| `LsUp`, `LsDown`, `LsLeft`, `LsRight`, `RsUp`, `RsDown`, `RsLeft`, `RsRight` | A stick pushed one way |
+| `Joy Button 0`, `Joy Axis 1+`, `Joy Axis 1-`, `Joy Hat 0 Up` | A controller the system does not recognise: a button, an axis pushed one way, a hat direction (numbers from 0) |
+
+Key names are a letter or a digit (`x`, `7`), `F1` … `F24`, `Keypad 0` … `Keypad 9`, or a name such as `Up`, `Return`, `Space`, `Tab`, `Left Shift`, `Right Shift`, `Left Ctrl`, `Right Ctrl`.
+
+The keys of [the engine](#the-engines-keys) (`Esc`, `P`, `F1` … `F12`, the turbo key, `Ctrl`) keep their own function: do not give them to a button.
+
+## Playing online
+
+In a game played together, `T` (or L3 on a controller) opens the chat. It belongs to the Multiplayer mod: see [Playing Online](Playing-Online#the-chat).

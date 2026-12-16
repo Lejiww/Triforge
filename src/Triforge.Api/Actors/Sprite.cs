@@ -39,7 +39,9 @@ public abstract partial class Sprite : Creature
 
     /// <summary>The game's sprite type it is, null for a mod's sprite.</summary>
     public SpriteType SpriteType => _type as SpriteType;
+    /// <inheritdoc/>
     public override ActorKind Kind => _type.Kind;
+    /// <inheritdoc/>
     public override string Name => _type.Name;
 
     /// <summary>The game's sprite type it runs as (a mod's sprite: the type it borrows its rules from).</summary>
@@ -48,7 +50,9 @@ public abstract partial class Sprite : Creature
     /// <summary>A mod's sprite type, null for the game's own.</summary>
     public ModSpriteType ModType => _type is ModActorType m ? m.ModType : null;
 
+    /// <summary>Its slot still holds this sprite, alive or dying (false once the slot is free or taken by another).</summary>
     public override bool Exists => ActorTable.IsCurrent(Slot, _life);
+    /// <summary>There and acting: active, carried by Link or stunned (not dying, falling, burning, nor being set up).</summary>
     public override bool IsAlive => Exists && sprite_state[Slot] >= 9;
 
     /// <summary>The game's state of the slot: 6 dying, 8 being set up, 9 active, 10 carried, 11 stunned...</summary>
@@ -60,15 +64,21 @@ public abstract partial class Sprite : Creature
     /// <summary>It was just hit and flashes.</summary>
     public bool IsHit => (sprite_hit_timer[Slot] & 0x7f) != 0;
 
+    /// <inheritdoc/>
     public override int X { get => G.Sprite_GetX(Slot); set => G.Sprite_SetX(Slot, value); }
+    /// <inheritdoc/>
     public override int Y { get => G.Sprite_GetY(Slot); set => G.Sprite_SetY(Slot, value); }
     /// <summary>Height above the ground (pixels).</summary>
     public override int Z { get => sprite_z[Slot]; set => sprite_z[Slot] = (byte)value; }
-    /// <summary>Floor (0 lower, 1 upper) in rooms with two levels.</summary>
+    /// <summary>The floor it is on in rooms with two levels: 0 the upper, 1 the lower (as Link's).</summary>
     public override int Floor { get => sprite_floor[Slot]; set => sprite_floor[Slot] = (byte)value; }
+    /// <summary>Its health in hit points, 0-255. Setting 0 does not kill it by itself: see <see cref="Kill"/> and <see cref="Damage"/>.</summary>
     public override int Health { get => sprite_health[Slot]; set => sprite_health[Slot] = (byte)Math.Clamp(value, 0, 255); }
+    /// <inheritdoc/>
     public override int VelocityX { get => (sbyte)sprite_x_vel[Slot]; set => sprite_x_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityY { get => (sbyte)sprite_y_vel[Slot]; set => sprite_y_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityZ { get => (sbyte)sprite_z_vel[Slot]; set => sprite_z_vel[Slot] = (byte)Math.Clamp(value, -128, 127); }
 
     // The game's sprites face 0 right, 1 left, 2 down, 3 up (sprite_D)
@@ -109,6 +119,7 @@ public abstract partial class Sprite : Creature
     /// </summary>
     public T Data<T>() where T : class, new() => ModSpriteRunner.Instance.DataAt<T>(Slot);
 
+    /// <summary>Its body in world pixels, as the game checks it against Link and his weapons. An empty box at 0, 0 when the game gives it none (off screen).</summary>
     public override Box HitBox
     {
         get
@@ -146,6 +157,7 @@ public abstract partial class Sprite : Creature
     /// <summary>The walls around it, its velocity turned back off the one it touches. True when it touched one.</summary>
     public bool BounceOffWalls() => G.Sprite_BounceFromTileCollision(Slot) != 0;
 
+    /// <summary>Moves by its x and y speed, then checks the walls as the game's sprites do (pushed back out of the one ahead). True when it ran into one.</summary>
     public override bool Step()
     {
         Move();
@@ -175,6 +187,8 @@ public abstract partial class Sprite : Creature
         G.Sprite_Func15(Slot, (int)weapon);
     }
 
+    /// <summary>Takes health away, with no flash and no recoil; at 0 it dies as <see cref="Kill"/> does. Nothing when <paramref name="amount"/> is 0 or less, or when it is not alive.</summary>
+    /// <param name="amount">Hit points to take away.</param>
     public override void Damage(int amount)
     {
         if (amount <= 0 || !IsAlive)
@@ -263,6 +277,7 @@ public abstract partial class Sprite : Creature
     /// </summary>
     public ModImage Picture(int reach = 20) => GraphicsRegistry.Instance.SpritePicture(this, reach);
 
+    /// <summary>Its kind, name and slot, for logs.</summary>
     public override string ToString() => $"{Kind} {Name} #{Slot}";
 }
 

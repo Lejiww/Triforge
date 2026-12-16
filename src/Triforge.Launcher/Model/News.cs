@@ -3,42 +3,66 @@ using System.IO;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json.Nodes;
-using System.Threading.Tasks;
 
 namespace Triforge.Launcher.Model;
 
 /// <summary>
-/// The news on the home page: the project's news.json (src/Triforge.Launcher/news.json), the copy inside the program,
-/// and the one of the repository online when it can be read (a few seconds at most, kept in LauncherData\news.json
-/// for the next start without the internet). The newest of them is shown.
+/// The news on the home page and the last version of Triforge announced: news.json of the news' own repository
+/// (<see cref="Links.News"/>; --NEWS=&lt;address or file&gt; for the tests), read in a few seconds at most and kept in
+/// LauncherData\news.json for the next start without the internet; the copy inside the program
+/// (src/Triforge.Launcher/news.json) when neither can be read. The one with the newest item is shown; on the same
+/// date the one read last wins (the online copy over the kept one, the kept one over the program's: a correction shows).
 /// </summary>
 public static class News
 {
-    private const string kOnline = "https://raw.githubusercontent.com/Lejiww/Triforge/master/src/Triforge.Launcher/news.json";
+    /// <summary>What the page is given: the items, newest first, and the newer version when there is one.</summary>
+    public sealed record Result(JsonNode Items, Update Update);
+
+    /// <summary>A version of Triforge newer than this launcher's, as the news announce it.</summary>
+    public sealed record Update(string Version, string Url, string Notes, string Date);
 
     private static string CachePath => Path.Combine(ProfileStore.LauncherFolder, "news.json");
 
-    /// <summary>The items (date, kind, title, text, link), newest first.</summary>
-    public static async Task<JsonNode> Read()
+    /// <summary>This launcher's own version ("1.0.0").</summary>
+    public static string OwnVersion => typeof(News).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+
+    public static Result Read()
     {
         JsonNode best = Parse(Inside());
-        var cached = File.Exists(CachePath) ? Parse(SafeRead(CachePath)) : null;
-        best = Newer(best, cached);
+        best = Prefer(best, File.Exists(CachePath) ? Parse(SafeRead(CachePath)) : null);
+        string given = LaunchArgs.Get("NEWS");
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
-            string text = await http.GetStringAsync(kOnline);
+            string text = Net.Text(string.IsNullOrEmpty(given) ? Links.News : given, 4, 1024 * 1024);
             var online = Parse(text);
             if (online != null)
             {
-                Directory.CreateDirectory(ProfileStore.LauncherFolder);
-                File.WriteAllText(CachePath, text);
-                best = Newer(best, online);
+                if (string.IsNullOrEmpty(given))
+                {
+                    Directory.CreateDirectory(ProfileStore.LauncherFolder);
+                    File.WriteAllText(CachePath, text);
+                }
+                best = Prefer(best, online);
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException) { }
-        return best?["items"] ?? new JsonArray();
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or InvalidDataException) { }
+        return new Result(best?["items"]?.DeepClone() ?? new JsonArray(), UpdateOf(best, OwnVersion));
     }
+
+    /// <summary>The version a news file announces, when it is newer than <paramref name="own"/> and has a web address; else null.</summary>
+    public static Update UpdateOf(JsonNode news, string own)
+    {
+        if (news?["latest"] is not JsonObject l)
+            return null;
+        string version = Text(l, "version"), url = Text(l, "url");
+        if (Versions.Parse(version) is not { } v || Versions.Parse(own) is not { } mine || v <= mine)
+            return null;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
+            return null;
+        return new Update(v.ToString(3), u.AbsoluteUri, Text(l, "notes"), Text(l, "date"));
+    }
+
+    private static string Text(JsonObject o, string key) => o[key] is JsonValue v && v.TryGetValue(out string s) ? s : null;
 
     private static string Inside()
     {
@@ -55,7 +79,8 @@ public static class News
         catch (IOException) { return null; }
     }
 
-    private static JsonNode Parse(string text)
+    /// <summary>A news file's text read; null when it is not one.</summary>
+    public static JsonNode Parse(string text)
     {
         if (string.IsNullOrWhiteSpace(text))
             return null;
@@ -63,24 +88,27 @@ public static class News
         catch (System.Text.Json.JsonException) { return null; }
     }
 
-    // The one whose newest item is the most recent (the same date: the one with more items).
-    private static JsonNode Newer(JsonNode a, JsonNode b)
+    /// <summary>
+    /// Of two news files, the one to show: <paramref name="fresh"/> (read after <paramref name="old"/>, from a source
+    /// closer to the repository) unless its newest item is older.
+    /// </summary>
+    public static JsonNode Prefer(JsonNode old, JsonNode fresh)
     {
-        if (a == null)
-            return b;
-        if (b == null)
-            return a;
-        string da = Latest(a), db = Latest(b);
-        int c = string.CompareOrdinal(da, db);
-        return c > 0 ? a : c < 0 ? b : (a["items"]!.AsArray().Count >= b["items"]!.AsArray().Count ? a : b);
+        if (old == null)
+            return fresh;
+        if (fresh == null)
+            return old;
+        return string.CompareOrdinal(Latest(fresh), Latest(old)) >= 0 ? fresh : old;
     }
 
     private static string Latest(JsonNode n)
     {
         string best = "";
         foreach (var it in n["items"]!.AsArray())
-            if (it?["date"]?.GetValue<string>() is { } d && string.CompareOrdinal(d, best) > 0)
+            if (it is JsonObject o && Text(o, "date") is { } d && string.CompareOrdinal(d, best) > 0)
                 best = d;
+        if (n["latest"] is JsonObject l && Text(l, "date") is { } ld && string.CompareOrdinal(ld, best) > 0)
+            best = ld;
         return best;
     }
 }

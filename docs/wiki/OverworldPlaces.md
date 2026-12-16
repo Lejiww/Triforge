@@ -27,7 +27,6 @@ The places of the overworld's sprites, secrets, doors and holes of a game data, 
 
 | Member | What it does |
 |---|---|
-| `public static int[] OwnSecrets` | The game data's own secrets (the database's "drops"), by code - 1: a sprite type, 0 nothing, -1 the game's. |
 | `public static readonly int[] SecretCodes` | The secret codes the editor offers. |
 
 **Methods**

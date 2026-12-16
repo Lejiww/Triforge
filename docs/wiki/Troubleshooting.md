@@ -1,0 +1,157 @@
+# Troubleshooting
+
+Paths are written from the Triforge folder, with `\` as on Windows; on Linux and macOS, read `/`.
+
+## Starting Triforge
+
+### The launcher's window does not open on Linux
+
+The launcher's window is drawn by WebKitGTK. Install the package of your distribution that provides
+`libwebkit2gtk-4.1`, then start `Launcher/TriforgeLauncher` again.
+
+### macOS refuses to open the programs
+
+The programs are not signed. Allow them in System Settings > Privacy & Security ("Open Anyway"), or remove the
+quarantine mark from the whole folder: see [Installing](Installing#macos-gatekeeper).
+
+### Windows shows "Windows protected your PC"
+
+The programs are not signed, and SmartScreen warns about an unknown program the first times. Choose "More info",
+then "Run anyway". Check your download first if you are unsure of it: see
+[Installing](Installing#checking-the-download).
+
+### The game says "Triforge starts from its launcher"
+
+The game was started alone (`Triforge.exe`, or `Triforge` on Linux and macOS). It does not play that way: it plays
+a profile, which the launcher gives it. Press **Open the launcher** in the message, or start
+`Launcher\TriforgeLauncher.exe` yourself.
+
+If the message adds "The launcher was not found beside the game (its Launcher folder)", the `Launcher` folder is
+missing from the Triforge folder. Unpack the archive again, whole.
+
+### The launcher says "The game was not found beside the launcher."
+
+The launcher looks for the game in its own folder and in the folder above it. The launcher was moved or copied
+without the rest. Keep the Triforge folder whole: the game beside the `Launcher` folder.
+
+### "The game's data is missing"
+
+The game was started without the game data the launcher makes. Start Triforge from its launcher and give your ROM:
+see [First start and your ROM](First-Start-and-Your-ROM).
+
+### "The game is running already."
+
+Play was pressed while the game started from this launcher is still open. Close the game first.
+
+## Your ROM
+
+### The ROM is not recognised
+
+"This ROM is not one Triforge knows" means the file's contents are not those of a version Triforge knows.
+
+1. Check that the file is an unmodified ROM of a playable version: see
+   [Supported game versions](Supported-Game-Versions). A patched, translated or changed ROM is another file.
+2. Check that the file is the ROM itself, ending in `.sfc` or `.smc`, and not an archive holding it.
+3. Compare its SHA-1 with the list in [Supported game versions](Supported-Game-Versions#checking-a-roms-sha-1-yourself).
+
+Every message the launcher gives for a ROM is explained in
+[First start and your ROM](First-Start-and-Your-ROM#when-the-rom-is-refused).
+
+### "Triforge cannot play this version yet"
+
+The ROM is a version Triforge recognises but cannot make game data from. Give one of the playable versions named in
+the message.
+
+## Mods
+
+### A mod does not install
+
+When the launcher installs a mod into a profile, the game checks the package. A refused package is reported in a
+dialog titled with the mod's name and "could not be installed", or "installed, with problems". Each line names the
+profile, the file and the reason.
+
+| Reason given | What it means | What to do |
+|---|---|---|
+| "… is damaged or was changed (its SHA-256 differs from mod.json's)" | A file of the package is not the one its author packed. Every file is checked against the SHA-256 the package lists. | Download the `.tfmod` again from its author and add it again. |
+| "… is missing", "… is not listed in mod.json", "it lists no file", "no mod.json in it" | The package is incomplete or was altered. | The same. |
+| "made for a newer Triforge (modding API X.Y, this game has A.B): update the game" | The mod needs a newer version of Triforge than yours. | Use a newer Triforge, or an older version of the mod. |
+| "made for an older Triforge (modding API X.Y, this game has A.B): it needs its author's update" | The mod was built for a modding API this Triforge no longer has. | Get a newer version of the mod from its author. |
+| "made for a newer Triforge (package format N): update the game" | The package itself is of a kind this Triforge does not read. | Use a newer Triforge. |
+| "… needs … which the library does not have." | The mod needs another mod that is not in the library. | Add the needed mod's `.tfmod` to the library, then install again. |
+
+The modding API is the set of functions the game offers to mods. It has a version of two numbers. A mod runs when
+the first number is the same as the game's and the second is not higher than the game's.
+
+### A mod does not load
+
+A mod that is installed but cannot run is not loaded; the rest of the game and the other mods still start. The game
+shows the problem on its loading screen and writes it in the profile's mod log
+(`Profiles\<id>\Mods\mods.log`), as a line of this form:
+
+```text
+14:02:11 [ExampleMod] ERROR cannot run: needs the mod 'OtherMod'
+```
+
+| After "cannot run:" | What it means | What to do |
+|---|---|---|
+| "made for a newer Triforge (modding API X.Y, this game has A.B): update the game" | See the table above. | Use a newer Triforge, or an older version of the mod. |
+| "made for an older Triforge (modding API X.Y, this game has A.B): it needs its author's update" | See the table above. | Get a newer version of the mod. |
+| "needs the mod 'OtherMod'" | A mod it needs is not in the profile, or is turned off. | Install or turn on that mod in the same profile. |
+| "needs OtherMod 1.2 or newer, the one here is 1.0" | The needed mod is there, in too old a version. | Update the needed mod in that profile. |
+| "needs the mod 'OtherMod', which cannot run" | The needed mod has a problem of its own. | Look for that mod's own line in the log. |
+| "'A' and 'B' need each other (a circle of dependencies)" | Two mods each need the other. | Report it to their authors. |
+| "id '…' already used by …" | Two mods of the profile have the same id. | Remove one of them from the profile. |
+
+A line reading "… cannot be installed: …" under `[packages]` in the same log is a package the game refused at its
+start: see [A mod does not install](#a-mod-does-not-install).
+
+### A mod's line cannot be changed in the launcher
+
+"Close the game before changing its files." Mods cannot be turned on, turned off, updated or removed while the game
+runs.
+
+### Joining an online game is refused
+
+Joining needs the same game and exactly the same mods at the same versions as the host. See
+[Playing online](Playing-Online).
+
+## Files and folders
+
+### Settings, saves or profiles are not kept
+
+Triforge writes everything into its own folder. In a folder where you cannot write (`Program Files`, `/opt`, the
+`Applications` folder), nothing can be kept. Close Triforge and move the whole folder to a place of your own: see
+[Installing](Installing#moving-triforge).
+
+### Something was removed by mistake
+
+Profiles, mods and game data removed in the launcher are moved to `LauncherData\deleted\` and stay there until
+**Settings > Removed profiles and mods > Delete for good…** is used. See [Removed things](Profiles#removed-things).
+
+Game files that were replaced can be brought back from a profile's backups: see
+[Saves and backups](Saves-and-Backups).
+
+## Where the logs are
+
+| File | Written by | What it holds |
+|---|---|---|
+| `zelda_debug.log` | The game | The game's own log. It is written anew at each start of the game: copy it before starting the game again. |
+| `Profiles\<id>\Mods\mods.log` | The game | The mods of that profile: what was loaded, what each mod logged, every error a mod caused. Each line has the time, the mod's id in brackets, and the message. Written anew at each start. |
+| `LauncherData\launcher-error.log` | The launcher | The reason of each crash of the launcher, with its date. |
+| `LauncherData\editor-errors.log` | The GD Editor | The GD Editor's errors. |
+
+`<id>` is the profile's folder name. **More > Open the folder** in a profile's page opens that folder.
+
+## Reporting a bug
+
+Report bugs in [the project's issues](https://github.com/Lejiww/Triforge/issues). Give:
+
+- the version of Triforge (the launcher's **Settings > About**) and your system;
+- the version of the game you play, as the launcher names it (USA, France, Japan 1.0…);
+- the mods of the profile, with their versions, or "no mod";
+- what you did, what you expected and what happened, and whether it happens again with every mod turned off;
+- `zelda_debug.log` and the profile's `mods.log`, copied right after the problem; `launcher-error.log` for a
+  problem of the launcher.
+
+> **Warning:** Never attach a ROM, nor anything made from one: no `.sfc` or `.smc` file, and nothing from
+> `LauncherData\roms\` (`rom.sfc`, `zelda3_assets.dat`, `zelda3_assets.tables`).

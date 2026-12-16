@@ -286,7 +286,7 @@ public sealed class ProbeMod : Mod
         if (Game.Launch.Get("PGOD") != null)
         {
             int blocked = 0;
-            Game.Events.Player.BeforeDamage.Subscribe(a => { a.Cancel = true; if (++blocked % 5 == 1) ctx.Log($"blocked damage {a.Amount} (#{blocked})"); });
+            Game.Events.Player.Damaging.Subscribe(a => { a.Cancel = true; if (++blocked % 5 == 1) ctx.Log($"blocked damage {a.Amount} (#{blocked})"); });
             Game.Sprites[SpriteId.GreenSwordSoldier].Behavior = Behavior.From(a => a.RunOriginal(move: false));   // soldiers keep their AI but stand still
         }
         // PROBE=world (the first mod world, at exit 0) or world:N (the N-th, at tile (11, 18) of its area 0x2C, or 0x00).
@@ -462,7 +462,7 @@ public sealed class ProbeMod : Mod
             string what = p.StartsWith("hammer:") ? p[7..] : Game.Launch.Get("PHAMMER");
             int ht = -1, area = what == "barrier" ? 0x1b : 0x30;
             int type = what switch { "barrier" => 0x40, "tablet" => 0xf2, _ => 0xd6 };
-            Game.Events.Player.BeforeDamage.Subscribe(a => a.Cancel = true);
+            Game.Events.Player.Damaging.Subscribe(a => a.Cancel = true);
             Game.Events.Input.Read.Subscribe(e =>
             {
                 bool there = what == "ganon" ? Game.World.IsPlaying && Game.World.IsIndoors && RoomNumbers.Now == 0x00
@@ -1015,7 +1015,7 @@ public sealed class ProbeMod : Mod
         if (Game.Launch.Get("PGANON") is { Length: > 0 } ganonCrystals)
         {
             int gn = 0, gl = 0;
-            Game.Events.Player.BeforeDamage.Subscribe(a => a.Cancel = true);   // Link lives through the test
+            Game.Events.Player.Damaging.Subscribe(a => a.Cancel = true);   // Link lives through the test
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (Game.World.IsIndoors && ++gl % 120 == 0)
@@ -1071,7 +1071,7 @@ public sealed class ProbeMod : Mod
             int total = int.TryParse(Game.Launch.Get("PFIGHT"), out int pfN) ? pfN : 6;
             int ft = -1, spawned = 0, back = 0, swing = 0, spin = 0, cool = 0, hx = 0, hy = 0;   // (hx, hy: where the fight is, Link kept near)
             var rng = new Random(7);
-            Game.Events.Player.BeforeDamage.Subscribe(d => d.Cancel = true);
+            Game.Events.Player.Damaging.Subscribe(d => d.Cancel = true);
             Sprite[] Foes() => Game.Actors.Sprites.Where(s => s.IsActive && s.ModType != null && s.ModType.Id != "Loot" && s.ModType.Id != "BombBlast"
                                                             && Math.Abs(s.X + 8 - hx) < 110 && Math.Abs(s.Y + 8 - hy) < 90).ToArray();
             int aim = 0, tx = 0;
@@ -3107,7 +3107,7 @@ public sealed class ProbeMod : Mod
         {
             int an = 0;
             if (achSim == "chickens")
-                Game.Events.Player.BeforeDamage.Subscribe(a => a.Cancel = true);
+                Game.Events.Player.Damaging.Subscribe(a => a.Cancel = true);
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (!Game.World.IsPlaying || Game.World.IsIndoors || an > 2400) return;
@@ -3139,7 +3139,7 @@ public sealed class ProbeMod : Mod
         }
         // PINVINCIBLE=1: Link takes no damage (a test among enemies).
         if (Game.Launch.Get("PINVINCIBLE") == "1")
-            Game.Events.Player.BeforeDamage.Subscribe(a => a.Cancel = true);
+            Game.Events.Player.Damaging.Subscribe(a => a.Cancel = true);
         // POAMLOG=N: the OAM the game made (WRAM 0x800, 128 entries) each frame, N frames: "oam f n: x,y,tile,attr ..." of
         // the visible entries (a sprite flickering: an entry there one frame and gone the next).
         if (int.TryParse(Game.Launch.Get("POAMLOG"), out int oamFrames))
@@ -4446,7 +4446,7 @@ public sealed class ProbeMod : Mod
                 {
                     ushort d = BitConverter.ToUInt16(ld, q);
                     if (d == 0xffff || d == 0xfff0) break;
-                    var o = new RoomObject(ld[q], ld[q + 1], ld[q + 2]);
+                    var o = RoomObject.FromStored(ld[q], ld[q + 1], ld[q + 2]);
                     string id = o.B0 >= 0xfc ? $"h{0x100 + (o.B2 & 0x3f):x3}" : o.B2 >= 0xf8 ? $"x{0xf80 + ((o.B2 - 0xf8) << 4) + ((o.B1 & 3) << 2) + (o.B0 & 3):x3}" : $"o{o.B2:x2} s{o.B0 & 3}{o.B1 & 3}";
                     sb.AppendLine($"  {id} @{o.X},{o.Y}");
                 }

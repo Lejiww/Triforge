@@ -78,21 +78,32 @@ public enum RoomSecretKind
 
 /// <summary>
 /// An object of a room (wall, floor, chest, pot, stairs...). Made with its id and place
-/// (<c>new RoomObject(RoomSpecialObject.Chest, 10, 12)</c>, or <see cref="Chest"/>); its 3 bytes as the game stores them are B0, B1, B2.
+/// (<c>new RoomObject(RoomSpecialObject.Chest, 10, 12)</c>, or <see cref="Chest"/>). The game stores it as 3 bytes
+/// (<see cref="B0"/>, <see cref="B1"/>, <see cref="B2"/>, <see cref="FromStored"/>): only tools working on the game's own
+/// data need them.
 /// </summary>
-/// <param name="B0">The object's first byte as the game stores it.</param>
-/// <param name="B1">Its second byte.</param>
-/// <param name="B2">Its third byte.</param>
-public readonly record struct RoomObject(byte B0, byte B1, byte B2)
+public readonly record struct RoomObject
 {
+    internal RoomObject(byte b0, byte b1, byte b2) { B0 = b0; B1 = b1; B2 = b2; }
+
+    /// <summary>Its first byte as the game stores it.</summary>
+    public byte B0 { get; }
+    /// <summary>Its second byte as the game stores it.</summary>
+    public byte B1 { get; }
+    /// <summary>Its third byte as the game stores it.</summary>
+    public byte B2 { get; }
+
+    /// <summary>An object from the 3 bytes the game stores it as (the game's own data read by a tool).</summary>
+    public static RoomObject FromStored(byte b0, byte b1, byte b2) => new(b0, b1, b2);
+
     /// <summary>
     /// A stretchable object (walls, floors...) at tile (x, y) (8-pixel tiles, 0-63), stretched 0-3 each way.
     /// </summary>
-    public RoomObject(RoomObjectId id, int x, int y, int sizeX = 0, int sizeY = 0) : this(Make((int)id, x, y, sizeX, sizeY)) { }
+    public RoomObject(RoomObjectId id, int tileX, int tileY, int sizeX = 0, int sizeY = 0) : this(Make((int)id, tileX, tileY, sizeX, sizeY)) { }
     /// <summary>A single piece at tile (x, y) (8-pixel tiles, 0-63).</summary>
-    public RoomObject(RoomSingleObject id, int x, int y) : this(MakeHigh((int)id, x, y)) { }
+    public RoomObject(RoomSingleObject id, int tileX, int tileY) : this(MakeHigh((int)id, tileX, tileY)) { }
     /// <summary>A special object (chests, pots, stairs...) at tile (x, y) (8-pixel tiles, 0-63).</summary>
-    public RoomObject(RoomSpecialObject id, int x, int y) : this(MakeExtended((int)id, x, y)) { }
+    public RoomObject(RoomSpecialObject id, int tileX, int tileY) : this(MakeExtended((int)id, tileX, tileY)) { }
 
     private RoomObject(RoomObject o) : this(o.B0, o.B1, o.B2) { }
 
@@ -125,11 +136,11 @@ public readonly record struct RoomObject(byte B0, byte B1, byte B2)
         new((byte)((x & 63) << 2 | id & 3), (byte)((y & 63) << 2 | (id >> 2) & 3), (byte)(0xf8 + (id >> 4 & 7)));
 
     /// <summary>A chest (its content: the next entry of RoomDefinition.Chests).</summary>
-    public static RoomObject Chest(int x, int y) => MakeExtended(0x19, x, y);
+    public static RoomObject Chest(int tileX, int tileY) => MakeExtended(0x19, tileX, tileY);
     /// <summary>A big chest (needs the dungeon's big key).</summary>
-    public static RoomObject BigChest(int x, int y) => MakeExtended(0x31, x, y);
+    public static RoomObject BigChest(int tileX, int tileY) => MakeExtended(0x31, tileX, tileY);
     /// <summary>A pot Link can lift (what it hides: RoomDefinition.Secrets at its position).</summary>
-    public static RoomObject Pot(int x, int y) => MakeExtended(0x2f, x, y);
+    public static RoomObject Pot(int tileX, int tileY) => MakeExtended(0x2f, tileX, tileY);
 
     /// <summary>Tile position (8-pixel tiles).</summary>
     public int X => B0 >= 0xfc ? (B0 & 3) << 4 | B1 >> 4 : B0 >> 2;
@@ -138,12 +149,20 @@ public readonly record struct RoomObject(byte B0, byte B1, byte B2)
 }
 
 /// <summary>A door of a room: its wall, its place along it (0-11), its type (<c>new RoomDoor(Facing.Up, 5, RoomDoorType.Normal)</c>).</summary>
-/// <param name="Lo">The door's place and side as the game stores them.</param>
-/// <param name="Type">The door's type as the game stores it (<see cref="DoorType"/>).</param>
-public readonly record struct RoomDoor(byte Lo, byte Type)
+public readonly record struct RoomDoor
 {
+    internal RoomDoor(byte lo, byte type) { Lo = lo; Type = type; }
+
     /// <summary>A door in the wall at <paramref name="side"/> (Up the top wall ... Right), at a place along it (0-11), of a type.</summary>
     public RoomDoor(Facing side, int position, RoomDoorType type) : this((byte)((int)side & 3 | (position & 15) << 4), (byte)type) { }
+
+    /// <summary>Its place and side as the game stores them (one byte).</summary>
+    public byte Lo { get; }
+    /// <summary>Its type as the game stores it (<see cref="DoorType"/> names it).</summary>
+    public byte Type { get; }
+
+    /// <summary>A door from the 2 bytes the game stores it as (the game's own data read by a tool).</summary>
+    public static RoomDoor FromStored(byte lo, byte type) => new(lo, type);
 
     /// <summary>The wall it is in (Up the top wall, Down the bottom one, Left, Right).</summary>
     public Facing Side => (Facing)(Lo & 3);
@@ -154,13 +173,23 @@ public readonly record struct RoomDoor(byte Lo, byte Type)
 }
 
 /// <summary>A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), upper floor, subtype.</summary>
-/// <param name="B0">The sprite's first byte as the game stores it.</param>
-/// <param name="B1">Its second byte.</param>
-public readonly record struct RoomSprite(byte B0, byte B1, byte Type)
+public readonly record struct RoomSprite
 {
-    /// <summary>A game sprite at (x, y) (16-pixel tiles, 0-31), on the upper floor or not, of a subtype (0-31).</summary>
-    public RoomSprite(SpriteId type, int x, int y, bool upperFloor = false, int subtype = 0)
-        : this((byte)((upperFloor ? 0x80 : 0) | (subtype >> 3 & 3) << 5 | y & 31), (byte)((subtype & 7) << 5 | x & 31), (byte)type) { }
+    internal RoomSprite(byte b0, byte b1, byte type) { B0 = b0; B1 = b1; Type = type; }
+
+    /// <summary>Its first byte as the game stores it.</summary>
+    public byte B0 { get; }
+    /// <summary>Its second byte as the game stores it.</summary>
+    public byte B1 { get; }
+    /// <summary>Its sprite type as the game stores it (<see cref="Sprite"/> names it).</summary>
+    public byte Type { get; }
+
+    /// <summary>A placed sprite from the 3 bytes the game stores it as (the game's own data read by a tool).</summary>
+    public static RoomSprite FromStored(byte b0, byte b1, byte type) => new(b0, b1, type);
+
+    /// <summary>A game sprite at cell (cellX, cellY) (16-pixel cells, 0-31: two 8-pixel tiles each), on the upper floor or not, of a subtype (0-31).</summary>
+    public RoomSprite(SpriteId type, int cellX, int cellY, bool upperFloor = false, int subtype = 0)
+        : this((byte)((upperFloor ? 0x80 : 0) | (subtype >> 3 & 3) << 5 | cellY & 31), (byte)((subtype & 7) << 5 | cellX & 31), (byte)type) { }
 
     /// <summary>On the upper floor of a room with two floors.</summary>
     public bool IsUpperFloor => !IsKeyDrop && (B0 & 0x80) != 0;
@@ -190,12 +219,20 @@ public readonly record struct RoomSprite(byte B0, byte B1, byte Type)
 public readonly record struct RoomModSprite(ModSpriteType Type, int X, int Y);
 
 /// <summary>What hides under a pot or a bush-like object of a room: at tile (x, y) (8-pixel tiles), the game's item code.</summary>
-/// <param name="Position">Its place as the game stores it.</param>
-/// <param name="Data">What it holds (the game's codes).</param>
-public readonly record struct RoomSecret(ushort Position, byte Data)
+public readonly record struct RoomSecret
 {
+    internal RoomSecret(ushort position, byte data) { Position = position; Data = data; }
+
+    /// <summary>Its place as the game stores it.</summary>
+    public ushort Position { get; }
+    /// <summary>What it hides as the game stores it (<see cref="Kind"/> names it).</summary>
+    public byte Data { get; }
+
+    /// <summary>A secret from the word and the byte the game stores it as (the game's own data read by a tool).</summary>
+    public static RoomSecret FromStored(ushort position, byte data) => new(position, data);
+
     /// <summary>At tile (x, y) (8-pixel tiles, 0-63) of a pot or a bush-like object, what it hides.</summary>
-    public RoomSecret(int x, int y, RoomSecretKind kind) : this((ushort)(((x & 63) + (y & 63) * 64) * 2), (byte)kind) { }
+    public RoomSecret(int tileX, int tileY, RoomSecretKind kind) : this((ushort)(((tileX & 63) + (tileY & 63) * 64) * 2), (byte)kind) { }
 
     /// <summary>Its place, x (8-pixel tiles, 0-63).</summary>
     public int X => Position / 2 % 64;
@@ -217,7 +254,7 @@ public readonly record struct RoomBlock(int X, int Y, bool IsUpper = false)
 {
     internal ushort Tile => (ushort)((Y & 63) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0));
     /// <summary>A block from the game's word for it (its tile, bit 14 the upper layer).</summary>
-    public static RoomBlock From(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x4000) != 0);
+    public static RoomBlock FromStored(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x4000) != 0);
 }
 
 /// <summary>A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles, 0-63), lit from the start or not.</summary>
@@ -226,7 +263,7 @@ public readonly record struct RoomTorch(int X, int Y, bool IsLit = false, bool I
 {
     internal ushort Tile => (ushort)((Y & 63) * 128 + (X & 63) * 2 | (IsUpper ? 0x4000 : 0) | (IsLit ? 0x8000 : 0));
     /// <summary>A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit).</summary>
-    public static RoomTorch From(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x8000) != 0, (t & 0x4000) != 0);
+    public static RoomTorch FromStored(ushort t) => new((t & 0x3fff) / 2 % 64, (t & 0x3fff) / 128, (t & 0x8000) != 0, (t & 0x4000) != 0);
 }
 
 /// <summary>A rectangle of a room, in room pixels (0-511).</summary>
@@ -283,49 +320,65 @@ public sealed class RoomDefinition
     /// <summary>An empty room (a mod's new one).</summary>
     public RoomDefinition() { }
 
-    /// <summary>The 14 header bytes (lights, palette, tile set, sprite graphics, effects, tags, stairs).</summary>
+    /// <summary>
+    /// Its 14 header bytes as the game stores them (lights, palette, tile set, sprite graphics, effects, tags,
+    /// stairs). Each has its own named member here; only tools working on the game's own data need the bytes.
+    /// </summary>
     public byte[] Header { get; } = new byte[14];
 
+    /// <summary>
+    /// Takes the look of another room: its lights, its layers, its palette, its tile set, its sprite graphics and its
+    /// effect. The quick way to a new room that looks like one of the game's:
+    /// <c>room.CopyLookFrom(Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition)</c>.
+    /// </summary>
+    public void CopyLookFrom(RoomDefinition other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        Array.Copy(other.Header, Header, 5);
+    }
+
     /// <summary>The floor's pattern of the main layer (0-15).</summary>
-    public int Floor1;
+    public int Floor1 { get; set; }
     /// <summary>The floor's pattern of the second layer (0-15).</summary>
-    public int Floor2;
+    public int Floor2 { get; set; }
     /// <summary>The room's layout: how its walls cut it into parts.</summary>
-    public RoomLayout Layout;
+    public RoomLayout Layout { get; set; }
     /// <summary>The quadrant Link starts in.</summary>
-    public int StartQuadrant;
+    public int StartQuadrant { get; set; }
     /// <summary>Its objects, by layer (0 the main one, 1 the lower, 2 the upper).</summary>
-    public readonly List<RoomObject>[] Objects = { new(), new(), new() };   // the 3 object layers
+    public List<RoomObject>[] Objects { get; } = { new(), new(), new() };
     /// <summary>Its doors, by layer (0 the main one, 1 the lower, 2 the upper).</summary>
-    public readonly List<RoomDoor>[] Doors = { new(), new(), new() };       // the doors after each layer
-    /// <summary>How its sprites are sorted between the layers (0: one, 1: two).</summary>
-    public byte SpriteSort;              // 1: sprites on two floors are sorted by floor
+    public List<RoomDoor>[] Doors { get; } = { new(), new(), new() };
+    /// <summary>Its sprites on two floors are sorted by floor (a room with an upper and a lower floor).</summary>
+    public bool SortsSpritesByFloor { get => SpriteSort != 0; set => SpriteSort = (byte)(value ? 1 : 0); }
+    internal byte SpriteSort;            // the game's byte: 1, sorted by floor
     /// <summary>The sprites it starts with.</summary>
-    public readonly List<RoomSprite> Sprites = new();
+    public List<RoomSprite> Sprites { get; } = new();
     /// <summary>The mods' sprites of the room (enemies, bosses, people), as many as wanted.</summary>
-    public readonly List<RoomModSprite> ModSprites = new();
+    public List<RoomModSprite> ModSprites { get; } = new();
     /// <summary>What hides under its pots and bush-like objects.</summary>
-    public readonly List<RoomSecret> Secrets = new();
+    public List<RoomSecret> Secrets { get; } = new();
     /// <summary>Its chests' contents, in the order of its chest objects.</summary>
-    public readonly List<RoomChest> Chests = new();
+    public List<RoomChest> Chests { get; } = new();
     /// <summary>Pushable blocks (a game room's come from the game's list; up to 16 blocks and torches together).</summary>
-    public readonly List<RoomBlock> Blocks = new();
+    public List<RoomBlock> Blocks { get; } = new();
     /// <summary>Lightable torches (up to 16 per room).</summary>
-    public readonly List<RoomTorch> Torches = new();
-    /// <summary>The telepathic tile's message.</summary>
-    public ushort Telepathy;             // telepathic message index of the room
+    public List<RoomTorch> Torches { get; } = new();
+    /// <summary>The message of the room's telepathic tile.</summary>
+    public MessageId TelepathyMessage { get => (MessageId)Telepathy; set => Telepathy = (ushort)value; }
+    internal ushort Telepathy;           // the game's number of that message
     /// <summary>Its pits hurt Link and put him back (else he falls to the room under).</summary>
-    public bool PitsHurt;                // falling in a pit hurts instead of dropping to the floor below
+    public bool PitsHurt { get; set; }
     /// <summary>
     /// The room's own size: the part of its 512 x 512 that is the room (a small room, a long hall). The
     /// view stays in it (centerd on it where it is smaller than the view); null: the game's quadrants. Doors into
     /// it are <see cref="Portals"/> (the game's doors are on the 512 x 512's sides).
     /// </summary>
-    public RoomArea? Bounds;
+    public RoomArea? Bounds { get; set; }
     /// <summary>Ways out anywhere in the room's walls.</summary>
-    public readonly List<RoomPortal> Portals = new();
+    public List<RoomPortal> Portals { get; } = new();
     /// <summary>Doorways of the game's look anywhere in the room's walls.</summary>
-    public readonly List<RoomDoorway> Doorways = new();
+    public List<RoomDoorway> Doorways { get; } = new();
     /// <summary>
     /// The quadrant (0 top left, 1 top right, 2 bottom left, 3 bottom right) Link comes into when he comes
     /// into this room by stairs from another one, at the same place within the quadrant as he left the stairs (the
@@ -333,7 +386,7 @@ public sealed class RoomDefinition
     /// game's way. Set, the room's camera also follows its own layout's split (which quadrants are one view) whatever
     /// entrance led in (one copied from a room of another layout).
     /// </summary>
-    public int? ArrivalQuadrant;
+    public int? ArrivalQuadrant { get; set; }
 
     // Header fields (dungeon.c Dungeon_LoadHeader).
     /// <summary>A dark room (the lamp's light only).</summary>
@@ -354,11 +407,17 @@ public sealed class RoomDefinition
     public RoomTag Tag1 { get => (RoomTag)Header[5]; set => Header[5] = (byte)value; }
     /// <summary>The room's second tag.</summary>
     public RoomTag Tag2 { get => (RoomTag)Header[6]; set => Header[6] = (byte)value; }
-    /// <summary>
-    /// High bytes of the travel destinations (hole, staircases 0-3; staircases 2 and 3 are also the teleport edges
-    /// left and right): -1 is the game's way (the destination is in the current room's bank).
-    /// </summary>
-    public readonly int[] TravelHigh = { -1, -1, -1, -1, -1 };
+    // High bytes of the travel destinations (hole, staircases 0-3; staircases 2 and 3 are also the teleport edges
+    // left and right): -1 is the game's way (the destination is in the current room's bank).
+    internal readonly int[] TravelHigh = { -1, -1, -1, -1, -1 };
+
+    /// <summary>Takes another room's ways down and up: where its hole and its four staircases lead.</summary>
+    public void CopyDestinationsFrom(RoomDefinition other)
+    {
+        ArgumentNullException.ThrowIfNull(other);
+        Array.Copy(other.Header, 9, Header, 9, 5);
+        other.TravelHigh.CopyTo(TravelHigh, 0);
+    }
 
     /// <summary>Room under the room's hole (a full room id: another bank is fine).</summary>
     public RoomId HoleDestination { get => (RoomId)HoleNumber; set => HoleNumber = (int)value; }

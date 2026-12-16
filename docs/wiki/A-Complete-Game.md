@@ -26,7 +26,7 @@ public sealed class SmallQuestMod : Mod
 
     public override void LoadServer(ModServer server) { }      // a game for one player
 
-    private const int Cell = (int)AreaId.LinksHouse;           // the Meadow's one area, at the house area's place
+    private static readonly WorldCell Cell = AreaId.LinksHouse;         // the Meadow's one area, at the house area's place
     // the Hollow's two rooms, one above the other in a bank of rooms of the mod's own
     private static RoomId BossRoom => Game.World.Rooms.NewId(bank: 34, column: 0, row: 0);
     private static RoomId FirstRoom => BossRoom + 16;
@@ -69,10 +69,10 @@ public sealed class SmallQuestMod : Mod
     // The dungeon: two new rooms, a chest, the boss, the way in and the way out.
     private void BuildHollow(ModContext context, Warden warden)
     {
-        var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;     // the look of a plain room of the game
+        var plain = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;     // the look of a plain room of the game
 
         var first = new RoomDefinition { Layout = RoomLayout.OneRoom, Floor1 = 1, Floor2 = 14 };
-        header.CopyTo(first.Header, 0);
+        first.CopyLookFrom(plain);
         first.Doors[2].Add(new RoomDoor(Facing.Up, 1, RoomDoorType.Normal));
         first.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));
         first.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.ExitToOverworld));
@@ -81,7 +81,7 @@ public sealed class SmallQuestMod : Mod
         Game.World.Rooms[FirstRoom].Set(first);
 
         var boss = new RoomDefinition { Layout = RoomLayout.OneRoom, Floor1 = 1, Floor2 = 14 };
-        header.CopyTo(boss.Header, 0);
+        boss.CopyLookFrom(plain);
         boss.Doors[2].Add(new RoomDoor(Facing.Down, 7, RoomDoorType.Normal));
         boss.ModSprites.Add(new RoomModSprite(warden, 248, 160));
         Game.World.Rooms[BossRoom].Set(boss);
@@ -121,13 +121,13 @@ public sealed class SmallQuestMod : Mod
         if (!Game.Scripts.Switch(WardenBeaten))
             Game.Scripts.Run(new[]
             {
-                new EventCommand("text", "A Warden has taken the Hollow, [Name]. Weapons cannot touch it..."),
-                new EventCommand("text", "It fears the old Bell, kept in the Hollow's first room."),
+                EventCommand.Say("A Warden has taken the Hollow, [Name]. Weapons cannot touch it..."),
+                EventCommand.Say("It fears the old Bell, kept in the Hollow's first room."),
             });
         else
             Game.Scripts.Run(new[]
             {
-                new EventCommand("text", "The Hollow is quiet again. Thank you, [Name]."),
+                EventCommand.Say("The Hollow is quiet again. Thank you, [Name]."),
                 new EventCommand("endgame"),
             });
     }

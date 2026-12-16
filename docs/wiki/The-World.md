@@ -49,10 +49,10 @@ room by its id. The room right of one is `id + 1`, the room below `id + 16`.
 
 ```csharp
 var cave = Game.World.Rooms.NewId(bank: 34);                 // the first room of bank 34
-var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;   // the look of a plain room of the game
+var plain = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;   // the look of a plain room of the game
 
 var room = new RoomDefinition();
-header.CopyTo(room.Header, 0);
+room.CopyLookFrom(plain);
 room.Layout = RoomLayout.OneRoom;
 room.Floor1 = 1;
 room.Floor2 = 14;
@@ -89,7 +89,7 @@ An area's tiles are 16 x 16 pixels; the game draws a changed tile and handles it
 
 ```csharp
 var area = Game.World.Areas[AreaId.LinksHouse];
-area.SetTile(20, 30, 0x0021);
+area.SetTile(20, 30, OverworldTile.Grass);
 area.AddSprite(24, 30, SpriteId.Cucco);
 area.SetMusic(MusicTrack.Kakariko);
 context.Log($"{area.Name}: {area.Biome}, large: {area.IsLarge}");
@@ -133,7 +133,7 @@ Light World. Each area starts as a copy of an area of the game, then is changed.
 ```csharp
 var meadow = context.CreateWorld("Meadow");
 meadow.Name = "Meadow";
-int cell = (int)AreaId.LinksHouse;                         // its place in the grid: the house area's
+WorldCell cell = AreaId.LinksHouse;                      // its place in the grid: the house area's
 meadow.CopyArea(cell, AreaId.LinksHouse);
 meadow.SetMusic(cell, MusicTrack.LightWorld);
 meadow.SetTiles(cell, 8, 21, new int[,] { { 0x0DD, 0x0DD }, { 0x0DF, 0x0E0 } });

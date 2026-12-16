@@ -121,20 +121,20 @@ internal static partial class ModHooks
         };
         ModHost.Player.LinkDamage = dmg =>
         {
-            if (!EventHub.Instance.Player.BeforeDamage.HasHandlers)
+            if (!EventHub.Instance.Player.Damaging.HasHandlers)
                 return dmg;
             var a = new DamageArgs { Amount = dmg };
-            EventHub.Instance.Player.BeforeDamage.Raise(a);
+            EventHub.Instance.Player.Damaging.Raise(a);
             return a.Cancel ? (byte)0 : (byte)System.Math.Clamp(a.Amount, 0, 0xa0);
         };
         ModHost.Enemies.SpriteDamage = (k, dmg) =>
         {
-            if (!EventHub.Instance.Sprites.BeforeDamage.HasHandlers || dmg == 0)
+            if (!EventHub.Instance.Sprites.Damaging.HasHandlers || dmg == 0)
                 return dmg;
             var a = new DamageArgs { Sprite = ActorTable.At(k), Amount = dmg, DamageClass = s_hitClass.TryGetValue(k, out var hc) ? hc.cls : -1,
                 ByHammer = s_hitClass.TryGetValue(k, out var hh) && hh.hammer };
             s_hitClass.Remove(k);
-            EventHub.Instance.Sprites.BeforeDamage.Raise(a);
+            EventHub.Instance.Sprites.Damaging.Raise(a);
             return a.Cancel ? (byte)0 : (byte)System.Math.Clamp(a.Amount, 0, 250);
         };
         ModHost.Enemies.SpriteHit = (k, cls, hammer) => s_hitClass[k] = (cls, hammer);
@@ -184,8 +184,8 @@ internal static partial class ModHooks
         ModHost.Story.TextOpening = TextRegistry.Instance.Opening;
         ModHost.Doors.OverworldFromDungeon = () =>
         {
-            if (EventHub.Instance.World.RoomLeft.HasHandlers)
-                EventHub.Instance.World.RoomLeft.Raise(new AreaArgs(WorldRegistry.Instance.Areas[(AreaId)overworld_screen_index], ModWorldRegistry.Instance.Current));
+            if (EventHub.Instance.World.CameOutdoors.HasHandlers)
+                EventHub.Instance.World.CameOutdoors.Raise(new AreaArgs(WorldRegistry.Instance.Areas[(AreaId)overworld_screen_index], ModWorldRegistry.Instance.Current));
         };
         ModHost.Doors.RoomDrawn = room =>
         {

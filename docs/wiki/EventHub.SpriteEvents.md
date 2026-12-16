@@ -15,8 +15,8 @@ Enemies, people and objects (the game's sprites and the mods' ones).
 
 | Member | What it does |
 |---|---|
-| `GameEvent<DamageArgs> BeforeDamage { get; }` | Raised at once (during the frame) when a sprite is about to lose health: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs); [DamageArgs.Sprite](DamageArgs) is it. |
 | `GameEvent<SpriteArgs> Damaged { get; }` | A sprite lost health ([SpriteArgs.Amount](SpriteArgs): how much). |
+| `GameEvent<DamageArgs> Damaging { get; }` | Raised at once (during the frame) when a sprite is about to lose health: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs); [DamageArgs.Sprite](DamageArgs) is it. |
 | `GameEvent<SpriteArgs> Died { get; }` | A sprite was defeated (it starts its death animation). |
 | `GameEvent<SpriteLoadingArgs> Loading { get; }` | Raised at once (during the frame) when a sprite placed in the game's overworld area is about to come in, its place nearing the view (just off screen, or the whole view on entering the area): set [SpriteLoadingArgs.Cancel](SpriteLoadingArgs) to keep it away for now - it is tried again whenever its place comes near (people gone home at night...). See [Sprite.Unload](Sprite). |
 | `GameEvent<PickingUpArgs> PickingUp { get; }` | Raised at once (during the frame) when Link picks up a sprite (a heart, rupees, bombs, arrows, magic, a small or big key, a shield, a key dashed out of a torch): set [PickingUpArgs.GiveItem](PickingUpArgs) to give that item over his head instead (raising Game.Events.Player.ItemGiving with this sprite as the source); a key still counts as taken. |

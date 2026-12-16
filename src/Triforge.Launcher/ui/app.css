@@ -40,7 +40,6 @@ h1, h2, .dlg h2, .serif { font-family: Fraunces, serif; font-variation-settings:
 .nav button:hover { background: var(--soft); color: var(--txt); }
 .nav button.on { background: var(--gold); color: var(--goldtxt); box-shadow: 0 6px 18px #f2c17d40; }
 .nav svg { width: 20px; height: 20px; flex: none; }
-.nav button[data-go="saves"] { margin-top: 12px; }
 .nav .grow { flex: 1; }
 .main { position: relative; overflow: hidden auto; min-height: 0; padding: 0 14px 0 0; }
 .main { scrollbar-color: #ffffff26 transparent; scrollbar-width: thin; }
@@ -381,20 +380,6 @@ canvas.clip.on { opacity: 1; }
 .arow.lock .n { color: #e3d3ccaa; }
 .prog { display: flex; flex-direction: column; align-items: flex-end; font-size: 11.5px; min-width: 90px; } .prog .bar { width: 90px; }
 
-/* saves */
-.sgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
-.sblock { overflow: hidden; padding: 8px; }
-.sb-band { height: 86px; position: relative; display: flex; align-items: flex-end; padding: 10px 14px; border-radius: 18px; overflow: hidden; }
-.sb-band::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, #1d1219e0 0%, #1d121940 60%, transparent 100%); }
-.sb-title { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; }
-.sb-ic { width: 34px; height: 34px; border-radius: 50%; background: #f2c17d33; color: var(--gold); display: grid; place-items: center; flex: none; }
-.sb-ic svg { width: 18px; height: 18px; }
-.sb-k { font-size: 11.5px; font-weight: 700; color: var(--gold); }
-.sb-n { font-family: Fraunces, serif; font-variation-settings: "SOFT" 100, "WONK" 1; font-weight: 600; font-size: 18px; text-shadow: 0 2px 8px #000; }
-.sb-band img.still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .8; }
-.sb-in { padding: 12px 10px 8px; }
-.sb-copies { font-size: 12px; color: var(--mut); margin-top: 10px; }
-
 /* the game's data missing: in Play's place */
 
 /* placeholders */
@@ -576,7 +561,6 @@ h1, h2, .dlg h2, .serif { font-family: Fraunces, serif; font-variation-settings:
 .nav button:hover { background: #00000014; color: #000; }
 .nav button.on { background: var(--tabon); color: #fff; box-shadow: none; }
 .nav button:focus-visible { outline: 3px solid var(--ring); outline-offset: -6px; }
-.nav button[data-go="saves"] { margin-top: 0; }
 .main { padding: 18px 22px; scrollbar-color: #ddb273 #140d06; }
 .main::-webkit-scrollbar { width: 6px; background: #140d06; } .main::-webkit-scrollbar-thumb { background: #ddb273; border-radius: 0; }
 
@@ -655,6 +639,7 @@ h3.sec > :last-child:not(:first-child) { order: 2; }
 .ptabbar button, .otabs button { border-radius: 0; color: var(--bartxt); padding: 10px 22px; font-family: Fraunces, serif; font-variation-settings: "SOFT" 0, "WONK" 0; font-size: 17px; }
 .ptabbar button.on, .otabs button.on { background: var(--tabon); color: #fff; }
 .ptabbar .count, .ptabbar .count.up { border-radius: 0; }
+.ptabbar .count.up { background: #2a1c0e; color: #ffc45c; }
 .ptabs button, .fchip { border-radius: 0; background: var(--row); color: var(--mut); }
 .ptabs button.on, .fchip.on { background: var(--gold); color: var(--goldtxt); outline: 3px solid var(--ring); outline-offset: 2px; }
 .mrow2 { border-radius: 0; }
@@ -749,3 +734,103 @@ h3.sec { font-size: 16px; }
 @media (max-width: 700px) { .tooldlg .pkinds.three { grid-template-columns: 1fr; } .tooldlg .pkinds i { height: 56px; } }
 @media (max-height: 720px) { .tooldlg .explain { display: none; } .tooldlg .pkinds i { height: 52px; } .tooldlg .pkinds button span { font-size: 12px; line-height: 1.4; } }
 @media (max-height: 560px) { .tooldlg .pkinds button span { display: none; } }
+
+/* =====================================================================================================================
+   The catalogue (Browse, a mod's versions), the notices, the empty pages, and what the keyboard and screen readers need.
+   ===================================================================================================================== */
+/* read by screen readers only */
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* the keyboard's place is always shown: a pale ring, on every control */
+:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+.nav button:focus-visible, .ptabbar button:focus-visible, .otabs button:focus-visible, .seg button:focus-visible, .seg2 button:focus-visible, .wc button:focus-visible, .menu button:focus-visible { outline-offset: -4px; }
+.main:focus { outline: none; }
+.irow input { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; }
+.irow input:focus-visible + .box { outline: 3px solid var(--ring); outline-offset: 2px; }
+/* no animation when the system asks for none (the launcher's own "Reduce motion" does the same: .calm) */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* controls that were plain boxes, now buttons: the same look */
+.ppickwrap { position: relative; margin-bottom: 16px; }
+.ppick { width: 100%; margin-bottom: 0; text-align: left; color: var(--txt); }
+.ppick .pp-t { flex: 1; display: block; min-width: 0; } .ppick .pp-t span { display: block; }
+.pf-selwrap { position: relative; }
+.pf-select { width: 100%; text-align: left; color: var(--txt); background: var(--val); }
+.pf-select:hover { background: var(--rowsel); }
+.pf-select .t, .pf-select .k, .pf-select .v { display: block; }
+.pf-select:disabled { opacity: .6; cursor: default; }
+button.pnew { width: 100%; }
+button.plc.new { border: 0; cursor: pointer; font: inherit; }
+.news button.it { display: block; width: 100%; text-align: left; color: var(--txt); }
+.link.under { text-decoration: underline; text-underline-offset: 3px; color: var(--sec); }
+.mrow2 .nmb { font: inherit; color: inherit; text-align: left; } .mrow2 .nmb:hover { color: var(--sec); }
+.mpage .gal .shot { display: block; cursor: zoom-in; } .mpage .gal .shot img { cursor: zoom-in; }
+
+/* chips that warn; a line of them under a mod's words */
+.chip.warn { background: #4a2a1c; color: #ffb59a; }
+.fl { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .fl:empty { display: none; }
+.pf-mrow .ver .up { white-space: nowrap; }
+/* a notice above a list: something to know, or (warn) something that will not work */
+.notice { padding: 10px 16px; margin-bottom: 14px; background: var(--row); border-left: 4px solid var(--bar); font-size: 13.5px; }
+.notice.warn { background: #4a2a1c; border-left-color: var(--danger); color: #ffd9cc; }
+/* a newer Triforge announced */
+.upd { display: flex; align-items: center; gap: 12px; padding: 9px 12px 9px 16px; margin-bottom: 10px; background: var(--row); border-left: 4px solid var(--gold); font-size: 13.5px; }
+.upd span { flex: 1; }
+.upd .btn { border: 1px solid var(--gold); flex: none; }
+.upd small { display: block; margin-top: 2px; font-size: 12px; color: var(--mut); }
+.mtab td.wrap { white-space: normal; }
+.plc button.nm { background: none; border: 0; padding: 0; color: inherit; text-align: left; cursor: pointer; }
+/* a page or a list with nothing in it: what it is for, what to do next */
+.estate { padding: 26px 28px; } .estate b { font-size: 15.5px; } .estate p { font-size: 13.5px; margin-top: 6px; max-width: 640px; }
+.es-b { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+.mymods .head { align-items: flex-end; gap: 20px; }
+
+/* Browse: the catalogue's mods as cards */
+.bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.bcard { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto 1fr auto; gap: 10px 14px; padding: 14px; cursor: pointer; min-height: 168px; }
+.bcard:hover { outline: 3px solid var(--ring); outline-offset: 2px; }
+.bcard .bic { width: 56px; height: 56px; } .bcard .bic.noic { background: #f2c17d22; }
+.bcard .bt { min-width: 0; align-self: center; }
+.bcard .nm { font-family: Fraunces, serif; font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bcard .au { font-size: 12px; color: var(--mut); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bcard .ds { grid-column: 1 / -1; font-size: 13px; color: #e3d3cc; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bcard .bf { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.fchips { flex-wrap: wrap; }
+
+/* a mod's page: its versions, each with its notes and its own Install */
+.vlist { display: grid; gap: 10px; }
+.vrow { background: var(--row); padding: 12px 16px; }
+.vrow .vh { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; } .vrow .vh b { font-size: 15.5px; }
+.vrow .changes { margin-top: 8px; color: #e3d3cc; max-height: 132px; overflow-y: auto; padding-right: 8px; }
+.side .trust { font-size: 12px; line-height: 1.5; margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--frame); }
+.kv dd .link { text-align: left; word-break: break-all; }
+/* a download going on */
+.pg-t { min-height: 20px; } .pg-bar { height: 8px; }
+
+/* Settings > About: the links */
+.about-l { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .about-n { font-size: 12px; margin-top: 8px; }
+
+/* Tools: the GD Editor in plain words, the player's projects */
+.tfeat { display: grid; grid-template-columns: 64px 1fr auto; gap: 22px; align-items: center; padding: 24px 26px; }
+.tfeat .tic { width: 64px; height: 64px; display: grid; place-items: center; background: #f2c17d22; color: var(--gold); align-self: start; }
+.tfeat .tic svg { width: 34px; height: 34px; }
+.tfeat h2 { font-size: 21px; margin-bottom: 6px; }
+.tfeat p { font-size: 14px; max-width: 680px; }
+.tfeat ul { margin: 10px 0 0 18px; color: var(--mut); font-size: 13.5px; line-height: 1.7; }
+.tlist { display: grid; gap: 8px; }
+.trow { display: grid; grid-template-columns: 46px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px; background: var(--row); }
+.trow i { width: 46px; height: 46px; display: block; }
+.trow .pk-field { background: #3f8f3f var(--pk-empty, none) center / cover no-repeat; } .trow .pk-game { background: #3f8f3f var(--pk-game, none) center / cover no-repeat; }
+.trow .nm { font-weight: 700; } .trow .muted { font-size: 12.5px; }
+.trow .ti { min-width: 0; } .trow .ti > div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* the smallest window (1024 wide): nothing runs past its edge */
+@media (max-width: 1180px) {
+  .nav { padding-right: 150px; }
+  .nav button { padding: 0 10px; font-size: 15px; }
+  .mrow2 { grid-template-columns: 56px 1fr minmax(120px, 200px) auto; }
+  .pf-bar .cont { display: none; }
+  .tfeat { grid-template-columns: 64px 1fr; } .tfeat > .btn { grid-column: 2; justify-self: start; }
+  .lgrid { gap: 16px; }
+}
+@media (max-width: 1100px) { .lgrid { grid-template-columns: 1fr; } }
+.dlg:focus, .onb-card:focus { outline: none; }

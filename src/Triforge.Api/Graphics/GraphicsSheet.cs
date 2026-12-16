@@ -33,9 +33,10 @@ public enum SheetKind
 /// drawn there among them) are 128 tiles in 2 bits (4 colors: 128 x 64). The game loads the sheets of a place into
 /// the screen's memory when it comes in: a change shows from the next place, room or area loaded.
 /// <code>
-/// var sheet = Game.Graphics.SpriteSheets[0x5E];
-/// ModImage picture = sheet.Picture(colors);          // 8 colors, [0] unused (transparent)
-/// sheet.Replace(myPicture, colors);                   // each pixel to the nearest of the colors
+/// var sheet = Game.Graphics.SpriteSheets[SpriteSheetId.LinkSwords];
+/// var colors = new uint[8];                          // 8 colors, [0] unused (transparent)
+/// ModImage picture = sheet.Picture(colors);
+/// sheet.Replace(picture, colors);                    // each pixel to the nearest of the colors
 /// sheet.Reset();
 /// </code>
 /// </summary>
@@ -55,8 +56,10 @@ public sealed class GraphicsSheet : IGraphic
     /// <summary>Its number among the game's sheets of its kind.</summary>
     public int Index { get; }
 
+    /// <summary>Its kind and its name among the game's sheets ("sprite sheet ..." or "background sheet ...").</summary>
     public string Name => Kind == SheetKind.Sprite ? $"sprite sheet {(SpriteSheetId)Index}" : $"background sheet {(BackgroundSheetId)Index}";
 
+    /// <summary>A mod replaced its pixels and it was not reset since.</summary>
     public bool IsChanged => _changed;
 
     /// <summary>Bits a pixel: 3 (8 colors), or 2 for the HUD's and menus' sheets (4 colors).</summary>
@@ -128,6 +131,7 @@ public sealed class GraphicsSheet : IGraphic
         _changed = true;
     }
 
+    /// <summary>The game's own pixels back.</summary>
     public void Reset()
     {
         if (Kind == SheetKind.Sprite)
@@ -137,6 +141,7 @@ public sealed class GraphicsSheet : IGraphic
         _changed = false;
     }
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 
     // ---- 3 bits a pixel: a tile is 16 bytes of two planes (two a row), then 8 of the third; 2 bits: the 16 bytes alone ----
@@ -270,6 +275,7 @@ public sealed class SheetList<TId> : System.Collections.Generic.IReadOnlyList<Gr
     /// <summary>How many sheets.</summary>
     public int Count => _all.Count;
 
+    /// <summary>Walks the sheets in the game's order.</summary>
     public System.Collections.Generic.IEnumerator<GraphicsSheet> GetEnumerator() => _all.GetEnumerator();
     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 }

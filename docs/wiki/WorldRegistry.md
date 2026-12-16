@@ -10,9 +10,9 @@ public sealed class WorldRegistry
 The world as objects ([Game.World](Game)): the place Link is in, the rooms, the overworld's areas, the entrances, the dungeons, and the events of coming into a place and leaving it.
 
 ```csharp
-Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == 0x104) Game.Texts.Show("Home!"); });
-Game.World.Rooms[0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 10, 12)));   // a cucco at home
-Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
+Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == RoomId.LinksHouse) Game.Texts.Show("Home!"); });
+Game.World.Rooms[RoomId.LinksHouse].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 10, 12)));   // a cucco at home
+Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 ```
 
 **Reached with** `Game.World`
@@ -46,7 +46,7 @@ Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
 | `ModWorldRegistry ModWorlds { get; }` | The mods' worlds: creating them, warps to them, the one Link is in. |
 | `string Name { get; }` | The world's name: "Light World", "Dark World" or the mod's world's name. |
 | `OverworldMap Overworld { get; }` | The overworld's map: its areas' tiles, its sprites. |
-| `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.RoomLeft](EventHub.WorldEvents), before [WorldRegistry.Area](WorldRegistry) is set). |
+| `AreaId OverworldArea { get; }` | The overworld area the game keeps while Link is indoors too: the one he comes out in (in [WorldEvents.CameOutdoors](EventHub.WorldEvents), before [WorldRegistry.Area](WorldRegistry) is set). |
 | `RoomId? Room { get; }` | The room Link is in (a building's, a cave's, a dungeon's); null outdoors. |
 | `RoomRegistry Rooms { get; }` | The rooms, by number (the game's 0x000-0x127 and the mods' new ones): read, change and add them. |
 | `SafeZoneRegistry SafeZones { get; }` | Places where no fight should start. |

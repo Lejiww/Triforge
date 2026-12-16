@@ -53,6 +53,7 @@ public class Look : ILook
     /// <summary>A shadow under it (the game's small one) while it is above the ground.</summary>
     public bool Shadow { get; set; }
 
+    /// <summary>Draws the picture's frame for this game frame at the actor's place (moved by the offsets, raised by its height), with the small shadow and the mirroring when asked. Nothing when <see cref="Image"/> is null.</summary>
     public virtual void Draw(Actor actor, int priority)
     {
         if (Image == null)
@@ -98,7 +99,7 @@ public class Look : ILook
 /// game's pictures in the mod.
 /// <code>
 /// // frost arrows: the fletching and the tip icy blue, the shaft as it is
-/// arrow.Look = new Recolor(c => Recolor.Blue(c) > Recolor.Red(c) + 40 ? 0xfff8d8a8 : c);
+/// Game.Ancillas[AncillaId.Arrow].Look = new Recolor(c => Recolor.Blue(c) > Recolor.Red(c) + 40 ? 0xfff8d8a8 : c);
 /// </code>
 /// </summary>
 public sealed class Recolor : ILook
@@ -121,6 +122,7 @@ public sealed class Recolor : ILook
     // the pieces already recolored: by char, size, palette row and the row's colors now
     private readonly System.Collections.Generic.Dictionary<(int ch, int size, int pal, ulong colors), ModImage> _cache = new();
 
+    /// <summary>Draws the pieces the game drew for the actor this frame, each color passed through <see cref="Color"/>.</summary>
     public void Draw(Actor actor, int priority)
     {
         var cg = Triforge.ZeldaGame.ZeldaRtl.Env.ppu.cgram;

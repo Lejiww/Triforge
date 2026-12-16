@@ -48,6 +48,7 @@ public sealed partial class SafeZoneRegistry
     public IReadOnlyCollection<AreaId> Areas => s_areas.Select(a => (AreaId)a).ToList();
     /// <summary>The safe rooms.</summary>
     public IReadOnlyCollection<RoomId> Rooms => s_rooms.Select(r => (RoomId)r).ToList();
+    /// <summary>The safe rectangles: each with its area, its top left (X, Y) in world pixels and its size (W x H pixels).</summary>
     public IReadOnlyList<(AreaId Area, int X, int Y, int W, int H)> Rects => s_rects.Select(r => ((AreaId)r.Area, r.X, r.Y, r.W, r.H)).ToList();
 
     /// <summary>

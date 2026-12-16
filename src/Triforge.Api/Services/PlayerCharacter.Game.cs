@@ -22,11 +22,13 @@ public sealed partial class PlayerCharacter
 {
     // ---------------------------------------------------------------- where
 
+    /// <summary>His place along x in world pixels: the left of his 16 x 16 body.</summary>
     public override int X { get => link_x_coord; set => link_x_coord = (ushort)value; }
+    /// <summary>His place along y in world pixels: the top of his 16 x 16 body.</summary>
     public override int Y { get => link_y_coord; set => link_y_coord = (ushort)value; }
     /// <summary>Height above the ground (jumping, falling from a ledge...).</summary>
     public override int Z { get => (short)link_z_coord < 0 ? 0 : link_z_coord; set => link_z_coord = (ushort)value; }
-    /// <summary>Floor in rooms with two levels (0 lower, 1 upper), as sprites use it.</summary>
+    /// <summary>The floor Link is on in rooms with two levels: 0 the upper, 1 the lower (sprites count it the same way).</summary>
     public override int Floor { get => link_is_on_lower_level; set => link_is_on_lower_level = (byte)value; }
 
     /// <summary>His position on the game's 256-wide view (the wide sides are negative / past 256), his body's top left.</summary>
@@ -36,10 +38,6 @@ public sealed partial class PlayerCharacter
     /// <summary>His middle on the game's view (his body, raised by his height): to draw around him.</summary>
     public (int X, int Y) ScreenCenter => (ScreenX + 8, ScreenY + 12 - Z);
     /// <summary>
-    /// His middle where the picture shows him: <see cref="ScreenCenter"/> moved as the wide camera moves the world.
-    /// For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter.
-    /// </summary>
-    /// <summary>
     /// Link as the game drew him this frame (his body, his sword and shield; not the items he holds out), its top left
     /// from his place (<see cref="Actor.X"/>, <see cref="Actor.Y"/>): to show him elsewhere (another player's screen, a
     /// replay's ghost). Null when he is not drawn, and on the first call (the game starts noting his pieces then).
@@ -47,6 +45,10 @@ public sealed partial class PlayerCharacter
     public ActorPicture Picture() =>
         GraphicsRegistry.Instance.OwnedPicture(0, X - BG2HOFS_copy2, Y - BG2VOFS_copy2);
 
+    /// <summary>
+    /// His middle where the picture shows him: <see cref="ScreenCenter"/> moved as the wide camera moves the world.
+    /// For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter.
+    /// </summary>
     public (int X, int Y) PictureCenter
     {
         get
@@ -119,6 +121,7 @@ public sealed partial class PlayerCharacter
     // ---------------------------------------------------------------- health and counters
     // With Limits lifted the values are the real ones (ExtStats), any size; else the game's own bytes.
 
+    /// <summary>His health in eighths of a heart (8: one heart), from 0 to <see cref="MaxHealth"/>.</summary>
     public override int Health
     {
         get => ExtStats.On ? ExtStats.Health : link_health_current;

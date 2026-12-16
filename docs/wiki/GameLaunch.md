@@ -25,4 +25,4 @@ The run's own settings (`Game.Launch`), given when the game is started: `Triforg
 | `T Get<T>(string name, T fallback)` | A setting's value read as `T` (see [GameLaunch.TryGet](GameLaunch)), `fallback` when it was not given or cannot be read as one. |
 | `string Get(string name, string fallback)` | A setting's value, `fallback` when it was not given. |
 | `bool Has(string name)` | The setting was given. |
-| `bool TryGet<T>(string name, out T value)` | A setting's value read as `T`: a number (read the same on every PC: `--HOUR=20.5`), a bool (`1`, `0`, `true`, `false`; given alone, true), an enum by its name (`--WEATHER=Storm`) or a string. False when it was not given or cannot be read as one. `if (Game.Launch.TryGet("MY_SEASON", out Season s)) ...` |
+| `bool TryGet<T>(string name, out T value)` | A setting's value read as `T`: a number (read the same on every PC: `--HOUR=20.5`), a bool (`1`, `0`, `true`, `false`; given alone, true), an enum by its name (`--WEATHER=Storm`) or a string. False when it was not given or cannot be read as one. `if (Game.Launch.TryGet("MY_SEASON", out Season season)) Game.Log.Write("Example", "Started in " + season);` |

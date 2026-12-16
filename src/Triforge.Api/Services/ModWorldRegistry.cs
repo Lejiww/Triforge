@@ -125,8 +125,8 @@ public sealed partial class ModWorldRegistry
     }
 
     /// <summary>Takes Link to tile (x, y) of an area of a mod's world (or of the game's overworld: to = null), now.</summary>
-    public void Warp(ModWorld to, int area, int tileX, int tileY) =>
-        Warp(to, to != null ? to.AddExitNumber(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area, tileX, tileY).Number);
+    public void Warp(ModWorld to, WorldCell area, int tileX, int tileY) =>
+        Warp(to, to != null ? to.AddExitNumber(area, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)area.Index, tileX, tileY).Number);
 
     /// <summary>Number of exits (the game's and the mods').</summary>
     public int ExitCount => (int)A.GetAssetSize(A.kExitDataRooms_idx) / 2;

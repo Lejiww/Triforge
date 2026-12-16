@@ -88,11 +88,14 @@ public sealed class TcpTransport : INetTransport
     private int _next;
     private volatile bool _closed;
 
+    /// <inheritdoc/>
     public int LocalPort { get; private set; }
 
+    /// <inheritdoc/>
     public string AddressOf(int connection) =>
         _links.TryGetValue(connection, out var l) && l.Client.Client.RemoteEndPoint is IPEndPoint ep ? ep.Address.ToString() : null;
 
+    /// <inheritdoc/>
     public void Listen(int port)
     {
         _listener = new TcpListener(_listenOn, port);
@@ -101,6 +104,9 @@ public sealed class TcpTransport : INetTransport
         new Thread(AcceptLoop) { IsBackground = true, Name = "Triforge net accept" }.Start();
     }
 
+    /// <summary>Connects on a thread of its own; the Connected event follows, or Disconnected with the error's words.</summary>
+    /// <param name="address">The host's name or IP address.</param>
+    /// <param name="port">The port the host listens on.</param>
     public void Connect(string address, int port)
     {
         int id = Interlocked.Increment(ref _next);
@@ -116,6 +122,7 @@ public sealed class TcpTransport : INetTransport
         }) { IsBackground = true, Name = "Triforge net connect" }.Start();
     }
 
+    /// <summary>Sends a frame whole and in order (its length, then its bytes). An unknown connection: nothing; an error closes the connection (the Disconnected event follows).</summary>
     public void Send(int connection, byte[] frame)
     {
         if (!_links.TryGetValue(connection, out var l))
@@ -131,10 +138,13 @@ public sealed class TcpTransport : INetTransport
         catch (Exception ex) { Drop(connection, ex.Message); }
     }
 
+    /// <summary>Closes a connection; its Disconnected event follows with the reason "closed".</summary>
     public void Close(int connection) => Drop(connection, "closed");
 
+    /// <inheritdoc/>
     public bool Poll(out TransportEvent e) => _events.TryDequeue(out e);
 
+    /// <summary>Stops listening and closes every connection.</summary>
     public void Dispose()
     {
         _closed = true;
@@ -265,6 +275,7 @@ public sealed class LanBrowser : IDisposable
         _udp = null;
     }
 
+    /// <summary>The same as <see cref="Stop"/>.</summary>
     public void Dispose() => Stop();
 
     private void Listen()

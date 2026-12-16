@@ -14,7 +14,7 @@ ctx.AddMenu("Settings", () => new ModMenu("My mod")
     .Header("Gameplay")
     .Toggle("Hard mode", () => ctx.Settings.Get("Hard", false), v => ctx.Settings.Set("Hard", v), "Enemies hit twice as hard.")
     .Slider("Extra hearts", 0, 20, () => ctx.Settings.Get("Hearts", 0), v => ctx.Settings.Set("Hearts", v))
-    .Choice("Weather", new[] { "Sun", "Rain", "Snow" }, () => weather, v => weather = v)
+    .Choice("Weather", new[] { "Sun", "Rain", "Snow" }, () => ctx.Settings.Get("Weather", 0), v => ctx.Settings.Set("Weather", v))
     .Button("Heal Link", () => Game.Link.Heal(160))
     .Submenu("About", () => new ModMenu("About").Text("Made with love.")));
 ```
@@ -41,7 +41,7 @@ ctx.AddMenu("Settings", () => new ModMenu("My mod")
 | `ModMenu Button(string label, Action press, string help = null, Func<bool> enabled = null)` | A button: A / Enter / a click runs the action. |
 | `ModMenu Choice(string label, string[] choices, Func<int> get, Action<int> set, string help = null, Func<bool> enabled = null)` | One of several choices (left / right go through them). |
 | `ModMenu Choice<T>(string label, (T, string)[] choices, Func<T> get, Action<T> set, string help = null, Func<bool> enabled = null)` |  |
-| `ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null)` | One of several values, each shown by its name (an enum's members, a season or none...): left / right go through them; a value that is none of them shows as the first. `.Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)` |
+| `ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null)` | One of several values, each shown by its name (an enum's members, a season or none...): left / right go through them; a value that is none of them shows as the first. As `.Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)`. |
 | `ModMenu Header(string text)` | A section title. |
 | `ModMenu Image(ModImage image, int frame = 0, int height = 128)` | A frame of a picture of the mod, enlarged to fit (sharp pixels), up to `height` design pixels high. |
 | `ModMenu Slider(string label, int min, int max, Func<int> get, Action<int> set, int step = 1, string help = null, Func<int, string> format = null, Func<bool> enabled = null)` | A number from min to max (left / right: step; a bar shows where it is). Format: how the value reads ("50 %"). |

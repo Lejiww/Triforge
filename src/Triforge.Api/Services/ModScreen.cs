@@ -69,6 +69,7 @@ public sealed class Canvas
     public int Height { get; }
     internal readonly Color[] Pixels;
 
+    /// <summary>Ready colors to draw on a canvas with.</summary>
     public static readonly Color White = new(248, 248, 248), Black = new(0, 0, 0), Gold = new(232, 200, 128),
         Grey = new(104, 104, 112), Green = new(32, 192, 40), Red = new(192, 0, 0);
 

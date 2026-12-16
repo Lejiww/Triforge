@@ -4,8 +4,11 @@ namespace Triforge.Api;
 
 /// <summary>
 /// A typed key for a mod's data on game objects: declare it once, use it on any object.
-/// <code>static readonly PropertyKey&lt;int&gt; Rage = new("MyMod.Rage", 0);
-/// enemy.Properties.Set(Rage, enemy.Properties.Get(Rage) + 1);</code>
+/// <code>
+/// var rage = new PropertyKey&lt;int&gt;("MyMod.Rage", 0);   // kept in a static field of the mod
+/// foreach (var enemy in Game.Actors.Enemies)
+///     enemy.Properties.Set(rage, enemy.Properties.Get(rage) + 1);
+/// </code>
 /// </summary>
 public sealed class PropertyKey<T>
 {
@@ -22,6 +25,7 @@ public sealed class PropertyKey<T>
     /// <summary>The value an object has before one is set.</summary>
     public T Default { get; }
 
+    /// <summary>The key's <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }
 

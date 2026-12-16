@@ -15,9 +15,9 @@ The hero.
 
 | Member | What it does |
 |---|---|
-| `GameEvent<DamageArgs> BeforeDamage { get; }` | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `GameEvent<BunnyArgs> BunnyChanged { get; }` | Link turned into a bunny (the Dark World without the Moon Pearl) or back. |
 | `GameEvent<HealthArgs> Damaged { get; }` | Link lost health. |
+| `GameEvent<DamageArgs> Damaging { get; }` | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `GameEvent<FrameArgs> Died { get; }` | Link fell: the game over sequence starts. |
 | `GameEvent<GearArgs> GearChanged { get; }` | While Link wore a lesser piece by choice (Game.Link.Wear), the game changed it: a better one given (he wears it), the sword left with the smiths, or the piece worn lost ([GearArgs.Lost](GearArgs): a like like ate it; he wears his best again). |
 | `GameEvent<HealthArgs> Healed { get; }` | Link got health back. |

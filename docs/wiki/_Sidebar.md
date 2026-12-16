@@ -1,11 +1,37 @@
-**[Triforge modding](Home)**
+**[Triforge documentation](Home)**
 
-**Start**
+**Play**
+- [Player guide](Player-Guide)
+- [Installing](Installing)
+- [First start and your ROM](First-Start-and-Your-ROM)
+- [Supported game versions](Supported-Game-Versions)
+- [Profiles](Profiles)
+- [Game data](Game-Data)
+- [Installing and updating mods](Installing-Mods)
+- [Saves and backups](Saves-and-Backups)
+- [Achievements](Achievements)
+- [Game options](Game-Options)
+- [Controls](Controls)
+- [Playing online](Playing-Online)
+- [Dedicated server](Dedicated-Server)
+- [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
+
+**Create**
+- [The GD Editor](GD-Editor)
+- [Maps](GD-Editor-Maps)
+- [Events](GD-Editor-Events)
+- [The database](GD-Editor-Database)
+- [Testing and sharing](GD-Editor-Testing-and-Sharing)
+- [Keys](GD-Editor-Keys)
+
+**Mod: start**
+- [Modding Triforge](Modding)
 - [Getting started](Getting-Started)
 - [Your first mod](Your-First-Mod)
 - [How a mod works](How-a-Mod-Works)
 
-**Guides**
+**Mod: guides**
 - [Events](Events)
 - [Actors](Actors)
 - [Behaviors](Writing-Behaviors)
@@ -23,9 +49,10 @@
 - [A complete game](A-Complete-Game)
 - [Debug tools](Debug-Tools)
 - [Publishing a mod](Publishing-a-Mod)
+- [Compatibility and versioning](Compatibility-and-Versioning)
 - [Rules and limits](Rules-and-Limits)
 
-**Reference**
+**Mod: reference**
 - [API reference](API-Reference)
 - [Game](Game)
 - [Every event](Events-Index)

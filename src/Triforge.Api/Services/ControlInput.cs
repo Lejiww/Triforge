@@ -20,9 +20,13 @@ public sealed class ControlInput : IEquatable<ControlInput>
     /// <summary>The name to show ("X", "Right Shift", "LB", "D-pad Up", "Button 3", "Axis 2+"...).</summary>
     public string Name => Binding.DisplayName;
 
+    /// <summary>The same key or the same controller input (false for null).</summary>
     public bool Equals(ControlInput other) => other != null && other.Binding == Binding;
+    /// <summary>True for another <see cref="ControlInput"/> of the same key or controller input.</summary>
     public override bool Equals(object obj) => Equals(obj as ControlInput);
+    /// <summary>A hash that agrees with <see cref="Equals(ControlInput)"/>: equal inputs give the same.</summary>
     public override int GetHashCode() => Binding.GetHashCode();
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 
     internal static ControlInput From(InputBinding b) => b.IsNone ? null : new ControlInput(b);

@@ -5,8 +5,8 @@ namespace Triforge.Api;
 /// <summary>
 /// Every event a mod can listen to, grouped by subject:
 /// <code>
-/// Game.Events.Player.Damaged.Subscribe(e => ...);
-/// Game.Events.World.AreaEntered.Subscribe(e => ...);
+/// Game.Events.Player.Damaged.Subscribe(e => Game.Log.Write("Example", "Link was hurt"));
+/// Game.Events.World.AreaEntered.Subscribe(e => Game.Log.Write("Example", "Link came into " + e.Area.Id));
 /// </code>
 /// Except <see cref="InputEvents.Read"/> (before the frame, so the buttons can be changed), events are raised once the
 /// game frame is over, in this order: game, time and weather, world, Link, sprites, text, then <see cref="FrameEvents.Ended"/>. Handlers can
@@ -108,7 +108,7 @@ public sealed partial class EventHub
         /// Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into
         /// a bunny in the dark world without the Moon Pearl): the area he comes out in.
         /// </summary>
-        public GameEvent<AreaArgs> RoomLeft { get; } = new("World.RoomLeft");
+        public GameEvent<AreaArgs> CameOutdoors { get; } = new("World.CameOutdoors");
 
         /// <summary>A room has just been drawn, before the game works out where Link can walk from its tiles (<see cref="Room.SetDrawnTile"/>).</summary>
         public GameEvent<RoomArgs> RoomDrawn { get; } = new("World.RoomDrawn");
@@ -144,7 +144,7 @@ public sealed partial class EventHub
         /// Raised at once (during the frame) when Link is about to be hurt: change <see cref="DamageArgs.Amount"/>
         /// or set <see cref="DamageArgs.Cancel"/>.
         /// </summary>
-        public GameEvent<DamageArgs> BeforeDamage { get; } = new("Player.BeforeDamage");
+        public GameEvent<DamageArgs> Damaging { get; } = new("Player.Damaging");
         /// <summary>Link got health back.</summary>
         public GameEvent<HealthArgs> Healed { get; } = new("Player.Healed");
         /// <summary>Link fell: the game over sequence starts.</summary>
@@ -203,7 +203,7 @@ public sealed partial class EventHub
         /// Raised at once (during the frame) when a sprite is about to lose health: change
         /// <see cref="DamageArgs.Amount"/> or set <see cref="DamageArgs.Cancel"/>; <see cref="DamageArgs.Sprite"/> is it.
         /// </summary>
-        public GameEvent<DamageArgs> BeforeDamage { get; } = new("Sprites.BeforeDamage");
+        public GameEvent<DamageArgs> Damaging { get; } = new("Sprites.Damaging");
         /// <summary>
         /// Raised at once (during the frame) when Link picks up a sprite (a heart, rupees, bombs, arrows, magic, a
         /// small or big key, a shield, a key dashed out of a torch): set <see cref="PickingUpArgs.GiveItem"/> to give that item over his head
@@ -317,7 +317,7 @@ public sealed class DamageArgs
 {
     internal DamageArgs() { }
 
-    /// <summary>The sprite being hurt (Game.Events.Sprites.BeforeDamage), null for Link.</summary>
+    /// <summary>The sprite being hurt (Game.Events.Sprites.Damaging), null for Link.</summary>
     public Sprite Sprite { get; internal set; }
 
     /// <summary>How much it loses (health units); change it.</summary>
@@ -327,10 +327,14 @@ public sealed class DamageArgs
     public bool Cancel { get; set; }
 
     /// <summary>
-    /// What hit the sprite, as the game classes it: 1-5 the sword by its level and the spin (3 also the hammer),
-    /// the others as <see cref="Api.Weapon"/>; -1 unknown (its touch on Link, a mod's Hurt).
+    /// What hit is not known: the sprite's touch on Link, a mod's Hurt. Else <see cref="BySword"/>,
+    /// <see cref="ByHammer"/> or <see cref="Weapon"/> says what.
     /// </summary>
-    public int DamageClass { get; internal set; } = -1;
+    public bool IsUnknownSource => DamageClass < 0;
+
+    // What hit the sprite, as the game classes it: 1-5 the sword by its level and the spin (3 also the hammer), the
+    // others as Weapon; -1 unknown.
+    internal int DamageClass { get; set; } = -1;
 
     /// <summary>The weapon that hit it (not the sword nor the hammer: <see cref="BySword"/>, <see cref="ByHammer"/>), or null.</summary>
     public Weapon? Weapon => DamageClass is 0 or >= 6 ? (Weapon)DamageClass : null;
@@ -414,7 +418,7 @@ public sealed class GearArgs
     public Equipment Equipment { get; internal set; }
     /// <summary>The level worn before.</summary>
     public int Previous { get; internal set; }
-    /// <summary>The level worn now (0xFF: the sword left with the smiths: <see cref="AtSmiths"/>).</summary>
+    /// <summary>The level worn now (no level while the sword is left with the smiths: <see cref="AtSmiths"/>).</summary>
     public int Current { get; internal set; }
     /// <summary>The sword is left with the smiths (to be tempered).</summary>
     public bool AtSmiths => Current == 0xff;
@@ -582,13 +586,20 @@ public readonly record struct SpriteArgs(Sprite Sprite, int Amount = 0);
 [System.Flags]
 public enum Buttons
 {
+    /// <summary>No button.</summary>
     None = 0,
     B = 1 << 0, Y = 1 << 1, Select = 1 << 2, Start = 1 << 3,
     Up = 1 << 4, Down = 1 << 5, Left = 1 << 6, Right = 1 << 7,
     A = 1 << 8, X = 1 << 9, L = 1 << 10, R = 1 << 11,
 }
 
-/// <summary>The game's main modules (main_module_index).</summary>
+/// <summary>
+/// The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play
+/// indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading;
+/// Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and
+/// opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's
+/// story and demo; SpawnSelect asks where to start after loading a game file.
+/// </summary>
 public enum GameModule
 {
     Intro = 0x00, FileSelect = 0x01, CopyFile = 0x02, EraseFile = 0x03, NamePlayer = 0x04, LoadingFile = 0x05,

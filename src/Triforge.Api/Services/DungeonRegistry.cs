@@ -16,7 +16,7 @@ namespace Triforge.Api;
 /// counts as done once Link has it, a crystal where no maiden waits takes Link out like a pendant) and small keys
 /// (one count for all with <see cref="UseUniversalKeys"/>), and the mods' dungeons (<see cref="Mods"/>; one is made
 /// with ModContext.CreateDungeon).
-/// <code>Game.World.Dungeons[2].Prize = DungeonPrize.Crystal(7);</code>
+/// <code>Game.World.Dungeons[DungeonId.EasternPalace].Prize = DungeonPrize.Crystal(7);</code>
 /// </summary>
 public sealed partial class DungeonRegistry : IReadOnlyList<Dungeon>
 {

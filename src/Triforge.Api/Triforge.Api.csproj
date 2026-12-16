@@ -12,6 +12,11 @@
     <!-- its XML comments beside the library: the API's reference (tools/ApiReference) and Visual Studio's help -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <!-- The modding API's version (ModApi.Version), the library's own: a mod's library records the one it was built
+         with, and the game refuses a mod built for another major version or a newer minor one. Major: a change that
+         can break mods. Minor: additions only. Its changes: docs/API-CHANGELOG.md. -->
+    <ModApiVersion>14.0</ModApiVersion>
+    <AssemblyVersion>$(ModApiVersion).0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="LiteNetLib" Version="2.1.5" />

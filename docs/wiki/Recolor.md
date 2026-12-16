@@ -11,7 +11,7 @@ A look that keeps the game's own picture of the actor, its colors changed: each 
 
 ```csharp
 // frost arrows: the fletching and the tip icy blue, the shaft as it is
-arrow.Look = new Recolor(c => Recolor.Blue(c) > Recolor.Red(c) + 40 ? 0xfff8d8a8 : c);
+Game.Ancillas[AncillaId.Arrow].Look = new Recolor(c => Recolor.Blue(c) > Recolor.Red(c) + 40 ? 0xfff8d8a8 : c);
 ```
 
 **Constructors**

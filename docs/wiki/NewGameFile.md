@@ -36,6 +36,6 @@ What a new game file begins with (`Game.Story.NewFile`): its hearts, magic, rupe
 | `void SetBottle(int bottle, BottleContent content)` | A bottle at the start (0-3) and what it holds ([BottleContent.None](BottleContent): no such bottle). |
 | `void SetEquipment(Equipment e, int level)` | A piece of equipment at the start: its level (the sword 0-4, the shield 0-3, the mail 0-2, the gloves 0-2; boots, flippers, moon pearl 0-1). |
 | `void SetItem(ItemId item, int level)` | An item of the Y button's at the start: its level (0: not owned; the bow 1-4, the boomerang 1-2...; the mushroom 1, the powder 2...). |
-| `void StartOutdoors(ModWorld world, int area, int tileX, int tileY)` | The game's files begin outdoors, at tile (x, y) of an area of a world (null: the game's overworld; a mod's world: any of its areas), Link facing down and free at once, instead of the game's own start (the house, the sanctuary...). Every load of a file starts there (a game of one's own: its first map). |
+| `void StartOutdoors(ModWorld world, WorldCell area, int tileX, int tileY)` | The game's files begin outdoors, at tile (x, y) of an area of a world (null: the game's overworld; a mod's world: any of its areas), Link facing down and free at once, instead of the game's own start (the house, the sanctuary...). Every load of a file starts there (a game of one's own: its first map). |
 
-**Types used here:** [BottleContent](BottleContent), [Equipment](Equipment), [ItemId](ItemId), [ModWorld](ModWorld), [StoryProgress](StoryProgress)
+**Types used here:** [BottleContent](BottleContent), [Equipment](Equipment), [ItemId](ItemId), [ModWorld](ModWorld), [StoryProgress](StoryProgress), [WorldCell](WorldCell)

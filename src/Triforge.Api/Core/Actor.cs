@@ -8,23 +8,38 @@ namespace Triforge.Api;
 /// </summary>
 public abstract class Actor : IActor
 {
+    /// <inheritdoc/>
     public abstract string Name { get; }
+    /// <inheritdoc/>
     public abstract bool Exists { get; }
+    /// <inheritdoc/>
     public abstract ActorKind Kind { get; }
+    /// <inheritdoc/>
     public abstract ActorType Type { get; }
 
+    /// <inheritdoc/>
     public abstract int X { get; set; }
+    /// <inheritdoc/>
     public abstract int Y { get; set; }
+    /// <inheritdoc/>
     public abstract int Z { get; set; }
+    /// <inheritdoc/>
     public abstract int Floor { get; set; }
 
+    /// <inheritdoc/>
     public abstract int VelocityX { get; set; }
+    /// <inheritdoc/>
     public abstract int VelocityY { get; set; }
+    /// <inheritdoc/>
     public abstract int VelocityZ { get; set; }
+    /// <inheritdoc/>
     public abstract Facing Facing { get; set; }
+    /// <inheritdoc/>
     public abstract bool IsAlive { get; }
+    /// <inheritdoc/>
     public abstract Box HitBox { get; }
 
+    /// <summary>The mods' own data kept on this actor (<see cref="PropertyKey{T}"/>).</summary>
     public PropertyBag Properties { get; } = new();
 
     private IBehavior _behavior;
@@ -204,14 +219,18 @@ public abstract class Actor : IActor
         VelocityY = -VelocityY;
     }
 
+    /// <summary>Its kind and name, for logs.</summary>
     public override string ToString() => $"{Kind} {Name}";
 }
 
 /// <summary>An actor with health (every sprite, Link): it is hurt, it dies.</summary>
 public abstract class Creature : Actor, ICreature
 {
+    /// <inheritdoc/>
     public abstract int Health { get; set; }
+    /// <inheritdoc/>
     public abstract void Damage(int amount);
+    /// <inheritdoc/>
     public abstract void Kill();
 
     /// <summary>This one lost health (Amount: how much).</summary>

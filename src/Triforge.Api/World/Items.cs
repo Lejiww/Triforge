@@ -144,6 +144,7 @@ public sealed class Item : IGameObject
         flag_update_cgram_in_nmi++;
     }
 
+    /// <summary>The item's or the equipment's name and its level, for logs.</summary>
     public override string ToString() => $"{(IsEquipment ? _gear.ToString() : _y.ToString())} level {Level}";
 }
 
@@ -171,6 +172,7 @@ public sealed class Bottle
     /// <summary>Puts it on Y (it must hold something), as <see cref="Item.Equip"/>; false when it cannot be.</summary>
     public bool Equip() => ItemRegistry.Instance.Equip(ItemId.Bottle, Number);
 
+    /// <summary>The bottle's number and what it holds, for logs.</summary>
     public override string ToString() => $"bottle {Number}: {Name}";
 }
 

@@ -94,6 +94,7 @@ public sealed partial class LinkGraphics : IGraphic
 
     private LinkGraphics() { }
 
+    /// <summary>Always "Link".</summary>
     public string Name => "Link";
 
     /// <summary>The look in use; set: Link has it at once.</summary>
@@ -106,10 +107,13 @@ public sealed partial class LinkGraphics : IGraphic
     /// <summary>Link takes the look of a .zspr file.</summary>
     public void Load(string zsprPath) => Current = LinkSprite.LoadZspr(zsprPath);
 
+    /// <summary>Link wears a look other than the game's own.</summary>
     public bool IsChanged => Applied != null && Applied != Original;
 
+    /// <summary>Link takes the game's own look back at once.</summary>
     public void Reset() => Restore();
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }
 
@@ -127,6 +131,7 @@ public sealed class FontGraphics : IGraphic
 
     internal FontGraphics() { }
 
+    /// <summary>Always "Font".</summary>
     public string Name => "Font";
 
     /// <summary>A game letter was redrawn (<see cref="Redraw"/>).</summary>
@@ -216,6 +221,7 @@ public sealed class FontGraphics : IGraphic
         env.dialogueFontDataOffset = 0;
     }
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }
 
@@ -247,6 +253,7 @@ public sealed class ButtonPicture : IGraphic
 
     /// <summary>The button it shows.</summary>
     public Buttons Button { get; }
+    /// <summary>"button " and the button's name ("button A").</summary>
     public string Name => $"button {Button}";
 
     /// <summary>The picture shown; set: a mod's in its place (null: the engine's back).</summary>
@@ -259,9 +266,12 @@ public sealed class ButtonPicture : IGraphic
     /// <summary>The engine's own picture.</summary>
     public ModImage Original => ButtonGraphics.Instance.Original(Button);
 
+    /// <summary>A mod's picture stands in for the engine's.</summary>
     public bool IsChanged => ButtonGraphics.Instance.IsReplaced(Button);
 
+    /// <summary>The engine's own picture back (the same as setting <see cref="Picture"/> to null).</summary>
     public void Reset() => ButtonGraphics.Instance.Replace(Button, null);
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }

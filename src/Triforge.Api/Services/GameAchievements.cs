@@ -22,7 +22,9 @@ public sealed class ModAchievement
     public string Id => Inner.Id;
     /// <summary>"game" for the original game's set, else the mod's id.</summary>
     public string Source => Inner.Source;
+    /// <summary>Its name as the player reads it. Set null: empty.</summary>
     public string Name { get => Inner.Name; set => Inner.Name = value ?? ""; }
+    /// <summary>What to do for it, as the player reads it. Set null: empty.</summary>
     public string Description { get => Inner.Description; set => Inner.Description = value ?? ""; }
     /// <summary>Shown as "???" until unlocked.</summary>
     public bool Hidden { get => Inner.Hidden; set => Inner.Hidden = value; }
@@ -30,6 +32,7 @@ public sealed class ModAchievement
     public int Goal => Inner.Goal;
     /// <summary>Its icon: a frame of a picture (null: the engine's Triforce).</summary>
     public ModImage Icon { get => Inner.Icon as ModImage; set => Inner.Icon = value; }
+    /// <summary>Which frame of <see cref="Icon"/> is its icon (0: the first).</summary>
     public int IconFrame { get => Inner.IconFrame; set => Inner.IconFrame = value; }
     /// <summary>What plays when its card shows; null: its mod's (<see cref="ModAchievementSet.Sound"/>), else the
     /// default (<see cref="GameAchievements.DefaultSound"/>).</summary>
@@ -65,6 +68,7 @@ public sealed class ModAchievement
         return AchievementBook.Unlock(Inner);
     }
 
+    /// <summary>Its id and where it stands ("unlocked", "locked", or its progress over its goal), for logs.</summary>
     public override string ToString() => Inner.ToString();
 }
 
@@ -128,12 +132,14 @@ public sealed class AchievementSound
     /// <summary>Plays it now (to hear it in a mod's options...).</summary>
     public void Play() => Inner.Play();
 
+    /// <summary>The sound's file, else the game's sound it is ("game:" and its numbers), else "none".</summary>
     public override string ToString() => Inner.ToString();
 }
 
 /// <summary>An achievement unlocked (<see cref="GameAchievements.Unlocked"/>).</summary>
 public sealed class AchievementArgs : EventArgs
 {
+    /// <summary>The achievement unlocked.</summary>
     public ModAchievement Achievement { get; internal init; }
     /// <summary>Found already done when the game file opened (no card of its own).</summary>
     public bool WasDone { get; internal init; }

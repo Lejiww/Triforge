@@ -1,4 +1,10 @@
 {
+  "latest": {
+    "version": "1.0.0",
+    "date": "2026-12-24",
+    "url": "https://github.com/Lejiww/Triforge/releases/latest",
+    "notes": "The first release of Triforge."
+  },
   "items": [
     {
       "date": "2026-11-02",

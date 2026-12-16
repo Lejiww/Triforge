@@ -10,7 +10,7 @@ namespace Triforge.Api;
 /// symbols ([A], [Up], [Ankh]...); a text with no line command is cut into the box's lines by itself. Accented letters
 /// are drawn from the game's own (Game.Texts).
 /// <code>
-/// var m = Game.Texts[0x5C];            // the game's message 0x5C
+/// var m = Game.Texts[MessageId.GotMushroom];   // one of the game's messages
 /// m.Text = "Ah, [Name]! Take this.";   // shown instead of the game's, everywhere it shows
 /// m.SetText(() => $"You have {Game.Link.Rupees} rupees."); // made each time it shows
 /// m.Reset();                           // the game's own back
@@ -38,8 +38,11 @@ public sealed class Message : IGameObject, Triforge.Presentation.Ui.IText
     /// <summary>One of the game's own messages (else a mod's).</summary>
     public bool IsGame { get; }
 
+    /// <summary>Its <see cref="MessageId"/>'s name for one of the game's that has one; else "message" (the game's) or "text" (a mod's) and its number.</summary>
     public string Name => IsGame && Enum.IsDefined(Id) ? Id.ToString() : IsGame ? $"message 0x{Number:X3}" : $"text 0x{Number:X4}";
+    /// <summary>Always true: a message is never removed.</summary>
     public bool Exists => true;
+    /// <inheritdoc/>
     public PropertyBag Properties { get; } = new();
 
     /// <summary>The text as made: the game's in its files (its language), a mod's as first given.</summary>
@@ -127,6 +130,7 @@ public sealed class Message : IGameObject, Triforge.Presentation.Ui.IText
     internal void RaiseShowing(MessageShowingArgs a) => _showingEvent?.Raise(a);
     internal void RaiseShown(MessageShowingArgs a) => _shownEvent?.Raise(a);
 
+    /// <summary>Its name and the text it shows now, for logs.</summary>
     public override string ToString() => $"{Name}: {Current()}";
 }
 

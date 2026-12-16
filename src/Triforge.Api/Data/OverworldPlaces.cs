@@ -54,7 +54,7 @@ public sealed partial class OverworldPlaces
     public static int SecretSprite(int code) => code is >= 1 and <= 21 ? (OwnSecrets is { } own && own[code - 1] >= 0 ? own[code - 1] : kDropSprite[code - 1]) : -1;
 
     /// <summary>The game data's own secrets (the database's "drops"), by code - 1: a sprite type, 0 nothing, -1 the game's.</summary>
-    public static int[] OwnSecrets;
+    internal static int[] OwnSecrets;
 
     /// <summary>The secret codes the editor offers.</summary>
     public static readonly int[] SecretCodes = Enumerable.Range(1, 21).Where(c => c != 4).Concat(new[] { 4, 0x80, 0x82, 0x84, 0x86, 0x88 }).ToArray();

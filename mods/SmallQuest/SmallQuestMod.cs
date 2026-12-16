@@ -22,7 +22,7 @@ public sealed class SmallQuestMod : Mod
     // Its part on the server: none, a game for one player.
     public override void LoadServer(ModServer server) { }
 
-    internal const int Meadow = (int)AreaId.LinksHouse;   // the world's one area (its place in the grid: the house area's)
+    internal static readonly WorldCell Meadow = AreaId.LinksHouse;   // the world's one area (its place in the grid: the house area's)
     // the Hollow's two rooms, one above the other in a bank of rooms of the mod's own
     internal static RoomId BossRoom => Game.World.Rooms.NewId(bank: 34, column: 0, row: 0);
     internal static RoomId FirstRoom => BossRoom + 16;
@@ -80,10 +80,10 @@ public sealed class SmallQuestMod : Mod
 
     private void BuildHollow(ModContext ctx, Warden warden)
     {
-        var header = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition.Header;   // the look of a plain room of the game's
+        var plain = Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition;   // the look of a plain room of the game's
 
         var first = new RoomDefinition();
-        header.CopyTo(first.Header, 0);
+        first.CopyLookFrom(plain);
         first.Layout = RoomLayout.OneRoom;
         first.Floor1 = 1;
         first.Floor2 = 14;
@@ -95,7 +95,7 @@ public sealed class SmallQuestMod : Mod
         Game.World.Rooms[FirstRoom].Set(first);
 
         var boss = new RoomDefinition();
-        header.CopyTo(boss.Header, 0);
+        boss.CopyLookFrom(plain);
         boss.Layout = RoomLayout.OneRoom;
         boss.Floor1 = 1;
         boss.Floor2 = 14;
@@ -121,7 +121,7 @@ public sealed class SmallQuestMod : Mod
         warden.Beaten += () =>
         {
             Game.Scripts.SetSwitch(WardenBeaten, true);
-            Game.Scripts.Run(new[] { new EventCommand("text", "The Warden is gone. The elder will want to hear it.") });
+            Game.Scripts.Run(new[] { EventCommand.Say("The Warden is gone. The elder will want to hear it.") });
         };
     }
 
@@ -146,14 +146,14 @@ public sealed class SmallQuestMod : Mod
         {
             Game.Scripts.Run(new[]
             {
-                new EventCommand("text", "A Warden has taken the Hollow, [Name]. Weapons cannot touch it..."),
-                new EventCommand("text", "It fears the old Bell, kept in the Hollow's first room."),
+                EventCommand.Say("A Warden has taken the Hollow, [Name]. Weapons cannot touch it..."),
+                EventCommand.Say("It fears the old Bell, kept in the Hollow's first room."),
             });
             return;
         }
         Game.Scripts.Run(new[]
         {
-            new EventCommand("text", "The Hollow is quiet again. Thank you, [Name]."),
+            EventCommand.Say("The Hollow is quiet again. Thank you, [Name]."),
             new EventCommand("endgame"),
         });
     }

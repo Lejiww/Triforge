@@ -1,0 +1,240 @@
+# Game options
+
+Every option of the game, tab by tab, as the options menu shows them: what each one does, its choices and the choice it has in a new profile.
+
+## Where the options are changed
+
+**In the game**, the options screen opens in four ways:
+
+- the pause menu (`Esc`), then **Options**;
+- the `Select` button while playing, and in the item menu;
+- **OPTIONS** on the file select screen.
+
+| Input | Does |
+|---|---|
+| `↑` `↓` | Choose an option |
+| `←` `→` | Change it |
+| `Enter` or A | Next choice, or run the line's action |
+| `Q` `E`, or L R | Previous / next tab |
+| `Page Up` `Page Down`, or Y X | A page up / down |
+| `Esc`, `Backspace` or B | Back (the options are written when the screen closes) |
+| Mouse | Click a tab, a line or its arrows; the wheel scrolls |
+
+The right side of the screen shows the help of the chosen option, **Original game: …** (the choice the Super Nintendo game has) and when the change applies. Every option **applies at once**, except **Sound quality**, which is taken at the next start of the game (marked ◆).
+
+**In the launcher**, open a profile and choose its **Game options** tab. It has the same options, read from the game itself, under the tabs **Video**, **HD effects**, **Audio**, **Controls**, **System** and **New games** (the game's GAME FILE tab). A dot beside an option means its choice is not the original game's. The lines that only show something or open a screen of their own (**Play time**, **Hair color**) and the MODS tab are in the game only. A profile that is being played is changed in the game, not in the launcher.
+
+## The original game's choice
+
+Triforge starts as the Super Nintendo game plays: every option that changes how the game plays is off. Each option has an *original game's choice*: the one that matches the Super Nintendo game.
+
+- In the game, the last line of each tab, **Reset to original**, puts every option of that tab back to the original game's choice.
+- In the launcher, **Back to the original game's** does the same for the tab shown.
+
+Display preferences have no original choice and are kept by a reset: **Resolution**, **Window size**, **Fullscreen**, **Fill screen**, **VSync** and **Achievements**.
+
+In the tables below, a default marked `*` is not the original game's choice: a reset changes it.
+
+## General settings and game file options
+
+| Kind | Tabs | Stored in | Applies to |
+|---|---|---|---|
+| General settings | VIDEO, HD EFFECTS, AUDIO, CONTROLS, SYSTEM | `settings.json` of the profile | Every game played with the profile |
+| Game file options | GAME FILE | `saves/file1.json`, `saves/file2.json`, `saves/file3.json` of the profile | One game file each |
+
+The GAME FILE tab shows the options of the game file being played ("These options belong to game file N."). While no game file is played (title, file select, the launcher's **New games** tab) it shows the options a new game file starts with; these are kept in `settings.json`. A game file copied or erased on the file select takes its options with it.
+
+See [Profiles](Profiles) for what a profile is, and [Saves and Backups](Saves-and-Backups) for the files of a profile.
+
+## GAME FILE
+
+How the game plays. Each game file has its own choices.
+
+### This game file
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Play time | (shown only) | - | The time played on this game file. It stops while the game is paused: the pause menu, the item menu and the maps. A game file begun before its time was counted shows the time since, with a plus. |
+| Achievements | Off, On | On | Achievements are unlocked as this game file is played: the game's own and those of the mods. Off, nothing is unlocked and nothing pops up. See [Achievements](Achievements). |
+
+### Items and buttons
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. |
+| L and R: first four only | Off, On | Off | With **Items on L and R**, L and R only cycle through the first four items of the menu. |
+| Turn while dashing | Off, On | Off | Link can change direction while dashing with the Pegasus Boots. |
+| Sword picks up items | Off, On | Off | A sword swing picks up hearts, rupees and other items lying on the ground. |
+| Sword breaks pots | Off, On | Off | With the Master Sword or a better sword, a swing breaks pots. |
+| Four bombs at once | Off, On | Off | Up to four bombs on screen at the same time (the original game allows two). |
+| Big wallet | Off, On | Off | The wallet holds ten times more rupees; the counter shows the extra digit. |
+| Cancel the bird's flight | Off, On | Off | While choosing where the bird flies, X cancels the trip and leaves Link where he was. |
+
+### The world
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Open world | Off, On | Off | No screen change between the areas of the Light and the Dark World: the view follows Link from one to the next. Where two areas do not look alike, the view fades out and in. Enemies move only while Link can see them. |
+| Map fog | Off, On | Off | The world map shows only the places Link has been to, counted from the start of the game file. |
+| Mirror to the Dark World | Off, On | Off | The Magic Mirror also warps Link from the Light World to the Dark World. |
+| Mushroom taken once | Off, On | Off | The mushroom of the Lost Woods does not come back once Link took it. |
+
+### On the screen
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Full counters in yellow | Off, On | Off | The rupee, bomb and arrow counters turn yellow at their maximum. |
+| Carried items in front | Off, On | Off | An item Link carries over his head stays visible in front of cell bars and wall tops. |
+| No low health beep | Off, On | Off | Turns off the repeated warning beep while Link has very little health. |
+
+### Bug fixes
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Bug fixes | Off, On | Off | Fixes various bugs and glitches of the original game that do not change how the game plays. |
+| Bug fixes that change play | Off, On | Off | Fixes deeper bugs. Some well known tricks and glitches that speedrunners use no longer work. |
+
+## VIDEO
+
+### The window
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Resolution | Auto, then each display mode of the main screen (640x480 and above) | Auto | Auto uses **Window size** in a window and the desktop resolution in fullscreen. A resolution sizes the window exactly, or switches the screen to it in fullscreen. |
+| Window size | x1, x2, x3, x4, x5, x6 | x3 | Size of the window as a multiple of the Super Nintendo picture. Choosing one sets **Resolution** back to Auto. |
+| Fullscreen | Off, On | Off | Shows the game on the whole screen. |
+| Fill screen | Off, On | Off | Scales the picture to fill the window or the screen. Off keeps every pixel the same size, which can leave black borders. |
+| Aspect ratio | Auto, 4x3, 16x9, 16x10, 18x9, 21x9 | 4x3 | Shows more of the world on the sides. Auto matches the shape of the screen or of the chosen resolution. Rooms stay dark past their walls. |
+| Taller screen | Off, On | Off | Shows sixteen more lines at the bottom of the picture. |
+| Wide camera | Off, On | On `*` | With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges. |
+
+### The picture
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Filter | Off, Sharp, Smooth, Eagle, Scale2x, 2xSaI, Super 2xSaI, Super Eagle, HQ2x, xBRZ, Scale3x, Bicubic, Catmull-Rom, Mitchell, B-Spline, Lanczos, Sharpened smooth, ScaleFX, Super-xBR, HQ3x, HQ4x, ScaleHQ | Off | How the pixels are scaled to the screen. Off draws every pixel exactly as the Super Nintendo made it. The help of the screen describes the chosen filter. |
+| Screen effect | Off, Scanlines, CRT, LCD, NTSC, NTSC CRT, CRT Lottes, Aperture grille, Shadow mask, Slot mask, NTSC CRT Lottes, Game Boy, VHS, Bloom, Black and white, Sepia | Off | What kind of screen shows the picture. It combines with any filter. |
+| Motion smoothing | Off, On | On `*` | With an **FPS limit** above 60, the pictures between two of the game's frames show the scrolling and the characters part of the way. The game still runs at 60 frames per second; the picture shows about half a frame later. |
+| Fast renderer | Off, On | Off | A faster graphics engine that draws a whole line at once. It is always used for a wide or taller screen. |
+| Hair color | Original, Custom | Original | The color of Link's hair, picked in a color picker among the colors the Super Nintendo can show. Link drawn from other graphics keeps his own colors. |
+
+### Speed
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| FPS limit | 30, 50, 60, 90, 120, 144, 160, Max | 60 | Most pictures shown per second. The game always runs at its normal speed of sixty frames per second. Max draws as fast as the computer can and never waits for the screen. |
+| VSync | Off, On | Off | Waits for the screen to refresh before showing a picture, so no tearing line appears. The FPS then cannot go past the refresh rate of the screen. |
+
+### Shown on the screen
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Show FPS | Off, Title, Screen | Off | Pictures shown per second. Title puts it in the window title, Screen in the top right corner. |
+| Show UPS | Off, Title, Screen | Off | Game frames run per second. Sixty is the normal Super Nintendo speed. |
+| Show play time | Off, Title, Screen | Off | The time played on the game file. A plus after it: the game file was begun before its time was counted. |
+
+The VIDEO tab's **Reset to original** gives no filter, no effect and a four by three picture; the window and screen settings are kept.
+
+## HD EFFECTS
+
+Every option here is an enhancement drawn over the game: the game itself is not changed.
+
+### The map
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| World map | Original, Original HD, Real world, Parchment | Real world `*` | The map of the Light and the Dark World. **Original**: as the Super Nintendo shows it. **Original HD**: the same picture at a much higher resolution. **Real world**: the world drawn with the game's own tiles, every screen as Link sees it, slightly tilted, with clouds and their shadows. **Parchment**: the real world inked on an old parchment with a compass rose. Link, the dungeons and every mark stay where they are. |
+| Place names | Off, On the parchment, Always | On the parchment `*` | The names of the places written on the world map: in ink on the Parchment map, and with **Always** also as small labels on the Real world map. With **Map fog**, only the places Link has seen. |
+| HD zoom effects | Off, On | Off | Draws the game's other zoom and rotation effects (the title's Triforce, the ending) at a much higher resolution. |
+
+### Water
+
+All but **HD water** act only when **HD water** is on.
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| HD water | Off, On | Off | Lakes, rivers and moats get smooth waves drawn at the full size of the screen. The water bends what lies under it and rain makes rings on it. |
+| Water surface | Off, On | On `*` | The water is drawn anew in the color of each place, deeper and darker away from the shore. Off, the effects are laid over the game's own water. |
+| Foam on the shores | Off, On | On `*` | With **Water surface**, soft foam laps along the shores. |
+| Mist over lakes | Off, On | On `*` | Now and then a thin veil of mist drifts low over lakes and rivers. Never in the rain. |
+| Reflections | Off, On | On `*` | Link, the enemies and the people standing by the water are mirrored in it. |
+| Sky in the water | Off, On | On `*` | The sky and the clouds passing over are mirrored in the water. |
+| Sun glints | Off, On | On `*` | The sun shines softly on the waves; no glints under the shadow of a cloud. |
+| Caustics | Off, On | Off | Faint moving patterns of light play on the bottom of shallow water. |
+
+### Light and sky
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Torches and lamps light | Off, On | Off | Torches, flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link instead of the hard cone. |
+| Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. |
+| Cloud shadows | Off, On | Off | The shadows of big soft clouds drift over the whole overworld. More clouds in the rain and in the Dark World. |
+| Atmosphere | Off, On | Off | Mist floats in the Lost Woods, fine rain falls during the storm, the Dark World looks colder. |
+| Soft shadows | Off, On | Off | Enemies and people that have no shadow of their own get a soft shadow under their feet. |
+| Dark World miasma | Off, On | Off | In the Dark World a purple haze creeps over the ground and dim sparks drift up. |
+
+### Sprites
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| No sprite limit | Off, On | Off | Removes the console's limit of sprites per line. Objects no longer flicker or vanish when many are on screen. |
+
+## AUDIO
+
+### Sound
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Volume | 0% to 100%, by steps of 10% | 100% | How loud the whole sound plays, music and sound effects together. |
+| Music | Off, On | On | Plays the background music. |
+| Sound effects | Off, On | On | Plays the sound effects. |
+
+### Quality
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Sound quality | 32000 Hz, 44100 Hz, 48000 Hz | 44100 Hz | Sound samples played per second. 32000 Hz is the Super Nintendo's own; 44100 Hz and 48000 Hz suit most sound cards. Taken at the next start. |
+
+## CONTROLS
+
+The keys and buttons themselves are described in [Controls](Controls).
+
+### Speed
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Game speed | Normal, x2 | Normal | x2 runs the whole game twice as fast all the time, sound included. |
+| Turbo key | Off, On | On `*` | While the key left of the `1` key is held, the game runs faster, as set by **Turbo speed**. |
+| Turbo speed | x2, x4, x8 | x4 | How much faster the game runs while the turbo key is held. |
+
+### Controller
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Stick moves Link | Off, On | On | A controller's left stick moves Link as the cross does. Off: only the cross moves him. |
+| Stick dead zone | 10%, 20%, 30%, 40%, 50% | 30% | How far a stick must be pushed before it counts. |
+
+## SYSTEM
+
+### The game
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Autosave | Off, On | Off | Saves the current game when you quit and resumes it right where you were the next time the game starts. See [Saves and Backups](Saves-and-Backups#autosave). |
+| Skip the intro | Off, On | Off | A button pressed during the opening story and the title sequence jumps straight to the file select screen. |
+
+### Comfort
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Dim flashes | Off, On | Off | Softens the bright full screen flashes such as lightning. |
+
+### Making mods
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Debug mode | Off, On | Off | The tools of the mod makers (`Ctrl+I`: the inspector, `F3`: the debug overlay). The game asks before turning it on; it needs a window of at least 1280 x 720. Achievements earned with it on are not clean. |
+
+## MODS
+
+The MODS tab shows only when the profile has mods: one line per mod, which opens the mod's page (its version, what it needs, its own settings and screens). Mods are added, updated, turned off and removed in the launcher: see [Installing Mods](Installing-Mods).

@@ -16,6 +16,7 @@ Where Link is.
 | Member | What it does |
 |---|---|
 | `GameEvent<AreaArgs> AreaEntered { get; }` | Link entered an overworld area (also when coming out of a building or dungeon). |
+| `GameEvent<AreaArgs> CameOutdoors { get; }` | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `GameEvent<ChestArgs> ChestOpened { get; }` | A chest was opened (a room's, the chest game's): which one and the item it gave (the item's own way: [PlayerEvents.ItemGiving](EventHub.PlayerEvents), at once, may change it). |
 | `GameEvent<DoorArgs> DoorTaken { get; }` | Link entered an overworld door (its place in the game's door table). |
 | `GameEvent<DungeonArgs> DungeonEntered { get; }` | Link came into a dungeon (its first room shown). |
@@ -24,7 +25,6 @@ Where Link is.
 | `GameEvent<MapOpeningArgs> MapOpening { get; }` | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `GameEvent<RoomArgs> RoomDrawn { get; }` | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `GameEvent<RoomArgs> RoomEntered { get; }` | Link entered a room of a building or dungeon. |
-| `GameEvent<AreaArgs> RoomLeft { get; }` | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `GameEvent<RoomArgs> RoomReady { get; }` | The room Link entered is ready to play (the way through a door or an entrance over): the time to put sprites in it (one put during RoomEntered on a door's way is cleared with the old room's). |
 | `GameEvent<StartingPointArgs> StartingPointLoading { get; }` | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
 | `GameEvent<TerrainArgs> TerrainBroken { get; }` | Raised at once when Link breaks the overworld's ground: cuts grass or a bush, lifts a bush or a rock (to gather something there, for instance). |

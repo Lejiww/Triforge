@@ -10,7 +10,7 @@ public sealed class Message : IGameObject, IText
 A text of the game's text box: one of the game's own messages (a person's words, a sign, an item's text, a question...) or a mod's. Written in the notation of the game's texts (zelda3 assets/dialogue.txt): letters, [commands] - [Name], [Choose], [2] / [3] (lines 2 and 3), [Scroll], [Waitkey], [Speed 02], [Color 07]... - and symbols ([A], [Up], [Ankh]...); a text with no line command is cut into the box's lines by itself. Accented letters are drawn from the game's own (Game.Texts).
 
 ```csharp
-var m = Game.Texts[0x5C];            // the game's message 0x5C
+var m = Game.Texts[MessageId.GotMushroom];   // one of the game's messages
 m.Text = "Ah, [Name]! Take this.";   // shown instead of the game's, everywhere it shows
 m.SetText(() => $"You have {Game.Link.Rupees} rupees."); // made each time it shows
 m.Reset();                           // the game's own back

@@ -31,10 +31,15 @@ never references the engine and talks to the game only through files and the gam
   removed or deleted, never lost by a click). At its very first start it makes "My game" from what the game's
   folder held before profiles (`saves\`, `Mods\`, `settings.json`, copied).
 - Tests: `tools/run-hidden.ps1` and `live.sh` play the test copy itself as the profile (`--profile <copy>`);
-  `--no-profile` shows the game started alone. The launcher: `bash tools/launcher-shots.sh OUT page...` (its HTML in a
-  hidden Chrome with a copy's real state, `--TF_STATE`; the real window does not draw on the hidden desktop: the owner
-  looks at it), `--TF_SELFTEST=<log>` (every profile button's work and the options through the game, on a copy given by
-  `--GAME`: never the owner's), `--TF_BRIDGETEST=<log>` (the page's first report through the real bridge); the real page, hidden: `--DEVPORT=<port>` then
+  `--no-profile` shows the game started alone. The launcher: `bash tools/launcher-shots.sh [--game=<copy>]
+  [--size=W,H] [--catalog=<file>] [--news=<file>] [--allow-local] OUT page...` (its HTML in a hidden Chrome, made
+  still - no opening picture, no animation -, with a copy's real state and what the program would answer about the
+  mods, the catalogue and the news, `--TF_STATE`; `--keep` only prepares `local/launcher-ui/index.html`, for a tool
+  that drives the page; the real window does not draw on the hidden desktop: the owner looks at it),
+  `--TF_SELFTEST=<log>` (every profile button's work and the options through the game, then the news, the catalogue
+  and the mods' protections - `Shell/SelfTestCatalog`: a catalogue read from a file, its packages served by the
+  program itself on 127.0.0.1, never the internet; `--TF_TFMOD=<.tfmod>` a real mod, `--TF_TFMOD2` a newer version of
+  it for the updates -, on a copy given by `--GAME`: never the owner's), `--TF_BRIDGETEST=<log>` (the page's first report through the real bridge); the real page, hidden: `--DEVPORT=<port>` then
   `node tools/launcher-cdp.mjs <port> "<js>" [shot.png]` (evaluate, click, picture of the system's web view).
 - The page is given whole to the web view (`LoadRawString`: index.html with app.css and app.js in it, all inside the
   program); its logo and font come through the bridge (`asset`), mods' pictures inline in the state. WebView2 never
@@ -65,9 +70,7 @@ never references the engine and talks to the game only through files and the gam
    once the page's pictures are decoded and its clips can play, never before 1.4 s: no empty frame shows), the
    profile picker and Play, Continue, every profile listed (each one's own game files, achievements and saves are in
    its page, never on the home page),
-   **the news** (`src/Triforge.Launcher/news.json`: inside the program, and the repository's copy online when it can be
-   read, kept in LauncherData
-ews.json; the newest shown; an item may have a link).
+   **the news** (below: "The news and the version announced").
 5. **A profile's picture, clips** (done) — the game takes short clips of the player's own game (Host/Moments: when a
    scene has shown steadily - water, a room lit by torches, outdoors, the Dark World, the world map -, 3 s at 20
    pictures a second, 480 wide, encoded two a frame so the game never stops; saves\moments\<scene>.tfclip, a zip of
@@ -75,10 +78,10 @@ ews.json; the newest shown; an item may have a link).
    turbo or the tests unless --TF_PREVIEWS). The launcher plays them back and forth on a canvas (no seam): behind Play,
    behind a profile's top; a still on its cards; the picture chosen in its page (profile.json's cover). Nothing of the
    game is shipped: only the player's own pictures, on their computer.
-6. **Achievements, Saves** (done) — the game writes the achievements it knows (its own set and the loaded mods') to
+6. **Achievements** (done) — the game writes the achievements it knows (its own set and the loaded mods') to
    the profile's saves\achievements.json as it runs and as it closes; the launcher crosses it with each game file's
-   unlocks: a profile's Achievements tab (by source, earned / to earn, the clean ★, the secrets as ???), Saves (every
-   profile's game files and copies, each block headed by its profile).
+   unlocks: a profile's Achievements tab (by source, earned / to earn, the clean ★, the secrets as ???). There is no
+   Saves page: it only repeated what each profile's page shows (its game files, its copies, "Back up").
    **A profile's game options** (done): in each profile's page, its "Game options" tab (never in the launcher's own
    Settings), tabs and groups as in the game, its help, the original game's choice, "back to the original game's" per
    tab; the game got a Volume, a sound quality and the controller's stick (moves Link, dead zone) at the same time.
@@ -97,8 +100,8 @@ ews.json; the newest shown; an item may have a link).
    player's file (rom.sfc), which version it is (rom.json) and the game's data made from it (zelda3_assets.dat, by
    `Triforge.RomData`: the zelda3 asset tool in C#, byte for byte its file; made again from rom.sfc when
    `GameDataBuilder.Version` changes). The game is started with `--assets <that file>` (without it, as for the debug
-   profile and the tests, it reads its own Assets\zelda3_assets.dat). The USA and France versions make their data; the
-   others are recognised (`RomVersions`) and named to the player. Another version: its `RomLayout` (every address
+   profile and the tests, it reads its own Assets\zelda3_assets.dat). Every official version makes its data (USA, Europe,
+   France, Germany, Canada, Japan 1.0, 1.1, 1.2: a `RomLayout` each); any other ROM is named to the player and refused. Another version: its `RomLayout` (every address
    the extraction reads, the work unchanged; `tools/RomData/find_layout.py` proposes them, `RomDataCheck --versions`
    checks them); other languages' dialogue can already be added from their ROMs (`GameDataBuilder.Build(rom,
    dialogueRoms)`, the tool's --languages). **France**: its data is the same game (121 of the 165 assets identical to
@@ -113,13 +116,93 @@ ews.json; the newest shown; an item may have a link).
    version that wrote it: the profile's saves\names.lang notes that version and the name's letters, and the file
    select writes the name again in the tiles of the version played (`NameLanguages`; files never noted: the USA's). Found with
    `tools/RomData/find_code_tables.py` (the C's tables that differ), `find_code_refs.py`, `find_tables_best.py`. Tests: `--TF_SELFTEST` with `--TF_ROM=<rom>`.
-8. **Catalogue** (for the release) — browsing and installing from an online list (hosting and moderation: with a team).
+8. **Catalogue** (done) — the **Browse** page: the mods their authors published, searched and filtered by tag, each
+   with its page, its versions, installed in a click (below: "The catalogue").
 9. **Packaging** (done; publishing is for the release) — the launcher and the game together for Windows, macOS and
    Linux: `bash tools/package-release.sh <version>` (docs/dev/release.md); the mods that come with Triforge
    (`IncludedMods\`) go into the library at the first start (`Library.AddIncluded`).
 
+## The news and the version announced
+One file, `news.json`: `{ "latest": { "version", "date", "url", "notes" }, "items": [ { "date", "kind", "title",
+"text", "link" } ] }`. Its home is the repository `Lejiww/Triforge-news` (branch main, read at
+`raw.githubusercontent.com`; what goes there is kept in `local/catalog/Triforge-news`, with a README on publishing an
+item and announcing a version). `Model/News` reads, in this order, the copy inside the program
+(`src/Triforge.Launcher/news.json`), the copy kept from the last time (`LauncherData\news.json`) and the online one
+(4 s at most); a copy read later wins unless its newest date is older, so a correction published on the same day
+shows. `--NEWS=<address or file>` reads another one (not kept).
+- **A newer version**: when `latest.version` is above the launcher's own (`News.OwnVersion`), Home and Settings ›
+  About say "Triforge X is available" with a button that opens `latest.url` in the browser (http or https only).
+  Nothing is downloaded by the launcher.
+- Settings › About: the version, the guides (the wiki), the project page, and the license files found beside the game
+  (`LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`: opened as text files; a button only when the file is there).
+- The addresses the launcher opens or reads are in `Model/Links`.
+
+## The catalogue
+The repository `Lejiww/Triforge-mods` (what goes there is kept in `local/catalog/Triforge-mods`): **an index, not a
+store**. One file a mod, `mods/<Id>.json`, added by its author's pull request: id, name, author, description, license,
+website, repository, tags, icon / banner / screenshots (addresses), and `versions`: `version`, `api`, `dependencies`,
+`url` (the .tfmod in a release of the author's own repository), `sha256`, `size`, `date`, `changes`. `index.json`
+(`{ "format": 1, "updated", "mods": [...] }`) is every entry in one file, built after each merge
+(`tools/build_index.py`, the workflow `build-index.yml`); a pull request is checked by `tools/validate.py` (the main
+branch's copy of it, run by `validate.yml` with read rights only): fields, id = file name, reserved ids, https only,
+nothing published changed or removed (id, author, a version's url / sha256 / size / api / dependencies), and each new
+version downloaded and compared (size, SHA-256, the id, version, api and dependencies of the mod.json inside, the
+files it lists, no ROM nor game data). The package is read as data, never run. Both scripts have been run locally on
+real packages served on 127.0.0.1 (`--allow-local`, the tests' only).
+- `Model/Catalog` reads `index.json` (`Links.Catalog`; `--CATALOG=<address or file>` another one), 6 s at most, not
+  more often than every 5 minutes unless asked (Refresh), and keeps it in `LauncherData\catalog.json`: with no
+  internet the last list is shown and said to be so; nothing ever read: "The catalogue could not be reached", with
+  what still works. An entry that is not well formed is left out (id, version numbers, an address that is not https,
+  a SHA-256 that is not one); a `format` above the launcher's: "made for a newer Triforge".
+- **Installing** (`Catalog.Fetch`): the file is downloaded into `LauncherData\downloads` (https only; 200 MB at most
+  and never more than the index says; given up after 30 s of silence; its progress told to the page), its SHA-256
+  compared with the index's, the `id` and `version` of its mod.json too, and only then put in the library. The mods
+  it needs (`Catalog.Plan`: from the catalogue, those the library lacks) are listed and asked about once, then
+  downloaded the same way. Putting it in a profile stays the game's work (`--install-mods`).
+- **Versions**: the library keeps one version a mod, except a version asked by its number (a mod's Versions tab),
+  kept beside the others; the profile it goes into stays at it (profile.json's `kept`): no update offered, "Update
+  all" leaves it - what a multiplayer game on an older version needs.
+- **Updates**: a profile's mod has an update when the library or the catalogue holds a newer version this game can
+  load; its Update button, the profile's "Update all" and My mods' "Updates" filter use it.
+- **Pictures** of the catalogue are read by the program (`Catalog.Picture`: https, 4 MB, a real PNG / JPEG / GIF /
+  WebP by its first bytes, kept in `LauncherData\catalog-pictures`) and given to the page as data: the page itself
+  never reaches the internet.
+- **Compatibility** (`GameApi`): the game's modding API is the version of `Triforge.Api.dll` beside it (its assembly
+  version; 1.x means "not said": no warning). A mod loads when its `api` has the same major number and a minor not
+  above the game's. Shown wherever a mod is: Browse, My mods, a mod's page and each of its versions, a profile's
+  Mods tab ("X was made for another version of Triforge and will not load"), and asked about at Play.
+
+## What protects the player
+- **Where a mod comes from** is always said, never more: "From the catalogue" (its file is, byte for byte, one the
+  index lists), "Comes with Triforge", "Added by you". No "verified", no "safe": the catalogue checks that the file is
+  the author's, not what its code does, and its pages say so.
+- **A .tfmod added by hand** (picked or dropped) that the catalogue does not list is asked about once: "This mod does
+  not come from the catalogue. A mod is a program: only add mods from people you trust." (`ModsBridge.Offer` /
+  `Confirm`; the files accepted are remembered by their SHA-256 in `LauncherData\trusted.txt`).
+- **A shared profile** is opened first (`ProfileStore.Inspect`): its mods are listed, those not from the catalogue
+  marked (a mod counts as the catalogue's only when its .tfmod is one the index lists and its installed files are that
+  package's), and nothing is made before the player agrees. Its files are counted as they are written (20 000 files,
+  2 GB), none outside the profile, and a failed import leaves no folder.
+- **Installing**: `Library.InstallInto` puts the previous .tfmod aside and brings it back when the game refuses the new
+  one (the refused one removed); the game's answer is read whole (`ERROR <file>: why` lines, its exit code: 0, or 1
+  with those lines; anything else is a failure said as such), within 60 s, and kept in `LauncherData\install.log`.
+- **What a package says is not trusted**: mod.json is read up to 1 MB (bytes counted, not the size the zip claims), a
+  picture up to 8 MB; `ModInfo.Picture` only reads a picture (by its extension and its first bytes) inside the mod's
+  own folder or package, whatever path mod.json gives.
+- **The bridge** (`Shell/Bridge`): a request that cannot be read or that fails in an unexpected way is still answered
+  ("Something went wrong. Nothing was changed.", the detail in `LauncherData\launcher-error.log`), so no button stays
+  waiting. `rom.add`, `rom.recognise` and `data.addShared` only take a file the player picked in the system's dialog
+  during this session, of a sensible size and extension; a dropped file is refused past 200 MB.
+
+## Accessibility
+The page has its landmarks (the menu, the page), tabs with their roles and the arrow keys, every action a real
+button, dialogs announced as such (the keyboard kept inside, Escape, the focus given back to what opened them), a
+visible focus ring everywhere, a live region for the short messages, and "Reduce motion" (also taken from the
+system's own setting). Checked on the still pages at 1024 x 700 and 1920 x 1080 with axe-core (no finding) and by
+keyboard.
+
 ## Tools (docs/dev/editor.md)
-The menu's **Tools** page lists the tools that change the game itself (the Map Editor; the others marked "Later").
+The menu's **Tools** page presents the GD Editor (what it is, in plain words) and lists the player's projects.
 Each works on a whole game data: New game data (a whole copy of another, `GameData.CreateFrom`: `edited`, `base`, an
 id of its own, never made again from a ROM) or Change a game data; then the launcher opens the editor on it
 (`GameInstall.OpenEditor`: `--launcher --assets --name --id`). Played as any other game data, with the profile's mods.

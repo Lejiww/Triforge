@@ -33,9 +33,9 @@ public interface IPlace : IGameObject
 /// The world as objects (<see cref="Game.World"/>): the place Link is in, the rooms, the overworld's areas, the
 /// entrances, the dungeons, and the events of coming into a place and leaving it.
 /// <code>
-/// Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == 0x104) Game.Texts.Show("Home!"); });
-/// Game.World.Rooms[0x104].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 10, 12)));   // a cucco at home
-/// Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, 0x0034);
+/// Game.Events.World.RoomEntered.Subscribe(e => { if (e.Room.Id == RoomId.LinksHouse) Game.Texts.Show("Home!"); });
+/// Game.World.Rooms[RoomId.LinksHouse].Change(r => r.Sprites.Add(new RoomSprite(SpriteId.Cucco, 10, 12)));   // a cucco at home
+/// Game.World.Areas[AreaId.LinksHouse].SetTile(10, 20, OverworldTile.Grass);
 /// </code>
 /// </summary>
 public sealed partial class WorldRegistry
@@ -107,12 +107,17 @@ public sealed class Room : IPlace
     internal int Number { get; }
     int IPlace.Id => Number;
 
+    /// <summary>Always <see cref="PlaceKind.Room"/>.</summary>
     public PlaceKind Kind => PlaceKind.Room;
     /// <summary>Which room it is: one of the game's by its name, or a mod's (<see cref="RoomRegistry.NewId"/>).</summary>
     public RoomId Id => (RoomId)Number;
+    /// <summary>Its <see cref="RoomId"/>'s name for a room that has one; else "room" and its number.</summary>
     public string Name => Enum.IsDefined(Id) ? Id.ToString() : $"room 0x{Number:X3}";
+    /// <summary>Always true: a room is never removed.</summary>
     public bool Exists => true;
+    /// <inheritdoc/>
     public PropertyBag Properties { get; } = new();
+    /// <summary>Link is in this room now.</summary>
     public bool IsHere => WorldRegistry.Instance.IsIndoors && dungeon_room_index == Number;
 
     /// <summary>One of the game's rooms (else a mod's new id).</summary>
@@ -209,6 +214,7 @@ public sealed class Room : IPlace
     /// <summary>The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null.</summary>
     public (RoomId TopLeftRoom, int WidthRooms, int HeightRooms)? BigRoom => RoomRegistry.Instance.BigRoomOf(Number) is { } b ? ((RoomId)b.TopLeftRoom, b.WidthRooms, b.HeightRooms) : null;
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }
 
@@ -246,14 +252,18 @@ public sealed partial class Area : IPlace
 
     internal Area(AreaId id) { Id = id; _id = (int)id; }
 
+    /// <summary>Always <see cref="PlaceKind.Area"/>.</summary>
     public PlaceKind Kind => PlaceKind.Area;
     /// <summary>Which area it is.</summary>
     public AreaId Id { get; }
     int IPlace.Id => _id;
     /// <summary>Its name in the API ("LinksHouse"; "area 0x83" for one with none).</summary>
     public string Name => Enum.IsDefined(Id) ? Id.ToString() : $"area 0x{_id:X2}";
+    /// <summary>Always true: an area is never removed.</summary>
     public bool Exists => true;
+    /// <inheritdoc/>
     public PropertyBag Properties { get; } = new();
+    /// <summary>Link is outdoors in this area now (false while no game is being played).</summary>
     public bool IsHere => !WorldRegistry.Instance.IsIndoors && WorldRegistry.Instance.IsPlaying && overworld_area_index == _id;
 
     /// <summary>In the Dark World.</summary>
@@ -352,6 +362,7 @@ public sealed partial class Area : IPlace
     /// <summary>Something here was changed through this object.</summary>
     public bool IsChanged { get; private set; }
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }
 
@@ -367,6 +378,7 @@ public sealed class AreaRegistry : IEnumerable<Area>
         ? _all.TryGetValue(id, out var a) ? a : _all[id] = new Area(id)
         : throw new ArgumentOutOfRangeException(nameof(id), $"no area 0x{(int)id:X}");
 
+    /// <summary>Walks every area by its number: the Light World's, the Dark World's, then the special ones.</summary>
     public IEnumerator<Area> GetEnumerator()
     {
         for (int i = 0; i < 0xA0; i++)
@@ -483,6 +495,7 @@ public sealed class Entrance
         GameData.Instance.Assets.Replace(asset, b);
     }
 
+    /// <summary>Its name and the room it leads into, for logs.</summary>
     public override string ToString() => $"{Name} -> room 0x{Room:X3}";
 }
 
@@ -566,5 +579,6 @@ public sealed class Dungeon
         GameFile.Instance.SetWord(offset, on ? w | m : w & ~m);
     }
 
+    /// <summary>Its <see cref="Name"/>.</summary>
     public override string ToString() => Name;
 }

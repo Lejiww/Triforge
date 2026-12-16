@@ -10,9 +10,9 @@ public sealed class GameTime
 The world's time: the hour and the days, the seasons and the moon, the sun's course and the night's depth. A mod that makes time pass (Living World) drives it: it moves [GameTime.Minutes](GameTime) on, tells the sun's hours and how dark it is where Link is; every mod reads it the same way. With no such mod, time stands at 8:00 of the first day of spring, in full daylight. [EventHub.Time](EventHub) tells every mod of a new hour, day or season.
 
 ```csharp
-if (Game.Time.IsNight && Game.Time.Season == Season.Winter) ...
+bool winterNight = Game.Time.IsNight && Game.Time.Season == Season.Winter;
 Game.Time.SetHour(20);   // on to the next 8 in the evening
-Game.Events.Time.DayChanged.Subscribe(e => ...);   // a new day
+Game.Events.Time.DayChanged.Subscribe(e => Game.Log.Write("Example", "A new day"));
 ```
 
 **Reached with** `Game.Time`

@@ -10,8 +10,8 @@ public sealed class GameWeather
 The world's weather: what the sky does now, and the snow on the ground. A mod that makes the weather (Living World) drives it; every mod reads it the same way. With no such mod, the sky stays clear. [EventHub.Weather](EventHub) tells every mod when it changes.
 
 ```csharp
-if (Game.Weather.Here == WeatherKind.Storm) ...   // where Link is
-Game.Events.Weather.Changed.Subscribe(e => ...);   // e.Previous, e.Current
+bool storm = Game.Weather.Here == WeatherKind.Storm;   // where Link is
+Game.Events.Weather.Changed.Subscribe(e => Game.Log.Write("Example", e.Previous + " then " + e.Current));
 ```
 
 **Reached with** `Game.Weather`

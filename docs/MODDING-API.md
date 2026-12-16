@@ -1,9 +1,15 @@
-# Triforge modding API reference (ModApi 13.0)
+# Triforge modding API reference (ModApi 14.0)
 
 Every public type and member, with its signature and its comment, generated from the libraries: `docs/api/`
 (`dotnet run --project tools/ApiReference` after a build). This file: the API explained, with examples.
 
-ModApi 13.0 (2026-12-12): the last numbers named. Every sheet has its name (`SpriteSheetId.GanonBat`,
+ModApi 14.0: the API's version is the library's own and is checked (a mod's library records the one it was built
+with; another major version, or a newer minor one, is refused when the package is installed and when the mod loads);
+a package goes through the API alone; room content by named constructors (`FromStored` for the game's bytes),
+`RoomDefinition` in properties with `CopyLookFrom`; a mod world's areas as `WorldCell`; named event commands
+(`EventCommand.Say`, `Give`...); `World.CameOutdoors`, `Damaging`. Every change of every version: `docs/API-CHANGELOG.md`.
+
+ModApi 13.0: the last numbers named. Every sheet has its name (`SpriteSheetId.GanonBat`,
 `EtherSpell`, `DungeonMapFloors`, `IntroLegend`...; `BackgroundSheetId.SpecialAreas1`, `WaterAnimatedTiles1`...: no
 `SheetNNN` left; `DarkWorldCommon4` / `LightWorldCommon4` are `MountainAnimatedTiles2` / `WaterAnimatedTiles2`, what the
 game loads them for). `Game.Graphics.Object(room, obj, layer)` takes a `RoomObject`, or a `RoomObjectId` and its size, a
@@ -46,8 +52,8 @@ the public API (`tools/ApiCheck` compiles them against it, so an internal member
 `Make` factories are gone; `RoomObject.Chest / BigChest / Pot`, `RoomSprite.KeyDrop` stay).
 - The events with commands (RPG Maker's) are public: `Game.Scripts` - `Use(EventBook)` / `UseFile(path)`, `Book`,
   `IsRunning`, `Commands` (the catalogue, `EventCommands`), `Switch(n)` / `SetSwitch(n, on)`, `Variable` /
-  `SetVariable`, `SelfSwitch` / `SetSelfSwitch(ScriptEvent, 'A')`, `CallCommon(id)` / `CallCommon(name)`,
-  `Run(IEnumerable<EventCommand>)` (a list of commands from code: `new EventCommand("text", "Hello [Name]!")`),
+  `SetVariable`, `SelfSwitch` / `SetSelfSwitch(ScriptEvent, 'A')`, `CallCommon(CommonEvent)` / `CallCommon(name)`,
+  `Run(IEnumerable<EventCommand>)` (a list of commands from code: `EventCommand.Say("Hello [Name]!")`, `EventCommand.Give(ReceiptId.Bow)`; any other kind: `new EventCommand("loop")`),
   `Describe`, `SavedValues`; the types `EventBook`, `ScriptEvent`, `EventPage`, `EventCommand`, `CommonEvent`,
   `EventTrigger`, `EventMove`, `EventPriority`, `StoryGate` / `GateKind`.
 - `Game.Log.Write / Warning / Error` (Mods/mods.log). `Game.Events.World.RoomReady`: the room Link entered is ready to
@@ -92,7 +98,7 @@ JSON definitions' `Game.Data.Definitions.Applied`. The texts' events are `Game.E
 (`MessageShowingArgs`: `Message`, `Text`, `Skip`, `Answer`, `HasChoice`); `Game.Events.World.AreaEntered` /
 `RoomEntered` give the `Area` / `Room` objects (`Game.World.Entered` / `Left` gone), `RoomLeft`, `RoomDrawn`,
 `DoorTaken`, `StartingPointLoading` are events; `Sprites.Killed` is `Died`, one `SpriteArgs(Sprite, Amount)`;
-`DamageArgs.Weapon` / `DamageClass`; `EntranceArgs` gives the `Entrance`, `Room`, `Area` objects and takes a `Message`.
+`DamageArgs.Weapon` / `BySword` / `ByHammer` / `IsUnknownSource`; `EntranceArgs` gives the `Entrance`, `Room`, `Area` objects and takes a `Message`.
 `Facing` everywhere (the `Direction` enum and `Game.Link.Direction` gone). The game's people: `PersonId` (`GameNpc`),
 `Person.IsSolid` / `IsHopping`, `Game.Graphics.PersonPicture`. Items: `ItemId` (`GameItem`); `Game.Items[...]` gives
 the `Item` objects (`Level`, `Has`, `Name`, `Icon`, `IconAt(level, fromGameData)`, `Equip`, `OwnedLevel`), `Bottles`
@@ -193,7 +199,7 @@ public abstract class Mod
     public virtual string Author => "";           // required
     public virtual string Description => "";      // required: one or two sentences (Options > MODS help)
     public virtual string Website => "";
-    public virtual Version ApiVersion => ModApi.Version;   // refused if major differs or minor is newer
+    public Version ApiVersion { get; }   // read from the mod's library (the API it was built with): refused if major differs or minor is newer
     public virtual string[] Dependencies => [];   // "Id" or "Id>=1.2", loaded first; missing, older, broken or circular stops this mod
     public ModContext Context { get; }            // set before Load
     public abstract void Load(ModContext context);          // initialization: events, sprites, items, rooms, worlds...
@@ -269,7 +275,7 @@ A throwing handler is logged once and skipped.
 | `Game.Events.Game.Saving` | `FrameArgs` | 3.2: the game is writing the file played to its save: put the mod's latest state into `ctx.FileData` now (written right after with the game file) |
 | `Game.Events.World.AreaEntered` | `AreaArgs(Area Area, ModWorld World)` (`IsDarkWorld`) | overworld area shown (the `Area` object; World: the mod's world, null the game's) |
 | `Game.Events.World.RoomEntered` | `RoomArgs(Room Room)` | building/dungeon room shown |
-| `Game.Events.World.RoomLeft` | `AreaArgs` | Link left a room for the overworld, the area loaded but not shown yet (before the bunny check) |
+| `Game.Events.World.CameOutdoors` | `AreaArgs` | Link left a room for the overworld, the area loaded but not shown yet (before the bunny check) |
 | `Game.Events.World.RoomDrawn` | `RoomArgs` | a room was just drawn, before its tiles are read for walking: `e.Room.SetDrawnTile(x, y, tile)` |
 | `Game.Events.World.DoorTaken` | `DoorArgs(int Door)` | Link entered an overworld door (its place in the door table) |
 | `Game.Events.World.StartingPointLoading` | `StartingPointArgs(int Point)` | a starting point is loaded (death, save and quit, the spawn menu) |
@@ -286,8 +292,8 @@ A throwing handler is logged once and skipped.
 | `Game.Events.Sprites.Loading` | `SpriteLoadingArgs` (`Type` a `SpriteId`, `X`, `Y`, `Area`, `Cancel` settable) | at once: a sprite placed in the game's overworld area is about to come in as its place nears the view; `Cancel` keeps it away for now, tried again whenever its place comes near (people at home at night: Extended+'s Village/NightFolk) |
 | `Game.Events.Sprites.Spawned` / `Died` / `Removed` | `SpriteArgs(Sprite Sprite, int Amount)` | appeared / began to die (8.8: the bosses and their parts too, as the game kills them) / gone (a removed sprite still tells its type and kind) |
 | `Game.Events.Sprites.Damaged` | `SpriteArgs` (`Amount`: hit points lost) | a sprite lost health |
-| `Game.Events.Player.BeforeDamage` | `DamageArgs` (`Amount` settable, `Cancel`) | at once, during the frame, before Link loses health: change or cancel it |
-| `Game.Events.Sprites.BeforeDamage` | `DamageArgs` (`Sprite`, `Amount` settable, `Cancel`, `Weapon`, `BySword`, `ByHammer`, `DamageClass`) | at once, before any sprite (game's or mod's) loses health |
+| `Game.Events.Player.Damaging` | `DamageArgs` (`Amount` settable, `Cancel`) | at once, during the frame, before Link loses health: change or cancel it |
+| `Game.Events.Sprites.Damaging` | `DamageArgs` (`Sprite`, `Amount` settable, `Cancel`, `Weapon`, `BySword`, `ByHammer`, `IsUnknownSource`) | at once, before any sprite (game's or mod's) loses health |
 | `Game.Events.Program.Launched` / `Quitting` | `FrameArgs` | 8.8: every mod loaded, before the first frame and the startup screens (once) / the game closing (write what the mod keeps) |
 | `Game.Events.Program.Paused` / `Resumed` | `FrameArgs` | 8.8: the game paused under a menu (pause menu, options, a pausing mod screen) / runs again |
 | `Game.Events.Title.Starting` | `CancelArgs` (`Cancel` settable, `Frame`) | 8.8: the intro starts (game started, reset), after its first frame; `Cancel` skips it: the file select as soon as the game is set up |
@@ -1218,7 +1224,7 @@ Game.Graphics {
 }
 ModImage: uint[] GetPixels(); ModImage Crop(x, y, w, h, flipX); static Compose(w, h, params pieces);
           static Strip(params ModImage[] frames); Recolor(Func<uint, uint>); Half();
-DamageArgs (Game.Events.Sprites.BeforeDamage): int Class (the game's damage class, -1 unknown), bool BySword, ByHammer, By(Weapon)
+DamageArgs (Game.Events.Sprites.Damaging): int Class (the game's damage class, -1 unknown), bool BySword, ByHammer, By(Weapon)
 ```
 Read at run time from the player's game data: a mod ships only which sheet / tile / palette (numbers), never the
 pictures. Find a monster's tiles with the Probe: PROBE=capture:TT PCAPROOM=RRR (or PCAPAREA=AA:X:Y) writes each frame
@@ -1544,7 +1550,7 @@ sealed class RoomDefinition
                      // SpriteGraphics, RoomEffect Effect, RoomTag Tag1, RoomTag Tag2, HoleDestination, StairDestination(i) / SetStairDestination(i, room)  (low bytes)
     int Floor1, Floor2, Layout, StartQuadrant;
     List<RoomObject>[] Objects;   // 3 layers          List<RoomDoor>[] Doors;   // after each layer
-    byte SpriteSort; List<RoomSprite> Sprites; List<RoomSecret> Secrets; List<RoomChest> Chests;
+    bool SortsSpritesByFloor; List<RoomSprite> Sprites; List<RoomSecret> Secrets; List<RoomChest> Chests;
     List<RoomModSprite> ModSprites;   // mods' sprites spawned at each entry: (ModSpriteType, x, y room pixels)
     List<RoomBlock> Blocks; List<RoomTorch> Torches;   // new rooms: up to 16 together (the room's object slots)
     ushort Telepathy; bool PitsHurt; RoomDefinition Clone();
@@ -1578,7 +1584,7 @@ ModDungeon ctx.CreateDungeon(id): Number (0x20+), DungeonId (give as AddLike's d
     // with its map all the rooms given by AddRoom, where Link is, with its compass the boss's room and the rooms
     // whose chests are not all open (rooms placed by id: 16 x 16 a bank)
 RoomDefinition: HoleDestination / StairDestination(i) / SetStairDestination(i, room) take full room ids
-    (TravelHigh[5]: high bytes, -1 = the current bank); staircases 2 and 3 are also the left / right teleport edges
+    (CopyDestinationsFrom(room) takes another room's); staircases 2 and 3 are also the left / right teleport edges
 Game.World.Entrances { int Count; EntranceId AddLike(EntranceId existing, room, DungeonId? dungeon /*None: none*/, MusicTrack? music);
     int RoomOf(EntranceId); void Redirect(EntranceId from, EntranceId to); void AddOverworldDoor(AreaId area, tileX, tileY, EntranceId);
     EntranceId RedirectDoor(door, EntranceId to, label); EntranceId RedirectHole(hole, EntranceId to); EntranceId DoorEntrance(door); }

@@ -11,8 +11,8 @@ namespace Triforge.Api;
 /// <code>
 /// new Cutscene()
 ///     .Walk(Game.Link.X, Game.Link.Y - 48).Face(Facing.Down)
-///     .CameraTo(x, y).Wait(60).Say("Look!").CameraBack()
-///     .Do(() => Game.Sound.Play(0x1b))
+///     .CameraTo(Game.Link.X + 96, Game.Link.Y).Wait(60).Say("Look!").CameraBack()
+///     .Do(() => Game.Sound.PlayEffect(SoundEffect.SwordSwing1))
 ///     .Start();
 /// </code>
 /// One cutscene runs at a time; starting one while another runs queues it after.

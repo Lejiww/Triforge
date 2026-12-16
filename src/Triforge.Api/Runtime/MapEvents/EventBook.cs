@@ -21,6 +21,7 @@ public sealed class EventBook
     /// <summary>The file beside the game data.</summary>
     public const string FileName = "zelda3_events.json";
 
+    /// <summary>The file format's version, written in the file (1).</summary>
     public int Version { get; set; } = 1;
     /// <summary>The switches' names (switch n is Switches[n - 1]).</summary>
     public List<string> Switches { get; set; } = new();
@@ -29,10 +30,13 @@ public sealed class EventBook
     /// <summary>The story's gates the project sets (null or none: the game's own); <see cref="GameState.Gates"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<StoryGate> Gates { get; set; }
+    /// <summary>Every map's events, all maps together (each names its map in <see cref="ScriptEvent.Map"/>).</summary>
     public List<ScriptEvent> Events { get; set; } = new();
+    /// <summary>The common events.</summary>
     public List<CommonEvent> Common { get; set; } = new();
     /// <summary>The next event's id: ids are never given twice (a deleted event's self switches, a call to a deleted common event, stay theirs).</summary>
     public int NextEventId { get; set; }
+    /// <summary>The next common event's id: ids are never given twice (see <see cref="NewCommonId"/>).</summary>
     public int NextCommonId { get; set; }
 
     /// <summary>A new event's id, never given before.</summary>
@@ -51,6 +55,7 @@ public sealed class EventBook
         return id;
     }
 
+    /// <summary>Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written (<see cref="WriteBeside"/>).</summary>
     public bool IsEmpty => Events.Count == 0 && Common.Count == 0 && (Gates == null || Gates.Count == 0) && System.Linq.Enumerable.All(Switches, string.IsNullOrWhiteSpace) && System.Linq.Enumerable.All(Variables, string.IsNullOrWhiteSpace);
 
     private static readonly JsonSerializerOptions kJson = new()
@@ -60,7 +65,9 @@ public sealed class EventBook
         Converters = { new JsonStringEnumConverter() },
     };
 
+    /// <summary>The book as the JSON text its file holds (indented, default values left out, enums by name).</summary>
     public string ToJson() => JsonSerializer.Serialize(this, kJson);
+    /// <summary>A book read from its JSON text. An event read without a page gets an empty one, a common event without commands an empty list.</summary>
     public static EventBook FromJson(string json)
     {
         var b = JsonSerializer.Deserialize<EventBook>(json, kJson) ?? new EventBook();
@@ -77,6 +84,7 @@ public sealed class EventBook
         return path != null && File.Exists(path) ? FromJson(File.ReadAllText(path)) : new EventBook();
     }
 
+    /// <summary>The path of the events' file beside a game data file (same folder, <see cref="FileName"/>); null when <paramref name="assetsFile"/> is null or empty.</summary>
     public static string PathBeside(string assetsFile) =>
         string.IsNullOrEmpty(assetsFile) ? null : Path.Combine(Path.GetDirectoryName(Path.GetFullPath(assetsFile)) ?? "", FileName);
 
@@ -89,9 +97,14 @@ public sealed class EventBook
         File.Move(path + ".new", path, true);
     }
 
+    /// <summary>A copy that shares nothing with this book (written to JSON and read back).</summary>
     public EventBook Clone() => FromJson(ToJson());
 
+    /// <summary>A switch's name: the book's for its own switches (1 and up), the game's for the game's own (9001 and up). Empty when it has none.</summary>
+    /// <param name="n">The switch's number.</param>
     public string SwitchName(int n) => GameState.IsGame(n) ? GameState.Switch(n)?.Name ?? "" : n >= 1 && n <= Switches.Count && !string.IsNullOrWhiteSpace(Switches[n - 1]) ? Switches[n - 1] : "";
+    /// <summary>A variable's name: the book's for its own variables (1 and up), the game's for the game's own (9001 and up). Empty when it has none.</summary>
+    /// <param name="n">The variable's number.</param>
     public string VariableName(int n) => GameState.IsGame(n) ? GameState.Variable(n)?.Name ?? "" : n >= 1 && n <= Variables.Count && !string.IsNullOrWhiteSpace(Variables[n - 1]) ? Variables[n - 1] : "";
 
     /// <summary>The key of an overworld area's map (its top left screen), for <see cref="ScriptEvent.Map"/>.</summary>
@@ -110,25 +123,35 @@ public sealed class EventBook
 /// <summary>An event of a map: its place (16-pixel tiles from the map's top left), its pages (the last one whose conditions hold is the one at work).</summary>
 public sealed class ScriptEvent
 {
+    /// <summary>Its id, unique in the book and never given again (<see cref="EventBook.NewEventId"/>): commands name an event by it, and its self switches are kept under it.</summary>
     public int Id { get; set; }
+    /// <summary>A name for the maker; the game does not show it.</summary>
     public string Name { get; set; } = "";
+    /// <summary>The map it is on, as a key: <see cref="EventBook.MapKey(AreaId)"/>, <see cref="EventBook.MapKey(RoomId)"/> or <see cref="EventBook.FieldKey"/>.</summary>
     public string Map { get; set; } = "";
+    /// <summary>Its place along x, in 16-pixel tiles from the map's left.</summary>
     public int X { get; set; }
+    /// <summary>Its place along y, in 16-pixel tiles from the map's top.</summary>
     public int Y { get; set; }
+    /// <summary>Its pages, at least one. The last one whose conditions hold is at work; when none holds the event is not there.</summary>
     public List<EventPage> Pages { get; set; } = new() { new EventPage() };
 }
 
 /// <summary>A common event: called by a command, or run on its own (autorun, parallel) while its switch is on.</summary>
 public sealed class CommonEvent
 {
+    /// <summary>Its id, unique among the common events and never given again (<see cref="EventBook.NewCommonId"/>): the "common" command calls it by this number.</summary>
     public int Id { get; set; }
+    /// <summary>A name for the maker; the game does not show it.</summary>
     public string Name { get; set; } = "";
     /// <summary>Call: only when a command calls it; Autorun / Parallel: while <see cref="Switch"/> is on.</summary>
     public EventTrigger Trigger { get; set; } = EventTrigger.Call;
+    /// <summary>The switch that must be on for it to run on its own (Autorun, Parallel); 0: it never runs on its own. Not used when only a command calls it.</summary>
     public int Switch { get; set; }
     /// <summary>The game's scene that starts it (<see cref="EventTrigger.Scene"/>: a StoryEvent's name).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Scene { get; set; }
+    /// <summary>Its commands, run first to last.</summary>
     public List<EventCommand> Commands { get; set; } = new();
 }
 
@@ -172,9 +195,11 @@ public sealed class EventPage
 {
     /// <summary>Switch on (0: no condition).</summary>
     public int Switch1 { get; set; }
+    /// <summary>A second switch that must be on too (0: no condition).</summary>
     public int Switch2 { get; set; }
     /// <summary>Variable at least <see cref="VariableAtLeast"/> (0: no condition).</summary>
     public int Variable { get; set; }
+    /// <summary>The least value <see cref="Variable"/> must have for the page to be at work.</summary>
     public int VariableAtLeast { get; set; }
     /// <summary>The event's own switch on: A, B, C or D (empty: no condition).</summary>
     public string SelfSwitch { get; set; } = "";
@@ -206,10 +231,12 @@ public sealed class EventPage
     public bool Stepping { get; set; } = true;
     /// <summary>It keeps facing the same way as it moves (RPG Maker's "Direction fix").</summary>
     public bool FixedFacing { get; set; }
+    /// <summary>What starts the page's commands (by default Link facing it presses A).</summary>
     public EventTrigger Trigger { get; set; } = EventTrigger.Action;
     /// <summary>The game's scene that starts it (<see cref="EventTrigger.Scene"/>: a StoryEvent's name; GameScenes).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string Scene { get; set; }
+    /// <summary>Its commands, run first to last.</summary>
     public List<EventCommand> Commands { get; set; } = new();
 }
 
@@ -223,7 +250,8 @@ public sealed class EventCommand
     public EventCommand() { }
 
     /// <summary>A command of a kind (<see cref="EventCommands.All"/>: its op and what its numbers and text are), e.g.
-    /// <c>new EventCommand("text", "Hello!")</c>, <c>new EventCommand("item", null, (int)ReceiptId.Bow)</c>.</summary>
+    /// <c>new EventCommand("loop")</c>. The most used have a name: <see cref="Say"/>, <see cref="Give"/>, <see cref="Wait"/>,
+    /// <see cref="SetSwitch"/>...</summary>
     public EventCommand(string op, string text = null, params int[] numbers)
     {
         Op = op ?? throw new ArgumentNullException(nameof(op));
@@ -238,13 +266,39 @@ public sealed class EventCommand
     /// <summary>Its text (a message, a name; empty when its kind has none).</summary>
     public string T { get; set; } = "";
 
+    // ---- The commands most used, by name (any other: the constructor with its kind, see Game.Scripts.Commands) ----
+
+    /// <summary>Shows a text in the text box (the game's notation: [Name], [2], [3], [Scroll], [Waitkey]...).</summary>
+    public static EventCommand Say(string text) => new("text", text);
+    /// <summary>Shows one of the game's own messages.</summary>
+    public static EventCommand ShowMessage(MessageId message) => new("message", null, (int)message);
+    /// <summary>Waits a number of frames (60: a second).</summary>
+    public static EventCommand Wait(int frames) => new("wait", null, frames);
+    /// <summary>Link receives an item, holding it up as the game does.</summary>
+    public static EventCommand Give(ReceiptId item) => new("item", null, (int)item);
+    /// <summary>Turns a switch of the book on or off.</summary>
+    public static EventCommand SetSwitch(int number, bool on) => new("switch", null, number, number, on ? 1 : 0);
+    /// <summary>Turns a switch of the book the other way.</summary>
+    public static EventCommand ToggleSwitch(int number) => new("switch", null, number, number, 2);
+    /// <summary>Adds rupees (below 0: takes some away).</summary>
+    public static EventCommand ChangeRupees(int rupees) => new("rupees", null, rupees);
+    /// <summary>Heals Link (below 0: hurts him), in eighths of a heart (8: a heart).</summary>
+    public static EventCommand ChangeHealth(int eighthsOfAHeart) => new("hearts", null, eighthsOfAHeart);
+    /// <summary>Runs a common event's commands, then goes on.</summary>
+    public static EventCommand CallCommon(CommonEvent common) => new("common", null, (common ?? throw new ArgumentNullException(nameof(common))).Id);
+    /// <summary>A note for the maker (does nothing).</summary>
+    public static EventCommand Comment(string note) => new("comment", note);
+
     /// <summary>Its i-th number, or <paramref name="fallback"/> when it has fewer.</summary>
     public int Arg(int i, int fallback = 0) => i < N.Length ? N[i] : fallback;
     /// <summary>A copy of it.</summary>
     public EventCommand Copy() => new() { Op = Op, N = (int[])N.Clone(), T = T };
 }
 
-/// <summary>How a story gate opens (<see cref="StoryGate"/>).</summary>
+/// <summary>
+/// How a story gate opens (<see cref="StoryGate"/>): Game, by the game's own rule (the gate is left alone); Always;
+/// Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A.
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<GateKind>))]
 public enum GateKind { Game, Always, Never, Switch, Variable, Item }
 
@@ -256,6 +310,7 @@ public sealed class StoryGate
 {
     /// <summary>The gate: a StoryRule's name (MasterSword, CastleBarrier, GanonsTower, MoonPearl).</summary>
     public string Rule { get; set; } = "";
+    /// <summary>How the gate opens (<see cref="GateKind.Game"/>: left to the game's own rule).</summary>
     public GateKind Kind { get; set; }
     /// <summary>The switch, the variable or the item (an ItemId).</summary>
     public int A { get; set; }

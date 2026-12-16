@@ -14,9 +14,9 @@ public enum WeatherKind { Clear, Cloudy, Rain, Storm, Snow, Fog, Blizzard }
 /// dark it is where Link is; every mod reads it the same way. With no such mod, time stands at 8:00 of the first day of
 /// spring, in full daylight. <see cref="EventHub.Time"/> tells every mod of a new hour, day or season.
 /// <code>
-/// if (Game.Time.IsNight &amp;&amp; Game.Time.Season == Season.Winter) ...
+/// bool winterNight = Game.Time.IsNight &amp;&amp; Game.Time.Season == Season.Winter;
 /// Game.Time.SetHour(20);   // on to the next 8 in the evening
-/// Game.Events.Time.DayChanged.Subscribe(e => ...);   // a new day
+/// Game.Events.Time.DayChanged.Subscribe(e => Game.Log.Write("Example", "A new day"));
 /// </code>
 /// </summary>
 public sealed class GameTime
@@ -117,10 +117,6 @@ public sealed class NightLights
     /// <summary>How dark the deepest night gets, in % (100: dark, a dim blue world; 300: a deep night; 500: nearly black).</summary>
     public float Darkness { get; set; } = 300;
 
-    /// <summary>Not used: at night Link carries no light of his own, only his lamp's (<see cref="LampRadius"/>), as the
-    /// HD lights come only from flames and the lamp. Kept for the mods built before 8.1.</summary>
-    [Obsolete("Link carries no light of his own at night, only his lamp's: use LampRadius.")]
-    public float Radius { get; set; } = 40;
 
     /// <summary>The light Link carries at night once he has the lamp, its radius in game pixels (0: none).</summary>
     public float LampRadius { get; set; } = 60;
@@ -134,8 +130,8 @@ public sealed class NightLights
 /// drives it; every mod reads it the same way. With no such mod, the sky stays clear. <see cref="EventHub.Weather"/>
 /// tells every mod when it changes.
 /// <code>
-/// if (Game.Weather.Here == WeatherKind.Storm) ...   // where Link is
-/// Game.Events.Weather.Changed.Subscribe(e => ...);   // e.Previous, e.Current
+/// bool storm = Game.Weather.Here == WeatherKind.Storm;   // where Link is
+/// Game.Events.Weather.Changed.Subscribe(e => Game.Log.Write("Example", e.Previous + " then " + e.Current));
 /// </code>
 /// </summary>
 public sealed class GameWeather

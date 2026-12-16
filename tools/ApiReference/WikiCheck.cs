@@ -9,7 +9,8 @@ using System.Text.RegularExpressions;
 /// the pages written by hand when none is named) are gathered in one project and built:
 /// a block with a type in it is taken as it is; one with members (public override void Load...) is put in a mod's
 /// class; anything else is put in a mod's Load, where <c>context</c> is the mod's context. An error names the page
-/// and its line. --work DIR: where the project is made (local/wikicheck).
+/// and its line. With no page named, the examples of the API's own comments (the library's XML beside the build) are
+/// built too, each named by its member. --work DIR: where the project is made (local/wikicheck).
 /// </summary>
 internal static class WikiCheck
 {
@@ -114,6 +115,57 @@ internal static class WikiCheck
             }
         }
 
+        // the examples of the API's own comments (<code> in the library's XML), which the reference pages show: each
+        // built as lines of a mod's Load, or as it is when it holds a type or members
+        int apiBlocks = 0;
+        string apiXml = Path.Combine(repo, "src", "Triforge", "bin", "Debug", "net9.0", "Triforge.Api.xml");
+        if (named.Count == 0 && File.Exists(apiXml))
+        {
+            foreach (var member in System.Xml.Linq.XDocument.Load(apiXml).Descendants("member"))
+            {
+                string name = (string)member.Attribute("name") ?? "?";
+                int n = 0;
+                foreach (var code in member.Descendants("code"))
+                {
+                    var body = code.Value.Replace("\r", "").Split('\n').ToList();
+                    while (body.Count != 0 && body[0].Trim().Length == 0) body.RemoveAt(0);
+                    while (body.Count != 0 && body[^1].Trim().Length == 0) body.RemoveAt(body.Count - 1);
+                    if (body.Count == 0) continue;
+                    if (body[0].TrimStart().StartsWith('{') || body[0].TrimStart().StartsWith('['))
+                    {
+                        // a data file's example
+                        json++;
+                        try { JsonDocument.Parse(string.Join("\n", body), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }).Dispose(); }
+                        catch (JsonException ex) { Problem("the comment of " + name, 1, "JSON example: " + ex.Message); }
+                        continue;
+                    }
+                    apiBlocks++;
+                    blocks++;
+                    var usings = body.TakeWhile(l => l.Trim().Length == 0 || Regex.IsMatch(l, @"^\s*using\s+[\w.=\s]+;\s*$")).ToList();
+                    string text = string.Join("\n", body.Skip(usings.Count).Select(l => l.Trim().Length == 0 ? "" : l.TrimStart()));
+                    // a member's examples together (one may use another's types); ctx is the mod's context too
+                    source.AppendLine($"namespace WikiExamples.Api{Math.Abs(name.GetHashCode())} {{");
+                    source.AppendLine("using Triforge.Api; using Game = Triforge.Api.Game;");
+                    foreach (string u in usings.Where(u => u.Trim().Length != 0 && u.Trim() != "using Triforge.Api;"))
+                        source.AppendLine(u.Trim());
+                    bool isType = typeLine.IsMatch(text), isMember = !isType && memberLine.IsMatch(text);
+                    if (!isType)
+                        source.AppendLine(isMember ? $"sealed class Example{blocks} : WikiExamples.WikiMod {{" : $"sealed class Example{blocks} : WikiExamples.WikiMod {{ public override void Load(ModContext context) {{ var ctx = context;");
+                    // the example kept as a file of its own, named after its member: an error names it
+                    string shown = Regex.Replace(name.Split('(')[0], @"^[A-Z]:Triforge\.Api\.|[^\w.]", "") + (n++ == 0 ? "" : "-" + n);
+                    string kept = Path.Combine(work, "api", $"comment of {shown}.md");
+                    Directory.CreateDirectory(Path.GetDirectoryName(kept));
+                    File.WriteAllText(kept, string.Join("\n", usings) + (usings.Count != 0 ? "\n" : "") + text);
+                    source.AppendLine($"#line {usings.Count + 1} \"{kept.Replace("\\", "/")}\"");
+                    source.AppendLine(text);
+                    source.AppendLine("#line default");
+                    if (!isType)
+                        source.AppendLine(isMember ? "}" : "} }");
+                    source.AppendLine("}");
+                }
+            }
+        }
+
         if (blocks != 0)
         {
             string bin = Path.Combine(repo, "src", "Triforge", "bin", "Debug", "net9.0");
@@ -166,7 +218,7 @@ internal static class WikiCheck
                 problems++;
             }
         }
-        Console.WriteLine($"wiki: {all.Count} pages ({hand.Count} written by hand), {blocks} C# examples built, {json} JSON examples read: {(problems == 0 ? "OK" : problems + " problem(s)")}");
+        Console.WriteLine($"wiki: {all.Count} pages ({hand.Count} written by hand), {blocks} C# examples built ({apiBlocks} from the API's comments), {json} JSON examples read: {(problems == 0 ? "OK" : problems + " problem(s)")}");
         return problems == 0 ? 0 : 1;
     }
 }

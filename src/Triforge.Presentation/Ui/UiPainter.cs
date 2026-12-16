@@ -21,11 +21,15 @@ public sealed class UiPainter
     private readonly List<Texture2D> _pool;
     private int _poolUsed;
 
-    /// <summary>The window's size, the design's scale, the screen's opacity (fades), the time in seconds.</summary>
+    /// <summary>The window's width, pixels.</summary>
     public int Width { get; }
+    /// <summary>The window's height, pixels.</summary>
     public int Height { get; }
+    /// <summary>The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it.</summary>
     public float S { get; }
+    /// <summary>The opacity everything is drawn with, 0 to 1 (1: opaque); the screens' fades set it.</summary>
     public float Alpha { get; set; } = 1;
+    /// <summary>The screens' clock in seconds, to animate with.</summary>
     public double Time { get; }
 
     /// <summary>Where the game's picture is in the window (window pixels).</summary>
@@ -108,6 +112,7 @@ public sealed class UiPainter
 
     // ---- Shapes ----
 
+    /// <summary>A rectangle filled with a color.</summary>
     public void Fill(Rectangle r, Color c) => _sb.Draw(UiTheme.Pixel, r, c * Alpha);
 
     /// <summary>A panel: dark rounded inside, a thin golden frame (brighter with an accent).</summary>
@@ -168,6 +173,10 @@ public sealed class UiPainter
         D(new Rectangle(r.X + rad, r.Y + rad, iw, ih), new Rectangle(h, h, 1, 1));
     }
 
+    /// <summary>A rectangle's outline, drawn inside it.</summary>
+    /// <param name="r">The rectangle, window pixels.</param>
+    /// <param name="c">Its color.</param>
+    /// <param name="thickness">The outline's width, pixels.</param>
     public void Frame(Rectangle r, Color c, int thickness)
     {
         Fill(new Rectangle(r.X, r.Y, r.Width, thickness), c);
@@ -176,9 +185,14 @@ public sealed class UiPainter
         Fill(new Rectangle(r.Right - thickness, r.Y, thickness, r.Height), c);
     }
 
+    /// <summary>A filled disc.</summary>
+    /// <param name="c">Its center, window pixels.</param>
+    /// <param name="r">Its radius, pixels.</param>
+    /// <param name="color">Its color.</param>
     public void Disc(Vector2 c, float r, Color color) =>
         _sb.Draw(UiTheme.Dot, new Rectangle((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r)), color * Alpha);
 
+    /// <summary>A straight line from <paramref name="a"/> to <paramref name="b"/>, <paramref name="width"/> pixels wide.</summary>
     public void Line(Vector2 a, Vector2 b, float width, Color c)
     {
         var d = b - a;
@@ -225,15 +239,19 @@ public sealed class UiPainter
 
     // ---- Text ----
 
+    /// <summary>The font a size of text is drawn with: the title font for Large and Title, the text font for Small and Normal.</summary>
     public SpriteFont Font(UiTextSize size) => size >= UiTextSize.Large ? UiTheme.TitleFont : UiTheme.TextFont;
 
+    /// <summary>How much a size's font is scaled when drawn (the design's scale times the size's own factor).</summary>
     public float Scale(UiTextSize size) => S * size switch
     {
         UiTextSize.Small => 0.78f, UiTextSize.Normal => 0.95f, UiTextSize.Large => 0.68f, _ => 0.9f,
     };
 
+    /// <summary>The height of a line of text of that size, window pixels.</summary>
     public float LineHeight(UiTextSize size) => Font(size).LineSpacing * Scale(size);
 
+    /// <summary>The width and height of a text of that size as drawn, window pixels (null: an empty text).</summary>
     public Vector2 Measure(string text, UiTextSize size) => Font(size).MeasureString(Safe(Font(size), text ?? "")) * Scale(size);
 
     /// <summary>Text with its top left at (x, y); returns its width.</summary>
@@ -279,6 +297,7 @@ public sealed class UiPainter
         return lines.Count * lh;
     }
 
+    /// <summary>The text cut into lines no wider than <paramref name="width"/>, at spaces (a word wider than that stays whole on its own line); a line break in the text starts a new line. Past <paramref name="maxLines"/> the rest is dropped and the last line kept ends with "…".</summary>
     public List<string> Wrap(string text, float width, UiTextSize size, int maxLines = int.MaxValue)
     {
         var lines = new List<string>();
@@ -482,10 +501,6 @@ public sealed class UiPainter
         Begin();
     }
 
-    /// <summary>
-    /// Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels).
-    /// The textures are reused from frame to frame.
-    /// </summary>
     // A pixel picture of w x h made as big as it fits in dest by a whole number (every pixel the same size, not a
     // mush of pixels one wider than the next), centered in it.
     private static Rectangle Sharp(int w, int h, Rectangle dest)
@@ -557,6 +572,11 @@ public sealed class UiPainter
         return true;
     }
 
+    /// <summary>
+    /// Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels:
+    /// as big as fits by a whole number, centered; the whole rectangle when it is smaller than the picture).
+    /// The textures are reused from frame to frame.
+    /// </summary>
     public void Pixels(int w, int h, uint[] rgba, Rectangle dest)
     {
         Texture2D t = null;

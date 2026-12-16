@@ -15,7 +15,7 @@ namespace Triforge.Api;
 ///     .Header("Gameplay")
 ///     .Toggle("Hard mode", () => ctx.Settings.Get("Hard", false), v => ctx.Settings.Set("Hard", v), "Enemies hit twice as hard.")
 ///     .Slider("Extra hearts", 0, 20, () => ctx.Settings.Get("Hearts", 0), v => ctx.Settings.Set("Hearts", v))
-///     .Choice("Weather", new[] { "Sun", "Rain", "Snow" }, () => weather, v => weather = v)
+///     .Choice("Weather", new[] { "Sun", "Rain", "Snow" }, () => ctx.Settings.Get("Weather", 0), v => ctx.Settings.Set("Weather", v))
 ///     .Button("Heal Link", () => Game.Link.Heal(160))
 ///     .Submenu("About", () => new ModMenu("About").Text("Made with love.")));
 /// </code>
@@ -99,13 +99,6 @@ public sealed class ModMenu
     }
 
     /// <summary>
-    /// One of several values, each shown by its name (an enum's members, a season or none...): left / right go through
-    /// them; a value that is none of them shows as the first.
-    /// <code>
-    /// .Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)
-    /// </code>
-    /// </summary>
-    /// <summary>
     /// A line to read, chosen like the others to show its <paramref name="help"/> beside it, that does nothing (a list of
     /// things: a journal's pages, a collection): its label, and at its right <paramref name="value"/> when given (read
     /// each time: "x3", "Day 4").
@@ -113,6 +106,11 @@ public sealed class ModMenu
     public ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null) =>
         Add(new Line { Kind = Kind.Entry, Label = label, Value = value, Help = help, Enabled = enabled });
 
+    /// <summary>
+    /// One of several values, each shown by its name (an enum's members, a season or none...): left / right go through
+    /// them; a value that is none of them shows as the first.
+    /// As <c>.Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)</c>.
+    /// </summary>
     public ModMenu Choice<T>(string label, (T Value, string Name)[] choices, Func<T> get, Action<T> set, string help = null, Func<bool> enabled = null)
     {
         if (choices == null || choices.Length == 0)

@@ -28,4 +28,4 @@ A torch of a room Link can light (lamp, fire rod), at tile (x, y) (8-pixel tiles
 
 | Member | What it does |
 |---|---|
-| `static RoomTorch From(ushort t)` | A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit). |
+| `static RoomTorch FromStored(ushort t)` | A torch from the game's word for it (its tile, bit 14 the upper layer, bit 15 lit). |

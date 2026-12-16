@@ -19,4 +19,7 @@ The modding API of this build of the game.
 
 | Member | What it does |
 |---|---|
+| `static Version BuiltWith(Assembly mod)` | The version of the modding API a mod's library was built with (its reference to Triforge.Api); null when it references none. |
 | `static bool IsCompatible(Version built)` | True when a mod built for `built` can run on this API. |
+| `static IReadOnlyList<string> ReachesBeneath(Assembly mod)` | The game's libraries a mod's library references beside the API (the game's own code, the engine, the program): none for a mod that goes through the API alone. Such a mod is outside the API's promise: it may stop working at any version, and is refused as a package. |
+| `static string WhyNot(Version built)` | Why a mod built for `built` cannot run here, in words for the player. |

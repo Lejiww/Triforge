@@ -14,7 +14,7 @@ namespace Triforge.Api;
 /// <code>
 /// var bird = Game.Sprites[SpriteId.LostWoodsBird].Pictures;
 /// var flap = bird.Frame(1);                 // its frame 1 (the game's sprite_graphics)
-/// flap.Draw(x, y, flipX: true);             // in the world, where the game would put such a sprite at (x, y)
+/// flap.Draw(Game.Link.X, Game.Link.Y - 32, flipX: true);   // in the world, where the game would put such a sprite there
 /// </code>
 /// Made the first time a frame is asked, between two game frames (a Frame event, a mod's update): not from Load.
 /// </summary>

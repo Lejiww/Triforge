@@ -18,8 +18,14 @@ public sealed class GameDataFile : IGameTables
     private readonly List<string> _order = new();
     private readonly Dictionary<string, byte[]> _assets = new();
 
+    /// <summary>The file's path, as given to the constructor.</summary>
     public string Path { get; }
 
+    /// <summary>
+    /// Reads a game data file whole into memory; the file itself is not kept open nor changed.
+    /// <exception cref="InvalidDataException">The file is not a game data file.</exception>
+    /// </summary>
+    /// <param name="path">The file to read (a zelda3_assets.dat).</param>
     public GameDataFile(string path)
     {
         Path = path;
@@ -43,10 +49,13 @@ public sealed class GameDataFile : IGameTables
         }
     }
 
+    /// <inheritdoc/>
     public bool Has(string name) => _assets.ContainsKey(name);
     /// <summary>The assets' names in the file's order (the engine's order).</summary>
     public IReadOnlyList<string> Names => _order;
+    /// <summary>An asset's bytes: the file's own array, not a copy (change an asset through <see cref="Set"/>). Throws when the file has no asset of that name.</summary>
     public byte[] Get(string name) => _assets[name];
+    /// <summary>Replaces an asset's bytes in memory (any size); nothing is written to disk. Throws when the file has no asset of that name: none can be added.</summary>
     public void Set(string name, byte[] data)
     {
         if (!_assets.ContainsKey(name)) throw new KeyNotFoundException(name);

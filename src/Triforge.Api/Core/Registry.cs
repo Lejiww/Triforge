@@ -84,6 +84,7 @@ public class ActorQuery<T> : IEnumerable<T> where T : Actor
 
     internal ActorQuery(Func<IEnumerable<T>> source) => _source = source;
 
+    /// <summary>Walks the actors that match now (read anew from the game's slots at each call).</summary>
     public IEnumerator<T> GetEnumerator() => _source().GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
@@ -108,6 +109,7 @@ public class ActorQuery<T> : IEnumerable<T> where T : Actor
     /// <summary>Within <paramref name="radius"/> pixels of a place.</summary>
     public ActorQuery<T> Near(IPlaced place, int radius) => Where(a => a.DistanceTo(place) <= radius);
 
+    /// <summary>Within <paramref name="radius"/> pixels of a point in world pixels.</summary>
     public ActorQuery<T> Near(int x, int y, int radius) => Where(a => a.DistanceTo(x, y) <= radius);
 
     /// <summary>Only those there and acting (no dying sprites).</summary>

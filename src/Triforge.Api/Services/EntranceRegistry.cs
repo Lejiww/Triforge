@@ -42,6 +42,7 @@ public sealed partial class EntranceRegistry : IReadOnlyList<Entrance>
 
     Entrance IReadOnlyList<Entrance>.this[int index] => this[(EntranceId)index];
 
+    /// <summary>Walks every entrance by its number, 0 to <see cref="Count"/> - 1.</summary>
     public IEnumerator<Entrance> GetEnumerator()
     {
         for (int i = 0; i < Count; i++)

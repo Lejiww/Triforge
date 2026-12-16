@@ -160,6 +160,7 @@ public enum RoomCollision
 /// <summary>A room's effect: its header's (<see cref="RoomDefinition.Effect"/>).</summary>
 public enum RoomEffect
 {
+    /// <summary>No effect.</summary>
     None = 0,
     Effect1 = 1,
     MovingFloor = 2,
@@ -175,10 +176,12 @@ public enum RoomEffect
 /// <summary>
 /// A room's tag (its header's two routines, <see cref="RoomDefinition.Tag1"/> and <see cref="RoomDefinition.Tag2"/>):
 /// what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half
-/// the condition watches.
+/// the condition watches. Holes0 to Holes8: a floor switch pressed swaps the room's floor for another of its overlays
+/// (holes open or close).
 /// </summary>
 public enum RoomTag
 {
+    /// <summary>No tag.</summary>
     None = 0,
     KillToOpenNW = 1, KillToOpenNE = 2, KillToOpenSW = 3, KillToOpenSE = 4,
     KillToOpenW = 5, KillToOpenE = 6, KillToOpenN = 7, KillToOpenS = 8,
@@ -196,8 +199,11 @@ public enum RoomTag
     SwitchHoldToOpen = 22,
     /// <summary>A floor switch opens and closes the door.</summary>
     SwitchToggleToOpen = 23,
+    /// <summary>The room's water drains away once its water puzzle is worked.</summary>
     TurnOffWater = 24,
+    /// <summary>The room fills with water once its water puzzle is worked.</summary>
     TurnOnWater = 25,
+    /// <summary>The floodgate: once worked its water flows, and the game file keeps it (indoors and on the overworld).</summary>
     WaterGate = 26,
     WaterTwin = 27,
     SecretWallRight = 28,

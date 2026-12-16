@@ -1,67 +1,55 @@
-# Triforge modding
+# Triforge documentation
 
-Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, and lets you change it with
-**mods**. A mod is a small C# library. The game loads it when it starts and gives it one entry point, `Game`, with
-everything in the game under it as objects: Link, the enemies, the rooms, the texts, the graphics, the sound, the
-story.
+Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux and macOS.
+It is a port of the game's code with a launcher, mods, a game editor and play over the network. This documentation
+has three parts: playing, creating a game with the GD Editor, and writing mods.
 
-```csharp
-using Triforge.Api;
+Triforge ships nothing of the original game. You give your own ROM, and the launcher builds the game data from it on
+your computer. Triforge is not affiliated with Nintendo.
 
-public sealed class HealAtHome : Mod
-{
-    public override string Id => "HealAtHome";
-    public override string Name => "Heal at home";
-    public override Version Version => new(1, 0, 0);
-    public override string Author => "Me";
-    public override string Description => "Link's house heals three hearts.";
+## Play
 
-    public override void LoadServer(ModServer server) { }   // nothing here is decided by the server
+Start with the [Player guide](Player-Guide).
 
-    public override void Load(ModContext context)
-    {
-        Game.Events.World.RoomEntered.Subscribe(e =>
-        {
-            if (e.Room.Id == RoomId.LinksHouse)
-                Game.Link.Heal(8 * 3);
-        });
-    }
-}
-```
-
-With no mod, the game stays the original, frame for frame. What mods add exists only for them.
-
-## Start here
-
-1. [Getting started](Getting-Started): install the mod kit, create a mod, press Play.
-2. [Your first mod](Your-First-Mod): the mod's class, events, settings, saved values, a text, a picture.
-3. [How a mod works](How-a-Mod-Works): when its code runs, what it may reach, the rules that keep the game sound.
-
-## Guides
-
-| Guide | What it covers |
+| Page | What it covers |
 |---|---|
-| [Events](Events) | Listening to the game, stopping what is about to happen. |
-| [Actors](Actors) | Link, enemies, bosses, people, shots: reading them, changing them, making them appear. |
-| [Behaviors](Writing-Behaviors) | How actors act: the ready ones, states, your own. |
-| [New enemies and bosses](New-Enemies-and-Bosses) | A sprite type of your own, drawn and driven by the mod. |
-| [Texts](Texts) | The game's messages, your own, the engine's screens. |
-| [Graphics](Graphics) | Pictures, the game's sheets and palettes, looks, Link's look, sky and light. |
-| [Sound](Sound) | Effects, music, loops, files, send buses. |
-| [The world](The-World) | Rooms, areas, tiles, entrances, dungeons, worlds of your own. |
-| [Items and the game file](Items-and-the-Game-File) | Link's items, new items, the saved game's values, shops. |
-| [Story and cutscenes](Story-and-Cutscenes) | The main story's rules, starting points, the ending, cutscenes, the camera. |
-| [Events with commands](Events-with-Commands) | Switches, variables and command lists, as the GD Editor writes them. |
-| [Screens and menus](Screens-and-Menus) | Settings pages, your own screens, the player's controls. |
-| [Data files](Data-Files) | Content written as JSON, read again while the game runs. |
-| [Multiplayer](Multiplayer) | The server part of a mod, messages, shared values, staying deterministic. |
-| [A complete game](A-Complete-Game) | Small Quest: a whole game written with the API alone. |
-| [Debug tools](Debug-Tools) | The debug mode, the inspector, the overlay, the dev panel, launch settings. |
-| [Publishing a mod](Publishing-a-Mod) | The `.tfmod` file, its package, what a mod never contains. |
-| [Rules and limits](Rules-and-Limits) | What every mod must respect, and what the engine cannot do yet. |
+| [Installing](Installing) | The archive for each system, what each system needs, the warnings about unsigned programs. |
+| [First start and your ROM](First-Start-and-Your-ROM) | What the launcher asks for, which files it accepts, what it does with your ROM. |
+| [Supported game versions](Supported-Game-Versions) | The versions of the game that can be played. |
+| [Profiles](Profiles) | Separate ways of playing, each with its own mods, saves and settings. |
+| [Game data](Game-Data) | The game data made from your ROMs, projects and shared games. |
+| [Installing and updating mods](Installing-Mods) | The `.tfmod` file, the library, the catalogue. |
+| [Game options](Game-Options) | Every option of the game, tab by tab. |
+| [Controls](Controls) | Keyboard and controller. |
+| [Saves and backups](Saves-and-Backups) | Game files, the launcher's copies, exporting and importing. |
+| [Achievements](Achievements) | The achievements of the game and of the mods. |
+| [Playing online](Playing-Online) | Hosting and joining a game. |
+| [Dedicated server](Dedicated-Server) | Running a server without a player. |
+| [Troubleshooting](Troubleshooting) | Known problems, the logs, reporting a bug. |
+| [FAQ](FAQ) | Short answers to common questions. |
 
-## Reference
+## Create
 
-- [API reference](API-Reference): every type and member, written from the game's libraries.
-- [Every event](Events-Index) and [every enum](Enums-Index).
-- [Game](Game): the entry point.
+The GD Editor changes the game itself, or builds a new one from an empty map, with no code. Start with
+[The GD Editor](GD-Editor).
+
+| Page | What it covers |
+|---|---|
+| [Maps](GD-Editor-Maps) | The three layers, tilesets, dungeon rooms, doors. |
+| [Events](GD-Editor-Events) | Pages, conditions, triggers, every command, switches and variables. |
+| [The database](GD-Editor-Database) | Enemies, items, texts, music, the title screen, your own files. |
+| [Testing and sharing](GD-Editor-Testing-and-Sharing) | Test play, checking a game, sharing it as a `.tfgame`. |
+| [Keys](GD-Editor-Keys) | The keyboard and the mouse. |
+
+## Mod
+
+A mod is a small C# library that changes the game through one entry point, `Game`. Start with
+[Modding Triforge](Modding), then [Getting started](Getting-Started).
+
+| Page | What it covers |
+|---|---|
+| [Modding Triforge](Modding) | What a mod is, and every modding guide. |
+| [Publishing a mod](Publishing-a-Mod) | The `.tfmod` file and the catalogue. |
+| [Compatibility and versioning](Compatibility-and-Versioning) | Which mods a game loads, what the API promises. |
+| [API reference](API-Reference) | Every type and member, written from the game's libraries. |
+| [Every event](Events-Index), [every enum](Enums-Index) | The API's events and its lists of names. |

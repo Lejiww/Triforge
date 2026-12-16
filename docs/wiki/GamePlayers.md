@@ -12,7 +12,7 @@ The players of the game played together (`Game.Players`), over the network's ses
 ```csharp
 Game.Net.Session.Host("Ann");                 // or Join(...)
 Game.Players.ShowsLinks = true;               // this Link on the others' screens, theirs on this one
-Game.Players.Joined.Subscribe(p => Game.Ui.Notifications.Show($"{p.Name} joined"));
+Game.Players.Joined.Subscribe(p => Game.Log.Write("Players", $"{p.Name} joined"));
 ```
 
 A Link is seen where both play the same place; the picture is the one the game drew on his player's screen (any Link sprite), in the player's color, his name over him.

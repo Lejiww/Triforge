@@ -72,6 +72,19 @@ counting bytes has nothing to do.
 
 ## The versions of the API
 
-The API has a version: major, minor. A new minor version adds things and breaks nothing. A new major version may
-change or remove things; a mod written for another major version is not loaded, and the loading screen says so.
-`Game.Version` is Triforge's own version.
+The API has a version: major, minor (`ModApi.Version`). A new minor version adds things and breaks nothing. A new
+major version may change or remove things.
+
+- A mod's library records the version it was built with; nothing is written by hand (`Mod.ApiVersion` reads it).
+- The game runs a mod built for the same major version and for its own minor version or an older one. Any other is
+  refused, when its package is installed and when it loads, and the loading screen says why: made for an older
+  Triforge (its author rebuilds it), or for a newer one (the player updates the game).
+- What changes in each version is listed in the repository's `docs/API-CHANGELOG.md`.
+- A member about to go is first marked obsolete, for at least one minor version: the build of a mod using it warns,
+  and says what to use instead.
+
+**Outside this promise**, and free to change at any version: `Game.Memory` (the game's own memory, by its names in the
+original code), the bytes the game stores things as (`FromStored`, `RoomDefinition.Header`, `RoomDefinition.Decode`),
+and anything reached without the API. A mod's package whose library references the game's own code is refused.
+
+`Game.Version` is Triforge's own version, not the API's.

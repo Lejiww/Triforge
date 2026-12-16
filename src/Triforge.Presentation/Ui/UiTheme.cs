@@ -43,34 +43,55 @@ public static class UiTheme
     public static readonly Color BarBack = new(0x1F, 0x19, 0x13);
     /// <summary>A selected line's text.</summary>
     public static readonly Color GoldLight = new(0xFF, 0xFF, 0xFF);
-    /// <summary>A switch's track, on and off.</summary>
+    /// <summary>A switch's track when it is on.</summary>
     public static readonly Color Switch = new(0x57, 0x41, 0x26);
+    /// <summary>A switch's track when it is off.</summary>
     public static readonly Color SwitchOff = new(0x1F, 0x19, 0x13);
-    /// <summary>A key cap of the control hints, and its frame.</summary>
+    /// <summary>The fill of a key cap of the control hints.</summary>
     public static readonly Color KeyCap = new(0x2E, 0x20, 0x0D);
+    /// <summary>The frame of a key cap of the control hints.</summary>
     public static readonly Color KeyCapLine = new(0xAB, 0x8B, 0x5F);
     /// <summary>A selected line's see-through gold (premultiplied, as every color drawn).</summary>
     public static readonly Color Selection = new(0x5C, 0x46, 0x29);
 
     // The Triforge look (docs/dev/ui-style.md): the gold tab bar, the rows "label | value", the chosen one's ring.
+    /// <summary>The options' tab bar.</summary>
     public static readonly Color Bar = new(0xB2, 0x8C, 0x57);
+    /// <summary>The name of a tab that is not the open one, on the tab bar.</summary>
     public static readonly Color BarText = new(0x30, 0x16, 0x00);
+    /// <summary>The open tab's fill on the tab bar.</summary>
     public static readonly Color TabOn = new(0x58, 0x3B, 0x1D);
+    /// <summary>A row's fill (the options' lines, the pause menu's, the loading screen's steps).</summary>
     public static readonly Color Row = new(0x3B, 0x2E, 0x1F);
+    /// <summary>The box of a row's value, and the empty part of the loading bar.</summary>
     public static readonly Color Value = new(0x1F, 0x19, 0x13);
+    /// <summary>The chosen row's fill.</summary>
     public static readonly Color RowSel = new(0x5C, 0x46, 0x29);
+    /// <summary>The fill of the case that is on, in a row of cases (the chosen row's is gold).</summary>
     public static readonly Color CaseOn = new(0x57, 0x41, 0x26);
+    /// <summary>The text of the case that is on, in a row that is not the chosen one.</summary>
     public static readonly Color CaseOnText = new(0xFF, 0xF6, 0xDB);
+    /// <summary>A section's heading in a list, and the small badges' text.</summary>
     public static readonly Color Section = new(0xF6, 0xAC, 0x32);
+    /// <summary>The thin line beside a section's heading, and the separators of the help panel.</summary>
     public static readonly Color SectionLine = new(0x3F, 0x36, 0x2D);
+    /// <summary>The outer ring around the chosen thing (<see cref="UiPainter.Ringed"/>).</summary>
     public static readonly Color RingColor = new(0xFF, 0xF5, 0xED);
+    /// <summary>The dark ring just inside the outer one.</summary>
     public static readonly Color RingGap = new(0x1C, 0x19, 0x1C);
+    /// <summary>The small arrows beside a value, in a row that is not the chosen one.</summary>
     public static readonly Color ArrowInk = new(0xA2, 0x9D, 0x85);
+    /// <summary>Text on the chosen thing's gold.</summary>
     public static readonly Color ChosenText = new(0x1A, 0x13, 0x13);
+    /// <summary>A scroll bar's thumb.</summary>
     public static readonly Color Scroll = new(0xDD, 0xB2, 0x73);
+    /// <summary>A scroll bar's track.</summary>
     public static readonly Color ScrollTrack = new(0x14, 0x0D, 0x06);
+    /// <summary>The help panel's title.</summary>
     public static readonly Color HelpTitle = new(0xD8, 0xD0, 0xC2);
+    /// <summary>The help panel's text.</summary>
     public static readonly Color HelpText = new(0xD2, 0xCA, 0xBE);
+    /// <summary>The small bar beside a note in the help panel.</summary>
     public static readonly Color NoteBar = new(0xBD, 0xA3, 0x73);
 
     internal static SpriteFont TextFont { get; private set; }

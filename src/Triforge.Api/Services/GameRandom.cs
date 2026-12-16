@@ -16,7 +16,7 @@ namespace Triforge.Api;
 /// that changes the game.
 /// <code>
 /// if (Game.Random.Chance(25)) Game.Link.Rupees += 5;
-/// var dir = Game.Random.Pick(directions);
+/// var way = Game.Random.Pick(new[] { Facing.Up, Facing.Down, Facing.Left, Facing.Right });
 /// </code>
 /// </summary>
 public sealed class GameRandom

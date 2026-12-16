@@ -54,7 +54,7 @@ public sealed class OverworldTiles
         : Enumerable.Range(0, 4).Select(q => TypeOf(Square(tile, q))).ToArray();
 
     /// <summary>The types of the open map's own tileset's tiles (null: none).</summary>
-    public static int[] OwnTypes { get; set; }
+    internal static int[] OwnTypes { get; set; }
 
     /// <summary>Sets what Link meets on a square's graphics (every tile drawn with it changes).</summary>
     public void SetType(int graphics, int type) => _types[graphics & 0x1ff] = (byte)type;

@@ -175,9 +175,14 @@ internal sealed class BookRoom
         byte[] spr = Convert.FromHexString(Sprites ?? "00FF"), sec = Convert.FromHexString(Secrets ?? "FFFF");
         var d = RoomDefinition.Decode(data, 0, hdr, 0, spr, 0, sec, 0);
         foreach (var c in Chests) if (c.Length >= 2) d.Chests.Add(new RoomChest((ReceiptId)c[0], c[1] != 0));
-        foreach (int b in Blocks) d.Blocks.Add(RoomBlock.From((ushort)b));
-        foreach (int t in Torches) d.Torches.Add(RoomTorch.From((ushort)t));
-        for (int i = 0; i < 5 && i < TravelHigh.Length; i++) d.TravelHigh[i] = TravelHigh[i];
+        foreach (int b in Blocks) d.Blocks.Add(RoomBlock.FromStored((ushort)b));
+        foreach (int t in Torches) d.Torches.Add(RoomTorch.FromStored((ushort)t));
+        // the ways down and up that lead out of the room's own bank
+        if (TravelHigh.Length > 0 && TravelHigh[0] >= 0)
+            d.HoleDestination = (RoomId)(TravelHigh[0] << 8 | d.Header[9]);
+        for (int i = 0; i < 4 && i + 1 < TravelHigh.Length; i++)
+            if (TravelHigh[i + 1] >= 0)
+                d.SetStairDestination(i, (RoomId)(TravelHigh[i + 1] << 8 | d.Header[10 + i]));
         return d;
     }
 }

@@ -10,12 +10,20 @@ public abstract class InventoryPage
 A page of the inventory made by a mod (a tracker, the dungeons' keys, a quest log...): the mod draws it as it likes (texts, its pictures, the game's icons through [ItemRegistry](ItemRegistry)) in the rectangle it is given. Added with [Inventory.AddPage](Inventory); the engine turns the pages with L / R in the game's item menu (its own page first), and a mod's screen that replaces that menu shows them too through [Inventory.Pages](Inventory).
 
 ```csharp
+using Microsoft.Xna.Framework;
+using Triforge.Presentation.Ui;
+
 sealed class MyPage : InventoryPage
 {
     public override string Title => "Quests";
     public override void Draw(UiPainter p, Rectangle area) =>
         p.Text("Find the three pendants", area.X + 10 * p.S, area.Y + 10 * p.S, UiTheme.Text);
 }
+```
+
+and, in the mod's Load:
+
+```csharp
 Game.Items.Inventory.AddPage(new MyPage());
 ```
 

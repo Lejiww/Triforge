@@ -6,10 +6,11 @@
 <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div id="sky"></div>
+<div id="sky" aria-hidden="true"></div>
 <div id="app"></div>
-<div id="splash"><div class="halo"></div><img id="splashlogo" src="__LOGO__" alt=""><div class="loader"><i></i></div></div>
-<div class="grip" id="grip"></div>
+<div id="splash" aria-hidden="true"><div class="halo"></div><img id="splashlogo" src="__LOGO__" alt=""><div class="loader"><i></i></div></div>
+<div id="live" class="sr" role="status" aria-live="polite"></div>
+<div class="grip" id="grip" aria-hidden="true"></div>
 <script src="mock.js" onerror="this.remove()"></script>
 <script src="app.js"></script>
 </body>

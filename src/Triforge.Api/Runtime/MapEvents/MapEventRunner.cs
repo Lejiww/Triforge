@@ -124,7 +124,13 @@ internal sealed class MapEventRunner
     }
 
     /// <summary>A book given (a mod's, the self test's): it runs from now on.</summary>
-    internal void Use(EventBook book) { _book = book ?? new EventBook(); Active = true; ListenInput(); GameState.ApplyGates(_book, this); UseScenes(); Reset(); }
+    internal void Use(EventBook book)
+    {
+        // one book runs at a time: the game's project. A second one given takes the first's place, said in the log
+        if (_book is { IsEmpty: false } && !ReferenceEquals(_book, book))
+            Game.Log.Error("Events", $"A book of events was given while another ran ({_book.Events.Count} events, {_book.Common.Count} common events): it takes its place. Only one book runs at a time.");
+        _book = book ?? new EventBook(); Active = true; ListenInput(); GameState.ApplyGates(_book, this); UseScenes(); Reset();
+    }
 
     internal EventBook Book => _book;
 

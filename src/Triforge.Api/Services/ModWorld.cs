@@ -14,12 +14,12 @@ namespace Triforge.Api;
 /// - its own map in every cell (each cell starts from any game cell's map, then the mod's map16 tiles), and new tiles
 ///   of any picture (<see cref="SetPicture"/>);
 /// - the look and music of any game area per area, and its own colors over them (<see cref="SetColor"/>);
-/// - its own doors into rooms, its own map screen (X), its sprites (the game's and the mod's, <see cref="AddSprite(int, int, int, ModSpriteType)"/>),
+/// - its own doors into rooms, its own map screen (X), its sprites (the game's and the mod's, <see cref="AddSprite(WorldCell, int, int, ModSpriteType)"/>),
 ///   secrets under bushes and rocks (<see cref="AddSecret"/>), music and biome per area (<see cref="SetMusic"/>,
 ///   <see cref="SetBiome"/>), flute spots, a mirror's other side and whirlpools (<see cref="AddFluteSpot"/>,
 ///   <see cref="MirrorSide"/>, <see cref="AddWhirlpool"/>).
 /// Link gets in and out through warps (<see cref="AddWarp"/>, <see cref="ModWorldRegistry.AddWarp"/>,
-/// <see cref="ModWorldRegistry.Warp(ModWorld, int, int, int)"/>) and joined edges.
+/// <see cref="ModWorldRegistry.Warp(ModWorld, WorldCell, int, int)"/>) and joined edges.
 /// </summary>
 public sealed class ModWorld
 {
@@ -113,10 +113,10 @@ public sealed class ModWorld
     }
 
     /// <summary>The area (any of its cells) is more than one cell (2 x 2 like the game's large areas, or any other size).</summary>
-    public bool IsLarge(int area) => AreaSize(area) != (1, 1);
+    public bool IsLarge(WorldCell area) => AreaSize(area) != (1, 1);
 
     /// <summary>The size in cells (width, height) of the area a cell belongs to.</summary>
-    public (int Width, int Height) AreaSize(int area)
+    public (int Width, int Height) AreaSize(WorldCell area)
     {
         CheckArea(area);
         int h = Head[area];
@@ -124,7 +124,7 @@ public sealed class ModWorld
     }
 
     /// <summary>True for the cells that start an area of the world (a small area, or a larger one's top left).</summary>
-    public bool IsArea(int area) => (uint)area < 64 && Head[area] == area && InWorld(area);
+    public bool IsArea(WorldCell area) => (uint)area.Index < 64 && Head[area] == area && InWorld(area);
 
     /// <summary>
     /// Makes an area of <paramref name="widthCells"/> x <paramref name="heightCells"/> cells (512 pixels each) with its
@@ -133,7 +133,7 @@ public sealed class ModWorld
     /// tiles, collision and the map screen follow its size. Set the shape before the area's doors and tiles
     /// (<see cref="AddDoor"/>, <see cref="SetTile"/>, <see cref="AddExit"/>).
     /// </summary>
-    public void SetArea(int headCell, int widthCells, int heightCells)
+    public void SetArea(WorldCell headCell, int widthCells, int heightCells)
     {
         CheckArea(headCell);
         if (widthCells < 1 || heightCells < 1 || (headCell & 7) + widthCells > Width || (headCell >> 3) + heightCells > Height)
@@ -153,7 +153,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Makes a large area (2 x 2 cells) with its top left at cell <paramref name="area"/>: SetArea(area, 2, 2).</summary>
-    public void SetLarge(int area)
+    public void SetLarge(WorldCell area)
     {
         CheckArea(area);
         if ((area & 7) + 2 > Width || (area >> 3) + 2 > Height)
@@ -162,7 +162,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Makes cell <paramref name="area"/>'s area (all its cells) small areas of one cell each: SetArea(cell, 1, 1) for each.</summary>
-    public void SetSmall(int area)
+    public void SetSmall(WorldCell area)
     {
         CheckArea(area);
         int h = Head[area], w = AreaW[h], ht = AreaH[h];
@@ -178,15 +178,15 @@ public sealed class ModWorld
     internal bool InWorld(int cell) => (cell & 7) < Width && (cell >> 3) < Height;
 
     /// <summary>World pixel of an area's top left (its cell's: x * 512, y * 512), for positions in it.</summary>
-    public static int AreaX(int area) => (area & 7) * 512;
+    public static int AreaX(WorldCell area) => (area & 7) * 512;
     /// <summary>The row of an area of its grid (8 areas a row).</summary>
-    public static int AreaY(int area) => (area >> 3 & 7) * 512;
+    public static int AreaY(WorldCell area) => (area >> 3 & 7) * 512;
 
     /// <summary>
     /// The area's size counted in 16-pixel tiles, less than its cells' (a map of the game data's own, made in the GD
     /// Editor: 30 x 30 tiles in one cell): the camera stops at that edge. The tiles past it should hold Link back.
     /// </summary>
-    public void SetTileSize(int area, int tilesWide, int tilesHigh)
+    public void SetTileSize(WorldCell area, int tilesWide, int tilesHigh)
     {
         CheckArea(area);
         int h = Head[area];
@@ -195,9 +195,9 @@ public sealed class ModWorld
     }
 
     /// <summary>The width in pixels of the area (of its big area) that holds <paramref name="area"/>.</summary>
-    public int PixelWidth(int area) { int h = Head[area & 0x3f]; return PixelW[h] != 0 ? PixelW[h] : AreaW[h] * 0x200; }
+    public int PixelWidth(WorldCell area) { int h = Head[area & 0x3f]; return PixelW[h] != 0 ? PixelW[h] : AreaW[h] * 0x200; }
     /// <summary>The height in pixels of the area (of its big area) that holds <paramref name="area"/>.</summary>
-    public int PixelHeight(int area) { int h = Head[area & 0x3f]; return PixelH[h] != 0 ? PixelH[h] : AreaH[h] * 0x200; }
+    public int PixelHeight(WorldCell area) { int h = Head[area & 0x3f]; return PixelH[h] != 0 ? PixelH[h] : AreaH[h] * 0x200; }
 
     // ---- Maps and look ----
 
@@ -207,7 +207,7 @@ public sealed class ModWorld
     /// cells to the right of and below it, as many as the area has).
     /// Default: the Light World's cell of the same number.
     /// </summary>
-    public void SetMapFrom(int area, AreaId gameArea)
+    public void SetMapFrom(WorldCell area, AreaId gameArea)
     {
         CheckArea(area);
         int h = Head[area];
@@ -217,27 +217,27 @@ public sealed class ModWorld
     }
 
     /// <summary>One cell's map from any game cell (to make a large area of cells the game has apart, or the reverse).</summary>
-    public void SetCellMapFrom(int cell, int gameCell)
+    public void SetCellMapFrom(WorldCell cell, WorldCell gameCell)
     {
         CheckArea(cell);
         MapFrom[cell] = gameCell;
     }
 
     /// <summary>Gives an area the graphics, palettes, sprite set and music of a game area (default: the area of the same number).</summary>
-    public void SetLookFrom(int area, AreaId gameArea)
+    public void SetLookFrom(WorldCell area, AreaId gameArea)
     {
         CheckArea(area);
         LookFrom[Head[area]] = (int)gameArea;
     }
 
     /// <summary>The game area whose look (graphics, palettes) an area of this world has (SetLookFrom).</summary>
-    public AreaId LookOf(int area) => (AreaId)LookFrom[Head[area & 0x3f]];
+    public AreaId LookOf(WorldCell area) => (AreaId)LookFrom[Head[area & 0x3f]];
 
     /// <summary>The game cell a cell of this world takes its map from (SetMapFrom / SetCellMapFrom).</summary>
-    public int MapOf(int cell) => MapFrom[cell & 0x3f];
+    public int MapOf(WorldCell cell) => MapFrom[cell & 0x3f];
 
     /// <summary>Sets both the map and the look of an area from one game area.</summary>
-    public void CopyArea(int area, AreaId gameArea)
+    public void CopyArea(WorldCell area, AreaId gameArea)
     {
         SetMapFrom(area, gameArea);
         SetLookFrom(area, gameArea);
@@ -247,7 +247,7 @@ public sealed class ModWorld
     /// Puts map16 tile <paramref name="tile"/> at (x, y) of an area (16-pixel tiles from its top left: 0-31 a cell,
     /// up to width * 32 - 1 and height * 32 - 1 for an area of several cells).
     /// </summary>
-    public void SetTile(int area, int x, int y, int tile)
+    public void SetTile(WorldCell area, int x, int y, int tile)
     {
         CheckArea(area);
         int h = Head[area];
@@ -257,7 +257,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Takes the mod's tile at (x, y) away (the cell's map shows again).</summary>
-    public void ResetTile(int area, int x, int y)
+    public void ResetTile(WorldCell area, int x, int y)
     {
         CheckArea(area);
         Tiles[Head[area]].Remove(y * 256 + x);
@@ -267,7 +267,7 @@ public sealed class ModWorld
     /// A mod's own sprite type put at tile (x, y) of an area (16-pixel tiles from its top left): spawned each time Link
     /// comes into the area, then loaded again as he comes near as the game's own.
     /// </summary>
-    public void AddSprite(int area, int x, int y, ModSpriteType type)
+    public void AddSprite(WorldCell area, int x, int y, ModSpriteType type)
     {
         CheckArea(area);
         System.ArgumentNullException.ThrowIfNull(type);
@@ -275,7 +275,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Takes away the sprite put at tile (x, y) (AddSprite).</summary>
-    public void RemoveSprite(int area, int x, int y)
+    public void RemoveSprite(WorldCell area, int x, int y)
     {
         CheckArea(area);
         Triforge.Modding.ModSpritePlaces.Remove(this, Head[area], x, y);
@@ -283,7 +283,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Takes away the warps whose rectangle holds tile (x, y).</summary>
-    public void RemoveWarp(int area, int x, int y)
+    public void RemoveWarp(WorldCell area, int x, int y)
     {
         CheckArea(area);
         int h = Head[area];
@@ -291,7 +291,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Takes away the door at tile (x, y) (AddDoor).</summary>
-    public void RemoveDoor(int area, int x, int y)
+    public void RemoveDoor(WorldCell area, int x, int y)
     {
         CheckArea(area);
         int h = Head[area];
@@ -302,7 +302,7 @@ public sealed class ModWorld
     }
 
     /// <summary>Puts a block of tiles (rows of map16 tiles) with its top left at (x, y).</summary>
-    public void SetTiles(int area, int x, int y, int[,] tiles)
+    public void SetTiles(WorldCell area, int x, int y, int[,] tiles)
     {
         for (int r = 0; r < tiles.GetLength(0); r++)
             for (int c = 0; c < tiles.GetLength(1); c++)
@@ -314,21 +314,21 @@ public sealed class ModWorld
     /// is there reveals - an item drop (<c>(SecretKind)code</c>, the game's codes 0x01-0x16) or a <see cref="SecretKind"/>
     /// (a hole, a staircase, a warp...), as the game's own areas' secrets.
     /// </summary>
-    public void AddSecret(int area, int x, int y, SecretKind what)
+    public void AddSecret(WorldCell area, int x, int y, SecretKind what)
     {
         CheckArea(area);
         Secrets[(Head[area], x, y)] = what;
     }
 
     /// <summary>Takes away the secret under a tile of an area.</summary>
-    public void RemoveSecret(int area, int x, int y)
+    public void RemoveSecret(WorldCell area, int x, int y)
     {
         CheckArea(area);
         Secrets.Remove((Head[area], x, y));
     }
 
     /// <summary>The secrets of an area: their tiles and what they are.</summary>
-    public IReadOnlyList<(int X, int Y, SecretKind What)> SecretsOf(int area)
+    public IReadOnlyList<(int X, int Y, SecretKind What)> SecretsOf(WorldCell area)
     {
         CheckArea(area);
         int h = Head[area];
@@ -339,7 +339,7 @@ public sealed class ModWorld
     /// The music of an area (one of the game's overworld songs, 1-15), instead of the one of the game area it takes its look from
     /// (<see cref="SetLookFrom"/>); null: that one again.
     /// </summary>
-    public void SetMusic(int area, MusicTrack? track)
+    public void SetMusic(WorldCell area, MusicTrack? track)
     {
         CheckArea(area);
         if (track is { } t && (int)t is < 1 or > 15) throw new ArgumentOutOfRangeException(nameof(track), "an overworld song (1-15)");
@@ -347,10 +347,10 @@ public sealed class ModWorld
     }
 
     /// <summary>The music of an area set by <see cref="SetMusic"/>, or null.</summary>
-    public MusicTrack? MusicOf(int area) => Music.TryGetValue(Head[area & 0x3f], out var t) ? t : null;
+    public MusicTrack? MusicOf(WorldCell area) => Music.TryGetValue(Head[area & 0x3f], out var t) ? t : null;
 
     /// <summary>Fills a rectangle of an area with one tile (to clear land, make a lake...).</summary>
-    public void Fill(int area, int x, int y, int width, int height, int tile)
+    public void Fill(WorldCell area, int x, int y, int width, int height, int tile)
     {
         for (int r = 0; r < height; r++)
             for (int c = 0; c < width; c++)
@@ -361,7 +361,7 @@ public sealed class ModWorld
     /// New tiles in the area: a frame of a picture (true colors, any size) at pixel (x, y) from the area's top left
     /// (multiples of 8), in a layer of the game, with a behavior for the tiles it covers (see <see cref="TileRegistry.SetPicture"/>).
     /// </summary>
-    public void SetPicture(int area, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground,
+    public void SetPicture(WorldCell area, int x, int y, ModImage image, int frame = 0, TileLayer layer = TileLayer.Ground,
                            TileBehavior? behavior = null)
     {
         CheckArea(area);
@@ -373,7 +373,7 @@ public sealed class ModWorld
     /// and text box, 128-255 the sprites') in an area (-1: all the world's areas), over the look it takes from the
     /// game (0xAABBGGRR, alpha unused).
     /// </summary>
-    public void SetColor(int area, int index, uint rgba)
+    public void SetColor(WorldCell area, int index, uint rgba)
     {
         if (area != -1)
             CheckArea(area);
@@ -390,7 +390,7 @@ public sealed class ModWorld
     /// background color (CGRAM 0 and 32-127) the area loads (0xAABBGGRR) and returns the one to show; area -1: all
     /// the world's areas. Colors given by <see cref="SetColor"/> come over it.
     /// </summary>
-    public void SetColorFilter(int area, Func<int, uint, uint> filter)
+    public void SetColorFilter(WorldCell area, Func<int, uint, uint> filter)
     {
         if (area != -1)
             CheckArea(area);
@@ -400,7 +400,7 @@ public sealed class ModWorld
     internal readonly Dictionary<int, Func<int, uint, uint>> Filters = new();
 
     /// <summary>Several colors from CGRAM index <paramref name="first"/> on (e.g. a whole palette of 16).</summary>
-    public void SetColors(int area, int first, params uint[] rgba)
+    public void SetColors(WorldCell area, int first, params uint[] rgba)
     {
         for (int i = 0; i < rgba.Length; i++)
             SetColor(area, first + i, rgba[i]);
@@ -413,7 +413,7 @@ public sealed class ModWorld
     /// the view and comes back when Link returns, until killed for good (as the game's). Its graphics must be in the
     /// area's sprite set (<see cref="SetLookFrom"/>). Set the area's shape first.
     /// </summary>
-    public void AddSprite(int area, int x, int y, SpriteId type)
+    public void AddSprite(WorldCell area, int x, int y, SpriteId type)
     {
         CheckArea(area);
         int h = Head[area];
@@ -431,10 +431,10 @@ public sealed class ModWorld
     private readonly Dictionary<int, Biome> _biomes = new();
 
     /// <summary>The kind of land an area is (Game.World.Biome there); not set: the one of the game area it looks like.</summary>
-    public Biome BiomeOf(int area) => _biomes.TryGetValue(Head[area & 0x3f], out var b) ? b : Biomes.Of(LookOf(area));
+    public Biome BiomeOf(WorldCell area) => _biomes.TryGetValue(Head[area & 0x3f], out var b) ? b : Biomes.Of(LookOf(area));
 
     /// <summary>Sets the kind of land an area is (what the mods that bring the world to life put there).</summary>
-    public void SetBiome(int area, Biome biome)
+    public void SetBiome(WorldCell area, Biome biome)
     {
         CheckArea(area);
         _biomes[Head[area]] = biome;
@@ -445,7 +445,7 @@ public sealed class ModWorld
     /// the flute played here asks where to fly and takes him there (the game's bird flies over the game's own
     /// overworld only).
     /// </summary>
-    public void AddFluteSpot(string name, int area, int tileX, int tileY)
+    public void AddFluteSpot(string name, WorldCell area, int tileX, int tileY)
     {
         CheckArea(area);
         FluteSpots.Add((name ?? throw new ArgumentNullException(nameof(name)), area, tileX, tileY));
@@ -464,9 +464,9 @@ public sealed class ModWorld
     /// A whirlpool (or any 2 x 2 tiles to step on) at tile (x, y) of an area: Link is taken to a tile of an area of a
     /// world (to: null, the game's overworld).
     /// </summary>
-    public void AddWhirlpool(int area, int x, int y, ModWorld to, int toArea, int tileX, int tileY)
+    public void AddWhirlpool(WorldCell area, int x, int y, ModWorld to, WorldCell toArea, int tileX, int tileY)
     {
-        int exit = to != null ? to.AddExitNumber(toArea, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)toArea, tileX, tileY).Number;
+        int exit = to != null ? to.AddExitNumber(toArea, tileX, tileY) : ExitRegistry.Instance.Add((AreaId)toArea.Index, tileX, tileY).Number;
         AddWarp(area, x, y, 2, 2, to, exit);
     }
 
@@ -486,7 +486,7 @@ public sealed class ModWorld
     }
 
     /// <summary>A door of this world: the tile at (x, y) of an area leads to an entrance (see Game.World.Entrances).</summary>
-    public void AddDoor(int area, int x, int y, EntranceId entrance)
+    public void AddDoor(WorldCell area, int x, int y, EntranceId entrance)
     {
         CheckArea(area);
         int h = Head[area];
@@ -502,7 +502,7 @@ public sealed class ModWorld
     /// <see cref="AddExit"/> for a place of a mod's world). <paramref name="when"/>: the warp only works while it
     /// returns true (e.g. once a quest step is done).
     /// </summary>
-    public void AddWarp(int area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null) => AddWarp(area, x, y, width, height, to, exit.Number, when);
+    public void AddWarp(WorldCell area, int x, int y, int width, int height, ModWorld to, Exit exit, Func<bool> when = null) => AddWarp(area, x, y, width, height, to, exit.Number, when);
     internal void AddWarp(int area, int x, int y, int width, int height, ModWorld to, int exit, Func<bool> when = null)
     {
         CheckArea(area);
@@ -513,7 +513,7 @@ public sealed class ModWorld
     /// An exit (a place a warp or a room's way out puts Link) at tile (x, y) of an area of this world (16-pixel
     /// tiles from its top left), Link facing down with the view around him. The same place gives the same exit.
     /// </summary>
-    public Exit AddExit(int area, int tileX, int tileY) => ExitRegistry.Instance[AddExitNumber(area, tileX, tileY)];
+    public Exit AddExit(WorldCell area, int tileX, int tileY) => ExitRegistry.Instance[AddExitNumber(area, tileX, tileY)];
     internal int AddExitNumber(int area, int tileX, int tileY)
     {
         CheckArea(area);
@@ -528,7 +528,7 @@ public sealed class ModWorld
     /// out there, Link arrives on the other side of <paramref name="toArea"/> at the same place along the edge (a
     /// quick fade). Join both ways for a way back. Worlds joined this way make lands of any size.
     /// </summary>
-    public void JoinEdge(int area, Facing side, ModWorld to, int toArea)
+    public void JoinEdge(WorldCell area, Facing side, ModWorld to, WorldCell toArea)
     {
         CheckArea(area);
         Joins[(Head[area], side)] = (to, toArea);
@@ -549,3 +549,33 @@ public sealed class ModWorld
 /// <param name="TileX">Link's tile there, x (16-pixel tiles).</param>
 /// <param name="TileY">Link's tile there, y.</param>
 public readonly record struct WorldExit(int Id, int Area, int TileX, int TileY);
+
+/// <summary>
+/// A cell of a mod's world: its column and its row in the world's grid (0-7 each, the top left cell first). An
+/// area is named by any of its cells. Written <c>new WorldCell(2, 5)</c>; one of the game's areas stands for the
+/// cell at its own place in the game's world (<c>AreaId.LinksHouse</c>), and a cell's number (row * 8 + column) is
+/// taken too.
+/// </summary>
+/// <param name="Column">Its column in the grid (0-7, from the left).</param>
+/// <param name="Row">Its row in the grid (0-7, from the top).</param>
+public readonly record struct WorldCell(int Column, int Row)
+{
+    /// <summary>Its number in the grid: row * 8 + column (0-63).</summary>
+    public int Index => Row * 8 + Column;
+
+    /// <summary>The cell of that number (row * 8 + column).</summary>
+    public static WorldCell At(int index) => new(index & 7, index >> 3);
+
+    /// <summary>The cell at the place a game area has in the game's world.</summary>
+    public static WorldCell Of(AreaId area) => At((int)area);
+
+    /// <summary>The cell of a number (row * 8 + column).</summary>
+    public static implicit operator WorldCell(int index) => At(index);
+    /// <summary>The cell at the place a game area has in the game's world.</summary>
+    public static implicit operator WorldCell(AreaId area) => Of(area);
+    /// <summary>Its number in the grid.</summary>
+    public static implicit operator int(WorldCell cell) => cell.Index;
+
+    /// <summary>Its column and row, as "(2, 5)".</summary>
+    public override string ToString() => $"({Column}, {Row})";
+}

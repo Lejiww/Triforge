@@ -16,7 +16,7 @@ A piece worn by choice changed by the game: [PlayerEvents.GearChanged](EventHub.
 | Member | What it does |
 |---|---|
 | `bool AtSmiths { get; }` | The sword is left with the smiths (to be tempered). |
-| `int Current { get; }` | The level worn now (0xFF: the sword left with the smiths: [GearArgs.AtSmiths](GearArgs)). |
+| `int Current { get; }` | The level worn now (no level while the sword is left with the smiths: [GearArgs.AtSmiths](GearArgs)). |
 | `Equipment Equipment { get; }` | The piece of equipment changed. |
 | `bool Lost { get; }` | The piece worn was lost (not a better one given). |
 | `int Previous { get; }` | The level worn before. |

@@ -6,7 +6,9 @@ namespace Triforge.Launcher.Model;
 /// <summary>
 /// The launcher's launch arguments, --NAME=value (names in capitals), as the game's: --GAME=&lt;folder&gt; (the game to
 /// run, else found beside the launcher), --TF_SHOT=&lt;png&gt; (a picture of the launcher, no window on the screen) with
-/// --TF_PAGE=&lt;page&gt; and --TF_SIZE=&lt;width&gt;x&lt;height&gt;; --TF_SELFTEST=&lt;log&gt; (what the profiles' buttons do, checked on the game given). The launcher reads no environment variable.
+/// --TF_PAGE=&lt;page&gt; and --TF_SIZE=&lt;width&gt;x&lt;height&gt;; --TF_SELFTEST=&lt;log&gt; (what the profiles' buttons do, checked on the game given);
+/// --NEWS=&lt;address or file&gt; and --CATALOG=&lt;address or file&gt; (the news and the mod catalogue read from elsewhere),
+/// --ALLOW_LOCAL (http on 127.0.0.1 accepted, for the tests' own server). The launcher reads no environment variable.
 /// </summary>
 public static class LaunchArgs
 {
@@ -28,4 +30,13 @@ public static class LaunchArgs
 
     /// <summary>The value given for NAME, or null.</summary>
     public static string Get(string name) => s_values.TryGetValue(name, out string v) ? v : null;
+
+    /// <summary>Gives NAME a value, or takes it away (null): the self test's own steps.</summary>
+    internal static void Set(string name, string value)
+    {
+        if (value == null)
+            s_values.Remove(name);
+        else
+            s_values[name] = value;
+    }
 }

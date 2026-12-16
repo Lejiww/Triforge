@@ -268,6 +268,7 @@ public abstract class MoveBehavior : Behavior
     /// <summary>Sets the actor's speed this frame; <paramref name="blocked"/>: a wall stopped it last frame.</summary>
     protected abstract void Steer(Actor actor, MoveData data, bool blocked);
 
+    /// <summary>One frame: the game's own behavior with the actor kept in place when <see cref="GameLook"/> is on, then <see cref="Steer"/>, a step that keeps out of walls, and the turn to face the way it goes.</summary>
     public override void Update(Actor actor) => UpdateWithLook(actor, GameLook);
 
     internal void UpdateWithLook(Actor actor, bool look)

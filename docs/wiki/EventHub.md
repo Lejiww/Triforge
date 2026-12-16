@@ -10,8 +10,8 @@ public sealed class EventHub
 Every event a mod can listen to, grouped by subject:
 
 ```csharp
-Game.Events.Player.Damaged.Subscribe(e => ...);
-Game.Events.World.AreaEntered.Subscribe(e => ...);
+Game.Events.Player.Damaged.Subscribe(e => Game.Log.Write("Example", "Link was hurt"));
+Game.Events.World.AreaEntered.Subscribe(e => Game.Log.Write("Example", "Link came into " + e.Area.Id));
 ```
 
 Except [InputEvents.Read](EventHub.InputEvents) (before the frame, so the buttons can be changed), events are raised once the game frame is over, in this order: game, time and weather, world, Link, sprites, text, then [FrameEvents.Ended](EventHub.FrameEvents). Handlers can then change the game freely (spawn sprites, heal Link...) without disturbing the frame that just ran.

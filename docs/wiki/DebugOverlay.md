@@ -10,7 +10,7 @@ public sealed class DebugOverlay
 The debug overlay (`Game.Ui.Debug`): what the game is doing, written straight over its picture with nothing behind it, as Minecraft's F3. F3 shows or hides it, F3+B the actors' hitboxes - in the debug mode only (as the inspector). Left: the engine, the game's module, the place, Link, the camera; right: the actors, the slots, the mods, the memory, the network, the buttons held, then each mod's own lines ([DebugOverlay.Add](DebugOverlay)).
 
 ```csharp
-Game.Ui.Debug.Add("MyMod", () => $"slimes {slimes.Count}  next wave in {wave.Seconds} s");
+Game.Ui.Debug.Add("MyMod", () => $"rupees {Game.Link.Rupees}  hearts {Game.Link.Health}");
 ```
 
 **Reached with** `Game.Ui.Debug`

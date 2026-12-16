@@ -9,7 +9,8 @@ namespace Triforge.Launcher.Shell;
 /// <summary>
 /// The tests' check of what the profiles' buttons do, with no window (--TF_SELFTEST=&lt;log&gt;, on a test copy given by
 /// --GAME): a ROM refused or read (--TF_ROM), new, rename, notes, duplicate, turn a mod off and on, remove it, backups (make, bring back), game files
-/// exported and imported, a profile shared and imported, delete. Each step logged OK or FAIL.
+/// exported and imported, a profile shared and imported, delete; then the news, the catalogue and the mods' protections
+/// (SelfTestCatalog; --TF_TFMOD2: a newer version of --TF_TFMOD's mod, for the updates). Each step logged OK or FAIL.
 /// </summary>
 internal static class SelfTest
 {
@@ -184,6 +185,9 @@ internal static class SelfTest
                 Library.Remove(added.Id);
                 Check("library: removed", Library.Find(added.Id) == null);
             }
+
+            // the news, the catalogue (read from a file, its packages served by this program), what protects the player
+            SelfTestCatalog.Run(Check, p, LaunchArgs.Get("TF_TFMOD"), LaunchArgs.Get("TF_TFMOD2"));
 
             foreach (var x in new[] { p, dup, imported })
                 ProfileStore.Delete(x);

@@ -7,13 +7,12 @@
 public struct RoomDoor : IEquatable<RoomDoor>
 ```
 
-A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(Facing.Up, 5, RoomDoorType.Normal)`). `Lo`: The door's place and side as the game stores them. `Type`: The door's type as the game stores it ([RoomDoor.DoorType](RoomDoor)).
+A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(Facing.Up, 5, RoomDoorType.Normal)`).
 
 **Constructors**
 
 | Member | What it does |
 |---|---|
-| `RoomDoor(byte Lo, byte Type)` | A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(Facing.Up, 5, RoomDoorType.Normal)`). `Lo`: The door's place and side as the game stores them. `Type`: The door's type as the game stores it ([RoomDoor.DoorType](RoomDoor)). |
 | `RoomDoor(Facing side, int position, RoomDoorType type)` | A door in the wall at `side` (Up the top wall ... Right), at a place along it (0-11), of a type. |
 
 **Properties**
@@ -21,9 +20,15 @@ A door of a room: its wall, its place along it (0-11), its type (`new RoomDoor(F
 | Member | What it does |
 |---|---|
 | `RoomDoorType DoorType { get; }` | Its type. |
-| `byte Lo { get; init; }` | The door's place and side as the game stores them. |
+| `byte Lo { get; }` | Its place and side as the game stores them (one byte). |
 | `int Position { get; }` | Its place along the wall (0-11). |
 | `Facing Side { get; }` | The wall it is in (Up the top wall, Down the bottom one, Left, Right). |
-| `byte Type { get; init; }` | The door's type as the game stores it ([RoomDoor.DoorType](RoomDoor)). |
+| `byte Type { get; }` | Its type as the game stores it ([RoomDoor.DoorType](RoomDoor) names it). |
+
+**Methods**
+
+| Member | What it does |
+|---|---|
+| `static RoomDoor FromStored(byte lo, byte type)` | A door from the 2 bytes the game stores it as (the game's own data read by a tool). |
 
 **Types used here:** [Facing](Facing), [RoomDoorType](RoomDoorType)

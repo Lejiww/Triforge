@@ -24,6 +24,7 @@ internal static partial class SelfTest
         if (part == "explore3") { FilmExplore3(w, h, folder, Log, EditLayer.Lower); FilmExplore3(w, h, folder, Log, EditLayer.Upper); return; }
         if (part == "editor") { FilmGdEditor(w, h, folder, Log); return; }
         if (part == "real") { FilmGdReal(w, h, Log); return; }
+        if (part == "trailer") { FilmGdTrailer(w, h, folder, Log); return; }
         throw new Exception("no part " + part);
     }
 
@@ -380,6 +381,104 @@ internal static partial class SelfTest
         h.Click(Hand_FindInPopups(h, w, m => (m.Header as string) == "Share my game..."), "share", 2.0);
         h.Settle(3000); h.Shot(2.5);
         Log("shared: " + File.Exists(w.TestShareGamePath));
+        h.Mark("end");
+    }
+
+    // ======================================================================== the release trailer's editor part: the same
+    // gestures as the video's, at a trailer's pace (a map painted, an event, a chest, Link's start, Test play, the database)
+
+    private static void FilmGdTrailer(MainWindow w, Hand h, string folder, Action<string> Log)
+    {
+        var map = w.MapGrid;
+        h.Mark("window");
+        h.Shot(); h.Hold(1.5);
+        // ---------------------------------------------------------------- the ground
+        h.Mark("paint");
+        h.Click(TipOf(h, w, "Rectangle"), "rectangle", 0.3);
+        var chips = Chips(w);
+        ChipRect(h, chips[3], 1, 1, 1, 1, "dirt");
+        h.DragCells(map, Line((12, 21), (14, 13)).Concat(Line((14, 13), (14, 2))), "path", 0.5);
+        h.Click(TipOf(h, w, "Ellipse"), "ellipse", 0.3);
+        chips = Chips(w);
+        ChipRect(h, chips[5], 2, 1, 2, 1, "water");
+        h.DragCells(map, Line((3, 3), (9, 8)), "pond", 0.6);
+        h.Click(TipOf(h, w, "Pencil"), "pencil", 0.3);
+        chips = Chips(w);
+        int tree = Enumerable.Range(0, w.ObjectCount).Where(i => w.ObjectTitle(i).Contains("ree") && w.ObjectRect(i).Width >= 4)
+            .OrderBy(i => Math.Abs(w.ObjectRect(i).Width - 5) + Math.Abs(w.ObjectRect(i).Height - 5)).First();
+        var tr = w.ObjectRect(tree);
+        ChipRect(h, chips[0], tr.X, tr.Y, tr.Right - 1, tr.Bottom - 1, "tree");
+        foreach (var (x, y, n) in new[] { (18, 1, 1), (24, 8, 2), (2, 13, 3), (19, 16, 4), (24, 17, 5) })
+            h.ClickCell(map, x, y, "tree " + n, 0.3);
+        h.Hold(0.6);
+        // ---------------------------------------------------------------- the upper layer: a tree Link walks under
+        h.Mark("upper");
+        h.KeyTap(w, Avalonia.Input.Key.F6, PhysicalKey.F6, "F6", "f6"); h.Hold(0.8);
+        chips = Chips(w);
+        ChipRect(h, chips[0], tr.X, tr.Y, tr.Right - 1, tr.Bottom - 1, "tree top");
+        h.ClickCell(map, 7, 10, "over the path", 1.6);
+        // ---------------------------------------------------------------- an event: the old man and his lamp
+        h.Mark("event");
+        h.KeyTap(w, Avalonia.Input.Key.F7, PhysicalKey.F7, "F7", "f7");
+        h.Hold(0.6);
+        h.DoubleCell(map, 17, 10, "new event", () => w.OwnedWindows.Any(o => o is EventWindow && o.IsVisible));
+        var ev = h.Dialog<EventWindow>();
+        h.Shot(0.8);
+        h.Click(h.Find<TextBox>(ev, t => t.Text == "Event 1"), "name", 0.2);
+        h.SelectAll(); h.Type("Old man"); h.Hold(0.3);
+        h.Pick(h.Find<ComboBox>(ev, c => (c.SelectedItem as string ?? "").StartsWith("(none")), "Elder", "graphic");
+        h.Mark("text");
+        AddCommand(h, ev, "text", "Show text", pick =>
+        {
+            var box = h.Find<TextBox>(pick, t => t.AcceptsReturn);
+            h.Click(box, "text box", 0.2); h.SelectAll();
+            h.Type("Ah, a visitor! It's dangerous"); h.Enter(); h.Type("out there. Take this lamp."); h.Hold(0.8);
+        }, Log);
+        h.Mark("give");
+        AddCommand(h, ev, "give", "Give an item", pick =>
+        {
+            var box = pick.GetVisualDescendants().OfType<ComboBox>().Where(c => c.IsEffectivelyVisible).FirstOrDefault();
+            if (box != null) h.Pick(box, "Lamp", "item");
+        }, Log, browse: true);
+        h.Hold(1.2);
+        h.Click(h.Find<Button>(ev, b => Txt(b) == "OK"), "event ok", 1.0);
+        // ---------------------------------------------------------------- a chest in two clicks
+        h.Mark("chest");
+        h.ClickCell(map, 22, 12, "menu", 0.6, MouseButton.Right);
+        h.Click(h.Find<MenuItem>(w.FilmMenu, m => (m.Header as string) == "Quick event"), "quick", 0.6);
+        var chest = h.Find<MenuItem>(w.FilmMenu, m => (m.Header as string ?? "").Contains("hest"), false)
+            ?? Hand_FindInPopups(h, w, m => (m.Header as string ?? "").Contains("hest"));
+        h.Click(chest, "chest", 0.8);
+        if (w.OwnedWindows.FirstOrDefault(o => o is EventWindow && o.IsVisible) is EventWindow cw)
+        {
+            h.Shot(1.2);
+            h.Click(h.Find<Button>(cw, b => Txt(b) == "OK"), "chest ok", 0.8);
+        }
+        // ---------------------------------------------------------------- Link's start, then Test play
+        h.Mark("start");
+        h.ClickCell(map, 13, 18, "start menu", 0.8, MouseButton.Right);
+        h.Click(h.Find<MenuItem>(w.FilmMenu, m => (m.Header as string) == "Set Link's start here"), "start here", 1.6);
+        h.Mark("play");
+        h.Combo(Avalonia.Input.Key.S, RawInputModifiers.Control, PhysicalKey.S, "s", "save");
+        h.Move(TipOf(h, w, "Play the game with your changes")); h.Hold(0.6);
+        MainWindow.GameFolderOverride = Path.GetFullPath(Path.Combine(folder, "..", "..", "..", "..", "..", "tf_film"));
+        w.TestStart = psi =>
+        {
+            File.WriteAllLines(Path.Combine(folder, "testplay_args.txt"), new[] { psi.FileName, psi.WorkingDirectory }.Concat(psi.ArgumentList));
+            Log("test play: " + string.Join(" ", psi.ArgumentList));
+        };
+        h.KeyTap(w, Avalonia.Input.Key.F9, PhysicalKey.F9, "F9", "f9");
+        h.Hold(1.5);
+        // ---------------------------------------------------------------- the database, tab after tab
+        h.Mark("db");
+        h.KeyTap(w, Avalonia.Input.Key.F8, PhysicalKey.F8, "F8", "f8");
+        var db = h.Dialog<DatabaseWindow>();
+        db.Width = w.ClientSize.Width; db.Height = w.ClientSize.Height;
+        h.Settle(400); h.Shot(1.4);
+        foreach (var tip in new[] { "The dungeons' guardians", "Link's items", "What the shops sell", "The game's music tracks",
+                                    "The pictures of the HUD", "Every message of the game", "Link's pictures", "The game's enemies" })
+        { h.Mark("db " + tip); h.Click(TipOf(h, db, tip), "db " + tip, 1.5); }
+        h.Click(h.Find<Button>(db, b => Txt(b) == "Cancel"), "db closed", 0.8);
         h.Mark("end");
     }
 

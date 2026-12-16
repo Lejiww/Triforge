@@ -9,7 +9,7 @@ public sealed class DamageArgs
 
 Damage about to be dealt (health units: eighths of a heart for Link); handlers may change it.
 
-**Reached with** `Game.Events.Player.BeforeDamage[...]`, `Game.Events.Sprites.BeforeDamage[...]`
+**Reached with** `Game.Events.Player.Damaging[...]`, `Game.Events.Sprites.Damaging[...]`
 
 **Properties**
 
@@ -19,8 +19,8 @@ Damage about to be dealt (health units: eighths of a heart for Link); handlers m
 | `bool ByHammer { get; }` | The hammer hit it. |
 | `bool BySword { get; }` | The sword hit it (a slash, a beam, a spin). |
 | `bool Cancel { get; set; }` | True: no damage at all. |
-| `int DamageClass { get; }` | What hit the sprite, as the game classes it: 1-5 the sword by its level and the spin (3 also the hammer), the others as [Weapon](Weapon); -1 unknown (its touch on Link, a mod's Hurt). |
-| `Sprite Sprite { get; }` | The sprite being hurt (Game.Events.Sprites.BeforeDamage), null for Link. |
+| `bool IsUnknownSource { get; }` | What hit is not known: the sprite's touch on Link, a mod's Hurt. Else [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs) or [DamageArgs.Weapon](DamageArgs) says what. |
+| `Sprite Sprite { get; }` | The sprite being hurt (Game.Events.Sprites.Damaging), null for Link. |
 | `Weapon? Weapon { get; }` | The weapon that hit it (not the sword nor the hammer: [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs)), or null. |
 
 **Types used here:** [Sprite](Sprite), [Weapon](Weapon)

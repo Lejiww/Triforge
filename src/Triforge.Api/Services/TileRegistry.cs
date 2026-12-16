@@ -11,14 +11,23 @@ namespace Triforge.Api;
 /// <summary>How the game treats a tile (its tile attribute): Link, enemies and shots all follow it.</summary>
 public enum TileBehavior : byte
 {
+    /// <summary>Plain ground: nothing special.</summary>
     Floor = 0x00,
+    /// <summary>A wall: nothing walks or flies through.</summary>
     Solid = 0x01,
+    /// <summary>Tall grass, walked through.</summary>
     ThickGrass = 0x04,
+    /// <summary>Deep water: Link swims in it once he has the flippers.</summary>
     DeepWater = 0x08,
+    /// <summary>Shallow water, walked through.</summary>
     ShallowWater = 0x09,
+    /// <summary>A floor that moves and carries Link along.</summary>
     MovingFloor = 0x0c,
+    /// <summary>Spikes: they hurt Link.</summary>
     Spikes = 0x0d,
+    /// <summary>Ice: Link slides on it.</summary>
     Ice = 0x0e,
+    /// <summary>A pit: Link falls into it.</summary>
     Pit = 0x20,
 }
 

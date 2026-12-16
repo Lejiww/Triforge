@@ -116,9 +116,9 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 
 | Event | It gives | When |
 |---|---|---|
-| `BeforeDamage` | [DamageArgs](DamageArgs) | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `BunnyChanged` | [BunnyArgs](BunnyArgs) | Link turned into a bunny (the Dark World without the Moon Pearl) or back. |
 | `Damaged` | [HealthArgs](HealthArgs) | Link lost health. |
+| `Damaging` | [DamageArgs](DamageArgs) | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `Died` | [FrameArgs](FrameArgs) | Link fell: the game over sequence starts. |
 | `GearChanged` | [GearArgs](GearArgs) | While Link wore a lesser piece by choice (Game.Link.Wear), the game changed it: a better one given (he wears it), the sword left with the smiths, or the piece worn lost ([GearArgs.Lost](GearArgs): a like like ate it; he wears his best again). |
 | `Healed` | [HealthArgs](HealthArgs) | Link got health back. |
@@ -147,8 +147,8 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 
 | Event | It gives | When |
 |---|---|---|
-| `BeforeDamage` | [DamageArgs](DamageArgs) | Raised at once (during the frame) when a sprite is about to lose health: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs); [DamageArgs.Sprite](DamageArgs) is it. |
 | `Damaged` | [SpriteArgs](SpriteArgs) | A sprite lost health ([SpriteArgs.Amount](SpriteArgs): how much). |
+| `Damaging` | [DamageArgs](DamageArgs) | Raised at once (during the frame) when a sprite is about to lose health: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs); [DamageArgs.Sprite](DamageArgs) is it. |
 | `Died` | [SpriteArgs](SpriteArgs) | A sprite was defeated (it starts its death animation). |
 | `Loading` | [SpriteLoadingArgs](SpriteLoadingArgs) | Raised at once (during the frame) when a sprite placed in the game's overworld area is about to come in, its place nearing the view (just off screen, or the whole view on entering the area): set [SpriteLoadingArgs.Cancel](SpriteLoadingArgs) to keep it away for now - it is tried again whenever its place comes near (people gone home at night...). See [Sprite.Unload](Sprite). |
 | `PickingUp` | [PickingUpArgs](PickingUpArgs) | Raised at once (during the frame) when Link picks up a sprite (a heart, rupees, bombs, arrows, magic, a small or big key, a shield, a key dashed out of a torch): set [PickingUpArgs.GiveItem](PickingUpArgs) to give that item over his head instead (raising Game.Events.Player.ItemGiving with this sprite as the source); a key still counts as taken. |
@@ -220,6 +220,7 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | Event | It gives | When |
 |---|---|---|
 | `AreaEntered` | [AreaArgs](AreaArgs) | Link entered an overworld area (also when coming out of a building or dungeon). |
+| `CameOutdoors` | [AreaArgs](AreaArgs) | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `ChestOpened` | [ChestArgs](ChestArgs) | A chest was opened (a room's, the chest game's): which one and the item it gave (the item's own way: [PlayerEvents.ItemGiving](EventHub.PlayerEvents), at once, may change it). |
 | `DoorTaken` | [DoorArgs](DoorArgs) | Link entered an overworld door (its place in the game's door table). |
 | `DungeonEntered` | [DungeonArgs](DungeonArgs) | Link came into a dungeon (its first room shown). |
@@ -228,7 +229,6 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `MapOpening` | [MapOpeningArgs](MapOpeningArgs) | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `RoomDrawn` | [RoomArgs](RoomArgs) | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `RoomEntered` | [RoomArgs](RoomArgs) | Link entered a room of a building or dungeon. |
-| `RoomLeft` | [AreaArgs](AreaArgs) | Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into a bunny in the dark world without the Moon Pearl): the area he comes out in. |
 | `RoomReady` | [RoomArgs](RoomArgs) | The room Link entered is ready to play (the way through a door or an entrance over): the time to put sprites in it (one put during RoomEntered on a door's way is cleared with the old room's). |
 | `StartingPointLoading` | [StartingPointArgs](StartingPointArgs) | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
 | `TerrainBroken` | [TerrainArgs](TerrainArgs) | Raised at once when Link breaks the overworld's ground: cuts grass or a bush, lifts a bush or a rock (to gather something there, for instance). |

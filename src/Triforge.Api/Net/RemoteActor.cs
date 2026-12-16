@@ -69,25 +69,41 @@ public sealed class RemoteActor : Actor
         return (int)Math.Round(a + (b - a) * t);
     }
 
+    /// <summary>Its player's name and its key ("Anna's link").</summary>
     public override string Name => $"{Peer.Name}'s {Key}";
+    /// <summary>False once its player stopped sharing it or left.</summary>
     public override bool Exists => !Gone;
+    /// <summary>Always <see cref="ActorKind.Player"/>, whatever its player shares.</summary>
     public override ActorKind Kind => ActorKind.Player;
+    /// <summary>Always null: a remote actor has no type on this side.</summary>
     public override ActorType Type => null;
 
+    /// <summary>Its place along x in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws.</summary>
     public override int X { get => Smooth(s => s.X); set => throw ReadOnly(); }
+    /// <summary>Its place along y in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws.</summary>
     public override int Y { get => Smooth(s => s.Y); set => throw ReadOnly(); }
+    /// <summary>Its height above the ground in pixels, slid between the last two states received. Read only: setting it throws.</summary>
     public override int Z { get => Smooth(s => s.Z); set => throw ReadOnly(); }
+    /// <summary>Always 0: the floor is not sent. Setting it throws.</summary>
     public override int Floor { get => 0; set => throw ReadOnly(); }
+    /// <summary>Always 0: speeds are not sent, its moves come from its player's states. Setting it throws.</summary>
     public override int VelocityX { get => 0; set => throw ReadOnly(); }
+    /// <summary>Always 0: speeds are not sent. Setting it throws.</summary>
     public override int VelocityY { get => 0; set => throw ReadOnly(); }
+    /// <summary>Always 0: speeds are not sent. Setting it throws.</summary>
     public override int VelocityZ { get => 0; set => throw ReadOnly(); }
+    /// <summary>The way it faces in the last state received (down before the first). Read only: setting it throws.</summary>
     public override Facing Facing { get => _now?.Facing ?? Facing.Down; set => throw ReadOnly(); }
+    /// <summary>The same as <see cref="Exists"/>.</summary>
     public override bool IsAlive => !Gone;
+    /// <summary>A 16 x 16 box, 8 pixels below its place (where Link's body is under his head).</summary>
     public override Box HitBox => new(X, Y + 8, 16, 16);
+    /// <summary>Does nothing: it moves on its player's side.</summary>
     public override void Move() { }
 
     private static InvalidOperationException ReadOnly() => new("a remote actor is its player's: it moves on its side");
 
+    /// <summary>Its name, place in pixels and the room or area it is in, for logs.</summary>
     public override string ToString() => $"{Name} at {X},{Y} in {Place?.Name ?? "-"}";
 }
 

@@ -6,6 +6,7 @@ namespace Triforge.Api;
 /// </summary>
 public enum OverworldTile
 {
+    /// <summary>Plain grass.</summary>
     Grass = 0x034,
     /// <summary>A bush Link can lift or cut.</summary>
     Bush = 0x036,

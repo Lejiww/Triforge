@@ -10,6 +10,8 @@ public abstract class ModHdScreen : UiScreen
 A mod's screen in HD, in the engine's look (the options' and the loading screen's): drawn at the window's size with [UiPainter](UiPainter) (the theme's background, panels, any letter, wrapped text, the mod's pictures enlarged, control hints), driven by [UiInput](UiInput) (keyboard, controller and mouse). Open it with [ModScreens.Open](ModScreens) or give it to [ModContext.AddMenu](ModContext); the game pauses while it is open. The retro [ModScreen](ModScreen) (game pixels and letters) stays for the screens that want the game's own look.
 
 ```csharp
+using Triforge.Presentation.Ui;
+
 sealed class MyScreen : ModHdScreen
 {
     public override void Update(UiInput input) { if (input.Back) Close(); }

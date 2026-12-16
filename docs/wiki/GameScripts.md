@@ -7,12 +7,12 @@
 public sealed class GameScripts
 ```
 
-The events with commands (RPG Maker's events, as the GD Editor makes them), from code: an [EventBook](EventBook) of one's own (built with [ScriptEvent](ScriptEvent), [EventPage](EventPage), [EventCommand](EventCommand), or read from a zelda3_events.json) run by the game, its switches and variables (kept in the game file), common events called, commands run at once. Every command there is: [GameScripts.Commands](GameScripts).
+The events with commands (RPG Maker's events, as the GD Editor makes them), from code: an [EventBook](EventBook) of one's own (built with [ScriptEvent](ScriptEvent), [EventPage](EventPage), [EventCommand](EventCommand), or read from a zelda3_events.json) run by the game, its switches and variables (kept in the game file), common events called, commands run at once. Every command there is: [GameScripts.Commands](GameScripts). One book runs at a time: it is the game's project (the game data's, or the one of a mod that is a whole game). Its switches, variables and common events are numbered within it, as in the GD Editor. A mod that adds to any game, beside other mods, keeps its state in its own saved data ([Mod.OnSaving](Mod), [ModFileData](ModFileData)) and listens to the game's events ([Game.Events](Game)) instead of giving a book: a book given while another runs takes its place.
 
 ```csharp
 var book = new EventBook();
 var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(AreaId.LinksHouse), X = 20, Y = 18 };
-sign.Pages[0].Commands.Add(new EventCommand("text", "Welcome home."));
+sign.Pages[0].Commands.Add(EventCommand.Say("Welcome home."));
 book.Events.Add(sign);
 Game.Scripts.Use(book);
 ```
@@ -32,17 +32,17 @@ Game.Scripts.Use(book);
 
 | Member | What it does |
 |---|---|
-| `bool CallCommon(int id)` | Runs a common event of the book (after the commands at work); false when it has none of that id. |
 | `bool CallCommon(string name)` | Runs the common event named `name` (after the commands at work); false when the book has none of that name. |
+| `bool CallCommon(CommonEvent common)` | Runs a common event of the book (after the commands at work); false when it is not the book's. |
 | `string Describe(EventCommand command)` | A command in words, as the GD Editor's list shows it. |
 | `void Run(IEnumerable<EventCommand> commands)` | Runs commands now, after those at work, as a common event called (a book must be running: [GameScripts.Use](GameScripts)). |
 | `bool SelfSwitch(ScriptEvent e, char letter)` | An event's own switch (A, B, C or D). |
 | `void SetSelfSwitch(ScriptEvent e, char letter, bool on)` | Turns an event's own switch (A, B, C or D) on or off. |
 | `void SetSwitch(int n, bool on)` | Turns a switch on or off. |
 | `void SetVariable(int n, int value)` | Sets a variable. |
-| `bool Switch(int n)` | A switch (1 on; the game's own state past the book's: [EventBook.SwitchName](EventBook)). |
-| `void Use(EventBook book)` | Runs a book from now on (its events on their maps, its common events, its story gates). |
+| `bool Switch(int n)` | A switch of the book running, by its number there (the game's own state past the book's: [EventBook.SwitchName](EventBook)). |
+| `void Use(EventBook book)` | Runs a book from now on (its events on their maps, its common events, its story gates), in place of the one that ran: for a mod that is a whole game. |
 | `EventBook UseFile(string path)` | Reads a book written as JSON (a zelda3_events.json) and runs it; the book. |
-| `int Variable(int n)` | A variable's value. |
+| `int Variable(int n)` | The value of a variable of the book running, by its number there. |
 
-**Types used here:** [CommandKind](CommandKind), [EventBook](EventBook), [EventCommand](EventCommand), [ModFileData](ModFileData), [ScriptEvent](ScriptEvent)
+**Types used here:** [CommandKind](CommandKind), [CommonEvent](CommonEvent), [EventBook](EventBook), [EventCommand](EventCommand), [ModFileData](ModFileData), [ScriptEvent](ScriptEvent)

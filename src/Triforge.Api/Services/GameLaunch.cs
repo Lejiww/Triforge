@@ -24,7 +24,8 @@ public sealed class GameLaunch
     /// bool (<c>1</c>, <c>0</c>, <c>true</c>, <c>false</c>; given alone, true), an enum by its name (<c>--WEATHER=Storm</c>)
     /// or a string. False when it was not given or cannot be read as one.
     /// <code>
-    /// if (Game.Launch.TryGet("MY_SEASON", out Season s)) ...
+    /// if (Game.Launch.TryGet("MY_SEASON", out Season season))
+    ///     Game.Log.Write("Example", "Started in " + season);
     /// </code>
     /// </summary>
     public bool TryGet<T>(string name, out T value)

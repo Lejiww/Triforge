@@ -10,8 +10,14 @@ public sealed class NetSession : IDisposable
 A network session ([GameNet.Session](GameNet), or one of a mod's own): a host and the players who joined it, the messages they send each other, the actors they share. Over any transport ([INetTransport](INetTransport); TCP by default: the local network, the Internet by address). Everything arrives on the game's thread, at the end of a frame.
 
 ```csharp
+sealed class Chat { public string Text { get; set; } }   // a message: a class of the mod's
+```
+
+
+
+```csharp
 var s = Game.Net.Session;
-s.Host("Lejiww");                          // or s.Join("192.168.1.20", name: "Zelda")
+s.Host("Ann");                             // or s.Join("192.168.1.20", name: "Zelda")
 s.On<Chat>((from, m) => Game.Texts.Show($"{from.Name}: {m.Text}"));
 s.Send(new Chat { Text = "Hello!" });
 s.Share(Game.Link, "link", "MyMod.Ghost");   // the others see a "MyMod.Ghost" look where Link is

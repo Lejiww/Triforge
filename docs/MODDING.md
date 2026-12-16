@@ -342,7 +342,7 @@ Les événements à commandes (ceux du GD Editor, à la RPG Maker) sont dans `Ga
 ```csharp
 Game.Scripts.Run(new[]
 {
-    new EventCommand("text", "Merci, [Name]."),
+    EventCommand.Say("Merci, [Name]."),
     new EventCommand("switch", null, 1, 1, 1),   // interrupteurs 1 à 1 : allumés (0 éteint, 2 inversé)
 });
 if (Game.Scripts.Switch(1)) Game.Log.Write("le boss est vaincu");
@@ -559,7 +559,7 @@ Chaque mod expose dans son code :
 | `Name` | Nom affiché au joueur. |
 | `Version` | Version du mod (majeure.mineure.correctif). |
 | `Author`, `Description`, `Website` | Informations affichées dans l'onglet MODS. |
-| `ApiVersion` | Version de l'API pour laquelle le mod a été écrit. Le mod est refusé si l'API du jeu est incompatible. |
+| `ApiVersion` | Version de l'API avec laquelle le mod a été compilé, lue dans sa bibliothèque (rien à écrire). Le mod est refusé si l'API du jeu a une autre version majeure ou une version mineure plus ancienne. |
 | `Dependencies` | Les mods nécessaires, chargés avant celui-ci : leur `Id` (`"ExtendedPlus"`), ou leur `Id` et la plus ancienne version qui convient (`"ExtendedPlus>=1.2"`). S'il en manque un, s'il est trop ancien, s'il ne peut pas tourner, ou si deux mods dépendent l'un de l'autre, le mod n'est pas chargé et l'écran de chargement dit pourquoi. |
 
 ## Un mod en un seul fichier (`.tfmod`)

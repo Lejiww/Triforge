@@ -10,7 +10,7 @@ public sealed class DungeonRegistry : IReadOnlyList<Dungeon>, IReadOnlyCollectio
 The dungeons ([WorldRegistry.Dungeons](WorldRegistry)): the game's 14 by the game's number (0 the sewers, 1 Hyrule Castle, 2 Eastern Palace, 3 Desert Palace, 4 Agahnim's Tower, 5 Swamp Palace, 6 Palace of Darkness, 7 Misery Mire, 8 Skull Woods, 9 Ice Palace, 10 Tower of Hera, 11 Thieves' Town, 12 Turtle Rock, 13 Ganon's Tower), with their prizes ([Dungeon.Prize](Dungeon): any dungeon may give any pendant or crystal; the boss drops it, the dungeon counts as done once Link has it, a crystal where no maiden waits takes Link out like a pendant) and small keys (one count for all with [DungeonRegistry.UseUniversalKeys](DungeonRegistry)), and the mods' dungeons ([DungeonRegistry.Mods](DungeonRegistry); one is made with ModContext.CreateDungeon).
 
 ```csharp
-Game.World.Dungeons[2].Prize = DungeonPrize.Crystal(7);
+Game.World.Dungeons[DungeonId.EasternPalace].Prize = DungeonPrize.Crystal(7);
 ```
 
 **Reached with** `Game.World.Dungeons`

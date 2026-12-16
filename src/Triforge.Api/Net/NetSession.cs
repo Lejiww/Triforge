@@ -37,6 +37,7 @@ public sealed class Peer
 
     /// <summary>It hosts the session.</summary>
     public bool IsHost => Id == 1;
+    /// <summary>The player's name and number in the session, for logs.</summary>
     public override string ToString() => $"{Name} #{Id}";
 }
 
@@ -51,8 +52,11 @@ public readonly record struct PeerLeftArgs(Peer Peer, string Reason);
 /// default: the local network, the Internet by address). Everything arrives on the game's thread, at the end of a
 /// frame.
 /// <code>
+/// sealed class Chat { public string Text { get; set; } }   // a message: a class of the mod's
+/// </code>
+/// <code>
 /// var s = Game.Net.Session;
-/// s.Host("Lejiww");                          // or s.Join("192.168.1.20", name: "Zelda")
+/// s.Host("Ann");                             // or s.Join("192.168.1.20", name: "Zelda")
 /// s.On&lt;Chat&gt;((from, m) => Game.Texts.Show($"{from.Name}: {m.Text}"));
 /// s.Send(new Chat { Text = "Hello!" });
 /// s.Share(Game.Link, "link", "MyMod.Ghost");   // the others see a "MyMod.Ghost" look where Link is
@@ -264,6 +268,7 @@ public sealed class NetSession : IDisposable
             Disconnected.Raise(reason);
     }
 
+    /// <summary>Leaves the session (the same as <see cref="Leave"/>).</summary>
     public void Dispose() => Leave();
 
     // ---- messages ----
@@ -315,15 +320,15 @@ public sealed class NetSession : IDisposable
 
     // ---- each frame ----
 
-    /// <summary>
-    /// Reads what arrived, sends what waits (the shared actors, the pings, the announces). <see cref="GameNet"/> does it
-    /// for its sessions at the end of each frame; a session made by a mod and not given to <see cref="GameNet.Add"/> calls it itself.
-    /// </summary>
     // the connections refused, closed a moment after (their refusal sent first)
     private readonly List<(int Conn, long Due)> _closing = new();
 
     private void CloseSoon(int conn) => _closing.Add((conn, _clock.ElapsedMilliseconds + 500));
 
+    /// <summary>
+    /// Reads what arrived, sends what waits (the shared actors, the pings, the announces). <see cref="GameNet"/> does it
+    /// for its sessions at the end of each frame; a session made by a mod and not given to <see cref="GameNet.Add"/> calls it itself.
+    /// </summary>
     public void Pump()
     {
         if (_transport == null)

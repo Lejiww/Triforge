@@ -70,6 +70,7 @@ public class StateBehavior : Behavior
         c.Flush();
     }
 
+    /// <summary>Forgets what it kept on the actor and sends it to the first state (its Enter runs at once).</summary>
     public override void Start(Actor actor)
     {
         var c = Context(actor);
@@ -78,6 +79,7 @@ public class StateBehavior : Behavior
         c.Flush();
     }
 
+    /// <summary>One frame of the actor's state, then its time in the state goes up by one. With no state, or one that was never declared, the game's own behavior runs.</summary>
     public override void Update(Actor actor)
     {
         var c = Context(actor);
@@ -90,6 +92,7 @@ public class StateBehavior : Behavior
         c.Flush();
     }
 
+    /// <summary>Runs the Exit of the actor's state and forgets what it kept on the actor.</summary>
     public override void Stop(Actor actor)
     {
         var c = Context(actor);
@@ -98,6 +101,7 @@ public class StateBehavior : Behavior
         c.Reset();
     }
 
+    /// <summary>Calls what <see cref="WhenDamaged"/> was given, whatever the state; a state change it asks for is done at once.</summary>
     public override void Damaged(Actor actor, int amount)
     {
         if (_damaged == null)
@@ -107,6 +111,7 @@ public class StateBehavior : Behavior
         c.Flush();
     }
 
+    /// <summary>Calls what <see cref="WhenDied"/> was given, whatever the state.</summary>
     public override void Died(Actor actor)
     {
         if (_died == null)
@@ -236,5 +241,6 @@ public sealed class StateContext
         _data.Clear();
     }
 
+    /// <summary>The actor, its state and the frames spent in it, for logs.</summary>
     public override string ToString() => $"{Actor} in {State} ({Time} frames)";
 }

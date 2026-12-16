@@ -19,6 +19,11 @@ class Charge : Behavior
         a.Step();
     }
 }
+```
+
+and, in the mod's Load:
+
+```csharp
 Game.Enemies[EnemyId.Octorok].Behavior = new Charge();
 ```
 

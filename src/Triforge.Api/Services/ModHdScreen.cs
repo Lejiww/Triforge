@@ -8,6 +8,8 @@ namespace Triforge.Api;
 /// the game pauses while it is open. The retro <see cref="ModScreen"/> (game pixels and letters) stays for the
 /// screens that want the game's own look.
 /// <code>
+/// using Triforge.Presentation.Ui;
+///
 /// sealed class MyScreen : ModHdScreen
 /// {
 ///     public override void Update(UiInput input) { if (input.Back) Close(); }
@@ -21,5 +23,6 @@ namespace Triforge.Api;
 /// </summary>
 public abstract class ModHdScreen : Presentation.Ui.UiScreen
 {
+    /// <summary>Always false: the theme's background covers the game (it does not show through as under a pause menu).</summary>
     public override bool ShowsGame => false;
 }

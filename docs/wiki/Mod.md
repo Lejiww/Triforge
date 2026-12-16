@@ -15,6 +15,9 @@ public sealed class MyMod : Mod
     public override string Id => "MyMod";
     public override string Name => "My first mod";
     public override Version Version => new(1, 0, 0);
+    public override string Author => "Me";
+    public override string Description => "Says when Link is hurt.";
+    public override void LoadServer(ModServer server) { }   // its part on a server: none
     public override void Load(ModContext ctx) =>
         Game.Events.Player.Damaged.Subscribe(e => ctx.Log($"Ouch: {e.Amount}"));
 }
@@ -26,7 +29,7 @@ public sealed class MyMod : Mod
 
 | Member | What it does |
 |---|---|
-| `virtual Version ApiVersion { get; }` | Version of the modding API the mod was written for ([ModApi.Version](ModApi) when it was built). The mod is refused when the game's API has another major version or an older minor version. |
+| `Version ApiVersion { get; }` | Version of the modding API the mod was built with, read from its library (never written by hand). The mod is refused when the game's API has another major version or an older minor version ([ModApi.IsCompatible](ModApi)). |
 | `virtual string Author { get; }` | Who made it. Required: a mod without it does not load. |
 | `ModContext Context { get; }` | The mod's context (folder, log, settings, registration), set before [Mod.Load](Mod). |
 | `virtual string[] Dependencies { get; }` | The mods this one needs, each its id ("ExtendedPlus") or its id and the oldest version that will do ("ExtendedPlus>=1.2"); they are loaded first. A missing one, an older one or one that cannot run keeps this mod from loading (the loading screen and the log say why), as does a circle of mods needing each other. |
@@ -49,6 +52,7 @@ public sealed class MyMod : Mod
 | `virtual void OnSaving(ModFileData data)` | Called on every mod each time the game writes the game file played to its save (a save point, Link's death, Save and Quit...), before the mods' file data is written with it: put everything the mod keeps for that file into `data` now (the hour, counters, what Link owns of the mod's...). A mod that keeps data in its file ([ModContext.FileData](ModContext)) must override it: the loader warns about one that does not, as what it changed since its last Set would be lost. [GameEvents.Saving](EventHub.GameEvents) is raised just before. It is also called before a save state is taken, which keeps the mods' file data of that moment. |
 | `virtual void PostLoad(ModContext context)` | Called once every mod is loaded (its Load and LoadContent ran): work with what the other mods registered (their sprite types, items, worlds...). Optional. |
 | `virtual void Unload()` | Called when the game closes. |
+| `static bool IsReservedId(string id)` | True when `id` is kept by the game or the system: no mod may use it. |
 | `static bool IsValidId(string id)` | True when `id` is a valid internal name (see [Mod.Id](Mod)). |
 
 **Types used here:** [ModContext](ModContext), [ModFileData](ModFileData), [ModServer](ModServer)

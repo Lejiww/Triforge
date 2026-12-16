@@ -29,12 +29,18 @@ internal sealed class Bridge
 
     public void Receive(object sender, string message)
     {
-        JsonNode req;
-        try { req = JsonNode.Parse(message); }
-        catch (JsonException) { return; }
-        var id = req?["id"]?.GetValue<int>() ?? 0;
-        string what = req?["do"]?.GetValue<string>() ?? "";
-        var args = req?["args"] as JsonObject ?? new JsonObject();
+        // a message that is no request has no number to answer to: left; any other gets its answer, whatever happens
+        int id;
+        string what;
+        JsonObject args;
+        try
+        {
+            var req = JsonNode.Parse(message);
+            id = req?["id"]?.GetValue<int>() ?? 0;
+            what = req?["do"]?.GetValue<string>() ?? "";
+            args = req?["args"] as JsonObject ?? new JsonObject();
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return; }
         if (what == "rendered")   // the page drew itself (what it drew, for the tests)
         {
             var ready = OnReady;
@@ -55,12 +61,35 @@ internal sealed class Bridge
             {
                 Answer(id, false, null, ex.Message);
             }
+            catch (Exception ex)
+            {
+                // not foreseen (a request ill formed, a fault of the program): the page still gets its answer, in
+                // plain words; what happened is kept in LauncherData\launcher-error.log
+                Note(what, ex);
+                Answer(id, false, null, "Something went wrong. Nothing was changed.");
+            }
         });
+    }
+
+    private static void Note(string what, Exception ex)
+    {
+        try
+        {
+            Directory.CreateDirectory(ProfileStore.LauncherFolder);
+            File.AppendAllText(Path.Combine(ProfileStore.LauncherFolder, "launcher-error.log"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} request '{what}': {ex}{Environment.NewLine}");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
 
     private void Answer(int id, bool ok, object data, string error = null)
     {
-        string json = JsonSerializer.Serialize(new { id, ok, data, error }, State.Json);
+        string json;
+        try { json = JsonSerializer.Serialize(new { id, ok, data, error }, State.Json); }
+        catch (Exception ex) when (ex is NotSupportedException or InvalidOperationException or JsonException)
+        {
+            Note("answer", ex);
+            json = JsonSerializer.Serialize(new { id, ok = false, data = (object)null, error = "Something went wrong." }, State.Json);
+        }
         _window.Invoke(() => _window.SendWebMessage(json));
     }
 
@@ -85,6 +114,37 @@ internal sealed class Bridge
         catch { return false; }
     }
 
+    // The files the player chose in the system's own dialogs: the page may only name one of these (it never makes the
+    // program read another file of this computer).
+    private readonly System.Collections.Generic.HashSet<string> _chosen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly System.Collections.Generic.Dictionary<string, string> _sharedProfiles = new();
+
+    private string Chosen(string[] files)
+    {
+        if (files == null || files.Length == 0)
+            return null;
+        lock (_chosen)
+            _chosen.Add(Path.GetFullPath(files[0]));
+        return files[0];
+    }
+
+    // A file the page names: one the player chose, still there, of that kind and no bigger than it can be.
+    private string ChosenFile(JsonObject a, long max, params string[] extensions)
+    {
+        string file = Str(a, "file");
+        bool chosen;
+        lock (_chosen)
+            chosen = !string.IsNullOrEmpty(file) && _chosen.Contains(Path.GetFullPath(file));
+        if (!chosen || !File.Exists(file))
+            throw new InvalidDataException("This file is no longer there.");
+        if (Array.IndexOf(extensions, Path.GetExtension(file).ToLowerInvariant()) < 0 || new FileInfo(file).Length > max)
+            throw new InvalidDataException("This file is not one that can be added here.");
+        return file;
+    }
+
+    private const long MaxRom = 0x800000 + 0x200, MaxSharedGame = 512L * 1024 * 1024;
+    private static readonly string[] s_romExtensions = { ".sfc", ".smc" };
+
     private Profile ProfileOf(JsonObject a) =>
         ProfileStore.Find(Str(a, "profile")) ?? throw new InvalidOperationException("This profile is no longer there.");
 
@@ -104,32 +164,23 @@ internal sealed class Bridge
             // ------------------------------------------------------------ a profile's ROM (GameData)
             case "rom.pick":
             {
-                var files = Ui(() => _window.ShowOpenFile("Your A Link to the Past ROM", Documents, false, new[] { ("SNES ROM", new[] { "*.sfc", "*.smc" }) }));
-                return files == null || files.Length == 0 ? null : files[0];
+                return Chosen(Ui(() => _window.ShowOpenFile("Your A Link to the Past ROM", Documents, false, new[] { ("SNES ROM", new[] { "*.sfc", "*.smc" }) })));
             }
             case "rom.add":
             {
                 var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
-                string file = Str(a, "file");
-                if (string.IsNullOrEmpty(file) || !File.Exists(file))
-                    throw new InvalidDataException("This file is no longer there.");
-                if (new FileInfo(file).Length > 0x800000)
-                    throw new InvalidDataException("This file is not a ROM of A Link to the Past.");
-                return UseRom(p, File.ReadAllBytes(file));
+                return UseRom(p, File.ReadAllBytes(ChosenFile(a, MaxRom, s_romExtensions)));
             }
             case "rom.recognise":
             {
-                byte[] bytes = Str(a, "file") is { Length: > 0 } f && File.Exists(f) ? File.ReadAllBytes(f) : FromBase64(Str(a, "data"));
+                byte[] bytes = Str(a, "file") is { Length: > 0 } ? File.ReadAllBytes(ChosenFile(a, MaxRom, s_romExtensions)) : FromBase64(Str(a, "data"));
                 var (name, label, language) = GameData.Recognise(bytes);
                 return new { name, label, language };
             }
             case "rom.drop":
             {
                 var p = Str(a, "profile") is { Length: > 0 } ? ProfileOf(a) : null;
-                byte[] bytes;
-                try { bytes = Convert.FromBase64String(Str(a, "data") ?? ""); }
-                catch (FormatException) { throw new InvalidDataException("This file could not be read."); }
-                return UseRom(p, bytes);
+                return UseRom(p, FromBase64(Str(a, "data")));
             }
             case "data.rename":
                 GameData.Rename(Str(a, "sha1"), Str(a, "name"));
@@ -153,11 +204,12 @@ internal sealed class Bridge
                 return State.Of(_playing, true);
             }
             case "news":
-                return News.Read().GetAwaiter().GetResult();
+                return News.Read();
             case "asset":
                 return Assets.Read(Str(a, "name")) ?? throw new InvalidOperationException("No such picture.");
             case "ready":
                 FilmMissingTitles();
+                ReadCatalogue();
                 ProfileStore.Reload();
                 return State.Of(_playing, true);
             case "state":
@@ -189,14 +241,11 @@ internal sealed class Bridge
             }
             case "data.pickShared":
             {
-                var files = Ui(() => _window.ShowOpenFile("A game shared with the GD Editor", Documents, false, new[] { ("Triforge game", new[] { "*" + SharedGame.Extension }) }));
-                return files == null || files.Length == 0 ? null : files[0];
+                return Chosen(Ui(() => _window.ShowOpenFile("A game shared with the GD Editor", Documents, false, new[] { ("Triforge game", new[] { "*" + SharedGame.Extension }) })));
             }
             case "data.addShared":
             {
-                string file = Str(a, "file");
-                if (string.IsNullOrEmpty(file) || !File.Exists(file)) throw new InvalidDataException("This file is no longer there.");
-                var e = GameData.AddShared(file);
+                var e = GameData.AddShared(ChosenFile(a, MaxSharedGame, SharedGame.Extension.ToLowerInvariant()));
                 return new { sha1 = e.Sha1, name = e.Shown, state = State.Of(_playing, true) };
             }
             case "data.createProject":
@@ -340,11 +389,29 @@ internal sealed class Bridge
             }
             case "importProfile":
             {
+                // the file is only read here: its name and the mods it brings, shown to the player before anything is made
                 var files = Ui(() => _window.ShowOpenFile("Import a profile", Documents, false, Zip("Triforge profile")));
                 if (files == null || files.Length == 0)
                     return null;
-                Profile p;
+                ProfileStore.Shared shared;
                 using (var fs = File.OpenRead(files[0]))
+                    shared = ProfileStore.Inspect(fs);
+                string token = Guid.NewGuid().ToString("N");
+                lock (_sharedProfiles)
+                {
+                    _sharedProfiles.Clear();
+                    _sharedProfiles[token] = files[0];
+                }
+                return new { token, name = shared.Name, mods = shared.Mods.Select(m => new { id = m.Id, name = m.Name, version = m.Version, fromCatalogue = m.FromCatalogue, off = m.Off }).ToArray() };
+            }
+            case "importProfile.confirm":
+            {
+                string file;
+                lock (_sharedProfiles)
+                    if (!_sharedProfiles.Remove(Str(a, "token") ?? "", out file))
+                        throw new InvalidOperationException("This profile is no longer waiting to be imported.");
+                Profile p;
+                using (var fs = File.OpenRead(file))
                     p = ProfileStore.Import(fs);
                 ProfileStore.Reload();
                 return p.Id;
@@ -376,10 +443,28 @@ internal sealed class Bridge
             case "library.addFile":
             {
                 var files = Ui(() => _window.ShowOpenFile("Add mods to the library", Documents, true, new[] { ("Triforge mod", new[] { "*.tfmod" }) }));
-                return files == null || files.Length == 0 ? null : ModsBridge.Add(files);
+                return files == null || files.Length == 0 ? null : ModsBridge.Offer(files, temp: false);
             }
             case "library.drop":
                 return ModsBridge.Drop(a);
+            case "library.confirm":
+                return ModsBridge.Confirm(Str(a, "token"), a["yes"]?.GetValue<bool>() == true);
+
+            // ------------------------------------------------------------ the catalogue
+            case "catalog.list":
+                return ModsBridge.CatalogList(a["refresh"]?.GetValue<bool>() == true);
+            case "catalog.picture":
+                return ModsBridge.Picture(Str(a, "id"), Str(a, "kind"), a["index"]?.GetValue<int>() ?? 0);
+            case "catalog.plan":
+                return ModsBridge.Plan(Str(a, "id"), Str(a, "version"));
+            case "catalog.fetch":
+                return ModsBridge.Fetch(Str(a, "id"), Str(a, "version"), Tell);
+            case "open.license":
+            {
+                string file = LicenseFile(Str(a, "which")) ?? throw new InvalidOperationException("This file is not there.");
+                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+                return null;
+            }
             case "library.remove":
                 Library.Remove(Str(a, "id"));
                 return null;
@@ -390,16 +475,24 @@ internal sealed class Bridge
                 if (a["profiles"] is JsonArray arr)
                     foreach (var x in arr)
                         ids.Add(x!.GetValue<string>());
-                return ModsBridge.Install(Str(a, "id"), ids, a["newProfile"]?.GetValue<bool>() == true);
+                return ModsBridge.Install(Str(a, "id"), Str(a, "version"), ids, a["newProfile"]?.GetValue<bool>() == true, a["keep"]?.GetValue<bool>() == true);
             }
             case "mod.update":
             {
                 NotWhilePlaying();
                 var p = ProfileOf(a);
-                string problem = ModsBridge.Update(p, Str(a, "mod"));
+                string problem = ModsBridge.Update(p, Str(a, "mod"), Tell);
+                ProfileStore.Reload();
                 if (problem != null)
                     throw new InvalidOperationException(problem);
                 return State.Of(_playing, true);
+            }
+            case "mod.updateAll":
+            {
+                NotWhilePlaying();
+                var done = ModsBridge.UpdateAll(ProfileOf(a), Tell);
+                ProfileStore.Reload();
+                return new { result = done, state = State.Of(_playing, true) };
             }
             case "open.url":
                 ModsBridge.OpenUrl(Str(a, "url"));
@@ -517,8 +610,41 @@ internal sealed class Bridge
 
     private volatile bool _filming;
 
+    /// <summary>
+    /// The catalogue read behind the page (a few seconds at most, not at every request): when it changed, the page is
+    /// told the state again (the updates it offers) and that the catalogue is there.
+    /// </summary>
+    private void ReadCatalogue()
+    {
+        Task.Run(() =>
+        {
+            try
+            {
+                if (Catalog.Refresh())
+                {
+                    Tell("state", State.Of(_playing, true));
+                    Tell("catalog", null);
+                }
+            }
+            catch (Exception ex) { Note("catalogue", ex); }
+        });
+    }
+
+    /// <summary>The license texts beside the game ("license", "notices"), or null when the file is not there.</summary>
+    internal static string LicenseFile(string which)
+    {
+        string name = which switch { "license" => "LICENSE.txt", "notices" => "THIRD-PARTY-NOTICES.txt", _ => null };
+        if (name == null || GameInstall.Folder == null)
+            return null;
+        string file = Path.Combine(GameInstall.Folder, name);
+        return File.Exists(file) ? file : null;
+    }
+
     private static byte[] FromBase64(string data)
     {
+        // (a ROM is 1 MB, 2 at most with a header: nothing bigger is even decoded)
+        if (data != null && data.Length > MaxRom * 4 / 3 + 16)
+            throw new InvalidDataException("This file is not a ROM of A Link to the Past.");
         try { return Convert.FromBase64String(data ?? ""); }
         catch (FormatException) { throw new InvalidDataException("This file could not be read."); }
     }

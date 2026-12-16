@@ -14,7 +14,7 @@ A command: its kind ([EventCommand.Op](EventCommand)), its numbers ([EventComman
 | Member | What it does |
 |---|---|
 | `EventCommand()` | An empty command (filled by its properties, or read from JSON). |
-| `EventCommand(string op, string text = null, params int[] numbers)` | A command of a kind ([EventCommands.All](EventCommands): its op and what its numbers and text are), e.g. `new EventCommand("text", "Hello!")`, `new EventCommand("item", null, (int)ReceiptId.Bow)`. |
+| `EventCommand(string op, string text = null, params int[] numbers)` | A command of a kind ([EventCommands.All](EventCommands): its op and what its numbers and text are), e.g. `new EventCommand("loop")`. The most used have a name: [EventCommand.Say](EventCommand), [EventCommand.Give](EventCommand), [EventCommand.Wait](EventCommand), [EventCommand.SetSwitch](EventCommand)... |
 
 **Properties**
 
@@ -30,3 +30,15 @@ A command: its kind ([EventCommand.Op](EventCommand)), its numbers ([EventComman
 |---|---|
 | `int Arg(int i, int fallback = 0)` | Its i-th number, or `fallback` when it has fewer. |
 | `EventCommand Copy()` | A copy of it. |
+| `static EventCommand CallCommon(CommonEvent common)` | Runs a common event's commands, then goes on. |
+| `static EventCommand ChangeHealth(int eighthsOfAHeart)` | Heals Link (below 0: hurts him), in eighths of a heart (8: a heart). |
+| `static EventCommand ChangeRupees(int rupees)` | Adds rupees (below 0: takes some away). |
+| `static EventCommand Comment(string note)` | A note for the maker (does nothing). |
+| `static EventCommand Give(ReceiptId item)` | Link receives an item, holding it up as the game does. |
+| `static EventCommand Say(string text)` | Shows a text in the text box (the game's notation: [Name], [2], [3], [Scroll], [Waitkey]...). |
+| `static EventCommand SetSwitch(int number, bool on)` | Turns a switch of the book on or off. |
+| `static EventCommand ShowMessage(MessageId message)` | Shows one of the game's own messages. |
+| `static EventCommand ToggleSwitch(int number)` | Turns a switch of the book the other way. |
+| `static EventCommand Wait(int frames)` | Waits a number of frames (60: a second). |
+
+**Types used here:** [CommonEvent](CommonEvent), [MessageId](MessageId), [ReceiptId](ReceiptId)

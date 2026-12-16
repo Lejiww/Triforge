@@ -7,6 +7,7 @@ namespace Triforge.Api;
 [Flags]
 public enum StoryFlags
 {
+    /// <summary>No mark set.</summary>
     None = 0,
     /// <summary>Link took his uncle's sword and shield in the castle's passage.</summary>
     UncleGiftTaken = 0x01,
@@ -24,6 +25,7 @@ public enum StoryFlags
 [Flags]
 public enum SideQuests
 {
+    /// <summary>No side quest done.</summary>
     None = 0,
     /// <summary>The man under the bridge gave his bottle.</summary>
     HoboGaveBottle = 0x01,
@@ -42,7 +44,9 @@ public enum SideQuests
 /// <summary>Who follows Link (<see cref="PlayerCharacter.Follower"/>), as the game numbers them.</summary>
 public enum Follower
 {
+    /// <summary>Nobody follows Link.</summary>
     None = 0,
+    /// <summary>Princess Zelda.</summary>
     Zelda = 1,
     /// <summary>The lost old man of the mountain.</summary>
     OldMan = 4,

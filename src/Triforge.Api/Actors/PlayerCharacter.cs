@@ -16,21 +16,30 @@ public sealed partial class PlayerCharacter : Creature
 
     private PlayerCharacter() { }
 
+    /// <summary>Always "Link".</summary>
     public override string Name => "Link";
+    /// <summary>Always true: Link is never removed.</summary>
     public override bool Exists => true;
+    /// <summary>Always <see cref="ActorKind.Player"/>.</summary>
     public override ActorKind Kind => ActorKind.Player;
+    /// <summary>Always null: Link has no type.</summary>
     public override ActorType Type => null;
 
+    /// <inheritdoc/>
     public override int VelocityX { get => (sbyte)link_actual_vel_x; set => link_actual_vel_x = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityY { get => (sbyte)link_actual_vel_y; set => link_actual_vel_y = (byte)Math.Clamp(value, -128, 127); }
+    /// <inheritdoc/>
     public override int VelocityZ { get => (sbyte)link_actual_vel_z; set => link_actual_vel_z = (byte)Math.Clamp(value, -128, 127); }
 
+    /// <summary>The way Link faces. Set: he turns at once.</summary>
     public override Facing Facing
     {
         get => (Facing)(link_direction_facing >> 1 & 3);
         set => link_direction_facing = (byte)((int)value << 1);
     }
 
+    /// <summary>His health is above 0.</summary>
     public override bool IsAlive => Health > 0;
 
     /// <summary>Moves him by his speed (whole pixels: 16 = one pixel); the game's own moves keep him out of walls.</summary>

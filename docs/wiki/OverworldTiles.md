@@ -23,7 +23,6 @@ The overworld's 16 x 16 tiles of a game data (the running game's, [GameData.Asse
 | `int Count { get; }` | The tiles there are (the game's, then the new ones). |
 | `int GameCount { get; }` | The game data's own tiles when it was opened. |
 | `IEnumerable<int> Made { get; }` | The new tiles (after the game's). |
-| `static int[] OwnTypes { get; set; }` | The types of the open map's own tileset's tiles (null: none). |
 
 **Fields**
 

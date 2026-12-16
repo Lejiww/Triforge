@@ -25,7 +25,7 @@ public sealed class NewGameFile
     /// world: any of its areas), Link facing down and free at once, instead of the game's own start (the house, the
     /// sanctuary...). Every load of a file starts there (a game of one's own: its first map).
     /// </summary>
-    public void StartOutdoors(ModWorld world, int area, int tileX, int tileY)
+    public void StartOutdoors(ModWorld world, WorldCell area, int tileX, int tileY)
     {
         _outdoors = (world, area, tileX, tileY);
         Triforge.Modding.ModHost.Story.OutdoorStart = () =>
@@ -84,6 +84,7 @@ public sealed class NewGameFile
     public void SetEquipment(Equipment e, int level) { _equipment[e] = Math.Clamp(level, 0, 4); Refresh(); }
     /// <summary>The items and equipment set (to read them back).</summary>
     public IReadOnlyDictionary<ItemId, int> Items => _items;
+    /// <summary>The equipment set with <see cref="SetEquipment"/> and its levels (to read them back); a piece never set is not in it.</summary>
     public IReadOnlyDictionary<Equipment, int> EquipmentLevels => _equipment;
 
     /// <summary>Everything back to the game's new file.</summary>

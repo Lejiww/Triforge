@@ -12,8 +12,8 @@ A cutscene: steps run one after the other, one game frame at a time, while the p
 ```csharp
 new Cutscene()
     .Walk(Game.Link.X, Game.Link.Y - 48).Face(Facing.Down)
-    .CameraTo(x, y).Wait(60).Say("Look!").CameraBack()
-    .Do(() => Game.Sound.Play(0x1b))
+    .CameraTo(Game.Link.X + 96, Game.Link.Y).Wait(60).Say("Look!").CameraBack()
+    .Do(() => Game.Sound.PlayEffect(SoundEffect.SwordSwing1))
     .Start();
 ```
 

@@ -30,7 +30,7 @@ The base of every actor: what all share (place, speed, facing, body, the mods' d
 | `abstract ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
 | `ILook Look { get; set; }` | This actor's own look, drawn in the game's place (null: its type's, else the game's picture). Sprites and ancillas; Link's look is Game.Graphics.Link. |
 | `abstract string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
-| `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
+| `PropertyBag Properties { get; }` | The mods' own data kept on this actor ([PropertyKey](PropertyKey-T)). |
 | `GameEvent<ActorEventArgs> Removed { get; }` | This actor is gone (its slot freed or taken by another). |
 | `double? Scale { get; set; }` | Its size: 1.00 the game's, 2.00 twice as big, 0.50 half (0.25 to 4). Its picture (the game's or its look) is drawn that much bigger or smaller around its feet, and its body for touching (its hit box) grows or shrinks with it. Null: its type's ([ActorType.Scale](ActorType)). Sprites and ancillas. |
 | `abstract ActorType Type { get; }` | What the actor is (its type: the same for every Octorok, every arrow), null for Link. |

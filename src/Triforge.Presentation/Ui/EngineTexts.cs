@@ -47,6 +47,7 @@ public sealed class EngineText : IText
     /// <summary>Its name, by screen and use ("pause.continue", "options.VIDEO.Filter.label", "hints.back").</summary>
     public string Key { get; }
 
+    /// <summary>Its <see cref="Key"/>.</summary>
     public string Name => Key;
 
     /// <summary>Where it shows, in words.</summary>
@@ -62,8 +63,10 @@ public sealed class EngineText : IText
         set => _set = value;
     }
 
+    /// <inheritdoc/>
     public bool IsChanged => _set != null;
 
+    /// <inheritdoc/>
     public void Reset() => _set = null;
 
     /// <summary>The text with its {0}, {1}... filled in (a changed text that does not fit them: the original's).</summary>
@@ -73,8 +76,10 @@ public sealed class EngineText : IText
         catch (FormatException) { return string.Format(CultureInfo.InvariantCulture, Original, parts); }
     }
 
+    /// <summary>The text shown now (<see cref="Text"/>).</summary>
     public override string ToString() => Text;
 
+    /// <summary>The text shown now, so that an engine text goes wherever a string does; null for a null text.</summary>
     public static implicit operator string(EngineText t) => t?.Text;
 }
 

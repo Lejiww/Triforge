@@ -10,9 +10,10 @@ public sealed class GraphicsSheet : IGraphic
 One of the game's graphics sheets, shown here as a picture 128 pixels wide (16 tiles of 8 x 8 a row): most are 64 tiles in 3 bits (8 colors, 0 transparent: 128 x 32); the HUD's and menus' (sprite sheets 0x67-0x6B, the words drawn there among them) are 128 tiles in 2 bits (4 colors: 128 x 64). The game loads the sheets of a place into the screen's memory when it comes in: a change shows from the next place, room or area loaded.
 
 ```csharp
-var sheet = Game.Graphics.SpriteSheets[0x5E];
-ModImage picture = sheet.Picture(colors);          // 8 colors, [0] unused (transparent)
-sheet.Replace(myPicture, colors);                   // each pixel to the nearest of the colors
+var sheet = Game.Graphics.SpriteSheets[SpriteSheetId.LinkSwords];
+var colors = new uint[8];                          // 8 colors, [0] unused (transparent)
+ModImage picture = sheet.Picture(colors);
+sheet.Replace(picture, colors);                    // each pixel to the nearest of the colors
 sheet.Reset();
 ```
 

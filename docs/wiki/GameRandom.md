@@ -11,7 +11,7 @@ The mods' chance (`Game.Random`): a seeded generator of its own, apart from the 
 
 ```csharp
 if (Game.Random.Chance(25)) Game.Link.Rupees += 5;
-var dir = Game.Random.Pick(directions);
+var way = Game.Random.Pick(new[] { Facing.Up, Facing.Down, Facing.Left, Facing.Right });
 ```
 
 **Reached with** `Game.Random`

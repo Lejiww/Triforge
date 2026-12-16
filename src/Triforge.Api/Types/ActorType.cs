@@ -10,7 +10,9 @@ namespace Triforge.Api;
 /// </summary>
 public abstract class ActorType
 {
+    /// <summary>A name to show or to log; a mod's type gives its full id ("MyMod.Slime").</summary>
     public abstract string Name { get; }
+    /// <summary>What kind of actor its actors are (an enemy, a boss, a person, a weapon...).</summary>
     public abstract ActorKind Kind { get; }
 
     /// <summary>The mods' own data on this type.</summary>
@@ -74,6 +76,7 @@ public abstract class ActorType
     /// <summary>The actors of this type there now.</summary>
     public IEnumerable<Actor> Instances => Game.Actors.Where(a => a.Type == this);
 
+    /// <summary>Its kind and name, for logs.</summary>
     public override string ToString() => $"{Kind} type {Name}";
 }
 
@@ -203,6 +206,7 @@ public class SpriteType : CreatureType
         if (_prize is int p) Triforge.ZeldaGame.Ram.sprite_flags5[slot] = (byte)(Triforge.ZeldaGame.Ram.sprite_flags5[slot] & 0xf0 | p);
     }
 
+    /// <inheritdoc/>
     public override Sprite Spawn(int x, int y, Action<Sprite> onReady = null) =>
         ActorQuery.SpawnGameSprite((int)Id, x, y) is int k and >= 0 ? ActorTable.Adopt(k, onReady) : null;
 
@@ -221,13 +225,21 @@ public class SpriteType : CreatureType
     }
 }
 
+/// <summary>A sprite type of the game whose sprites are enemies (<see cref="ActorKind.Enemy"/>).</summary>
 public sealed class EnemyType : SpriteType { internal EnemyType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are bosses or parts of one (<see cref="ActorKind.Boss"/>).</summary>
 public sealed class BossType : SpriteType { internal BossType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are people or animals (<see cref="ActorKind.Npc"/>).</summary>
 public sealed class NpcType : SpriteType { internal NpcType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are things Link picks up (<see cref="ActorKind.Pickup"/>).</summary>
 public sealed class PickupType : SpriteType { internal PickupType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are things of the world that act (<see cref="ActorKind.Prop"/>).</summary>
 public sealed class PropType : SpriteType { internal PropType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are traps (<see cref="ActorKind.Hazard"/>).</summary>
 public sealed class HazardType : SpriteType { internal HazardType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites are thrown or shot by other sprites (<see cref="ActorKind.Projectile"/>).</summary>
 public sealed class ProjectileType : SpriteType { internal ProjectileType(SpriteId id) : base(id) { } }
+/// <summary>A sprite type of the game whose sprites have no body of their own (<see cref="ActorKind.Effect"/>), and every sprite type of no other kind.</summary>
 public sealed class EffectType : SpriteType { internal EffectType(SpriteId id) : base(id) { } }
 
 /// <summary>
@@ -243,8 +255,10 @@ public sealed class ModActorType : CreatureType
 
     /// <summary>The type's full id: the mod's id, a dot, the type's ("MyMod.Slime").</summary>
     public override string Name => ModType.FullId;
+    /// <summary><see cref="ActorKind.Npc"/> for the game's people put by a mod, <see cref="ActorKind.Enemy"/> for every other mod's sprite.</summary>
     public override ActorKind Kind => ModType is GamePeople.NpcType ? ActorKind.Npc : ActorKind.Enemy;
 
+    /// <summary>Puts one in the world at a place (world pixels); null when it could not be put. A mod's sprite is set up at once: <paramref name="onReady"/> has run when Spawn returns.</summary>
     public override Sprite Spawn(int x, int y, Action<Sprite> onReady = null)
     {
         // a mod's sprite is set up at once: the actor is ready when Spawn returns
@@ -271,7 +285,9 @@ public sealed class AncillaType : ActorType
 
     /// <summary>Its number.</summary>
     public AncillaId Id { get; }
+    /// <inheritdoc/>
     public override string Name { get; }
+    /// <inheritdoc/>
     public override ActorKind Kind { get; }
 
     /// <summary>Link can put one in the world as his item does (<see cref="LaunchFromLink"/>).</summary>

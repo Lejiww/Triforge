@@ -59,7 +59,10 @@ internal static class State
         {
             whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion,
             copiesChoices = LauncherSettings.CopiesChoices,
-            version = typeof(State).Assembly.GetName().Version?.ToString(3),
+            version = News.OwnVersion,
+            gameApi = GameApi.Version?.ToString(2),
+            links = new { github = Links.GitHub, wiki = Links.Wiki, catalog = Links.CatalogRepository },
+            license = Bridge.LicenseFile("license") != null, notices = Bridge.LicenseFile("notices") != null,
             gameFolder = GameInstall.Folder, profilesFolder = ProfileStore.ProfilesFolder,
             deletedCount = count, deletedBytes = bytes,
         };
@@ -79,7 +82,11 @@ internal static class State
         {
             folder = Path.GetFileName(m.Folder), id = m.Id, name = m.Name, version = m.Version, author = m.Author, description = m.Description, off = m.Off, bytes = m.Bytes,
             icon = Picture(m.Icon, inline),
-            update = lib.FirstOrDefault(l => string.Equals(l.Id, m.Id, StringComparison.OrdinalIgnoreCase)) is { } l2 && Versions.Compare(l2.Version, m.Version) > 0 ? l2.Version : null,
+            // the newest version this game loads, from the library or the catalogue; none for a mod kept at its version
+            update = ModsBridge.UpdateFor(p, m, lib)?.Version,
+            kept = p.KeptAt(m.Id) != null,
+            // false: made for another version of Triforge, the game will not load it (null: not known)
+            loads = GameApi.Loads(m.Api),
             inLibrary = lib.Any(l => string.Equals(l.Id, m.Id, StringComparison.OrdinalIgnoreCase)),
         }).ToArray(),
         files = p.Files.Select(f => f == null ? null : new
@@ -104,11 +111,14 @@ internal static class State
     {
         if (path == null)
             return null;
-        try { return "data:image/png;base64," + Convert.ToBase64String(File.ReadAllBytes(path)); }
+        try { return new FileInfo(path).Length <= ModInfo.MaxPicture ? Net.PictureData(File.ReadAllBytes(path)) : null; }
         catch (IOException) { return null; }
     }
 
-    /// <summary>The tests' pages: the state as a script (window.TF_MOCK_STATE = ...), pictures inline.</summary>
+    /// <summary>
+    /// The tests' pages: the state as a script (window.TF_MOCK_STATE = ...), pictures inline, and what the program
+    /// would answer about the mods, the catalogue (--CATALOG) and the news (--NEWS): window.TF_MOCK.
+    /// </summary>
     public static void Dump(string path)
     {
         string options = "null";
@@ -118,6 +128,27 @@ internal static class State
                 options = GameOptions.Read(ProfileStore.Selected).ToJsonString();
         }
         catch (Exception) { }
-        File.WriteAllText(path, "window.TF_MOCK_STATE = " + JsonSerializer.Serialize(Of(null, true), Json) + ";\nwindow.TF_MOCK_OPTIONS = " + options + ";\n");
+        Catalog.Refresh(now: true);
+        var details = new System.Collections.Generic.Dictionary<string, object>();
+        var ids = Library.All().Select(m => m.Id).Concat(ProfileStore.All.SelectMany(p => p.Mods.Select(m => m.Id)))
+            .Concat(Catalog.Current?.Mods.Select(m => m.Id) ?? Array.Empty<string>()).Distinct(StringComparer.OrdinalIgnoreCase);
+        foreach (string id in ids)
+        {
+            try { details[id] = ModsBridge.Details(id); }
+            catch (InvalidOperationException) { }
+        }
+        // (the catalogue's pictures, as the program would give them one by one)
+        var pictures = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (var m in Catalog.Current?.Mods ?? new System.Collections.Generic.List<CatalogMod>())
+        {
+            foreach (string kind in new[] { "icon", "banner" })
+            {
+                if (ModsBridge.Picture(m.Id, kind, 0) is { } picture)
+                    pictures[$"{m.Id}|{kind}|0"] = picture;
+            }
+        }
+        var mock = new { mods = ModsBridge.List(), catalog = ModsBridge.CatalogList(false), details, pictures, news = News.Read() };
+        File.WriteAllText(path, "window.TF_MOCK_STATE = " + JsonSerializer.Serialize(Of(null, true), Json) + ";\nwindow.TF_MOCK_OPTIONS = " + options
+            + ";\nwindow.TF_MOCK = " + JsonSerializer.Serialize(mock, Json) + ";\n");
     }
 }

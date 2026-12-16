@@ -17,5 +17,4 @@ The night's lights ([GameTime.Lights](GameTime)): the settings the mod that make
 |---|---|
 | `float Darkness { get; set; }` | How dark the deepest night gets, in % (100: dark, a dim blue world; 300: a deep night; 500: nearly black). |
 | `float LampRadius { get; set; }` | The light Link carries at night once he has the lamp, its radius in game pixels (0: none). |
-| `float Radius { get; set; }` | Not used: at night Link carries no light of his own, only his lamp's ([NightLights.LampRadius](NightLights)), as the HD lights come only from flames and the lamp. Kept for the mods built before 8.1. |
 | `float Warmth { get; set; }` | How warm Link's light is, 0 white .. 1 the color of a flame. |

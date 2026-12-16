@@ -158,7 +158,7 @@ internal static class ModPackages
             {
                 Console.WriteLine($"OK {Path.GetFileName(file)}: {Install(file, root) ?? "installed already"}");
             }
-            catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            catch (Exception ex)   // whatever a broken package throws: the others still go in
             {
                 errors++;
                 Console.WriteLine($"ERROR {Path.GetFileName(file)}: {ex.Message}");
@@ -167,13 +167,19 @@ internal static class ModPackages
         return errors == 0 ? 0 : 1;
     }
 
+    /// <summary>The most a package may unpack to: more is refused before anything is written.</summary>
+    public const long MaxUnpackedBytes = 4L << 30;
+
     /// <summary>
     /// Installs one package into root/&lt;its id&gt;: what was done ("installed ..."), null when that version is there
     /// already. Throws (with the reason) when the package is broken: nothing of it is installed then.
     /// </summary>
     public static string Install(string file, string root)
     {
-        using var zip = ZipFile.OpenRead(file);
+        ZipArchive opened;
+        try { opened = ZipFile.OpenRead(file); }
+        catch (InvalidDataException) { throw new InvalidDataException("it is damaged, or not a Triforge mod package"); }
+        using var zip = opened;
         var manifestEntry = zip.GetEntry(ManifestName) ?? throw new InvalidDataException($"no {ManifestName} in it");
         ModManifest m;
         using (var s = manifestEntry.Open())
@@ -182,6 +188,11 @@ internal static class ModPackages
             throw new InvalidDataException($"made for a newer Triforge (package format {m.Format}): update the game");
         if (!Mod.IsValidId(m.Id))
             throw new InvalidDataException($"invalid mod id '{m.Id}'");
+        if (Mod.IsReservedId(m.Id))
+            throw new InvalidDataException($"the id '{m.Id}' is kept by the game");
+        // made for this game's modding API (the version its library was built with, written when it was packed)
+        if (!string.IsNullOrWhiteSpace(m.Api) && Version.TryParse(m.Api, out var builtFor) && !ModApi.IsCompatible(builtFor))
+            throw new InvalidDataException(ModApi.WhyNot(builtFor));
         if (m.Files == null || m.Files.Count == 0)
             throw new InvalidDataException("it lists no file");
         // the version installed: the same one, nothing more is read (its files are neither checked nor unpacked again);
@@ -191,7 +202,15 @@ internal static class ModPackages
         if (installed != null && SameVersion(installed.Version, m.Version))
             return null;
         // every file listed is there and as listed; nothing else in it; no path out of the mod's folder
-        var entries = zip.Entries.Where(e => e.FullName != ManifestName && !e.FullName.EndsWith('/')).ToDictionary(e => e.FullName, StringComparer.Ordinal);
+        var entries = new Dictionary<string, ZipArchiveEntry>(StringComparer.Ordinal);
+        long unpacked = 0;
+        foreach (var e in zip.Entries.Where(e => e.FullName != ManifestName && !e.FullName.EndsWith('/')))
+        {
+            if (!entries.TryAdd(e.FullName, e))
+                throw new InvalidDataException($"{e.FullName} is in it twice");
+            if ((unpacked += e.Length) > MaxUnpackedBytes)
+                throw new InvalidDataException($"it unpacks to more than {MaxUnpackedBytes >> 30} GB");
+        }
         foreach (var (path, hash) in m.Files)
         {
             if (!SafePath(path))
@@ -350,8 +369,12 @@ internal static class ModPackages
             r.Errors.Add($"invalid id '{id}' (letters, digits and '_', starting with a letter, 64 at most)");
         var version = GetV(() => mod.Version);
         var api = GetV(() => mod.ApiVersion);
-        if (api != null && !ModApi.IsCompatible(api))
-            r.Errors.Add($"made for modding API {api}, this game has {ModApi.Version}");
+        if (api == null || !ModApi.IsCompatible(api))
+            r.Errors.Add(ModApi.WhyNot(api));
+        if (ModApi.ReachesBeneath(entry.Assembly) is { Count: > 0 } beneath)
+            r.Errors.Add($"its library references {string.Join(", ", beneath)}: a mod reaches the game through Triforge.Api only (what is missing there is asked for, not taken from the game's own code)");
+        if (id != null && Mod.IsReservedId(id))
+            r.Errors.Add($"the id '{id}' is kept by the game: choose another");
         string[] deps;
         try { deps = mod.Dependencies ?? Array.Empty<string>(); }
         catch (Exception ex) { r.Errors.Add(ex.Message); deps = Array.Empty<string>(); }

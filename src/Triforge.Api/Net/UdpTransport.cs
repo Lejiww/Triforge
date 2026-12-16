@@ -37,9 +37,10 @@ public sealed class UdpTransport : INetTransport
     private readonly ConcurrentDictionary<NetPeer, int> _conns = new();
     private int _next;
 
-    /// <summary>A transport listening on <paramref name="listenOn"/> (null: every address; 127.0.0.1: this PC only, never asked about by the firewall).</summary>
+    /// <inheritdoc/>
     public string AddressOf(int connection) => _peers.TryGetValue(connection, out var p) ? p.Address.ToString() : null;
 
+    /// <summary>A transport listening on <paramref name="listenOn"/> (null: every address; 127.0.0.1: this PC only, never asked about by the firewall).</summary>
     public UdpTransport(IPAddress listenOn = null)
     {
         _listenOn = listenOn ?? IPAddress.Any;
@@ -87,8 +88,13 @@ public sealed class UdpTransport : INetTransport
     // 127.0.0.1 given: this PC only on IPv6 too
     private IPAddress V6 => IPAddress.IsLoopback(_listenOn) ? IPAddress.IPv6Loopback : IPAddress.IPv6Any;
 
+    /// <inheritdoc/>
     public int LocalPort { get; private set; }
 
+    /// <summary>
+    /// Starts listening on a port (0: any free one).
+    /// <exception cref="SocketException">The port is taken.</exception>
+    /// </summary>
     public void Listen(int port)
     {
         if (!_net.Start(_listenOn, V6, port))
@@ -96,6 +102,7 @@ public sealed class UdpTransport : INetTransport
         LocalPort = _net.LocalPort;
     }
 
+    /// <summary>Opens a connection to a host; the Connected event follows, or Disconnected with why (an address that cannot be reached, a host that does not answer).</summary>
     public void Connect(string address, int port)
     {
         if (!_net.IsRunning)
@@ -114,12 +121,14 @@ public sealed class UdpTransport : INetTransport
         }
     }
 
+    /// <summary>Sends a frame whole and in order. An unknown connection: nothing.</summary>
     public void Send(int connection, byte[] frame)
     {
         if (_peers.TryGetValue(connection, out var p))
             p.Send(frame, DeliveryMethod.ReliableOrdered);
     }
 
+    /// <summary>Sends a frame that may be lost or come out of order. One too big for a single packet goes whole and in order instead.</summary>
     public void SendUnreliable(int connection, byte[] frame)
     {
         if (!_peers.TryGetValue(connection, out var p))
@@ -128,18 +137,23 @@ public sealed class UdpTransport : INetTransport
         p.Send(frame, frame.Length <= p.GetMaxSinglePacketSize(DeliveryMethod.Unreliable) ? DeliveryMethod.Unreliable : DeliveryMethod.ReliableOrdered);
     }
 
+    /// <inheritdoc/>
     public int RoundTrip(int connection) => _peers.TryGetValue(connection, out var p) ? p.RoundTripTime : -1;
 
+    /// <inheritdoc/>
     public float PacketLoss(int connection) => _peers.TryGetValue(connection, out var p) ? p.Statistics.PacketLossPercent : -1;
 
+    /// <summary>Closes a connection; its Disconnected event follows.</summary>
     public void Close(int connection)
     {
         if (_peers.TryGetValue(connection, out var p))
             _net.DisconnectPeer(p);   // the Disconnected event follows
     }
 
+    /// <inheritdoc/>
     public bool Poll(out TransportEvent e) => _events.TryDequeue(out e);
 
+    /// <summary>Closes every connection (a Disconnected event each, reason "closed") and stops the transport.</summary>
     public void Dispose()
     {
         foreach (var (id, p) in _peers)

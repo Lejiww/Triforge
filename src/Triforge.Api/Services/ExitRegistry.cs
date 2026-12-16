@@ -209,5 +209,6 @@ public sealed class Exit
     /// <summary>The game's own values back.</summary>
     public void Reset() => ExitRegistry.Instance.RestoreRow(Id);
 
+    /// <summary>Its room (its number when it has no room) and its area, for logs.</summary>
     public override string ToString() => Room is { } r ? $"exit of {r} ({Area})" : $"exit {Id} ({Area})";
 }

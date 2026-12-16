@@ -5,7 +5,13 @@ using Triforge.Modding;
 
 namespace Triforge.Api;
 
-/// <summary>What a command's number is: how the editor offers it, how a line shows it.</summary>
+/// <summary>
+/// What a command's number is: how the editor offers it, how a line shows it. Most name a thing of the game by its
+/// number (Item, Sprite, Sound, Area, Room, Message...). The others: Number, a plain number; SwitchValue, off, on or
+/// the other way (0-2); SelfSwitch, A to D (0-3); Receipt, an item as Link receives it; Common, a common event's id;
+/// Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id);
+/// YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own.
+/// </summary>
 public enum ParamKind { Number, Switch, Variable, SwitchValue, SelfSwitch, Receipt, Item, Sprite, Sound, Music, Area, Entrance, Message, Common, Frames, Target, YesNo, Button, Weather, Balloon, Room, Event, Field, Follower, Equipment, OwnItem }
 
 /// <summary>A command's number: its name, its kind, its range (numbers).</summary>
@@ -27,10 +33,12 @@ public sealed record CommandKind(string Op, string Name, string Group, string He
 public static class EventCommands
 {
     /// <summary>The project's own items' names by number (the editor's database fills them).</summary>
-    public static Dictionary<int, string> OwnItemNames { get; } = new();
+    internal static Dictionary<int, string> OwnItemNames { get; } = new();
 
+    /// <summary>The groups the commands are shown in, in the editor's order (each <see cref="CommandKind"/>'s Group is one of them).</summary>
     public static readonly string[] Groups = { "Messages", "Flow", "Game progress", "Link", "The world", "Places & sprites", "Movement", "Sound & screen" };
 
+    /// <summary>Every kind of command: its op, its name and help in words, its group, what each of its numbers is, and its text's label when it has one.</summary>
     public static readonly CommandKind[] All =
     {
         new("text", "Show text", "Messages", "The text box with a text (the game's notation: [Name], [2], [3], [Scroll], [Waitkey]...)", Array.Empty<CommandParam>(), "Text", 6),
@@ -134,28 +142,50 @@ public static class EventCommands
     };
 
     // the parts of blocks: shown in the list, made with their block
+    /// <summary>The ops that are parts of a block and not kinds of their own (not in <see cref="All"/>): "else" of an "if", "when" of "choices", and the "end" closing any block.</summary>
     public static readonly string[] BlockParts = { "else", "when", "end" };
 
+    /// <summary>The kind of command with that op, or null (an unknown op, or a block's part: "else", "when", "end").</summary>
     public static CommandKind Kind(string op) => All.FirstOrDefault(k => k.Op == op);
 
+    /// <summary>The comparisons of an "if" on a variable, by their number in the command (0 "=" ... 5 "!=").</summary>
     public static readonly string[] Compare = { "=", ">=", "<=", ">", "<", "!=" };
+    /// <summary>What the "variable" command does to a variable, by its number in the command (0 Set ... 5 Remainder).</summary>
     public static readonly string[] VarOps = { "Set", "Add", "Subtract", "Multiply", "Divide", "Remainder" };
+    /// <summary>Where the "variable" command takes its value from, in words, by its number in the command.</summary>
     public static readonly string[] Operands = { "A number", "A variable", "A random number", "Rupees", "Health (eighths)", "Link's tile x", "Link's tile y", "The last answer chosen", "Magic" };
+    /// <summary>What an "if" command can test, in words, by its first number (N[0]).</summary>
     public static readonly string[] IfKinds = { "Switch", "Variable", "Self switch", "Link has an item", "Rupees at least", "Health at least (eighths)", "The answer chosen", "Link faces", "Link is in the map",
         "A chest is opened", "A room's boss is beaten", "The story's step is at least", "Link has a dungeon's map, compass or big key", "Link has a pendant or a crystal", "Pendants or crystals counted, at least", "Enemies left in the map, at least",
         "A button is held", "The timer", "Link's equipment at least", "Link has at least", "An event faces" };
+    /// <summary>The buttons a command can name, by their number in the command (0: any button).</summary>
     public static readonly string[] ButtonNames = { "Any", "Down", "Left", "Right", "Up", "A", "B", "X", "Y", "L", "R", "Start", "Select" };
+    /// <summary>The equipment the "Link's equipment at least" test of an "if" names, by its number (0 sword, 1 shield, 2 mail).</summary>
     public static readonly string[] Equipment = { "Sword", "Shield", "Mail" };
+    /// <summary>What the "Link has at least" test of an "if" counts, by its number.</summary>
     public static readonly string[] Counts = { "Bombs", "Arrows", "Keys (this dungeon)", "Magic", "Hearts", "Heart containers" };
+    /// <summary>The four ways a command's number can name, in <see cref="Facing"/>'s order (0 up, 1 down, 2 left, 3 right).</summary>
     public static readonly string[] Ways = { "Up", "Down", "Left", "Right" };
+    /// <summary>The story's steps a command can name, by number: 0 the start, 1 the uncle's sword, 2 Zelda rescued, 3 Agahnim beaten.</summary>
     public static readonly string[] StorySteps = { "The start", "The uncle's sword", "Zelda rescued", "Agahnim beaten" };
+    /// <summary>A dungeon's own items, by their number in a command (0 map, 1 compass, 2 big key).</summary>
     public static readonly string[] DungeonItems = { "Map", "Compass", "Big key" };
+    /// <summary>The three pendants' names by number (1 to 3; 0 is empty).</summary>
     public static readonly string[] Pendants = { "", "Pendant of Courage", "Pendant of Power", "Pendant of Wisdom" };
+    /// <summary>A pendant's or a crystal's name in words, as a command's line shows it.</summary>
+    /// <param name="kind">0: a pendant; anything else: a crystal.</param>
+    /// <param name="n">Its number (pendants 1-3, crystals from 1); 0: the prize of the dungeon in question.</param>
     public static string Prize(int kind, int n) => n == 0 ? (kind == 0 ? "the dungeon's pendant" : "the dungeon's crystal") : kind == 0 ? (n >= 1 && n <= 3 ? Pendants[n] : $"pendant {n}") : $"Crystal {n}";
+    /// <summary>A dungeon's name by its number, as a command's line shows it. Below 0: "the dungeon Link is in"; a number the game has no dungeon for: "dungeon" and the number.</summary>
     public static string DungeonName(int d) => d < 0 ? "the dungeon Link is in" : Triforge.Api.DungeonRegistry.Instance.Count > d ? Triforge.Api.DungeonRegistry.Instance[(Triforge.Api.DungeonId)d].Name : $"dungeon {d}";
+    /// <summary>The four ways Link or an event can face, in <see cref="Facing"/>'s order (0 up, 1 down, 2 left, 3 right).</summary>
     public static readonly string[] Facings = { "Up", "Down", "Left", "Right" };
+    /// <summary>What the "switch" command sets, by its number in the command: 0 off, 1 on, 2 the other way.</summary>
     public static readonly string[] SwitchValues = { "Off", "On", "The other way" };
 
+    /// <summary>How deep in blocks the command at <paramref name="upTo"/> is: 0 outside any block, one more inside each "if", "choices" or "loop". An "else", "when" or "end" stands at its block's own depth.</summary>
+    /// <param name="list">An event page's or a common event's commands.</param>
+    /// <param name="upTo">The command's place in the list (0 the first).</param>
     public static int Indent(IReadOnlyList<EventCommand> list, int upTo)
     {
         int d = 0;

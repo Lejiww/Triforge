@@ -198,7 +198,7 @@ internal static class ServerHub
     public static bool HasChat => s_mods.Values.Any(m => m.Server.ConsoleSaid.HasHandlers);
 
     /// <summary>The dedicated server's console (its lines printed there; null: none, the mods' log).</summary>
-    public static Action<string> Printed { get; set; }
+    internal static Action<string> Printed { get; set; }
 
     /// <summary>A mod's two parts (the loader, once).</summary>
     public static (ModServer, ServerLink) Of(Mod mod)

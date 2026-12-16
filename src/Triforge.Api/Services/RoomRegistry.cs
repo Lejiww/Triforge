@@ -472,7 +472,7 @@ public sealed partial class RoomRegistry
         var blocks = GameData.Instance.Assets.Get("kMovableBlockDataInit");
         for (int i = 0; i + 3 < blocks.Length; i += 4)
             if (BitConverter.ToUInt16(blocks, i) == room)
-                d.Blocks.Add(RoomBlock.From(BitConverter.ToUInt16(blocks, i + 2)));
+                d.Blocks.Add(RoomBlock.FromStored(BitConverter.ToUInt16(blocks, i + 2)));
         var torches = GameData.Instance.Assets.Get("kTorchDataInit");
         for (int i = 0; i + 1 < torches.Length;)
         {
@@ -480,7 +480,7 @@ public sealed partial class RoomRegistry
             i += 2;
             for (; i + 1 < torches.Length && BitConverter.ToUInt16(torches, i) != 0xffff; i += 2)
                 if (r == room)
-                    d.Torches.Add(RoomTorch.From(BitConverter.ToUInt16(torches, i)));
+                    d.Torches.Add(RoomTorch.FromStored(BitConverter.ToUInt16(torches, i)));
             i += 2;
         }
         return d;

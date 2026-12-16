@@ -11,7 +11,7 @@ Replays (`Game.Replay`): recording the game from now, playing a replay back. The
 
 ```csharp
 Game.Replay.Record();
-...
+// later, once the race is run:
 Game.Replay.StopRecording().Save("race.tfreplay");
 var problems = Game.Replay.Play(ReplayRecord.Load("race.tfreplay"));
 ```

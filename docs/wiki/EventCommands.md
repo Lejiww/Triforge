@@ -9,12 +9,6 @@ public static class EventCommands
 
 Every command an event can run (RPG Maker's event commands, in the game's terms), and how each reads its numbers (N) and text (T). Blocks: "if" (then "else") ... "end"; "choices" then "when" n ... "end"; "loop" ... "end".
 
-**Properties**
-
-| Member | What it does |
-|---|---|
-| `static Dictionary<int, string> OwnItemNames { get; }` | The project's own items' names by number (the editor's database fills them). |
-
 **Fields**
 
 | Member | What it does |

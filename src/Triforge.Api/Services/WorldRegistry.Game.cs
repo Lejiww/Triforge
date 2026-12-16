@@ -34,7 +34,7 @@ public sealed partial class WorldRegistry
 
     /// <summary>
     /// The overworld area the game keeps while Link is indoors too: the one he comes out in (in
-    /// <see cref="EventHub.WorldEvents.RoomLeft"/>, before <see cref="Area"/> is set).
+    /// <see cref="EventHub.WorldEvents.CameOutdoors"/>, before <see cref="Area"/> is set).
     /// </summary>
     public AreaId OverworldArea => (AreaId)overworld_screen_index;
     /// <summary>

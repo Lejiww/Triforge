@@ -42,6 +42,7 @@ public sealed class EngineTextRegistry : IEnumerable<EngineText>
             t.Reset();
     }
 
+    /// <summary>Walks every engine text.</summary>
     public IEnumerator<EngineText> GetEnumerator() => EngineTexts.All.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 }

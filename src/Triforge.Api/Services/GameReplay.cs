@@ -100,7 +100,7 @@ public sealed class ReplayRecord
 /// from the game's frames (<c>Game.Events.Input.Read</c>), never the keyboard or the clock.
 /// <code>
 /// Game.Replay.Record();
-/// ...
+/// // later, once the race is run:
 /// Game.Replay.StopRecording().Save("race.tfreplay");
 /// var problems = Game.Replay.Play(ReplayRecord.Load("race.tfreplay"));
 /// </code>

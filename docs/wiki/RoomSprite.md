@@ -7,26 +7,25 @@
 public struct RoomSprite : IEquatable<RoomSprite>
 ```
 
-A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), upper floor, subtype. `B0`: The sprite's first byte as the game stores it. `B1`: Its second byte.
+A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), upper floor, subtype.
 
 **Constructors**
 
 | Member | What it does |
 |---|---|
-| `RoomSprite(byte B0, byte B1, byte Type)` | A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), upper floor, subtype. `B0`: The sprite's first byte as the game stores it. `B1`: Its second byte. |
-| `RoomSprite(SpriteId type, int x, int y, bool upperFloor = false, int subtype = 0)` | A game sprite at (x, y) (16-pixel tiles, 0-31), on the upper floor or not, of a subtype (0-31). |
+| `RoomSprite(SpriteId type, int cellX, int cellY, bool upperFloor = false, int subtype = 0)` | A game sprite at cell (cellX, cellY) (16-pixel cells, 0-31: two 8-pixel tiles each), on the upper floor or not, of a subtype (0-31). |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
-| `byte B0 { get; init; }` | The sprite's first byte as the game stores it. |
-| `byte B1 { get; init; }` | Its second byte. |
+| `byte B0 { get; }` | Its first byte as the game stores it. |
+| `byte B1 { get; }` | Its second byte as the game stores it. |
 | `bool IsKeyDrop { get; }` | Not a sprite: the mark that the sprite before it drops the room's key ([RoomSprite.KeyDrop](RoomSprite)). |
 | `bool IsUpperFloor { get; }` | On the upper floor of a room with two floors. |
 | `SpriteId Sprite { get; }` | Its sprite type. |
 | `int Subtype { get; }` | Its subtype (0-31): which of its kind it is (a soldier's weapon, a sign's message...). |
-| `byte Type { get; init; }` |  |
+| `byte Type { get; }` | Its sprite type as the game stores it ([RoomSprite.Sprite](RoomSprite) names it). |
 | `int X { get; }` | Its place, x (16-pixel tiles, 0-31). |
 | `int Y { get; }` | Its place, y (16-pixel tiles, 0-31). |
 
@@ -34,6 +33,7 @@ A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), 
 
 | Member | What it does |
 |---|---|
+| `static RoomSprite FromStored(byte b0, byte b1, byte type)` | A placed sprite from the 3 bytes the game stores it as (the game's own data read by a tool). |
 | `static RoomSprite KeyDrop(bool big = false)` | The previous sprite of the list drops the room's small key (big = big key) when defeated. |
 
 **Types used here:** [SpriteId](SpriteId)

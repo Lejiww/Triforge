@@ -7,23 +7,28 @@
 public struct RoomSecret : IEquatable<RoomSecret>
 ```
 
-What hides under a pot or a bush-like object of a room: at tile (x, y) (8-pixel tiles), the game's item code. `Position`: Its place as the game stores it. `Data`: What it holds (the game's codes).
+What hides under a pot or a bush-like object of a room: at tile (x, y) (8-pixel tiles), the game's item code.
 
 **Constructors**
 
 | Member | What it does |
 |---|---|
-| `RoomSecret(ushort Position, byte Data)` | What hides under a pot or a bush-like object of a room: at tile (x, y) (8-pixel tiles), the game's item code. `Position`: Its place as the game stores it. `Data`: What it holds (the game's codes). |
-| `RoomSecret(int x, int y, RoomSecretKind kind)` | At tile (x, y) (8-pixel tiles, 0-63) of a pot or a bush-like object, what it hides. |
+| `RoomSecret(int tileX, int tileY, RoomSecretKind kind)` | At tile (x, y) (8-pixel tiles, 0-63) of a pot or a bush-like object, what it hides. |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
-| `byte Data { get; init; }` | What it holds (the game's codes). |
+| `byte Data { get; }` | What it hides as the game stores it ([RoomSecret.Kind](RoomSecret) names it). |
 | `RoomSecretKind Kind { get; }` | What it hides. |
-| `ushort Position { get; init; }` | Its place as the game stores it. |
+| `ushort Position { get; }` | Its place as the game stores it. |
 | `int X { get; }` | Its place, x (8-pixel tiles, 0-63). |
 | `int Y { get; }` | Its place, y (8-pixel tiles, 0-63). |
+
+**Methods**
+
+| Member | What it does |
+|---|---|
+| `static RoomSecret FromStored(ushort position, byte data)` | A secret from the word and the byte the game stores it as (the game's own data read by a tool). |
 
 **Types used here:** [RoomSecretKind](RoomSecretKind)

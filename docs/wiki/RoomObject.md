@@ -7,24 +7,23 @@
 public struct RoomObject : IEquatable<RoomObject>
 ```
 
-An object of a room (wall, floor, chest, pot, stairs...). Made with its id and place (`new RoomObject(RoomSpecialObject.Chest, 10, 12)`, or [RoomObject.Chest](RoomObject)); its 3 bytes as the game stores them are B0, B1, B2. `B0`: The object's first byte as the game stores it. `B1`: Its second byte. `B2`: Its third byte.
+An object of a room (wall, floor, chest, pot, stairs...). Made with its id and place (`new RoomObject(RoomSpecialObject.Chest, 10, 12)`, or [RoomObject.Chest](RoomObject)). The game stores it as 3 bytes ([RoomObject.B0](RoomObject), [RoomObject.B1](RoomObject), [RoomObject.B2](RoomObject), [RoomObject.FromStored](RoomObject)): only tools working on the game's own data need them.
 
 **Constructors**
 
 | Member | What it does |
 |---|---|
-| `RoomObject(byte B0, byte B1, byte B2)` | An object of a room (wall, floor, chest, pot, stairs...). Made with its id and place (`new RoomObject(RoomSpecialObject.Chest, 10, 12)`, or [RoomObject.Chest](RoomObject)); its 3 bytes as the game stores them are B0, B1, B2. `B0`: The object's first byte as the game stores it. `B1`: Its second byte. `B2`: Its third byte. |
-| `RoomObject(RoomSingleObject id, int x, int y)` | A single piece at tile (x, y) (8-pixel tiles, 0-63). |
-| `RoomObject(RoomSpecialObject id, int x, int y)` | A special object (chests, pots, stairs...) at tile (x, y) (8-pixel tiles, 0-63). |
-| `RoomObject(RoomObjectId id, int x, int y, int sizeX = 0, int sizeY = 0)` | A stretchable object (walls, floors...) at tile (x, y) (8-pixel tiles, 0-63), stretched 0-3 each way. |
+| `RoomObject(RoomSingleObject id, int tileX, int tileY)` | A single piece at tile (x, y) (8-pixel tiles, 0-63). |
+| `RoomObject(RoomSpecialObject id, int tileX, int tileY)` | A special object (chests, pots, stairs...) at tile (x, y) (8-pixel tiles, 0-63). |
+| `RoomObject(RoomObjectId id, int tileX, int tileY, int sizeX = 0, int sizeY = 0)` | A stretchable object (walls, floors...) at tile (x, y) (8-pixel tiles, 0-63), stretched 0-3 each way. |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
-| `byte B0 { get; init; }` | The object's first byte as the game stores it. |
-| `byte B1 { get; init; }` | Its second byte. |
-| `byte B2 { get; init; }` | Its third byte. |
+| `byte B0 { get; }` | Its first byte as the game stores it. |
+| `byte B1 { get; }` | Its second byte as the game stores it. |
+| `byte B2 { get; }` | Its third byte as the game stores it. |
 | `RoomObjectFamily Family { get; }` | Which of the three families it is: stretchable, single piece or special. |
 | `RoomSingleObject? SingleId { get; }` | Its id when it is a single piece, else null. |
 | `int SizeX { get; }` | How far it stretches across (0-3; stretchable objects only). |
@@ -38,8 +37,9 @@ An object of a room (wall, floor, chest, pot, stairs...). Made with its id and p
 
 | Member | What it does |
 |---|---|
-| `static RoomObject BigChest(int x, int y)` | A big chest (needs the dungeon's big key). |
-| `static RoomObject Chest(int x, int y)` | A chest (its content: the next entry of RoomDefinition.Chests). |
-| `static RoomObject Pot(int x, int y)` | A pot Link can lift (what it hides: RoomDefinition.Secrets at its position). |
+| `static RoomObject BigChest(int tileX, int tileY)` | A big chest (needs the dungeon's big key). |
+| `static RoomObject Chest(int tileX, int tileY)` | A chest (its content: the next entry of RoomDefinition.Chests). |
+| `static RoomObject FromStored(byte b0, byte b1, byte b2)` | An object from the 3 bytes the game stores it as (the game's own data read by a tool). |
+| `static RoomObject Pot(int tileX, int tileY)` | A pot Link can lift (what it hides: RoomDefinition.Secrets at its position). |
 
 **Types used here:** [RoomObjectFamily](RoomObjectFamily), [RoomObjectId](RoomObjectId), [RoomSingleObject](RoomSingleObject), [RoomSpecialObject](RoomSpecialObject)

@@ -27,4 +27,4 @@ A pushable block of a room, at tile (x, y) (8-pixel tiles, 0-63; a block is 2 x 
 
 | Member | What it does |
 |---|---|
-| `static RoomBlock From(ushort t)` | A block from the game's word for it (its tile, bit 14 the upper layer). |
+| `static RoomBlock FromStored(ushort t)` | A block from the game's word for it (its tile, bit 14 the upper layer). |

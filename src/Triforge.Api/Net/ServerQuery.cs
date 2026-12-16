@@ -7,10 +7,15 @@ namespace Triforge.Api;
 /// <summary>How a server is, as a server list shows it (Minecraft's: its message, its players, its ping).</summary>
 public sealed class ServerStatus
 {
+    /// <summary>The server's message of the day (its server.json's; the session's Info when it has none).</summary>
     public string Motd { get; set; } = "";
+    /// <summary>How many players are on it now (a dedicated server itself is not counted).</summary>
     public int Players { get; set; }
+    /// <summary>The most players it takes; 0: no limit.</summary>
     public int MaxPlayers { get; set; }
+    /// <summary>The names of the players on it now.</summary>
     public List<string> Names { get; set; } = new();
+    /// <summary>The modding API's version on the server, as text ("13.0").</summary>
     public string Api { get; set; } = "";
     /// <summary>The server's game (version, game data, mods), to tell what differs from this one before joining.</summary>
     public string Game { get; set; } = "";
@@ -30,7 +35,10 @@ public sealed class ServerStatus
 /// round trip, closes. Call <see cref="Pump"/> each frame until <see cref="Done"/>.
 /// <code>
 /// var q = new ServerQuery("192.168.1.20");
-/// ... each frame: q.Pump(); if (q.Done) show(q.Status ?? "offline") ...
+/// // then each frame, until it is done:
+/// q.Pump();
+/// if (q.Done)
+///     Game.Log.Write("Servers", q.Status != null ? "online" : "offline");
 /// </code>
 /// </summary>
 public sealed class ServerQuery : IDisposable
@@ -92,5 +100,6 @@ public sealed class ServerQuery : IDisposable
         Dispose();
     }
 
+    /// <summary>Closes the connection to the server (done by itself once <see cref="Done"/>).</summary>
     public void Dispose() => (_transport as IDisposable)?.Dispose();
 }

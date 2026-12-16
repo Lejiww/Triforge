@@ -10,11 +10,11 @@ namespace Triforge.Api;
 /// Every text of the text box (<see cref="Game.Texts"/>): the game's own messages by number, the mods' added ones,
 /// a one-off text, the events of all of them.
 /// <code>
-/// Game.Texts[0x5C].Text = "...";
+/// Game.Texts[MessageId.GotMushroom].Text = "A mushroom!";
 /// var hello = Game.Texts.Add("Hello [Name]!");   // a mod's own
 /// hello.Show();
 /// Game.Texts.Show("A one-off line.");
-/// Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == 0x5C) e.Text += " [2]Today only."; });
+/// Game.Events.Text.Showing.Subscribe(e => { if (e.Message.Id == MessageId.GotMushroom) e.Text += " [2]Today only."; });
 /// </code>
 /// </summary>
 public sealed partial class TextRegistry : IEnumerable<Message>

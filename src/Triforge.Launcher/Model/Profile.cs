@@ -31,6 +31,24 @@ public sealed class Profile
     public string Cover { get; set; }
     /// <summary>The ROM it plays (its SHA-1, GameData); null: the player chooses it before playing.</summary>
     public string Rom { get; set; }
+    /// <summary>
+    /// The mods kept at a version the player asked for by its number (mod id, version): no update is offered for
+    /// them, "Update all" leaves them (the version a multiplayer server plays).
+    /// </summary>
+    public Dictionary<string, string> Kept { get; set; }
+
+    /// <summary>The version a mod is kept at in this profile, or null.</summary>
+    public string KeptAt(string modId) =>
+        Kept?.FirstOrDefault(k => string.Equals(k.Key, modId, StringComparison.OrdinalIgnoreCase)).Value;
+
+    /// <summary>Keeps a mod at a version (null: no longer kept), and saves.</summary>
+    public void Keep(string modId, string version)
+    {
+        var kept = new Dictionary<string, string>(Kept ?? new(), StringComparer.OrdinalIgnoreCase);
+        if (version == null) kept.Remove(modId); else kept[modId] = version;
+        Kept = kept.Count == 0 ? null : kept;
+        Save();
+    }
 
     /// <summary>Its mods: those the game loads, then those turned off.</summary>
     [JsonIgnore]
@@ -75,7 +93,7 @@ public sealed class Profile
         {
             Id = Path.GetFileName(folder), Folder = folder,
             Name = string.IsNullOrWhiteSpace(p.Name) ? Path.GetFileName(folder) : p.Name, Notes = p.Notes ?? "",
-            LastPlayed = p.LastPlayed, Cover = p.Cover, Rom = p.Rom,
+            LastPlayed = p.LastPlayed, Cover = p.Cover, Rom = p.Rom, Kept = p.Kept,
         };
     }
 
@@ -153,6 +171,8 @@ public sealed class InstalledMod
     public string Author { get; init; }
     /// <summary>Its short text (mod.json's description), or null.</summary>
     public string Description { get; init; }
+    /// <summary>The modding API it was built for (mod.json's api), or null.</summary>
+    public string Api { get; init; }
     public string Folder { get; init; }
     /// <summary>Turned off: in the profile's Mods.off\, not loaded.</summary>
     public bool Off { get; init; }
@@ -168,6 +188,7 @@ public sealed class InstalledMod
         public string Version { get; set; }
         public string Author { get; set; }
         public string Description { get; set; }
+        public string Api { get; set; }
     }
 
     public static IReadOnlyList<InstalledMod> In(string modsFolder, bool off)
@@ -184,7 +205,7 @@ public sealed class InstalledMod
             string json = Path.Combine(dir, "mod.json");
             try
             {
-                if (File.Exists(json))
+                if (File.Exists(json) && new FileInfo(json).Length <= ModInfo.MaxManifest)
                     m = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(json), Profile.Json);
             }
             catch (JsonException) { }
@@ -196,7 +217,7 @@ public sealed class InstalledMod
             catch (IOException) { }
             list.Add(new InstalledMod
             {
-                Id = m?.Id ?? name, Name = m?.Name ?? name, Version = m?.Version, Author = m?.Author, Description = m?.Description, Folder = dir, Off = off, Bytes = bytes,
+                Id = m?.Id ?? name, Name = m?.Name ?? name, Version = m?.Version, Author = m?.Author, Description = m?.Description, Api = m?.Api, Folder = dir, Off = off, Bytes = bytes,
             });
         }
         return list;

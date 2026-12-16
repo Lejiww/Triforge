@@ -23,10 +23,12 @@ public sealed partial class GameMemory
 
     /// <summary>The byte at a WRAM address.</summary>
     public byte Byte(int address) => Ram.g_ram[address];
+    /// <summary>Writes a byte at a WRAM address.</summary>
     public void SetByte(int address, byte value) => Ram.g_ram[address] = value;
 
     /// <summary>The 16-bit word at a WRAM address (low byte first).</summary>
     public ushort Word(int address) => BitConverter.ToUInt16(Ram.g_ram, address);
+    /// <summary>Writes a 16-bit word at a WRAM address (low byte first).</summary>
     public void SetWord(int address, ushort value) => BitConverter.GetBytes(value).CopyTo(Ram.g_ram, address);
 }
 

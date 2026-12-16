@@ -12,10 +12,17 @@ namespace Triforge.Api;
 /// of one's own (built with <see cref="ScriptEvent"/>, <see cref="EventPage"/>, <see cref="EventCommand"/>, or read from
 /// a zelda3_events.json) run by the game, its switches and variables (kept in the game file), common events called,
 /// commands run at once. Every command there is: <see cref="Commands"/>.
+/// <para>
+/// One book runs at a time: it is the game's project (the game data's, or the one of a mod that is a whole game). Its
+/// switches, variables and common events are numbered within it, as in the GD Editor. A mod that adds to any game,
+/// beside other mods, keeps its state in its own saved data (<see cref="Mod.OnSaving"/>, <see cref="ModFileData"/>)
+/// and listens to the game's events (<see cref="Game.Events"/>) instead of giving a book: a book given while
+/// another runs takes its place.
+/// </para>
 /// <code>
 /// var book = new EventBook();
 /// var sign = new ScriptEvent { Id = book.NewEventId(), Map = EventBook.MapKey(AreaId.LinksHouse), X = 20, Y = 18 };
-/// sign.Pages[0].Commands.Add(new EventCommand("text", "Welcome home."));
+/// sign.Pages[0].Commands.Add(EventCommand.Say("Welcome home."));
 /// book.Events.Add(sign);
 /// Game.Scripts.Use(book);
 /// </code>
@@ -37,7 +44,10 @@ public sealed class GameScripts
     /// <summary>Every kind of command, with its name, its group, what its numbers and text are.</summary>
     public IReadOnlyList<CommandKind> Commands => EventCommands.All;
 
-    /// <summary>Runs a book from now on (its events on their maps, its common events, its story gates).</summary>
+    /// <summary>
+    /// Runs a book from now on (its events on their maps, its common events, its story gates), in place of the one
+    /// that ran: for a mod that is a whole game.
+    /// </summary>
     public void Use(EventBook book) => R.Use(book);
 
     /// <summary>Reads a book written as JSON (a zelda3_events.json) and runs it; the book.</summary>
@@ -51,13 +61,13 @@ public sealed class GameScripts
     /// <summary>The events' values kept in the game file (switches, variables, own switches, what the events changed).</summary>
     public ModFileData SavedValues => ModLoader.EventsFileData;
 
-    /// <summary>A switch (1 on; the game's own state past the book's: <see cref="EventBook.SwitchName"/>).</summary>
+    /// <summary>A switch of the book running, by its number there (the game's own state past the book's: <see cref="EventBook.SwitchName"/>).</summary>
     public bool Switch(int n) => R.Switch(n);
 
     /// <summary>Turns a switch on or off.</summary>
     public void SetSwitch(int n, bool on) => R.SetSwitch(n, on);
 
-    /// <summary>A variable's value.</summary>
+    /// <summary>The value of a variable of the book running, by its number there.</summary>
     public int Variable(int n) => R.Variable(n);
 
     /// <summary>Sets a variable.</summary>
@@ -79,8 +89,12 @@ public sealed class GameScripts
 
     private static int Letter(char c) => "ABCD".IndexOf(char.ToUpperInvariant(c)) is var i and >= 0 ? i : throw new ArgumentOutOfRangeException(nameof(c), "A, B, C or D");
 
-    /// <summary>Runs a common event of the book (after the commands at work); false when it has none of that id.</summary>
-    public bool CallCommon(int id) => R.RunCommon(id);
+    /// <summary>Runs a common event of the book (after the commands at work); false when it is not the book's.</summary>
+    public bool CallCommon(CommonEvent common)
+    {
+        ArgumentNullException.ThrowIfNull(common);
+        return R.RunCommon(common.Id);
+    }
 
     /// <summary>Runs the common event named <paramref name="name"/> (after the commands at work); false when the book
     /// has none of that name.</summary>

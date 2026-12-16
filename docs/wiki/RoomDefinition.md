@@ -21,50 +21,46 @@ Everything a dungeon room is made of, as the game stores it (zelda3 assets: kDun
 
 | Member | What it does |
 |---|---|
+| `int? ArrivalQuadrant { get; set; }` | The quadrant (0 top left, 1 top right, 2 bottom left, 3 bottom right) Link comes into when he comes into this room by stairs from another one, at the same place within the quadrant as he left the stairs (the game keeps his place in the room: stairs and the way they lead to need not be in the same quadrant); null: the game's way. Set, the room's camera also follows its own layout's split (which quadrants are one view) whatever entrance led in (one copied from a room of another layout). |
 | `RoomBackground Background { get; set; }` | How the room's lower layer (BG2) is drawn. |
+| `List<RoomBlock> Blocks { get; }` | Pushable blocks (a game room's come from the game's list; up to 16 blocks and torches together). |
+| `RoomArea? Bounds { get; set; }` | The room's own size: the part of its 512 x 512 that is the room (a small room, a long hall). The view stays in it (centerd on it where it is smaller than the view); null: the game's quadrants. Doors into it are [RoomDefinition.Portals](RoomDefinition) (the game's doors are on the 512 x 512's sides). |
+| `List<RoomChest> Chests { get; }` | Its chests' contents, in the order of its chest objects. |
 | `RoomCollision Collision { get; set; }` | Which layers Link walks on. |
+| `List<RoomDoor>[] Doors { get; }` | Its doors, by layer (0 the main one, 1 the lower, 2 the upper). |
+| `List<RoomDoorway> Doorways { get; }` | Doorways of the game's look anywhere in the room's walls. |
 | `RoomEffect Effect { get; set; }` | The room's effect (a moving floor, red flashes...). |
-| `byte[] Header { get; }` | The 14 header bytes (lights, palette, tile set, sprite graphics, effects, tags, stairs). |
+| `int Floor1 { get; set; }` | The floor's pattern of the main layer (0-15). |
+| `int Floor2 { get; set; }` | The floor's pattern of the second layer (0-15). |
+| `byte[] Header { get; }` | Its 14 header bytes as the game stores them (lights, palette, tile set, sprite graphics, effects, tags, stairs). Each has its own named member here; only tools working on the game's own data need the bytes. |
 | `RoomId HoleDestination { get; set; }` | Room under the room's hole (a full room id: another bank is fine). |
+| `RoomLayout Layout { get; set; }` | The room's layout: how its walls cut it into parts. |
 | `bool LightsOut { get; set; }` | A dark room (the lamp's light only). |
+| `List<RoomModSprite> ModSprites { get; }` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
+| `List<RoomObject>[] Objects { get; }` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
 | `int Palette { get; set; }` | The room palette (header). |
+| `bool PitsHurt { get; set; }` | Its pits hurt Link and put him back (else he falls to the room under). |
+| `List<RoomPortal> Portals { get; }` | Ways out anywhere in the room's walls. |
+| `List<RoomSecret> Secrets { get; }` | What hides under its pots and bush-like objects. |
+| `bool SortsSpritesByFloor { get; set; }` | Its sprites on two floors are sorted by floor (a room with an upper and a lower floor). |
 | `int SpriteGraphics { get; set; }` | The sprite graphics set (header). |
+| `List<RoomSprite> Sprites { get; }` | The sprites it starts with. |
+| `int StartQuadrant { get; set; }` | The quadrant Link starts in. |
 | `RoomTag Tag1 { get; set; }` | The room's first tag: what it does (shutters opened by kills, a switch, water...). |
 | `RoomTag Tag2 { get; set; }` | The room's second tag. |
+| `MessageId TelepathyMessage { get; set; }` | The message of the room's telepathic tile. |
 | `int TileSet { get; set; }` | The room's tile set (its walls' and floors' graphics). |
-
-**Fields**
-
-| Member | What it does |
-|---|---|
-| `public int? ArrivalQuadrant` | The quadrant (0 top left, 1 top right, 2 bottom left, 3 bottom right) Link comes into when he comes into this room by stairs from another one, at the same place within the quadrant as he left the stairs (the game keeps his place in the room: stairs and the way they lead to need not be in the same quadrant); null: the game's way. Set, the room's camera also follows its own layout's split (which quadrants are one view) whatever entrance led in (one copied from a room of another layout). |
-| `public readonly List<RoomBlock> Blocks` | Pushable blocks (a game room's come from the game's list; up to 16 blocks and torches together). |
-| `public RoomArea? Bounds` | The room's own size: the part of its 512 x 512 that is the room (a small room, a long hall). The view stays in it (centerd on it where it is smaller than the view); null: the game's quadrants. Doors into it are [RoomDefinition.Portals](RoomDefinition) (the game's doors are on the 512 x 512's sides). |
-| `public readonly List<RoomChest> Chests` | Its chests' contents, in the order of its chest objects. |
-| `public readonly List<RoomDoor>[] Doors` | Its doors, by layer (0 the main one, 1 the lower, 2 the upper). |
-| `public readonly List<RoomDoorway> Doorways` | Doorways of the game's look anywhere in the room's walls. |
-| `public int Floor1` | The floor's pattern of the main layer (0-15). |
-| `public int Floor2` | The floor's pattern of the second layer (0-15). |
-| `public RoomLayout Layout` | The room's layout: how its walls cut it into parts. |
-| `public readonly List<RoomModSprite> ModSprites` | The mods' sprites of the room (enemies, bosses, people), as many as wanted. |
-| `public readonly List<RoomObject>[] Objects` | Its objects, by layer (0 the main one, 1 the lower, 2 the upper). |
-| `public bool PitsHurt` | Its pits hurt Link and put him back (else he falls to the room under). |
-| `public readonly List<RoomPortal> Portals` | Ways out anywhere in the room's walls. |
-| `public readonly List<RoomSecret> Secrets` | What hides under its pots and bush-like objects. |
-| `public readonly List<RoomSprite> Sprites` | The sprites it starts with. |
-| `public byte SpriteSort` | How its sprites are sorted between the layers (0: one, 1: two). |
-| `public int StartQuadrant` | The quadrant Link starts in. |
-| `public ushort Telepathy` | The telepathic tile's message. |
-| `public readonly List<RoomTorch> Torches` | Lightable torches (up to 16 per room). |
-| `public readonly int[] TravelHigh` | High bytes of the travel destinations (hole, staircases 0-3; staircases 2 and 3 are also the teleport edges left and right): -1 is the game's way (the destination is in the current room's bank). |
+| `List<RoomTorch> Torches { get; }` | Lightable torches (up to 16 per room). |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
 | `RoomDefinition Clone()` | A copy. |
+| `void CopyDestinationsFrom(RoomDefinition other)` | Takes another room's ways down and up: where its hole and its four staircases lead. |
+| `void CopyLookFrom(RoomDefinition other)` | Takes the look of another room: its lights, its layers, its palette, its tile set, its sprite graphics and its effect. The quick way to a new room that looks like one of the game's: `room.CopyLookFrom(Game.World.Rooms[RoomId.KakarikoElderHouseWest].Definition)`. |
 | `void SetStairDestination(int i, RoomId room)` | Where stairs `i` (0-3) lead: a room. |
 | `RoomId StairDestination(int i)` | Room staircase 0-3 leads to (a full room id: another bank is fine). |
 | `static RoomDefinition Decode(byte[] data, int dataOff, byte[] hdr, int hdrOff, byte[] spr, int sprOff, byte[] sec, int secOff)` | A room read from the game's own formats: its objects' data, its 14-byte header, its sprites (from their sort byte to 0xFF), its secrets (pairs of a word and a byte, to 0xFFFF), each from its offset. |
 
-**Types used here:** [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomLayout](RoomLayout), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)
+**Types used here:** [MessageId](MessageId), [RoomArea](RoomArea), [RoomBackground](RoomBackground), [RoomBlock](RoomBlock), [RoomChest](RoomChest), [RoomCollision](RoomCollision), [RoomDoor](RoomDoor), [RoomDoorway](RoomDoorway), [RoomEffect](RoomEffect), [RoomId](RoomId), [RoomLayout](RoomLayout), [RoomModSprite](RoomModSprite), [RoomObject](RoomObject), [RoomPortal](RoomPortal), [RoomSecret](RoomSecret), [RoomSprite](RoomSprite), [RoomTag](RoomTag), [RoomTorch](RoomTorch)
