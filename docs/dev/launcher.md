@@ -138,17 +138,16 @@ shows. `--NEWS=<address or file>` reads another one (not kept).
 - The addresses the launcher opens or reads are in `Model/Links`.
 
 ## The catalogue
-The repository `Lejiww/Triforge-mods` (what goes there is kept in `local/catalog/Triforge-mods`): **an index, not a
-store**. One file a mod, `mods/<Id>.json`, added by its author's pull request: id, name, author, description, license,
-website, repository, tags, icon / banner / screenshots (addresses), and `versions`: `version`, `api`, `dependencies`,
-`url` (the .tfmod in a release of the author's own repository), `sha256`, `size`, `date`, `changes`. `index.json`
-(`{ "format": 1, "updated", "mods": [...] }`) is every entry in one file, built after each merge
-(`tools/build_index.py`, the workflow `build-index.yml`); a pull request is checked by `tools/validate.py` (the main
-branch's copy of it, run by `validate.yml` with read rights only): fields, id = file name, reserved ids, https only,
-nothing published changed or removed (id, author, a version's url / sha256 / size / api / dependencies), and each new
-version downloaded and compared (size, SHA-256, the id, version, api and dependencies of the mod.json inside, the
-files it lists, no ROM nor game data). The package is read as data, never run. Both scripts have been run locally on
-real packages served on 127.0.0.1 (`--allow-local`, the tests' only).
+The repository `Lejiww/Triforge-mods` (what goes there is kept in `local/catalog/Triforge-mods`) keeps the mods
+themselves. An author's pull request adds only a `.tfmod` to `incoming/`; `tools/validate.py` (the main branch's copy,
+`validate.yml`, read rights only) checks it as data: only .tfmod files added in incoming/, the package's mod.json
+(id, version, api, name, author, description, license, dependencies, tags), the files it lists with their SHA-256 and
+no other, its pictures (PNG/JPEG/WebP/GIF, 4 MB), 95 MB at most, no ROM nor game data, id not reserved and owned by
+the account proposing it (the first to publish an id owns it), version not published. After the merge `publish.yml`
+runs `tools/publish.py`: each package becomes a release of the repository (tag `<Id>-<version>`: the .tfmod and its
+pictures), `mods/<Id>.json` gets the version (url, sha256, size, api, dependencies, date, changes) and the mod's
+name, author, owner, description, license, website, tags and picture addresses from its newest version; then
+`build_index.py` makes `index.json` (`{ "format": 1, "updated", "mods": [...] }`). Nothing is written by hand.
 - `Model/Catalog` reads `index.json` (`Links.Catalog`; `--CATALOG=<address or file>` another one), 6 s at most, not
   more often than every 5 minutes unless asked (Refresh), and keeps it in `LauncherData\catalog.json`: with no
   internet the last list is shown and said to be so; nothing ever read: "The catalogue could not be reached", with

@@ -61,8 +61,8 @@ public sealed class CatalogIndex
 
 /// <summary>
 /// The mod catalogue: one index (index.json of its own repository, <see cref="Links.Catalog"/>; --CATALOG=&lt;address
-/// or file&gt; for the tests) listing every mod and every version published, each with the address of its .tfmod (in its
-/// author's own releases) and its SHA-256. Read in a few seconds at most and kept in LauncherData\catalog.json for
+/// or file&gt; for the tests) listing every mod and every version published, each with the address of its .tfmod (a release of
+/// the catalogue's repository) and its SHA-256. Read in a few seconds at most and kept in LauncherData\catalog.json for
 /// the next time without the internet. A package downloaded is checked against the index (size, SHA-256, the id and
 /// version its mod.json says) before it goes into the library. Being listed says where a file comes from, nothing
 /// about what its code does.

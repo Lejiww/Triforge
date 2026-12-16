@@ -144,8 +144,8 @@ refused. Before playing with others, install the same versions of the same mods 
 
 The catalogue is the list of published mods that the launcher's **Browse** page shows.
 
-- **Where it is.** The Browse page reads an index kept in the GitHub repository `Lejiww/Triforge-mods`. A mod's
-  files are not in that repository: they stay in the GitHub releases of the mod's own author.
+- **Where it is.** The Browse page reads the GitHub repository `Lejiww/Triforge-mods`, which keeps every published
+  version of every mod. Authors send their mods there ([Publishing a mod](Publishing-a-Mod)).
 - **Installing from it.** The launcher downloads the mod's `.tfmod`, checks its SHA-256 against the one the index
   lists, and installs it. A file whose SHA-256 differs is not installed.
 - **Versions.** A published version is never replaced, and the older versions stay listed. Playing online needs

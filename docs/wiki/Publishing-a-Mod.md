@@ -77,157 +77,87 @@ picture or a sound taken out of the game and converted: that stays the author's 
 ## The catalogue
 
 The catalogue is the list of mods the launcher's **Browse** page shows. It is a GitHub repository,
-[Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods), and it holds no mod: only an index.
+[Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods).
 
-- **The index** has one file per mod, `mods/<Id>.json`. It says who made the mod, what it is, and lists every
-  version published, each with the address of its `.tfmod` and the SHA-256 of that file.
-- **The mod's files stay with their author**: each `.tfmod` is an asset of a release of the author's own GitHub
-  repository.
-- **An author publishes by pull request**: a pull request that adds `mods/<Id>.json`, or adds a version to it.
+- **An author sends the `.tfmod`, nothing else**: a pull request that adds the file to the repository's `incoming/`
+  folder. Everything players see (name, author, description, pictures, version, API, the mods it needs) is read from
+  inside the file: there is no form to fill in, no address, no SHA-256 to compute.
 - **A check runs on every pull request** (below). Nothing of a package is ever run by it.
-- **Merging is the moderation**: a mod is in the catalogue once its pull request is merged.
-- **An id belongs to its first author**: only they publish later versions under it.
+- **Merging is the moderation.** Once the pull request is merged, the catalogue publishes the package by itself: it
+  becomes a release of the catalogue's repository, at an address that never changes, and the mod's page in the
+  catalogue is written from it.
+- **An id belongs to its first author**: the GitHub account that first publishes an id is the only one to publish its
+  later versions.
 - **A published version is never replaced.** A fix is a new version, with a new number. Every version stays listed,
   because players who play together need exactly the same versions of the same mods.
 
-What the launcher does for a player: it reads the index, downloads the `.tfmod` from the address the index gives,
-computes its SHA-256, refuses the file if it is not the one the index names, then installs it.
+What the launcher does for a player: it reads the catalogue, downloads the `.tfmod`, computes its SHA-256, refuses
+the file if it is not the one the catalogue names, then installs it.
 
 > **Note:** Being listed says where a file comes from and that it is the file its author published. It does not mean
 > the mod's code was reviewed. A mod is a program that runs on the player's computer.
 
 ## Publishing to the catalogue
 
+You need a GitHub account, nothing else.
+
 ### 1. Make the `.tfmod`
 
-As above: `dotnet publish -p:PublishProfile=Triforge`. Try that very file in the game before publishing it: a
-published version cannot be replaced.
+Fill in what players read: `Name`, `Version`, `Author`, `Description`, `Website` in the mod's code; the icon, the
+banner, the screenshots, the license, the tags and what changed in its `Package` folder (see
+[What players see of it](#what-players-see-of-it)). Then run the mod's **Publish** ([Making the file](#making-the-file)).
+The catalogue asks for a name, an author, a description and a license.
 
-### 2. Create a release in your repository
+### 2. Check it (optional)
 
-In your mod's own GitHub repository, create a release (a tag named after the version is the usual way, `v1.2.0`)
-and attach the `.tfmod` to it. The file's address is then:
+With Python 3, from a copy of [Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods):
 
-```text
-https://github.com/<you>/<repository>/releases/download/<tag>/<Id>-<Version>.tfmod
+```
+python tools/validate.py path/to/Winter-1.2.0.tfmod
 ```
 
-Do not change or delete that file afterwards: the index names its SHA-256, and the launcher refuses any other file.
+It runs the pull request's checks and says what is wrong in plain words.
 
-### 3. Compute its SHA-256 and its size
+### 3. Upload it in a pull request
 
-The SHA-256 is written in lower-case hexadecimal, the size in bytes.
+On GitHub, in [Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods):
 
-Windows (PowerShell):
+1. open the `incoming` folder, then **Add file** > **Upload files**;
+2. drop your `.tfmod`;
+3. choose **Create a new branch for this commit and start a pull request**, then **Propose changes** and
+   **Create pull request**.
 
-```powershell
-(Get-FileHash .\Winter-1.2.0.tfmod -Algorithm SHA256).Hash.ToLower()
-(Get-Item .\Winter-1.2.0.tfmod).Length
-```
+A pull request may hold several packages, and nothing else.
 
-Linux:
+### 4. Read what the check says
 
-```sh
-sha256sum Winter-1.2.0.tfmod
-stat -c %s Winter-1.2.0.tfmod
-```
-
-macOS:
-
-```sh
-shasum -a 256 Winter-1.2.0.tfmod
-stat -f %z Winter-1.2.0.tfmod
-```
-
-### 4. Write `mods/<Id>.json`
-
-The file is named after the mod's id, exactly: `mods/Winter.json` for the mod whose `Id` is `Winter`.
-
-```json
-{
-  "id": "Winter",
-  "name": "Winter",
-  "author": "Me",
-  "description": "Snow over the whole world.",
-  "website": "https://example.org/winter",
-  "repository": "https://github.com/example/winter",
-  "license": "MIT",
-  "tags": ["weather", "graphics"],
-  "icon": "https://raw.githubusercontent.com/example/winter/main/Package/icon.png",
-  "banner": "https://raw.githubusercontent.com/example/winter/main/Package/banner.png",
-  "screenshots": [],
-  "versions": [
-    {
-      "version": "1.2.0",
-      "api": "14.0",
-      "dependencies": ["Seasons>=2.0"],
-      "url": "https://github.com/example/winter/releases/download/v1.2.0/Winter-1.2.0.tfmod",
-      "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
-      "size": 48213,
-      "date": "2026-12-24",
-      "changes": "Snow on the roofs of Kakariko."
-    }
-  ]
-}
-```
-
-| Field | What it is |
-|---|---|
-| `id` | The mod's `Id`. The same as the file's name and as the `id` in the package's `mod.json`. |
-| `name`, `author`, `description` | As players see them in Browse. |
-| `website` | The mod's page, if it has one. |
-| `repository` | The author's GitHub repository, where the releases are. |
-| `license` | The license the mod is shared under. |
-| `tags` | A few words Browse filters by. |
-| `icon`, `banner` | Optional: the addresses (https) of the mod's pictures. |
-| `screenshots` | The addresses (https) of pictures of the mod; may be empty. |
-| `versions` | Every version published, each as below. A version is added to this list, never changed or removed. |
-
-For each version:
-
-| Field | What it is |
-|---|---|
-| `version` | The mod's `Version`, as in the package's `mod.json`. |
-| `api` | The modding API the version was built with (`mod.json` says it: `api`). |
-| `dependencies` | The mods it needs, as its code gives them (`"Seasons>=2.0"`); `[]` when it needs none. |
-| `url` | The address of the `.tfmod`: https, an asset of a release of your repository. |
-| `sha256` | The file's SHA-256, 64 lower-case hexadecimal characters. |
-| `size` | The file's size in bytes. |
-| `date` | The day the version was published. |
-| `changes` | What changed in this version. |
-
-### 5. Open the pull request
-
-Fork [Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods), add your `mods/<Id>.json`, and open a pull
-request. One pull request per mod.
-
-### 6. Read what the check says
-
-The check runs by itself on the pull request and says what it refuses. It verifies:
+The check runs by itself on the pull request and says what it refuses:
 
 | What | The rule |
 |---|---|
-| The file's shape | Every field has the type and the form the tables above give. |
-| The id | It is the file's name, and it is not a reserved id. |
-| The package | It is downloaded from `url`; its SHA-256 and its size are the ones the file gives. |
-| The package's `mod.json` | Its id, version, API and dependencies are the ones the file gives. |
+| The pull request | It only adds `.tfmod` files to `incoming/`. |
+| The package | A `.tfmod` made by Publish: every file its `mod.json` lists is in it with the SHA-256 it gives, and no other; 95 MB at most. |
+| What it says of itself | An id, a version, an API, a name, an author, a description and a license; `https` website. |
+| Its pictures | In the package, PNG, JPEG, WebP or GIF, 4 MB each at most. |
+| The game | No ROM and nothing taken out of the game in it. |
+| The id | Well formed, not reserved, and yours (or new). |
+| The version | Not published yet. |
 
-The package is opened and read, never run. Correct what the check names and push again to the same pull request.
+The package is opened and read, never run. Correct what the check names, build the package again, and upload it to
+the same pull request (delete the old file from it).
 
-### 7. Merged: the mod is listed
+### 5. Merged: the mod is listed
 
-Once the pull request is merged, the launcher's Browse page shows the mod.
+Once the pull request is merged, the mod appears in every launcher's Browse page within a few minutes.
 
 ## Publishing an update
 
-1. Raise the mod's `Version` and make the new `.tfmod`.
-2. Create a new release in your repository with the new file.
-3. Add a new entry to `versions` in your `mods/<Id>.json`, with the new address, SHA-256, size, date and changes.
-   Leave the older entries as they are.
-4. Open a pull request. The check runs on the new version.
+1. Raise the mod's `Version`, update what changed, and make the new `.tfmod`.
+2. Upload it in a new pull request, as the first time.
 
-A mistake in a published version is corrected the same way: a new version. The older one stays listed, so that
-players who agreed on it can still play together.
+The mod's page in the catalogue (name, description, pictures, tags) is the newest version's. A mistake in a published
+version is corrected the same way: a new version. The older one stays listed, so that players who agreed on it can
+still play together.
 
 On the player's side only the version counts. When a newer version is installed over an older one, files that are
 gone are removed, and the mod's settings and the files it wrote are kept.
@@ -242,7 +172,7 @@ if (context.FileData.SavedVersion is string saved && new Version(saved) < new Ve
 
 ## Sharing a mod outside the catalogue
 
-The `.tfmod` is enough. Give the file itself (your own page, a release of your repository); the player adds it in the
+The `.tfmod` is enough. Give the file itself (your own page, a download link); the player adds it in the
 launcher's **My mods** page, or drops it on the launcher's window, then installs it into the profiles they choose.
 
 The launcher marks such a mod **Not from the catalogue** and asks the player to confirm before it installs it: no
