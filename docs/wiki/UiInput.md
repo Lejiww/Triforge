@@ -18,6 +18,7 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `bool Click { get; }` | The left mouse button pressed this frame. |
 | `bool Confirm { get; }` | Confirm pressed this frame (A, Enter, Space). |
 | `bool Down { get; }` | Down pressed this frame, or repeating while held. |
+| `float Drag { get; }` | The pixels a finger dragged the page this frame (+ down), and those it runs on when let go: on a screen made for touch, take them from its scroll (`_scroll -= input.Drag`). 0 without a finger. |
 | `KeyboardState Keyboard { get; }` | The keyboard's whole state, for screens that need more (a key to bind, a shortcut). |
 | `bool Left { get; }` | Left pressed this frame, or repeating while held. |
 | `Point Mouse { get; }` | The mouse's position, in window pixels. |
@@ -32,5 +33,6 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `bool RightClick { get; }` | The right mouse button pressed this frame. |
 | `bool Select { get; }` | Select pressed (as the player bound it, or a test script's). |
 | `string Text { get; }` | The characters typed this frame (the system's keyboard layout, accents included; no control character). |
+| `bool Touch { get; }` | What [UiInput.Click](UiInput) says came from a finger: it points at nothing between two touches. |
 | `bool Up { get; }` | Up pressed this frame, or repeating while held. |
 | `int Wheel { get; }` | The wheel's steps this frame (+ up). |

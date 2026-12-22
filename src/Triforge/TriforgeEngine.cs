@@ -160,7 +160,7 @@ public sealed class TriforgeEngine : Game
         _saves.Load();
         _panel?.Started();
         Recorder.Init();   // TF_REC (the trailer's rushes): every picture of the TF_SHOT run, in lockstep
-        _testRun.Start();
+        _testRun.Start(() => _runner.FrameCount);
     }
 
     // Escape: the pause menu (HD), saving, resetting and quitting through the game's own paths.

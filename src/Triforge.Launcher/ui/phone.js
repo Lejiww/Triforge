@@ -47,6 +47,8 @@ function phShow(to, how, top = 0) {
   if (!document.querySelector('.dlg-bg')) main.focus({ preventScroll: true });
   say(document.querySelector('.main h1')?.textContent || '');
 }
+// the profile the pages were opened from (its mods looked for), if any
+const phFrom = () => PH.way.filter(w => w.page === 'profile').pop()?.profile;
 function phOpen(to) { PH.way.push(phHere()); phShow(to, 'fwd'); }
 function phBack() {
   const last = PH.way.pop();

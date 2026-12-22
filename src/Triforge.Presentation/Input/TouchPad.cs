@@ -16,8 +16,9 @@ namespace Triforge.Presentation.Input;
 /// L and R above them, Select, Start and the menu at the top corners (nothing over the middle of the picture). Its
 /// buttons count as a controller's (<see cref="InputBindings.ControllerBits"/>). When it shows, how clear, how big and
 /// where: the player's choices (<see cref="TouchSettings"/>). The engine's own screens are touched directly: it leaves
-/// the screen under them, and the fingers are theirs (<see cref="Finger"/>). A mod's own screen, made for keys and a
-/// pointer, keeps it, but beside the screen and not over it (<see cref="Column"/>). On a computer it does nothing.
+/// the screen under them, and the fingers are theirs (<see cref="Finger"/>). So does a mod's own screen that says it is
+/// made for touch; another, made for keys and a pointer, keeps it, but beside the screen and not over it
+/// (<see cref="Column"/>). On a computer it does nothing.
 /// </summary>
 internal static class TouchPad
 {
@@ -42,11 +43,15 @@ internal static class TouchPad
 
     private static TouchSettings Set => SettingsStore.General.Touch;
 
-    /// <summary>This system plays by touch.</summary>
-    public static bool Exists { get; } = OperatingSystem.IsAndroid();
+    /// <summary>This system plays by touch (--TF_TOUCH=density: a computer's test run does as if it did, fingers from --TF_FINGER).</summary>
+    public static bool Exists { get; } = OperatingSystem.IsAndroid() || Triforge.LaunchArgs.Has("TF_TOUCH");
 
     /// <summary>The screen's pixels per point (a point: about a sixth of a millimetre), given by the system's side.</summary>
-    public static float Density { get; set; } = 1;
+    public static float Density { get; set; } =
+        float.TryParse(Triforge.LaunchArgs.Get("TF_TOUCH"), NumberStyles.Float, CultureInfo.InvariantCulture, out float d) ? d : 1;
+
+    /// <summary>A test run's fingers, instead of the screen's (null: the screen's).</summary>
+    public static Func<TouchCollection> Scripted { get; set; }
 
     /// <summary>The holes in the screen (a camera), window pixels: no button under one.</summary>
     public static Rectangle[] Holes
@@ -344,7 +349,7 @@ internal static class TouchPad
             bits |= best;
         }
 
-        var touches = TouchPanel.GetState();
+        var touches = Scripted?.Invoke() ?? TouchPanel.GetState();
         foreach (var t in touches)
         {
             var p = t.Position;
@@ -485,6 +490,8 @@ internal static class TouchPad
 
     private static bool AnyController()
     {
+        if (Triforge.LaunchArgs.Has("TF_TOUCH"))   // (a test run: the controller it says)
+            return InputDevice.ForcedController;
         for (int i = 0; i < 4; i++)
             if (GamePad.GetState(i).IsConnected)
                 return true;

@@ -14,6 +14,6 @@ What the mods draw on the HD screens with their own pictures and the controller'
 | Member | What it does |
 |---|---|
 | `static void Image(UiPainter p, ModImage image, int frame, Rectangle dest, bool flipX = false)` | A frame of a mod's picture drawn into a rectangle (sharp pixels when enlarged). |
-| `static float PadHints(UiPainter p, float x, float y, params (Buttons[], string)[] hints)` | Control hints with the controller's own buttons ([ButtonGraphics](ButtonGraphics), whole pixels), then what they do: `p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))`. Returns the width used. |
+| `static float PadHints(UiPainter p, float x, float y, params (Buttons[], string)[] hints)` | Control hints with the controller's own buttons ([ButtonGraphics](ButtonGraphics), whole pixels), then what they do: `p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))`. Returns the width used: 0 on a screen used with the fingers ([UiPainter.Touching](UiPainter)), where nothing is drawn. |
 
 **Types used here:** [Buttons](Buttons), [ModImage](ModImage), [UiPainter](UiPainter)

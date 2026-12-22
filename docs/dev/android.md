@@ -35,9 +35,13 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   vibration, fast-forward) are the TOUCH tab of the options, on Android only (`GameSettings.kOnlyOnTouch`; what means
   nothing there is in `kNotOnTouch`). The places are moved in `TouchLayoutScreen`.
 - **The screens under a finger**: the engine's own (`UiScreen.TouchSized`) are drawn bigger, with no pad, and a Back button
-  (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) was made for keys and a pointer: it is
-  drawn between two columns of buttons (`TouchPad.Column`), and a tap or a drag in it is a click or the wheel. The retro
-  screens keep the pad over them, as the game.
+  (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) is drawn the same way when it says
+  `MadeForTouch`; else it was made for keys and a pointer: it is drawn between two columns of buttons
+  (`TouchPad.Column`), and a tap or a drag in it is a click or the wheel. The retro screens keep the pad over them, as the
+  game.
+- **A phone on this PC**: `--TF_TOUCH=DENSITY` draws and reads the touch screen as on a phone of that density (a phone of
+  2772x1272 at half its size: `1.9375` in a window of 1386x636), `--TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2"` touches it, and
+  `--TF_GLYPHS=xbox` with them is a phone with a controller connected.
 - **The launcher's page on a phone**: `ui/phone.js` (its pages) and `ui/phone.css` (`html.android`), put in the page by
   `Assets.Page(phone: true)` and in no other system's. The state, the words and what the buttons do stay `app.js`'s. One
   column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a

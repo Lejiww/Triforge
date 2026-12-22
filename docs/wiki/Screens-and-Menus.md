@@ -67,6 +67,50 @@ Game.Ui.Screens.Open(new EndingScreen());          // or now
 
 `p.S` is the scale of the window: multiply sizes by it so that the screen looks the same at every resolution.
 
+### On a phone
+
+Left as it is, the screen is drawn between two columns of the controller's buttons, small. Say that it is made for the
+fingers and it has the whole phone, everything bigger, with a Back button at the bottom left:
+
+```csharp
+using Microsoft.Xna.Framework;
+using Triforge.Presentation.Ui;
+
+public sealed class PlacesScreen : ModHdScreen
+{
+    private readonly List<(Rectangle Place, string Name)> _rows = new();
+    private float _scroll;
+
+    public override bool MadeForTouch => true;
+
+    public override void Update(UiInput input)
+    {
+        if (input.Back)
+            Close();
+        _scroll = Math.Max(0, _scroll - input.Drag - input.Wheel * 60);     // Drag: a finger, by the pixel
+        if (input.Click && _rows.Find(r => r.Place.Contains(input.Mouse)) is { Name: { } name })
+            Game.Ui.Notifications.Show(null, 0, name);
+    }
+
+    public override void Draw(UiPainter p)
+    {
+        p.Background();
+        _rows.Clear();
+        float high = (p.Touching ? 48 : 32) * p.S;                          // what is touched: 44 or more
+        for (int i = 0; i < 20; i++)
+        {
+            var place = new Rectangle((int)(44 * p.S), (int)(20 * p.S + i * high - _scroll), (int)(400 * p.S), (int)high);
+            if (place.Bottom > p.Height - 64 * p.S)                         // the Back button's place
+                break;
+            _rows.Add((place, "Place " + (i + 1)));
+            p.Text("Place " + (i + 1), place.X, place.Y, UiTheme.Text);
+        }
+    }
+}
+```
+
+A phone held sideways is about 1080 x 500 times `p.S`: check that everything fits.
+
 ## A screen in the game's look
 
 A [ModScreen](ModScreen) draws on a canvas of the game's size (256 x 224), in the game's pixels and letters.

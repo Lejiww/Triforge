@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
@@ -28,8 +29,11 @@ public sealed class UiPainter
     /// <summary>The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it.</summary>
     public float S { get; internal set; }
 
-    /// <summary>The screen is touched, with no controller: no keys' help, no button drawn beside the tabs.</summary>
-    internal bool Touching { get; set; }
+    /// <summary>
+    /// The screen is used with the fingers (a phone, no controller connected), and it is one made for them: it has no key to
+    /// explain (<c>Hints</c> draws nothing), and what is tapped is big enough for a finger, 44 * <see cref="S"/> high or more.
+    /// </summary>
+    public bool Touching { get; internal set; }
     /// <summary>The opacity everything is drawn with, 0 to 1 (1: opaque); the screens' fades set it.</summary>
     public float Alpha { get; set; } = 1;
     /// <summary>The screens' clock in seconds, to animate with.</summary>
@@ -327,14 +331,33 @@ public sealed class UiPainter
         return lines.Count * lh;
     }
 
-    /// <summary>The text cut into lines no wider than <paramref name="width"/>, at spaces (a word wider than that stays whole on its own line); a line break in the text starts a new line. Past <paramref name="maxLines"/> the rest is dropped and the last line kept ends with "…".</summary>
+    // A word wider than a line in pieces that fit, cut after a folder's bar where there is one.
+    private IEnumerable<string> Pieces(string word, float width, UiTextSize size)
+    {
+        while (word.Length > 12 && Measure(word, size).X > width)   // (a short word is not measured: it stays whole)
+        {
+            int n = 1;
+            while (n + 1 < word.Length && Measure(word[..(n + 1)], size).X <= width)
+                n++;
+            int bar = word.LastIndexOfAny(s_bars, n - 1);
+            if (bar > 0)
+                n = bar + 1;
+            yield return word[..n];
+            word = word[n..];
+        }
+        yield return word;
+    }
+
+    private static readonly char[] s_bars = { '\\', '/' };
+
+    /// <summary>The text cut into lines no wider than <paramref name="width"/>, at spaces (a word wider than that, a folder's path, goes on over the next lines); a line break in the text starts a new line. Past <paramref name="maxLines"/> the rest is dropped and the last line kept ends with "…".</summary>
     public List<string> Wrap(string text, float width, UiTextSize size, int maxLines = int.MaxValue)
     {
         var lines = new List<string>();
         foreach (string para in (text ?? "").Split('\n'))
         {
             var cur = new StringBuilder();
-            foreach (string word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            foreach (string word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries).SelectMany(w => Pieces(w, width, size)))
             {
                 string next = cur.Length == 0 ? word : cur + " " + word;
                 if (cur.Length != 0 && Measure(next, size).X > width)

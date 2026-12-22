@@ -626,6 +626,8 @@ window.addEventListener('focus', () => { if (S.data && !document.querySelector('
 function go(page, profile) {
   if (onPhone()) { phGo(page, profile); return; }
   if (page !== S.page || (profile && profile !== S.profile)) S.ptab = 'overview';
+  // mods looked for from a profile: the install starts with that profile ticked
+  if (S.page === 'profile' && ['mods', 'browse'].includes(page)) S.forProfile = S.profile; else if (!['mods', 'browse', 'mod'].includes(page)) S.forProfile = null;
   S.page = page;
   if (profile) S.profile = profile;
   S.menuOpen = false;
@@ -1306,13 +1308,14 @@ const ACTS = {
         }
       }
     }
+    const forProfile = onPhone() ? phFrom() : S.forProfile;
     const rows = S.data.profiles.map(p => {
       const has = p.mods.find(x => x.id.toLowerCase() === id.toLowerCase());
       const c = has ? cmpVersion(has.version, version) : 0;
       const same = has && !has.off && c === 0;
       const note = !has ? '' : same ? '<span class="chip teal">Already in it</span>' : c < 0 ? `<span class="chip gold">Update ${esc(has.version)} → ${esc(version)}</span>`
         : c > 0 ? `<span class="chip">Replaces ${esc(has.version)}</span>` : '<span class="chip">Off: turned on</span>';
-      return `<label class="irow ${same ? 'has' : ''}"><input type="checkbox" data-ip="${esc(p.id)}" ${has && c <= 0 ? 'checked' : ''} ${same ? 'disabled' : ''}><span class="box"></span>
+      return `<label class="irow ${same ? 'has' : ''}"><input type="checkbox" data-ip="${esc(p.id)}" ${(has ? c <= 0 : p.id === forProfile) ? 'checked' : ''} ${same ? 'disabled' : ''}><span class="box"></span>
         <div style="flex:1"><div class="nm">${esc(p.name)}</div><div class="meta">${plural(onMods(p).length, 'mod')}</div></div>${note}</label>`;
     }).join('');
     const wait = ask({ title: `Install ${name} ${version}`, text: keep ? `In which profiles? They will stay at ${version} until you install another version.` : 'In which profiles?', main: 1, buttons: ['Cancel', 'Install'],

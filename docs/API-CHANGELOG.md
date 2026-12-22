@@ -28,6 +28,9 @@ One section per version of the modding API (`ModApi.Version`). A major version m
   `Damaging`. `DamageArgs.DamageClass` is gone (`BySword`, `ByHammer`, `Weapon`, `IsUnknownSource`).
 - **Removed**: `NightLights.Radius` (obsolete since 8.1); the editor's own tables (`OverworldPlaces.OwnSecrets`,
   `OverworldTiles.OwnTypes`, `EventCommands.OwnItemNames`).
+- **Screens made for the fingers.** `ModHdScreen.MadeForTouch` (true: the whole screen of a phone, bigger, with a Back
+  button; `HasTouchBack`), `UiPainter.Touching`, `UiInput.Drag` (a finger's scroll, in pixels) and `UiInput.Touch`. A
+  screen that says nothing is still drawn between two columns of buttons. `UiPainter.Wrap` cuts a word longer than its line.
 - `Game.Version` is Triforge's own version, whatever the API's.
 
 ## 13.0

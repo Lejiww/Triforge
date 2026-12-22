@@ -19,10 +19,12 @@ public static class ModPainting
     /// <summary>
     /// Control hints with the controller's own buttons (<see cref="ButtonGraphics"/>, whole pixels), then
     /// what they do: <c>p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))</c>.
-    /// Returns the width used.
+    /// Returns the width used: 0 on a screen used with the fingers (<see cref="UiPainter.Touching"/>), where nothing is drawn.
     /// </summary>
     public static float PadHints(this UiPainter p, float x, float y, params (Buttons[] buttons, string what)[] hints)
     {
+        if (p.Touching)
+            return 0;
         float S = p.S;
         float x0 = x, lh = p.LineHeight(UiTextSize.Small);
         int k = Math.Max(1, (int)Math.Round((lh + 2 * S) / 11f));

@@ -14,6 +14,8 @@ namespace Triforge.Host.DevTools;
 /// pass) as DIR/shot_FRAME.png at those game frames after the load, then quits;
 /// TF_HOLD="FROM-TO:BUTTONS;..." holds joypad buttons (<see cref="JoypadButtons"/> bits) during those frames;
 /// TF_REPLAY=FILE plays a state file's recorded play instead of loading the slot;
+/// TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2;..." touches the screen (window pixels): a tap at that frame, or a finger down
+/// there, sliding to the second place (with TF_TOUCH=density, a computer's run as on a phone of that density);
 /// TF_OPEN=pause / quit / options opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames).
 /// </summary>
@@ -58,8 +60,9 @@ public sealed class TestRun
     }
 
     /// <summary>TF_SHOT: once the saves are read, the state loaded and the frames and held buttons noted.</summary>
-    public void Start()
+    public void Start(Func<uint> frame)
     {
+        ReadFingers(frame);
         string shot = Triforge.LaunchArgs.Get("TF_SHOT");
         if (string.IsNullOrEmpty(shot))
             return;
@@ -83,6 +86,43 @@ public sealed class TestRun
             var ft = r[0].Split('-');
             _hold.Add((uint.Parse(ft[0]), uint.Parse(ft[1]), int.Parse(r[1])));
         }
+    }
+
+    private readonly List<(uint From, uint To, Vector2 At, Vector2 End)> _touches = new();
+
+    // TF_FINGER's touches, as the screen's own at that frame (the game's paused frames count too).
+    private void ReadFingers(Func<uint> frame)
+    {
+        var inv = System.Globalization.CultureInfo.InvariantCulture;
+        Vector2 Point(string s) { var a = s.Split(','); return new Vector2(float.Parse(a[0], inv), float.Parse(a[1], inv)); }
+        foreach (var f in (Triforge.LaunchArgs.Get("TF_FINGER") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var r = f.Split(':');
+            var ft = r[0].Split('-');
+            var way = r[1].Split('>');
+            uint from = uint.Parse(ft[0]);
+            _touches.Add((from, ft.Length > 1 ? uint.Parse(ft[1]) : from + 3, Point(way[0]), Point(way[^1])));
+        }
+        if (_touches.Count == 0)
+            return;
+        var down = new HashSet<int>();
+        Presentation.Input.TouchPad.Scripted = () =>
+        {
+            uint now = frame();
+            var on = new List<Microsoft.Xna.Framework.Input.Touch.TouchLocation>();
+            for (int i = 0; i < _touches.Count; i++)
+            {
+                var t = _touches[i];
+                bool held = now >= t.From && now <= t.To, was = down.Contains(i);
+                if (!held && !was)
+                    continue;
+                var at = Vector2.Lerp(t.At, t.End, held ? (now - t.From) / (float)Math.Max(1, t.To - t.From) : 1);
+                on.Add(new(i + 1, !held ? Microsoft.Xna.Framework.Input.Touch.TouchLocationState.Released
+                    : was ? Microsoft.Xna.Framework.Input.Touch.TouchLocationState.Moved : Microsoft.Xna.Framework.Input.Touch.TouchLocationState.Pressed, at));
+                if (held) down.Add(i); else down.Remove(i);
+            }
+            return new(on.ToArray());
+        };
     }
 
     /// <summary>TF_HOLD: the buttons held at this frame.</summary>

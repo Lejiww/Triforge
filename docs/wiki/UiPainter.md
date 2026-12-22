@@ -20,6 +20,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `float S { get; }` | The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it. |
 | `float TextZoom { get; }` | How much bigger the text is drawn than the design's (the options' Menu text size: 1, 1.15 or 1.3 on the screens, 1 over the playing game). Lines and boxes sized from [UiPainter.LineHeight](UiPainter) grow with it. |
 | `double Time { get; }` | The screens' clock in seconds, to animate with. |
+| `bool Touching { get; }` | The screen is used with the fingers (a phone, no controller connected), and it is one made for them: it has no key to explain (`Hints` draws nothing), and what is tapped is big enough for a finger, 44 * [UiPainter.S](UiPainter) high or more. |
 | `int Width { get; }` | The window's width, pixels. |
 
 **Methods**
@@ -61,6 +62,6 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `void TextRight(string text, float right, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text with its top right at (right, y). |
 | `Rectangle Toggle(float right, float y, bool on, bool focused)` | An on / off switch with its knob, its right edge at x, centerd on y. |
 | `void Triangle(Vector2 c, int dir, float size, Color color)` | A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows). |
-| `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that stays whole on its own line); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
+| `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that, a folder's path, goes on over the next lines); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
 
 **Types used here:** [UiTextSize](UiTextSize)

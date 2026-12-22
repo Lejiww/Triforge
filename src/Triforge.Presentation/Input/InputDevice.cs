@@ -46,6 +46,9 @@ internal static class InputDevice
     /// <summary>A controller is the last device used.</summary>
     public static bool IsController => Style != GlyphStyle.Keyboard;
 
+    /// <summary>--TF_GLYPHS names a controller.</summary>
+    internal static bool ForcedController => Forced is not (null or GlyphStyle.Keyboard);
+
     private static GlyphStyle? Forced => (Triforge.LaunchArgs.Get("TF_GLYPHS") ?? "").ToLowerInvariant() switch
     {
         "keyboard" => GlyphStyle.Keyboard,

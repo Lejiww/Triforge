@@ -208,13 +208,17 @@ internal sealed class ModMenuScreen : UiScreen
         _hit.Clear();
         _sliderBars.Clear();
         float y = _listRect.Y - _scroll;
+        if (p.Touching)   // (under a finger the lines slide out of the panel; else only the whole ones show)
+            p.Clip(_listRect);
         for (int i = 0; i < lines.Count; i++)
         {
             float h = heights[i];
-            if (y + h > _listRect.Y - 1 && y < _listRect.Bottom + 1 && y >= _listRect.Y - 1 && y + h <= _listRect.Bottom + 1)
+            if (p.Touching ? y + h > _listRect.Y && y < _listRect.Bottom : y >= _listRect.Y - 1 && y + h <= _listRect.Bottom + 1)
                 DrawLine(p, i, lines[i], new Rectangle((int)(list.X + pad), (int)y, (int)inner, (int)h));
             y += h;
         }
+        if (p.Touching)
+            p.Clip(null);
         if (total > _listRect.Height)
         {
             float thumbH = Math.Max(24 * S, _listRect.Height * _listRect.Height / total);
@@ -264,14 +268,16 @@ internal sealed class ModMenuScreen : UiScreen
                 return;
         }
 
-        _hit.Add((i, r));
+        _hit.Add((i, Rectangle.Intersect(r, _listRect)));
         if (sel)
         {
             p.Fill(r, UiTheme.Selection);
             p.Fill(new Rectangle(r.X, r.Y, (int)(3 * S), r.Height), UiTheme.Gold);
         }
         var labelCol = !on ? UiTheme.Faint : sel ? UiTheme.Gold : UiTheme.Text;
-        p.Text(p.Ellipsis(l.Label, r.Width * 0.5f, UiTextSize.Normal), r.X + 18 * S, ty, labelCol);
+        // (a long name goes as far as what the line shows on the right)
+        float nameW = l.Kind is ModMenu.Kind.Toggle or ModMenu.Kind.Button or ModMenu.Kind.Submenu ? r.Width - 160 * S : r.Width * 0.5f;
+        p.Text(p.Ellipsis(l.Label, nameW, UiTextSize.Normal), r.X + 18 * S, ty, labelCol);
         float right = r.Right - 16 * S;
         switch (l.Kind)
         {
@@ -291,7 +297,9 @@ internal sealed class ModMenuScreen : UiScreen
                 var arrow = sel && on ? UiTheme.Gold : UiTheme.Faint;
                 p.Arrow(new Vector2(left + 13 * S, cy), -1, 12 * S, arrow);
                 p.Arrow(new Vector2(right - 13 * S, cy), 1, 12 * S, arrow);
-                p.TextCentered(p.Ellipsis(l.Choices[v], boxW - 60 * S, UiTextSize.Normal), left + boxW / 2, ty, on ? UiTheme.Text : UiTheme.Faint);
+                float textW = boxW - 52 * S;
+                var size = p.Measure(l.Choices[v], UiTextSize.Normal).X <= textW ? UiTextSize.Normal : UiTextSize.Small;   // (a long one smaller)
+                p.TextCentered(p.Ellipsis(l.Choices[v], textW, size), left + boxW / 2, cy - p.LineHeight(size) / 2, on ? UiTheme.Text : UiTheme.Faint, size);
                 break;
             }
             case ModMenu.Kind.Slider:

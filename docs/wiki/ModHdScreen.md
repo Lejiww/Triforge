@@ -29,6 +29,8 @@ sealed class MyScreen : ModHdScreen
 
 | Member | What it does |
 |---|---|
+| `virtual bool HasTouchBack { get; }` | The Back button a screen made for touch gets at the bottom left (from 44 * S, 46 * S high, 9 * S above the edge): a tap on it is [UiInput.Back](UiInput). False when there is no way back, or when the screen has its own. |
+| `virtual bool MadeForTouch { get; }` | This screen is made for the fingers too (a phone). False: on a touch screen it is drawn between two columns of the controller's buttons, at its usual size, a tap being a click and a drag the wheel. True: it has the whole screen and no button beside it, everything a little bigger ([UiPainter.S](UiPainter)), and a Back button at the bottom left. The screen then does its part: it fits 1080 x 500 times S (a wide phone; keep 64 * S free at the bottom), what is tapped is 44 * S high or more, and it scrolls by the pixel ([UiInput.Drag](UiInput)). [UiPainter.Touching](UiPainter) tells it apart while drawing. On a computer nothing changes. |
 | `override bool ShowsGame { get; }` | Always false: the theme's background covers the game (it does not show through as under a pause menu). |
 
 **From [UiScreen](UiScreen):** `Age`, `Close()`, `DimsGame`, `Draw()`, `IsClosed`, `KeepsSound`, `OnClose()`, `ReserveRight()`, `RunsGame`, `ShowsGame`, `TakesKeyboard`, `Update()`

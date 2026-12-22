@@ -8795,6 +8795,8 @@ sealed class MyScreen : ModHdScreen
 
 | | |
 |---|---|
+| `virtual bool HasTouchBack { get; }` | The Back button a screen made for touch gets at the bottom left (from 44 * S, 46 * S high, 9 * S above the edge): a tap on it is [UiInput.Back](Triforge.Presentation.Ui.md#uiinput). False when there is no way back, or when the screen has its own. |
+| `virtual bool MadeForTouch { get; }` | This screen is made for the fingers too (a phone). False: on a touch screen it is drawn between two columns of the controller's buttons, at its usual size, a tap being a click and a drag the wheel. True: it has the whole screen and no button beside it, everything a little bigger ([UiPainter.S](Triforge.Presentation.Ui.md#uipainter)), and a Back button at the bottom left. The screen then does its part: it fits 1080 x 500 times S (a wide phone; keep 64 * S free at the bottom), what is tapped is 44 * S high or more, and it scrolls by the pixel ([UiInput.Drag](Triforge.Presentation.Ui.md#uiinput)). [UiPainter.Touching](Triforge.Presentation.Ui.md#uipainter) tells it apart while drawing. On a computer nothing changes. |
 | `override bool ShowsGame { get; }` | Always false: the theme's background covers the game (it does not show through as under a pause menu). |
 
 <a id="modimage"></a>
@@ -8961,7 +8963,7 @@ What the mods draw on the HD screens with their own pictures and the controller'
 | | |
 |---|---|
 | `static void Image(UiPainter p, ModImage image, int frame, Rectangle dest, bool flipX = false)` | A frame of a mod's picture drawn into a rectangle (sharp pixels when enlarged). |
-| `static float PadHints(UiPainter p, float x, float y, params (Buttons[], string)[] hints)` | Control hints with the controller's own buttons ([ButtonGraphics](#buttongraphics), whole pixels), then what they do: `p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))`. Returns the width used. |
+| `static float PadHints(UiPainter p, float x, float y, params (Buttons[], string)[] hints)` | Control hints with the controller's own buttons ([ButtonGraphics](#buttongraphics), whole pixels), then what they do: `p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))`. Returns the width used: 0 on a screen used with the fingers ([UiPainter.Touching](Triforge.Presentation.Ui.md#uipainter)), where nothing is drawn. |
 
 <a id="modscreen"></a>
 ## ModScreen

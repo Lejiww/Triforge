@@ -51,9 +51,12 @@ public sealed class UiInput
     /// <summary>The left mouse button held down.</summary>
     public bool MouseDown { get; internal set; }
     /// <summary>What <see cref="Click"/> says came from a finger: it points at nothing between two touches.</summary>
-    internal bool Touch { get; set; }
-    /// <summary>The pixels a finger dragged the page this frame (+ down), for a screen that scrolls by the pixel (<see cref="UiScreen.DragStep"/> 0).</summary>
-    internal float Drag { get; set; }
+    public bool Touch { get; internal set; }
+    /// <summary>
+    /// The pixels a finger dragged the page this frame (+ down), and those it runs on when let go: on a screen made for
+    /// touch, take them from its scroll (<c>_scroll -= input.Drag</c>). 0 without a finger.
+    /// </summary>
+    public float Drag { get; internal set; }
     /// <summary>The characters typed this frame (the system's keyboard layout, accents included; no control character).</summary>
     public string Text { get; internal set; } = "";
     /// <summary>The keyboard's whole state, for screens that need more (a key to bind, a shortcut).</summary>
@@ -117,7 +120,7 @@ public abstract class UiScreen
 
     /// <summary>
     /// An engine's screen, made for the fingers too: on a touch system everything on it is a little bigger, the pad drawn over
-    /// the game leaves the screen, and a tap is a click. (A mod's screen keeps the pad: its size is the design's.)
+    /// the game leaves the screen, and a tap is a click. (A mod's screen that is not made for touch keeps the pad: its size is the design's.)
     /// </summary>
     internal virtual bool TouchSized => false;
 
@@ -486,7 +489,7 @@ internal static class UiScreens
         s_prevBits = bits;
         s_prevMenu = menu;
         s_prevMouse = mouse;
-        if (Input.TouchPad.Exists && active)
+        if (Input.TouchPad.Exists && (active || Input.TouchPad.Scripted != null))
             Fingers(input, seconds);
         return input;
     }
@@ -519,7 +522,7 @@ internal static class UiScreens
         if (f.Pressed)
         {
             s_lastY = f.At.Y;
-            s_stopped = Math.Abs(s_speed) > 200;
+            s_stopped = Math.Abs(s_speed) > 200 * Input.TouchPad.Density;   // (slower, it is all but still: a tap)
             s_speed = s_dragged = 0;
         }
         else if (f.Down && f.Moved)
