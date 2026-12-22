@@ -42,7 +42,7 @@ In the tables below, a default marked `*` is not the original game's choice: a r
 
 | Kind | Tabs | Stored in | Applies to |
 |---|---|---|---|
-| General settings | VIDEO, HD EFFECTS, AUDIO, CONTROLS, SYSTEM | `settings.json` of the profile | Every game played with the profile |
+| General settings | TOUCH (Android), VIDEO, HD EFFECTS, AUDIO, CONTROLS, SYSTEM | `settings.json` of the profile | Every game played with the profile |
 | Game file options | GAME FILE | `saves/file1.json`, `saves/file2.json`, `saves/file3.json` of the profile | One game file each |
 
 The GAME FILE tab shows the options of the game file being played ("These options belong to game file N."). While no game file is played (title, file select, the launcher's **New games** tab) it shows the options a new game file starts with; these are kept in `settings.json`. A game file copied or erased on the file select takes its options with it.
@@ -96,6 +96,22 @@ How the game plays. Each game file has its own choices.
 |---|---|---|---|
 | Bug fixes | Off, On | Off | Fixes various bugs and glitches of the original game that do not change how the game plays. |
 | Bug fixes that change play | Off, On | Off | Fixes deeper bugs. Some well known tricks and glitches that speedrunners use no longer work. |
+
+## TOUCH
+
+On Android only: the buttons drawn over the game. The launcher shows this tab as **Touch screen**.
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Buttons on the screen | Auto, Always, Never | Auto | Auto hides the buttons while a controller is connected. With Never, the phone's Back opens the pause menu. |
+| Opacity | 10% to 100% | 40% | How much the buttons hide the game under them. |
+| Button size | 70% to 130% | 100% | How big the buttons are. |
+| Move the buttons | Open | - | Drag the cross and each group of buttons where your thumbs want them. **Reset** puts them all back. In the game only. |
+| Cross under the thumb | Off, On | Off | The cross comes under your thumb wherever it lands on the left of the screen, and follows it. |
+| Vibration | Off, On | Off | A light tap under the finger for each button pressed. |
+| Fast-forward button | Off, On | Off | One more button: a press makes the game run faster, another brings it back to normal. **Turbo speed** (CONTROLS) sets how fast. |
+
+The options that only mean something on a computer (the window, the keyboard) are not shown on Android.
 
 ## VIDEO
 

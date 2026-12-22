@@ -42,7 +42,7 @@ public static class GameOptions
     private static void RunGame(Profile p, params string[] args)
     {
         if (GameInstall.Folder == null)
-            throw new InvalidOperationException("The game was not found beside the launcher.");
+            throw new InvalidOperationException(GameInstall.Missing);
         var call = new List<string> { "--profile", p.Folder };
         call.AddRange(args);
         var (exit, _, errors) = GameSystem.Current.Run(call, 30000) ?? throw new InvalidOperationException("The game did not answer about its options.");

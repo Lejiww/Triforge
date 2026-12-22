@@ -64,6 +64,9 @@ internal sealed class ModMenuScreen : UiScreen
         return -1;
     }
 
+    internal override bool TouchSized => true;
+    internal override bool TouchBack => true;
+
     public override void Update(UiInput input)
     {
         if (input.Back)
@@ -82,6 +85,8 @@ internal sealed class ModMenuScreen : UiScreen
         }
         if (input.Wheel != 0)
             _scroll = Math.Clamp(_scroll - input.Wheel * 60, 0, Math.Max(0, _contentH - _listRect.Height));
+        if (input.Drag != 0)
+            _scroll = Math.Clamp(_scroll - input.Drag, 0, Math.Max(0, _contentH - _listRect.Height));
         foreach (var (line, rect) in _hit)
             if (rect.Contains(input.Mouse) && Usable(line))
             {
@@ -96,6 +101,11 @@ internal sealed class ModMenuScreen : UiScreen
                         int v = l.Min + (int)Math.Round((double)(input.Mouse.X - bar.X) / bar.Width * (l.Max - l.Min) / l.Step) * l.Step;
                         Safe("slider", () => l.SetInt(Math.Clamp(v, l.Min, l.Max)));
                     }
+                    // a finger: the name only shows its help, a choice's left half goes back
+                    else if (input.Touch && l.Kind is ModMenu.Kind.Toggle or ModMenu.Kind.Choice && input.Mouse.X < rect.X + rect.Width * 0.5f)
+                        { }
+                    else if (input.Touch && l.Kind == ModMenu.Kind.Choice && input.Mouse.X < rect.X + rect.Width * 0.75f)
+                        Change(l, -1, true);
                     else
                         Change(l, 1, true);
                 }

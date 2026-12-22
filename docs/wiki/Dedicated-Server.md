@@ -4,8 +4,16 @@ A dedicated server is the game running alone, with no window, no sound and no pl
 
 ## What it needs
 
-- **The program**, which comes with Triforge, in the Triforge folder: `Triforge.Server.exe` on Windows, `Triforge.Server` on Linux and macOS. It uses the game's own files: leave it in that folder.
-- **The game data.** Triforge holds nothing of the original game; the server reads the game data from `Assets\zelda3_assets.dat` in the Triforge folder and stops at once when that file is missing:
+- **The program**, which comes with Triforge on a computer. It uses the game's own files: leave it where it is.
+
+| Triforge comes from | The server |
+|---|---|
+| Windows | `Triforge.Server.exe` in the Triforge folder |
+| The Linux archive | `Triforge.Server` in the Triforge folder |
+| The Linux Flatpak | `flatpak run --command=triforge-server io.github.lejiww.triforge` |
+| macOS | `/Applications/Triforge.app/Contents/Resources/Triforge/Triforge.Server` |
+
+- **The game data.** Triforge holds nothing of the original game; the server reads the game data from `Assets\zelda3_assets.dat` in the Triforge folder ([where it is on your system](Installing#where-your-files-are)) and stops at once when that file is missing:
 
 ```text
 The game data is missing (...\Assets\zelda3_assets.dat): put your zelda3_assets.dat there.
@@ -26,7 +34,7 @@ The launcher gives that file to the game each time it starts it; the server does
 ## Starting it
 
 1. Put the game data in `Assets\` as above.
-2. Open a terminal in the Triforge folder and start the program:
+2. Open a terminal and start the program (above, its name on each system; on Windows, from the Triforge folder):
 
 ```text
 Triforge.Server.exe
@@ -52,7 +60,7 @@ The console prints what the server does, each line with the time:
 
 ## The server's folder
 
-The server's folder, `server` beside the program unless another is given, is the profile the server plays.
+The server's folder, `server` in the Triforge folder unless another is given, is the profile the server plays.
 
 | In it | Content |
 |---|---|

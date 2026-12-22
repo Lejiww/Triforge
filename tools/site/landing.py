@@ -55,19 +55,20 @@ def build(site: Site, playable: list[str]):
 <section class="band" aria-labelledby="get">
   <div class="wrap">
     <h2 id="get">Get Triforge</h2>
-    <p>One archive per system, in the <a href="{RELEASES_URL}">latest release</a>. Triforge is a folder, with no installer: unpack it where you can write, and start the launcher. No .NET runtime has to be installed.</p>
+    <p>One file per system, in the <a href="{RELEASES_URL}">latest release</a>. No .NET runtime has to be installed.</p>
     <div class="tablewrap"><table>
-      <thead><tr><th scope="col">System</th><th scope="col">Archive</th><th scope="col">What the system needs</th><th scope="col">Start</th></tr></thead>
+      <thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">To install it</th></tr></thead>
       <tbody>
-        <tr><td>Windows 10 or 11 (x64)</td><td><code>Triforge-&lt;version&gt;-win-x64.zip</code></td><td>WebView2, the system's web view, for the launcher's window</td><td><code>Launcher\\TriforgeLauncher.exe</code></td></tr>
-        <tr><td>Linux (x64)</td><td><code>Triforge-&lt;version&gt;-linux-x64.tar.gz</code></td><td>WebKitGTK (<code>libwebkit2gtk-4.1</code>) for the launcher's window</td><td><code>Launcher/TriforgeLauncher</code></td></tr>
-        <tr><td>macOS, Intel</td><td><code>Triforge-&lt;version&gt;-osx-x64.tar.gz</code></td><td>Nothing to install</td><td><code>Launcher/TriforgeLauncher</code></td></tr>
-        <tr><td>macOS, Apple silicon</td><td><code>Triforge-&lt;version&gt;-osx-arm64.tar.gz</code></td><td>Nothing to install</td><td><code>Launcher/TriforgeLauncher</code></td></tr>
+        <tr><td>Windows 10 or 11</td><td><code>Triforge-&lt;version&gt;-win-x64-setup.exe</code></td><td>Start the setup. A <code>.zip</code> needs no installation, and both exist for a 32-bit Windows (<code>win-x86</code>)</td></tr>
+        <tr><td>Linux (x64), SteamOS</td><td><code>Triforge-&lt;version&gt;-linux-x64.flatpak</code></td><td>Open it with your software center. Without Flatpak: the <code>.tar.gz</code></td></tr>
+        <tr><td>macOS 14 or later, Apple silicon</td><td><code>Triforge-&lt;version&gt;-osx-arm64.tar.gz</code></td><td>Unpack it, drag Triforge to your Applications</td></tr>
+        <tr><td>macOS 14 or later, Intel</td><td><code>Triforge-&lt;version&gt;-osx-x64.tar.gz</code></td><td>The same</td></tr>
+        <tr><td>Android 8 or later</td><td><code>Triforge-&lt;version&gt;-android.apk</code></td><td>Open it on the phone or the tablet</td></tr>
       </tbody>
     </table></div>
-    <p>The programs are not signed: Windows and macOS warn about them the first time. <a href="play/installing.html#unsigned-programs">What to do</a></p>
+    <p>The programs are not signed: Windows and macOS warn about them the first time. <a href="play/installing.html">What to do</a></p>
     <ol class="steps">
-      <li><strong>Install</strong>Download, unpack, start the launcher. <a href="play/installing.html">Installing</a></li>
+      <li><strong>Install</strong>Download the file for your system and start Triforge. <a href="play/installing.html">Installing</a></li>
       <li><strong>Give your ROM</strong>The launcher builds the game data from it. <a href="play/first-start-and-your-rom.html">First start</a></li>
       <li><strong>Play</strong>Press Play, then set the game to your taste. <a href="play/index.html">Player guide</a></li>
     </ol>

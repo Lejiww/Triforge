@@ -230,7 +230,7 @@ internal static class EngineTexts
     public static readonly EngineText PauseOptions = Add("pause.options", "Options", "the pause menu");
     public static readonly EngineText PauseSave = Add("pause.save", "Save", "the pause menu");
     public static readonly EngineText PauseReset = Add("pause.reset", "Return to title screen", "the pause menu");
-    public static readonly EngineText PauseQuit = Add("pause.quit", OperatingSystem.IsAndroid() ? "Quit to the launcher" : "Quit to desktop", "the pause menu");
+    public static readonly EngineText PauseQuit = Add("pause.quit", OperatingSystem.IsAndroid() ? "Quit to the launcher" : OperatingSystem.IsLinux() ? "Quit the game" : "Quit to desktop", "the pause menu");
     public static readonly EngineText PauseSaved = Add("pause.saved", "Saved", "the pause menu, once saved");
     public static readonly EngineText PauseSaveAndReset = Add("pause.saveandreset", "Save and return to title", "the pause menu's question");
     public static readonly EngineText PauseSaveAndQuit = Add("pause.saveandquit", "Save and quit", "the pause menu's question");
@@ -241,7 +241,7 @@ internal static class EngineTexts
     public static readonly EngineText PauseBack = Add("pause.back", "Back", "the pause menu's question");
     public static readonly EngineText PauseUnsaved = Add("pause.unsaved", "Your progress since the last save will be lost.", "the pause menu's question");
     public static readonly EngineText PauseAskReset = Add("pause.askreset", "Return to the title screen?", "the pause menu's question");
-    public static readonly EngineText PauseAskQuit = Add("pause.askquit", OperatingSystem.IsAndroid() ? "Quit to the launcher?" : "Quit to desktop?", "the pause menu's question");
+    public static readonly EngineText PauseAskQuit = Add("pause.askquit", OperatingSystem.IsAndroid() ? "Quit to the launcher?" : OperatingSystem.IsLinux() ? "Quit the game?" : "Quit to desktop?", "the pause menu's question");
     public static readonly EngineText PauseTitle = Add("pause.title", "Paused", "the pause menu: its title");
     public static readonly EngineText PauseFile = Add("pause.file", "Game file {0}", "the pause menu: the game file played ({0}: 1, 2 or 3)");
     public static readonly EngineText PauseNoFile = Add("pause.nofile", "No game file is played", "the pause menu: on the title and the file select");
@@ -282,6 +282,11 @@ internal static class EngineTexts
     public static readonly EngineText OptionsModsLauncher = Add("options.mods.launcher", "To add, update, turn off or remove mods: the launcher (My mods, and each profile's page).", "the options: a mod's line in MODS, its help");
     public static readonly EngineText OptionsWhoseNone = Add("options.whose.none", "No game file is played: these are the options a new game file starts with.", "the options: GAME FILE's help");
 
+    public static readonly EngineText TouchLayoutTitle = Add("touch.layout.title", "Move the buttons", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutText = Add("touch.layout.text", "Drag each group where your thumbs want it.", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutReset = Add("touch.layout.reset", "Reset", "the touch screen's buttons moved (options, Touch)");
+    public static readonly EngineText TouchLayoutDone = Add("touch.layout.done", "Done", "the touch screen's buttons moved (options, Touch)");
+
     public static readonly EngineText ButtonsTitle = Add("buttons.title", "Buttons", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsNoPad = Add("buttons.nopad", "No controller connected", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPads = Add("buttons.pads", "Connected: {0}", "the buttons (options, Controls, Change buttons)");
@@ -319,7 +324,7 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsStartWhat = Add("buttons.what.start", "Item menu", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSelectWhat = Add("buttons.what.select", "Options", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsMenuWhat = Add("buttons.what.menu", "Opens this menu", "the buttons (options, Controls, Change buttons)");
-    public static readonly EngineText ButtonsHelp = Add("buttons.help", "Confirm, then press the new input. An input another button had moves to it.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsHelp = Add("buttons.help", (Input.TouchPad.Exists ? "Choose a line, then press the new key or button. An input another button had moves to it." : "Confirm, then press the new input. An input another button had moves to it."), "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsMenuHelp = Add("buttons.menu.help", "The input that opens the pause menu. Escape always opens it too.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText HintColumn = Add("hints.column", "Keyboard / controller", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText HintRebind = Add("hints.rebind", "Change", "the buttons (options, Controls, Change buttons)");
@@ -391,6 +396,7 @@ internal static class EngineTexts
     public static readonly EngineText OptionsPreviewLive = Add("options.preview.live", "LIVE", "the options' help: the badge on an effect's scene drawn live with the settings");
     public static readonly EngineText OptionsPreviewMaking = Add("options.preview.making", "Getting the preview ready...", "the options' help: an effect's scene being made");
     public static readonly EngineText ModsTitle = Add("mods.title", "Mods", "a mod's page: the title");
+    public static readonly EngineText ModsMetaShort = Add("mods.meta.short", "Version {0}   •   by {1}", "a mod's page, no room for its id ({0} version, {1} author)");
     public static readonly EngineText ModsMeta = Add("mods.meta", "Version {0}   •   by {1}   •   id {2}", "a mod's page ({0} version, {1} author, {2} id)");
     public static readonly EngineText ModsRunning = Add("mods.running", "Running", "a mod's page");
     public static readonly EngineText ModsCannotRun = Add("mods.cannotrun", "Cannot run", "a mod's page");

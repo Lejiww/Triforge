@@ -44,6 +44,8 @@ internal sealed class ConfirmScreen : UiScreen
             _q.OnNo?.Invoke();
     }
 
+    internal override bool TouchSized => true;
+
     public override void Update(UiInput input)
     {
         if (_q.Timeout > 0 && Age >= _q.Timeout)

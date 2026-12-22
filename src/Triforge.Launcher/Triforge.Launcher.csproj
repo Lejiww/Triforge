@@ -21,6 +21,10 @@
     <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- where the player's files are: the game's own rule -->
+    <Compile Include="..\Triforge.Game\PlayerFolder.cs" Link="Model\PlayerFolder.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="Photino.NET" Version="4.0.16" />
   </ItemGroup>
   <ItemGroup>

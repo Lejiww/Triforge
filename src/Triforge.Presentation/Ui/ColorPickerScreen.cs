@@ -51,6 +51,9 @@ internal sealed class ColorPickerScreen : UiScreen
     /// <summary>The color chosen now (BGR555).</summary>
     public int Color555 => _exact >= 0 ? _exact : Snes(_hue, _sat, _val);
 
+    internal override bool TouchSized => true;
+    internal override bool TakesDrag => true;
+
     public override void Update(UiInput input)
     {
         if (Age < 0.25)

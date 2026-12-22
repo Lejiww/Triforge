@@ -37,10 +37,15 @@ public sealed partial class MainWindow
     /// <summary>The game's folder: the editor's (Editor\) parent, where the game is.</summary>
     private static string GameFolder => GameFolderOverride ?? Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, ".."));
 
-    /// <summary>The self tests' own game folder (a game, its profiles), else the editor's parent.</summary>
-    internal static string GameFolderOverride;
+    // where the player's files are: the game's folder, or the player's own when that one cannot be written to
+    private static string PlayerFiles => s_playerFiles ??= Triforge.ZeldaGame.GameFolders.DataOf(GameFolder);
+    private static string s_playerFiles;
 
-    private static string TestRoot => Path.Combine(GameFolder, "LauncherData", "editor-test");
+    /// <summary>The self tests' own game folder (a game, its profiles), else the editor's parent.</summary>
+    internal static string GameFolderOverride { get => s_gameFolder; set { s_gameFolder = value; s_playerFiles = null; } }
+    private static string s_gameFolder;
+
+    private static string TestRoot => Path.Combine(PlayerFiles, "LauncherData", "editor-test");
 
     /// <summary>Where Link starts a self test's TestHere: the map open's tile (16 pixels) asked, under the mouse, or its middle.</summary>
     internal (bool Room, int Map, int X, int Y) TestTarget()

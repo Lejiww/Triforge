@@ -4,8 +4,9 @@ A profile is a separate way of playing the game: it has its own mods, its own th
 its own backups. Profiles do not touch each other, so one can hold the original game with no mod and another a set of
 mods, each with its own saves.
 
-Each profile is one folder, `Profiles\<id>\`, inside the Triforge folder. The id is made from the name the profile
-was created with: lowercase letters, digits and dashes.
+Each profile is one folder, `Profiles\<id>\`, inside the Triforge folder
+([where it is on your system](Installing#where-your-files-are)). The id is made from the name the profile was created with:
+lowercase letters, digits and dashes.
 
 | In `Profiles\<id>\` | What it is |
 |---|---|
@@ -45,7 +46,7 @@ Under it, one bar:
 | **Game data** | The game data this profile plays. The list chooses another one, and ends with **+ Add game data…** and **Add a shared game…**. See [Game data](Game-Data). |
 | **Play** | Starts the game with this profile. The line beside it says what Play continues, for example "Continue LINK, File 1", or "No game file yet: a new adventure starts." |
 | **Back up** | Makes a copy of the profile's game files now. |
-| **More** | **Duplicate**, **Share…**, **Export the game files…**, **Import game files…**, **Open the folder**, **Delete this profile…**. |
+| **More** | **Duplicate**, **Share…**, **Export the game files…**, **Import game files…**, **Open the folder** (**Show in Finder** on macOS, **Show in Files** on Android), **Delete this profile…**. |
 
 Then four tabs:
 

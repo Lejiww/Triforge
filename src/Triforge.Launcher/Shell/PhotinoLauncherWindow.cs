@@ -5,7 +5,7 @@ using Photino.NET;
 
 namespace Triforge.Launcher.Shell;
 
-/// <summary>The launcher's window on a computer: Photino's (the system's web view).</summary>
+/// <summary>The launcher's window on a computer: Photino's (the system's web view), Linux's file dialogs aside (<see cref="GtkFiles"/>).</summary>
 internal sealed class PhotinoLauncherWindow(PhotinoWindow window) : ILauncherWindow
 {
     public void Send(string json) => window.Invoke(() => window.SendWebMessage(json));
@@ -17,12 +17,20 @@ internal sealed class PhotinoLauncherWindow(PhotinoWindow window) : ILauncherWin
     public void Close() => window.Invoke(() => window.Close());
 
     public string[] OpenFiles(string title, bool several, params (string Name, string[] Patterns)[] kinds) =>
-        Ui(() => window.ShowOpenFile(title, Documents, several, kinds));
+        Ui(() => OperatingSystem.IsLinux() ? GtkFiles.Open(title, several, kinds) : window.ShowOpenFile(title, Documents, several, kinds));
 
     public string SaveFile(string title, string name, params (string Name, string[] Patterns)[] kinds) =>
-        Ui(() => window.ShowSaveFile(title, Path.Combine(Documents, name), kinds));
+        Ui(() => OperatingSystem.IsLinux() ? GtkFiles.Save(title, FileName(name), kinds) : window.ShowSaveFile(title, Path.Combine(Documents, FileName(name)), kinds));
 
     public void Saved(string file) { }
+
+    // (a profile's name may hold what no file's name can)
+    private static string FileName(string name)
+    {
+        foreach (char c in "\\/:*?\"<>|")
+            name = name.Replace(c, '_');
+        return name;
+    }
 
     private static string Documents => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 

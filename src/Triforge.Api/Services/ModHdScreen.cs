@@ -25,4 +25,8 @@ public abstract class ModHdScreen : Presentation.Ui.UiScreen
 {
     /// <summary>Always false: the theme's background covers the game (it does not show through as under a pause menu).</summary>
     public override bool ShowsGame => false;
+
+    // made for keys and a pointer: on a touch screen, between the buttons; a finger's drag is the wheel's turns
+    internal override bool TouchColumns => true;
+    internal override float DragStep => 110 * Presentation.Ui.UiScreens.Scale;
 }

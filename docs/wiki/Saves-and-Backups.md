@@ -4,7 +4,7 @@ A profile has three game files, as the cartridge had. The game saves them; the l
 
 ## Where the saves live
 
-Everything a profile saves is in its own folder, inside the Triforge folder:
+Everything a profile saves is in its own folder, inside the Triforge folder ([where it is on your system](Installing#where-your-files-are)):
 
 ```text
 Profiles\<profile>\saves\

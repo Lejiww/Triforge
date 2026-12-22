@@ -318,7 +318,7 @@ public static class Library
     private static InstallOutcome RunInstall(Profile p)
     {
         if (GameInstall.Folder == null)
-            throw new InvalidOperationException("The game was not found beside the launcher.");
+            throw new InvalidOperationException(GameInstall.Missing);
         if (GameSystem.Current.Run(new[] { "--profile", p.Folder, "--install-mods" }, 60000) is not var (exit, output, errors))
         {
             Log(p, -1, "", "no end after 60 seconds");

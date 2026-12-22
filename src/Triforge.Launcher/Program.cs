@@ -59,6 +59,7 @@ internal static class Program
             return 0;
         }
 
+        LinuxDesktop.Prepare();
         var window = new PhotinoWindow()
             .SetLogVerbosity(0)                  // (it would write each message in the terminal the launcher was started from)
             .SetTitle("Triforge")

@@ -679,7 +679,7 @@ internal sealed class Bridge
             throw new InvalidOperationException(problem);
         _game = game;
         _playing = p;
-        string mode = GameSystem.Current.Name == "" ? LauncherSettings.Current.WhilePlaying : "stay";   // (elsewhere the game covers it)
+        string mode = GameSystem.Current.Name == "android" ? "stay" : LauncherSettings.Current.WhilePlaying;   // (a phone: the game covers it)
         bool comeBack = mode == "minimize";
         if (mode == "close")
         {

@@ -30,6 +30,8 @@ internal sealed class SaveModsScreen : UiScreen
         _play = play;
     }
 
+    internal override bool TouchSized => true;
+
     public override void Update(UiInput input)
     {
         if (input.Back) { Close(); return; }

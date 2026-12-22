@@ -352,7 +352,7 @@ public sealed partial class MainWindow
         MenuItem Item(string header, Action a, string keys = null, bool on = true)
         {
             var i = new MenuItem { Header = header, IsEnabled = on };
-            if (keys != null) i.InputGesture = KeyGesture.Parse(keys);
+            if (keys != null) i.InputGesture = SystemKeys.Gesture(keys);
             i.Click += (_, _) => a();
             l.Add(i);
             return i;

@@ -230,7 +230,7 @@ public sealed partial class MainWindow
 
     // ---------------------------------------------------------------- the copy of the work not saved
 
-    private string RecoveryFolder => Path.Combine(RecoveryRoot ?? Path.Combine(GameFolder, "LauncherData", "editor-recovery"), Path.GetFileName(DataFolder));
+    private string RecoveryFolder => Path.Combine(RecoveryRoot ?? Path.Combine(PlayerFiles, "LauncherData", "editor-recovery"), Path.GetFileName(DataFolder));
     internal static string RecoveryRoot;   // (the self test's own)
 
     private void StartAutosave()
@@ -393,7 +393,7 @@ public sealed partial class MainWindow
         bool kept = Unsaved && KeepRecovery();
         try
         {
-            string log = Path.Combine(GameFolder, "LauncherData", "editor-errors.log");
+            string log = Path.Combine(PlayerFiles, "LauncherData", "editor-errors.log");
             File.AppendAllText(log, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {e}\n\n");
         }
         catch { }

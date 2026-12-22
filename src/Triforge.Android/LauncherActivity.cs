@@ -11,6 +11,7 @@ using Android.OS;
 using Android.Provider;
 using Android.Views;
 using Android.Webkit;
+using Android.Widget;
 using Triforge.Launcher.Model;
 using Triforge.Launcher.Shell;
 
@@ -21,8 +22,8 @@ namespace Triforge.Droid;
 /// window.external as on a computer, made here from the page's prompt() (<see cref="Chrome"/>); the page loads nothing
 /// from the internet itself.
 /// </summary>
-[Activity(MainLauncher = true, Exported = true, Theme = "@android:style/Theme.Black.NoTitleBar.Fullscreen",
-    ScreenOrientation = ScreenOrientation.SensorLandscape, LaunchMode = LaunchMode.SingleTop, WindowSoftInputMode = SoftInput.AdjustResize,
+[Activity(MainLauncher = true, Exported = true, Theme = "@style/Launcher",
+    LaunchMode = LaunchMode.SingleTop, WindowSoftInputMode = SoftInput.AdjustResize,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize
                            | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Density)]
 public sealed class LauncherActivity : Activity, ILauncherWindow
@@ -53,41 +54,63 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         _web = new WebView(this);
         var s = _web.Settings;
         s.JavaScriptEnabled = true;
-        s.UseWideViewPort = true;        // (the page is made for 1024 points across at least: shrunk to fit)
-        s.LoadWithOverviewMode = true;
+        s.UseWideViewPort = true;        // (the page's own viewport: the screen's width)
+        s.TextZoom = 100;                // (the page's sizes are made for a phone: the system's bigger text would break its lines)
         s.MediaPlaybackRequiresUserGesture = false;
         s.AllowFileAccess = s.AllowContentAccess = false;
         _web.SetWebChromeClient(new Chrome(this));
         _web.SetWebViewClient(new Client(this));
-        _web.SetBackgroundColor(Android.Graphics.Color.Rgb(8, 10, 24));
-        SetContentView(_web);
-        WholeScreen(this);
+        _web.SetBackgroundColor(Page);
+        var frame = new FrameLayout(this);
+        frame.SetBackgroundColor(Page);
+        frame.AddView(_web);
+        frame.SetOnApplyWindowInsetsListener(new Room(this));
+        SetContentView(frame);
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            Window!.SetDecorFitsSystemWindows(false);
+        if (OperatingSystem.IsAndroidVersionAtLeast(29))
+            Window!.NavigationBarContrastEnforced = false;
+        BackPress.Listen(this, Back);
         const string bridge = "<script>Object.defineProperty(window,'external',{value:{sendMessage:m=>{prompt('" + kMessage + "'+m)},receiveMessage:f=>{window.__receive=f}}})</script>";
         string page = Triforge.Launcher.Shell.Assets.Page().Replace("<html lang=\"en\">", "<html lang=\"en\" class=\"android\">")
-            .Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=1100\">" + bridge);
+            .Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" + bridge);
         _web.LoadDataWithBaseURL("https://launcher.triforge.invalid/", page, "text/html", "utf-8", null);
     }
 
-    public override void OnWindowFocusChanged(bool hasFocus)
+    private static Android.Graphics.Color Page => Android.Graphics.Color.Rgb(0x21, 0x19, 0x0f);   // (the page's own background)
+
+    // The system's bars, a notch and the keyboard: the page stays beside them, but goes on under the bar at the bottom
+    // (its own bar there makes room for it).
+    private sealed class Room(LauncherActivity launcher) : Java.Lang.Object, View.IOnApplyWindowInsetsListener
     {
-        base.OnWindowFocusChanged(hasFocus);
-        if (hasFocus)
-            WholeScreen(this);
+        public WindowInsets OnApplyWindowInsets(View v, WindowInsets insets)
+        {
+            int left, top, right, bottom, keyboard;
+            if (OperatingSystem.IsAndroidVersionAtLeast(30))
+            {
+                var bars = insets!.GetInsets(WindowInsets.Type.SystemBars() | WindowInsets.Type.DisplayCutout())!;
+                (left, top, right, bottom) = (bars.Left, bars.Top, bars.Right, bars.Bottom);
+                keyboard = insets.GetInsets(WindowInsets.Type.Ime())!.Bottom;
+            }
+            else
+            {
+                (left, top, right, bottom) = (insets!.SystemWindowInsetLeft, insets.SystemWindowInsetTop, insets.SystemWindowInsetRight, insets.SystemWindowInsetBottom);
+                keyboard = bottom > 120 * v!.Resources!.DisplayMetrics!.Density ? bottom : 0;
+            }
+            v!.SetPadding(left, top, right, keyboard);
+            launcher.Bottom(keyboard > 0 ? 0 : bottom, keyboard > 0);
+            return insets;
+        }
     }
 
-    /// <summary>The whole screen for that activity: the system's bars away (a swipe from the edge shows them), under a notch too.</summary>
-    internal static void WholeScreen(Activity a)
+    private string _room = "";
+
+    // The page's own room at the bottom (its points), and whether the keyboard is up.
+    private void Bottom(int pixels, bool typing)
     {
-        if (OperatingSystem.IsAndroidVersionAtLeast(28))
-        {
-            var l = a.Window!.Attributes!;
-            l.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
-            a.Window.Attributes = l;
-        }
-        a.Window!.DecorView.SystemUiFlags = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutFullscreen
-                                            | SystemUiFlags.HideNavigation | SystemUiFlags.Fullscreen | SystemUiFlags.ImmersiveSticky;
-        // (once more after the first layout: the room of the bars would stay empty)
-        a.Window.DecorView.RequestApplyInsets();
+        _room = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+            $"document.documentElement.style.setProperty('--sb','{pixels / Resources!.DisplayMetrics!.Density:0.#}px');document.documentElement.classList.toggle('typing',{(typing ? "true" : "false")});");
+        _web.EvaluateJavascript(_room, null);
     }
 
     // ---------------------------------------------------------------- the page's messages
@@ -106,6 +129,8 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     // The page never goes anywhere else: a link is the bridge's work (open.url).
     private sealed class Client(LauncherActivity launcher) : WebViewClient
     {
+        public override void OnPageFinished(WebView view, string url) => view!.EvaluateJavascript(launcher._room, null);
+
         public override bool ShouldOverrideUrlLoading(WebView view, IWebResourceRequest request) => true;
 
         // The system took the page's process away (little memory left): the launcher starts again.
@@ -127,12 +152,23 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     public void Restore() { }
     public void Close() { }
 
-    // Back closes what the page has open (as Escape does), then leaves the app to the system.
+    // Back closes what the page has open, or shows the page before, then leaves the app to the system.
+    private void Back() => _web.EvaluateJavascript("!!(window.__back&&window.__back())", new Answer(stay =>
+    {
+        if (stay != "true")
+            MoveTaskToBack(true);
+    }));
+
+    private sealed class Answer(Action<string> then) : Java.Lang.Object, IValueCallback
+    {
+        public void OnReceiveValue(Java.Lang.Object value) => then(value?.ToString());
+    }
+
     public override bool OnKeyDown(Keycode keyCode, KeyEvent e)
     {
         if (keyCode != Keycode.Back)
             return base.OnKeyDown(keyCode, e);
-        MoveTaskToBack(true);
+        Back();
         return true;
     }
 

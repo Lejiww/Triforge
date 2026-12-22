@@ -32,6 +32,10 @@ internal sealed class ButtonsScreen : UiScreen
     private readonly List<(Rectangle Rect, int Row, int Col)> _cells = new();
 
     public override bool TakesKeyboard => _listening;
+    internal override bool TouchSized => true;
+    internal override bool TouchBack => true;
+    internal override float DragStep => _rowStep;
+    private float _rowStep = 44;
 
     private void Status(string text, Color ink)
     {
@@ -43,6 +47,12 @@ internal sealed class ButtonsScreen : UiScreen
     {
         if (_listening)
         {
+            if (input.Touch && input.Click)   // (a finger is no key and no controller's button: it gives up)
+            {
+                Stop();
+                Status(EngineTexts.ButtonsCancelled, UiTheme.Dim);
+                return;
+            }
             Listen();
             return;
         }
@@ -53,6 +63,8 @@ internal sealed class ButtonsScreen : UiScreen
             Close();
             return;
         }
+        if (input.Wheel != 0) (_top, _scrolled) = (Math.Clamp(_top - input.Wheel, 0, Math.Max(0, Rows - _visible)), true);
+        if (input.Up || input.Down) _scrolled = false;
         if (input.Up) _row = (_row + Rows - 1) % Rows;
         if (input.Down) _row = (_row + 1) % Rows;
         if ((input.Left || input.Right) && _row != RestoreRow) _col = 1 - _col;
@@ -70,6 +82,7 @@ internal sealed class ButtonsScreen : UiScreen
     }
 
     private bool _deleteHeld;
+    private bool _scrolled;   // the wheel or a finger moved the list: the chosen line may be out of it
 
     private void Pick()
     {
@@ -216,8 +229,9 @@ internal sealed class ButtonsScreen : UiScreen
         float listTop = hy + p.LineHeight(UiTextSize.Large) + 10 * S;
         float rowH = Math.Max(40 * S, p.LineHeight(UiTextSize.Normal) + 14 * S), gap = 4 * S;
         _visible = Math.Max(1, (int)((panel.Bottom - pad - listTop) / (rowH + gap)));
-        if (_row < _top) _top = _row;
-        if (_row >= _top + _visible) _top = _row - _visible + 1;
+        _rowStep = rowH + gap;
+        if (!_scrolled && _row < _top) _top = _row;
+        if (!_scrolled && _row >= _top + _visible) _top = _row - _visible + 1;
         _top = Math.Clamp(_top, 0, Math.Max(0, Rows - _visible));
 
         _cells.Clear();

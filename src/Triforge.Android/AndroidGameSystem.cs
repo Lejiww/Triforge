@@ -101,8 +101,26 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
             catch (ActivityNotFoundException) { }
         });
 
-    public override void OpenFolder(string folder) =>
-        throw new InvalidOperationException("On Android, Triforge keeps its files inside the app. Use Export and Share to take them out.");
+    // The phone's Files app, on that folder (FilesProvider).
+    public override void OpenFolder(string folder)
+    {
+        var uri = FilesProvider.Of(Path.Combine(TriforgeApp.Folder, "Profiles"), folder);
+        if (uri == null)
+            throw new InvalidOperationException("This folder is inside the app: the Files app cannot show it.");
+        launcher.RunOnUiThread(() =>
+        {
+            try
+            {
+                launcher.StartActivity(new Intent(Intent.ActionView).SetDataAndType(uri, Android.Provider.DocumentsContract.Document.MimeTypeDir)!
+                    .AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.GrantWriteUriPermission
+                              | ActivityFlags.NewTask | ActivityFlags.ClearTask));   // (opened already, it would show its last page again)
+            }
+            catch (Exception ex) when (ex is ActivityNotFoundException or Java.Lang.SecurityException)
+            {
+                Android.Widget.Toast.MakeText(launcher, "Open the Files app: Triforge is in its menu.", Android.Widget.ToastLength.Long)!.Show();
+            }
+        });
+    }
 
     public override void OpenText(string file)
     {

@@ -64,7 +64,8 @@ public sealed class InputRouter
         bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
         if (keysFree && Pressed(kb, Keys.P))
             Paused = !Paused;
-        Turbo = TurboLatched || Config.Instance.TurboKey && Presentation.Input.TurboKey.IsHeld();   // the key left of 1 (² on AZERTY)
+        Turbo = TurboLatched || Config.Instance.TurboKey && Presentation.Input.TurboKey.IsHeld()
+                || Presentation.Input.TouchPad.FastForward;   // the key left of 1 (² on AZERTY)
 
         // The pause menu: Escape, or the player's menu key / controller input (one, or two held together)
         bool menuHeld = windowActive && Presentation.Input.InputBindings.MenuHeld(kb);

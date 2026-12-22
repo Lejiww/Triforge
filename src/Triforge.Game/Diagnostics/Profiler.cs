@@ -65,7 +65,7 @@ public static class Profiler
             lines.Add($"  {name,-28} {avg,7:F2} ms  {100 * avg / frameMs,5:F1} %   worst {ms(s.Worst),7:F2} ms  ({s.Count} calls)");
             s.Ticks = s.Worst = s.Count = 0;
         }
-        try { File.AppendAllLines(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "profile.log"), lines); }
+        try { File.AppendAllLines(Path.Combine(ZeldaGame.GameFolders.Data, "profile.log"), lines); }
         catch (IOException) { }
         s_frames = 0;
         s_wallTicks = 0;

@@ -39,12 +39,12 @@ the work Triforge is built on, zelda3 among it, and its licenses.
 
 ### Which systems does it run on?
 
-Windows 10 and 11 (x64), Linux (x64) and macOS (Intel and Apple silicon). See [Installing](Installing).
+Windows 10 and 11, Linux (x64), SteamOS, macOS 14 or later (Intel and Apple silicon) and Android 8 or later. See [Installing](Installing).
 
 ### Do I have to install anything else?
 
 No .NET runtime. The launcher's window uses the system's web view: WebView2 on Windows, WebKitGTK
-(`libwebkit2gtk-4.1`) on Linux. See [Installing](Installing#which-archive).
+(`libwebkit2gtk-4.1`) on Linux; the Flatpak brings its own. See [Installing](Installing#which-file).
 
 ### Does it need an internet connection?
 
@@ -59,7 +59,8 @@ Playing with others needs a network connection between the players: see [Playing
 
 ### Where are my files?
 
-All in the Triforge folder; Triforge is portable.
+All in one place, the Triforge folder. Where it is depends on your system: see
+[Where your files are](Installing#where-your-files-are).
 
 | Path | What it holds |
 |---|---|
@@ -70,7 +71,7 @@ All in the Triforge folder; Triforge is portable.
 | `LauncherData\deleted\` | What was removed in the launcher, until it is deleted for good. |
 | `LauncherData\settings.json` | The launcher's own settings. |
 
-To move Triforge to another disk or computer, move the whole folder.
+To move them to another disk or computer, see [Moving Triforge](Installing#moving-triforge).
 
 ## Playing
 

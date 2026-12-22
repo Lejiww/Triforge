@@ -54,7 +54,7 @@ internal static class LauncherGate
         string launcher = LauncherPath;
         string message = launcher != null
             ? "Triforge starts from its launcher, where you choose the profile you play (its mods and its game files)."
-            : "Triforge starts from its launcher, where you choose the profile you play (its mods and its game files).\n\nThe launcher was not found beside the game (its Launcher folder).";
+            : "Triforge starts from its launcher, where you choose the profile you play (its mods and its game files).\n\nThe launcher is missing: install Triforge again.";
         int answer = Ask("Triforge", message, launcher != null);
         if (answer == kOpen && launcher != null)
         {

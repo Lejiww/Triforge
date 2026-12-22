@@ -30,6 +30,11 @@ internal sealed class OptionsScreen : UiScreen
 
     public OptionsScreen(int tab = 0) => _tab = Math.Clamp(tab, 0, GameSettings.Tabs.Length - 1);
 
+    internal override bool TouchSized => true;
+    internal override bool TouchBack => true;
+    internal override float DragStep => _rowStep;
+    private float _rowStep = 60;
+
     private List<Setting> Items => GameSettings.Grouped(_tab).Select(g => g.Setting).ToList();
 
     public override void OnClose() => GameSettings.Save();
@@ -76,7 +81,12 @@ internal sealed class OptionsScreen : UiScreen
                     break;
                 if (input.MouseMoved)
                     _row = k;
-                if (input.Click)
+                if (input.Click && input.Touch)
+                {
+                    _row = k;
+                    Tap(items[k], _rowRects[i], input.Mouse.X);
+                }
+                else if (input.Click)
                 {
                     _row = k;
                     Change(items[k], _leftArrow.Contains(input.Mouse) ? -1 : 1);
@@ -86,6 +96,23 @@ internal sealed class OptionsScreen : UiScreen
         if (input.Up || input.Down || input.PageUp || input.PageDown || input.PrevTab || input.NextTab)
             _showRow = true;
     }
+
+    // A finger on a line: its name only shows its help; its value goes back (its left half) or on, a switch goes where it is touched.
+    private void Tap(Setting s, Rectangle row, int x)
+    {
+        float at = (x - (row.X + row.Width * kNamePart)) / (row.Width * (1 - kNamePart));
+        if (at < 0 && s.Run == null)
+            return;
+        if (IsSwitch(s) && s.Available)
+        {
+            if (s.Current != (at < 0.5f ? 0 : 1))
+                Change(s, 1);
+        }
+        else
+            Change(s, at < 0.5f && s.Run == null ? -1 : 1);
+    }
+
+    private const float kNamePart = 0.55f;   // a line's width up to its value
 
     private void SetTab(int tab)
     {
@@ -171,6 +198,7 @@ internal sealed class OptionsScreen : UiScreen
         var tabSize = UiTextSize.Large;
         float tabPad = 26 * S, glyphGap = 14 * S;
         float logoH = 34 * S, logoW = UiTheme.Logo == null ? 0 : logoH * UiTheme.Logo.Width / UiTheme.Logo.Height;
+        if (p.Touching) glyphGap = 0;
         float glyphs = p.Glyph("PrevTab", 0, 0, false) + p.Glyph("NextTab", 0, 0, false) + 4 * glyphGap;
         float TabsW() => names.Sum(n => p.Measure(n, tabSize).X + 2 * tabPad);
         float avail = W - 36 * S - glyphs;
@@ -224,6 +252,7 @@ internal sealed class OptionsScreen : UiScreen
             group = g ?? group;
             lines.Add((null, k));
         }
+        _rowStep = rowH + gapH;
         float LineH(int l) => lines[l].Item < 0 ? (lines[l].Head.Length == 0 ? 12 * S : headH) : rowH + gapH;
         int Fits(int from)
         {
@@ -298,7 +327,7 @@ internal sealed class OptionsScreen : UiScreen
         bool live = s.Available;
         p.Fill(r, sel ? UiTheme.RowSel : UiTheme.Row);
         if (sel) p.Fill(new Rectangle(r.X, r.Y, Math.Max(2, (int)(4 * S)), r.Height), UiTheme.Gold);
-        var v = new Rectangle(r.X + (int)(r.Width * 0.55f), r.Y + inset, (int)(r.Width * 0.45f) - inset, r.Height - 2 * inset);
+        var v = new Rectangle(r.X + (int)(r.Width * kNamePart), r.Y + inset, (int)(r.Width * (1 - kNamePart)) - inset, r.Height - 2 * inset);
         float cy = r.Y + r.Height / 2f;
         float textY = cy - p.LineHeight(UiTextSize.Normal) / 2;
         float labelX = r.X + 26 * S + (s.IsDependent ? 22 * S : 0);
@@ -494,6 +523,8 @@ internal sealed class OptionsScreen : UiScreen
             p.Frame(pr, UiTheme.PanelLine, Math.Max(1, (int)(2 * S)));
             hy += ph + 14 * S;
         }
+        if (s.Key is "TouchOpacity" or "TouchSize")
+            hy += TouchSample(p, new Rectangle((int)hx, (int)hy, (int)hw, (int)Math.Min(hw * 0.42f, room - Need(size)))) + 14 * S;
         int maxLines = Math.Max(1, (int)((bottom - notesH - hy) / p.LineHeight(size)));
         hy += p.Paragraph(text, hx, hy, hw, UiTheme.HelpText, size, maxLines) + 12 * S;
 
@@ -522,6 +553,31 @@ internal sealed class OptionsScreen : UiScreen
             else
                 p.Text(EngineTexts.OptionsAtOnce, hx, hy, UiTheme.Dim, UiTextSize.Small);
         }
+    }
+
+    // The touch screen's buttons as they are set now, over a bit of grass: how clear and how big they are.
+    private static float TouchSample(UiPainter p, Rectangle r)
+    {
+        var t = SettingsStore.General.Touch;
+        float o = t.Opacity / 100f, u = r.Height / 34f * t.Size / 100f;
+        p.Fill(r, new Color(72, 152, 56));
+        for (int i = 0; i < 24; i++)   // (tufts, a darker green)
+            p.Fill(new Rectangle(r.X + (i * 61 + 13) % 97 * (r.Width - 8) / 97, r.Y + (i * 37 + 11) % 89 * (r.Height - 6) / 89, Math.Max(3, r.Width / 60), Math.Max(2, r.Height / 40)), new Color(48, 112, 40));
+        float cy = r.Center.Y;
+        var cross = new Vector2(r.X + r.Width * 0.3f, cy);
+        var arm = Color.White * (o * 0.78f);
+        float half = 3.6f * u, reach = 11 * u;
+        p.Fill(new Rectangle((int)(cross.X - half), (int)(cy - reach), (int)(2 * half), (int)(2 * reach)), arm);
+        p.Fill(new Rectangle((int)(cross.X - reach), (int)(cy - half), (int)(reach - half), (int)(2 * half)), arm);
+        p.Fill(new Rectangle((int)(cross.X + half), (int)(cy - half), (int)(reach - half), (int)(2 * half)), arm);
+        foreach (var (b, dx, dy) in new[] { (Input.SnesButton.Y, -6.5f, 0f), (Input.SnesButton.A, 6.5f, 0f), (Input.SnesButton.X, 0f, -6.5f), (Input.SnesButton.B, 0f, 6.5f) })
+        {
+            var at = new Vector2(r.X + r.Width * 0.7f + dx * u, cy + dy * u);
+            p.Disc(at, 4.2f * u, Input.TouchPad.ColorOf(b)!.Value * o);
+            var m = p.Measure(b.ToString(), UiTextSize.Small);
+            p.Text(b.ToString(), at.X - m.X / 2, at.Y - m.Y / 2, Color.White * Input.TouchPad.LetterAlpha, UiTextSize.Small);
+        }
+        return r.Height;
     }
 
     // A mod's icon (its package's picture, framed), or the engine's Triforce when it has none.

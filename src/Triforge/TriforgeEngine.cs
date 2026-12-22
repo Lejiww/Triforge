@@ -183,7 +183,7 @@ public sealed class TriforgeEngine : Game
             TitleClip.Hide(Window);
         if (_over)
             return;
-        Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
+        Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, needed: _mods.Loading);
         _panel?.Update();
         if (_mods.Loading)
         {

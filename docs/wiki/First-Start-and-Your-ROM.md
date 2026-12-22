@@ -8,7 +8,7 @@ graphics, the music and the texts, taken from your ROM.
 
 ## The first start
 
-1. Start the launcher (see [Installing](Installing#starting)). It opens on a card titled **Welcome**: "To play,
+1. Start the launcher (see [Installing](Installing)). It opens on a card titled **Welcome**: "To play,
    choose your copy of A Link to the Past." The menu on the left stays locked until a ROM is given.
 2. Give your ROM: drop the file on the card ("Drop your ROM here"), or press **Choose the file…** and pick it.
 3. The launcher names the version it found, for example "A Link to the Past · USA", marked **Recognised**. The

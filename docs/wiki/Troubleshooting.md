@@ -1,18 +1,20 @@
 # Troubleshooting
 
-Paths are written from the Triforge folder, with `\` as on Windows; on Linux and macOS, read `/`.
+Paths are written from the Triforge folder ([where it is on your system](Installing#where-your-files-are)), with `\` as
+on Windows; on Linux and macOS, read `/`.
 
 ## Starting Triforge
 
 ### The launcher's window does not open on Linux
 
 The launcher's window is drawn by WebKitGTK. Install the package of your distribution that provides
-`libwebkit2gtk-4.1`, then start `Launcher/TriforgeLauncher` again.
+`libwebkit2gtk-4.1`, then start `Launcher/TriforgeLauncher` again. If your distribution has none, take the `.flatpak`
+file instead: it brings its own. See [Installing](Installing#on-linux).
 
-### macOS refuses to open the programs
+### macOS refuses to open Triforge
 
-The programs are not signed. Allow them in System Settings > Privacy & Security ("Open Anyway"), or remove the
-quarantine mark from the whole folder: see [Installing](Installing#macos-gatekeeper).
+Triforge is not signed with an Apple certificate. Allow it once in System Settings > Privacy & Security ("Open Anyway"):
+see [Installing](Installing#on-macos). A Mac older than macOS 14 cannot open it.
 
 ### Windows shows "Windows protected your PC"
 
@@ -24,15 +26,14 @@ then "Run anyway". Check your download first if you are unsure of it: see
 
 The game was started alone (`Triforge.exe`, or `Triforge` on Linux and macOS). It does not play that way: it plays
 a profile, which the launcher gives it. Press **Open the launcher** in the message, or start
-`Launcher\TriforgeLauncher.exe` yourself.
+the launcher yourself: the shortcut or `Launcher\TriforgeLauncher.exe` on Windows, `Launcher/TriforgeLauncher` on
+Linux, the application on macOS.
 
-If the message adds "The launcher was not found beside the game (its Launcher folder)", the `Launcher` folder is
-missing from the Triforge folder. Unpack the archive again, whole.
+If the message adds "The launcher is missing", a part of Triforge was removed: install or unpack it again, whole.
 
-### The launcher says "The game was not found beside the launcher."
+### The launcher says "The game's files are missing."
 
-The launcher looks for the game in its own folder and in the folder above it. The launcher was moved or copied
-without the rest. Keep the Triforge folder whole: the game beside the `Launcher` folder.
+The launcher was moved or copied without the rest of Triforge. Install or unpack it again, and keep its folder whole.
 
 ### "The game's data is missing"
 
@@ -119,9 +120,10 @@ Joining needs the same game and exactly the same mods at the same versions as th
 
 ### Settings, saves or profiles are not kept
 
-Triforge writes everything into its own folder. In a folder where you cannot write (`Program Files`, `/opt`, the
-`Applications` folder), nothing can be kept. Close Triforge and move the whole folder to a place of your own: see
-[Installing](Installing#moving-triforge).
+Look at the place your files are kept on your system: [Where your files are](Installing#where-your-files-are). It is
+another place when Triforge was moved into a folder it may not write to (`Program Files`, `/opt`), or when you went from
+one kind of file to another (from the Linux archive to the Flatpak). Close Triforge and copy `Profiles` and
+`LauncherData` from the old place to the new one.
 
 ### Something was removed by mistake
 
@@ -140,7 +142,8 @@ Game files that were replaced can be brought back from a profile's backups: see
 | `LauncherData\launcher-error.log` | The launcher | The reason of each crash of the launcher, with its date. |
 | `LauncherData\editor-errors.log` | The GD Editor | The GD Editor's errors. |
 
-`<id>` is the profile's folder name. **More > Open the folder** in a profile's page opens that folder.
+`<id>` is the profile's folder name. **More > Open the folder** in a profile's page opens that folder
+(**Show in Finder** on macOS, **Show in Files** on Android).
 
 ## Reporting a bug
 

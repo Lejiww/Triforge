@@ -879,15 +879,15 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.F1 && e.KeyModifiers == KeyModifiers.None) { ShowKeys(); e.Handled = true; return; }
+        if (e.Key == Key.F1 && e.KeyModifiers.AsCtrl() == KeyModifiers.None) { ShowKeys(); e.Handled = true; return; }
         // a field, a list, a number being used: its keys are its own (only the save and the window's keys go on)
         if (Typing(e.Source))
         {
-            if (e.KeyModifiers == KeyModifiers.Control && e.Key == Key.S) { _ = SaveAsk(); e.Handled = true; }
+            if (e.KeyModifiers.AsCtrl() == KeyModifiers.Control && e.Key == Key.S) { _ = SaveAsk(); e.Handled = true; }
             return;
         }
         if (e.Key is Key.LeftAlt or Key.RightAlt) { _alt = true; UpdateCursor(); e.Handled = true; return; }
-        if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None)
+        if (e.Key == Key.Space && e.KeyModifiers.AsCtrl() == KeyModifiers.None)
         {
             // Space held: the left button moves the view
             _space = true;
@@ -896,9 +896,9 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
             return;
         }
-        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift)
+        if (e.Key is Key.Left or Key.Right or Key.Up or Key.Down && e.KeyModifiers.AsCtrl() is KeyModifiers.None or KeyModifiers.Shift)
         {
-            bool shift = e.KeyModifiers == KeyModifiers.Shift;
+            bool shift = e.KeyModifiers.AsCtrl() == KeyModifiers.Shift;
             // a room's one piece: its own keys (Shift: a stretchable piece's size)
             if (InRoomObjects && _selItems.Count <= 1 && _selEvents.Count == 0 && _selTiles == null && RoomKey(e.Key, shift)) { e.Handled = true; return; }
             if (HasSelection)
@@ -911,8 +911,8 @@ public sealed partial class MainWindow : Window
             }
             return;
         }
-        if (e.Key == Key.Left && e.KeyModifiers == KeyModifiers.Alt && !_painting) { _ = TravelBack(); e.Handled = true; return; }
-        if (e.KeyModifiers == KeyModifiers.None && !_painting)
+        if (e.Key == Key.Left && e.KeyModifiers.AsCtrl() == KeyModifiers.Alt && !_painting) { _ = TravelBack(); e.Handled = true; return; }
+        if (e.KeyModifiers.AsCtrl() == KeyModifiers.None && !_painting)
         {
             if (e.Key == Key.Escape && _browser.IsVisible) { CloseBrowser(); e.Handled = true; return; }
             if (e.Key == Key.Escape && PlanOn) { ClosePlan(); e.Handled = true; return; }
@@ -946,13 +946,13 @@ public sealed partial class MainWindow : Window
             else if (e.Key is Key.OemMinus or Key.Subtract) { StepZoom(-1); e.Handled = true; }
             return;
         }
-        if (e.KeyModifiers == (KeyModifiers.Control | KeyModifiers.Shift))
+        if (e.KeyModifiers.AsCtrl() == (KeyModifiers.Control | KeyModifiers.Shift))
         {
             if (e.Key == Key.S) { _ = SaveAsAsk(); e.Handled = true; }
             else if (e.Key == Key.Z) { Redo(); e.Handled = true; }
             return;
         }
-        if (e.KeyModifiers != KeyModifiers.Control) return;
+        if (e.KeyModifiers.AsCtrl() != KeyModifiers.Control) return;
         if (e.Key is >= Key.D1 and <= Key.D8) { SetZoom(e.Key - Key.D0); e.Handled = true; }
         else if (e.Key == Key.D0) { FitMap(); e.Handled = true; }
         else if (e.Key == Key.G) { SetGrid(!_gridChosen); e.Handled = true; }

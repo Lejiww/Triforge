@@ -32,6 +32,9 @@ public static class DedicatedServer
         Directory.CreateDirectory(folder);
         GameFolders.PlayProfile(folder);
         Say($"Triforge {Api.Game.Version} dedicated server, in {folder}");
+        // (a program in a folder that cannot be written to, a Mac application's: the player's own folder has the data)
+        if (!File.Exists(GameFolders.AssetsFile))
+            GameFolders.UseAssets(Path.Combine(GameFolders.Data, "Assets", "zelda3_assets.dat"));
         if (!File.Exists(GameFolders.AssetsFile))
         {
             Say($"The game data is missing ({GameFolders.AssetsFile}): put your zelda3_assets.dat there.");

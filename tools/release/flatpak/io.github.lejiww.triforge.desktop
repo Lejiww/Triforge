@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Triforge
+Comment=Play A Link to the Past from your own copy, with mods and games made by players
+Comment[fr]=Jouez à A Link to the Past depuis votre propre copie, avec des mods et des jeux faits par des joueurs
+Exec=triforge
+Icon=io.github.lejiww.triforge
+Categories=Game;
+Keywords=mods;rpg;adventure;
+StartupWMClass=TriforgeLauncher
+Terminal=false

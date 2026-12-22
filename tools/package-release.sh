@@ -7,9 +7,10 @@
 # Never in a package: the ROM nor anything made from it (the game's data is made by the launcher from the player's
 # own ROM); the script stops if such a file is found.
 # What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64,
-# osx-x64 and osx-arm64, a tar.gz; android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
+# a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak, the linux-x64 package as one file for any Linux (tools/release/flatpak.sh);
+# android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
 # Usage: tools/package-release.sh <version> [rid...]
-#   default rids: win-x64 win-x86 linux-x64 osx-x64 osx-arm64 android
+#   default rids: win-x64 win-x86 linux-x64 flatpak osx-x64 osx-arm64 android
 #   --android-key=FOLDER  the folder of the apk's signing key (default local/android-key: docs/dev/release.md)
 set -o pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
@@ -22,9 +23,11 @@ RIDS=""
 for a in "$@"; do
   case "$a" in --android-key=*) KEYS=${a#*=} ;; *) RIDS="$RIDS $a" ;; esac
 done
-RIDS=${RIDS:-win-x64 win-x86 linux-x64 osx-x64 osx-arm64 android}
+RIDS=${RIDS:-win-x64 win-x86 linux-x64 flatpak osx-x64 osx-arm64 android}
 ANDROID=0
 [[ " $RIDS " == *" android "* ]] && { ANDROID=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^android$' | tr '\n' ' '); }
+FLATPAK=0
+[[ " $RIDS " == *" flatpak "* ]] && { FLATPAK=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^flatpak$' | tr '\n' ' '); [[ " $RIDS " == *" linux-x64 "* ]] || RIDS="$RIDS linux-x64"; }
 # what the Windows packages need, looked for before the long work
 if [[ " $RIDS" == *" win-"* ]]; then
   for d in "$(cygpath -F 0x1c)/Programs" "$(cygpath -F 0x2a)" "$(cygpath -F 0x26)"; do   # (the user's programs, Program Files (x86), Program Files)
@@ -42,6 +45,10 @@ if [ $ANDROID = 1 ]; then
   done
   [ -n "$SDK" ] || { echo "The Android SDK was not found (Visual Studio's .NET mobile workload brings it)"; exit 1; }
   [ -f "$KEYS/triforge.keystore" ] && [ -f "$KEYS/password.txt" ] || { echo "The apk's signing key is not in $KEYS (docs/dev/release.md, Android)"; exit 1; }
+fi
+if [[ " $RIDS" == *" osx-"* ]]; then
+  SIGN=$(bash tools/release/macos/rcodesign.sh "$R/local/release-natives" | tail -1)
+  [ -f "$SIGN" ] || { echo "$SIGN"; echo "macOS: the signing tool is not there"; exit 1; }
 fi
 OUT=$R/local/release/$V
 rm -rf "${OUT:?}"
@@ -70,9 +77,18 @@ for rid in $RIDS; do
   # what a build leaves that a player's copy must not have: the game's data, saves, profiles, debugging files
   rm -rf "${S:?}/Assets" "${S:?}/Profiles" "${S:?}/saves" "${S:?}/Mods" "${S:?}/IncludedMods" "${S:?}/LauncherData" "${S:?}/Editor/Assets"
   find "$S" -name "*.pdb" -delete
-  cp "$R/docs/release/README.txt" "$S/README.txt"
+  case $rid in win-*) DOC=windows ;; osx-*) DOC=macos ;; *) DOC=linux ;; esac
+  cp "$R/docs/release/README-$DOC.txt" "$S/README.txt"
   cp "$R/LICENSE" "$S/LICENSE.txt"
   cp "$R/THIRD-PARTY-NOTICES.txt" "$S/THIRD-PARTY-NOTICES.txt"
+  # macOS: an application, what is to read beside it
+  if [[ $rid == osx-* ]]; then
+    A=$OUT/stage/$rid/app
+    mkdir -p "$A"
+    cp "$S"/{README,LICENSE,THIRD-PARTY-NOTICES}.txt "$A/" && rm "$S/README.txt" || exit 1
+    python tools/release/macos/make-app.py "$(cygpath -m "$S")" "$V" "$(cygpath -m "$A")" "$(cygpath -m "$SIGN")" || { echo "$rid: Triforge.app was not made"; exit 1; }
+    mv "$A" "$S" || exit 1
+  fi
 done
 
 # the Android app. Its version code must grow with each release: 1.2.3 is 1020399, its betas 10203<their number>.
@@ -121,6 +137,10 @@ if found:
     sys.exit(1)
 PY
 
+if [ $FLATPAK = 1 ]; then
+  bash tools/release/flatpak.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.flatpak" || { echo "flatpak: failed"; exit 1; }
+fi
+
 # Windows' setups
 for rid in $RIDS; do
   [[ $rid == win-* ]] || continue
@@ -159,7 +179,7 @@ for rid in rids:
     sums.append(f'{h}  {os.path.basename(arc)}')
     print(f'{os.path.basename(arc)}: {os.path.getsize(arc) // (1 << 20)} MB')
 for f in sorted(os.listdir(out)):
-    if f.endswith(('.nupkg', '.apk', '-setup.exe')):
+    if f.endswith(('.nupkg', '.apk', '.flatpak', '-setup.exe')):
         sums.append(f"{hashlib.sha256(open(os.path.join(out, f), 'rb').read()).hexdigest()}  {f}")
         print(f'{f}: {os.path.getsize(os.path.join(out, f)) // 1024} KB')
 open(os.path.join(out, 'SHA256SUMS.txt'), 'w', newline='\n').write('\n'.join(sums) + '\n')

@@ -26,6 +26,11 @@ internal sealed class AchievementsScreen : UiScreen
             _sources.Add(Achievement.GameSource);
     }
 
+    internal override bool TouchSized => true;
+    internal override bool TouchBack => true;
+    internal override float DragStep => _rowStep;
+    private float _rowStep = 70;
+
     private readonly List<Rectangle> _filterRects = new();
 
     private List<Achievement> Items => AchievementBook.All.Where(a => a.Source == _sources[_tab]
@@ -79,12 +84,16 @@ internal sealed class AchievementsScreen : UiScreen
         p.Background();
         p.Glow(new Vector2(W * 0.3f, 60 * S), 520 * S, 160 * S, UiTheme.Gold * 0.08f);
         float lw = p.Logo(M, 22 * S, 46 * S);
-        p.Text(EngineTexts.AchTitle, M + lw + 22 * S, 26 * S, UiTheme.Text, UiTextSize.Title);
+        // (a low screen, a phone's: the sets' names in the title's place, for one more line of the list)
+        bool low = H < 560 * S;
+        if (!low)
+            p.Text(EngineTexts.AchTitle, M + lw + 22 * S, 26 * S, UiTheme.Text, UiTextSize.Title);
 
         // the tabs: the sets, each with its count
         _tabRects.Clear();
-        float ty = 92 * S;
-        float tx = M + p.Glyph("PrevTab", M, ty + (p.LineHeight(UiTextSize.Large) - p.LineHeight(UiTextSize.Small)) / 2) + 26 * S;
+        float ty = low ? 30 * S : 92 * S;
+        float left = M + (low ? lw + 22 * S : 0);
+        float tx = left + p.Glyph("PrevTab", left, ty + (p.LineHeight(UiTextSize.Large) - p.LineHeight(UiTextSize.Small)) / 2) + 26 * S;
         for (int i = 0; i < _sources.Count; i++)
         {
             var set = AchievementBook.All.Where(a => a.Source == _sources[i]).ToList();
@@ -149,6 +158,7 @@ internal sealed class AchievementsScreen : UiScreen
         p.Panel(list);
         var items = Items;
         float rowH = Math.Max(76 * S, p.LineHeight(UiTextSize.Normal) + p.LineHeight(UiTextSize.Small) + 32 * S), pad = 14 * S;
+        _rowStep = rowH;
         _visible = Math.Max(1, (int)((list.Height - 2 * pad) / rowH));
         _top = Math.Clamp(_top, 0, Math.Max(0, items.Count - _visible));
         if (!AchievementBook.Active)

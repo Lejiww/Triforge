@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Triforge.Engine.Achievements;
@@ -23,6 +24,7 @@ internal sealed class PauseScreen : UiScreen
     private bool _unsaved;     // the question offers to save first
     private double _savedAt = -1, _askedAt;
     private readonly List<Rectangle> _rects = new();
+    private bool _pairs;   // the lines two by two: a low screen (a phone)
 
     private static string[] MenuItems => new[] { EngineTexts.PauseContinue.Text, EngineTexts.PauseOptions.Text, EngineTexts.PauseAchievements.Text, EngineTexts.PauseSave.Text, EngineTexts.PauseReset.Text, EngineTexts.PauseQuit.Text };
 
@@ -55,6 +57,8 @@ internal sealed class PauseScreen : UiScreen
 
     private bool Settled => _confirm == null || Age - _askedAt >= 0.3;
 
+    internal override bool TouchSized => true;
+
     public override void Update(UiInput input)
     {
         var items = Items;
@@ -68,10 +72,13 @@ internal sealed class PauseScreen : UiScreen
         }
         if (!Enabled(_cursor))
             _cursor = 0;
+        int n = items.Length, down = _pairs ? 2 : 1;
         if (input.Up)
-            do _cursor = (_cursor + items.Length - 1) % items.Length; while (!Enabled(_cursor));
+            do _cursor = (_cursor + n - down) % n; while (!Enabled(_cursor));
         if (input.Down)
-            do _cursor = (_cursor + 1) % items.Length; while (!Enabled(_cursor));
+            do _cursor = (_cursor + down) % n; while (!Enabled(_cursor));
+        if (_pairs && (input.Left || input.Right) && Enabled(_cursor ^ 1))
+            _cursor ^= 1;
         for (int i = 0; i < _rects.Count && i < items.Length; i++)
             if (_rects[i].Contains(input.Mouse) && Enabled(i))
             {
@@ -146,8 +153,16 @@ internal sealed class PauseScreen : UiScreen
         w = Math.Min(w, p.Width - 32 * S);
         float subH = sub == null ? 0 : p.Wrap(sub, w - 2 * pad, UiTextSize.Normal).Count * lineH + 8 * S;
 
+        float RowsH(int rows) => rows * rowH + (rows - 1) * rowGap;
         float h = pad + logoH + 14 * S + titleH + 4 * S + subH + 18 * S + 2 * S + 18 * S
-                + items.Length * rowH + (items.Length - 1) * rowGap + groupGap + statusH + 16 * S + lineH + pad;
+                + RowsH(items.Length) + groupGap + statusH + (p.Touching ? 0 : 16 * S + lineH) + pad;
+        // a low screen (a phone's): the lines two by two
+        _pairs = _confirm == null && h - logoH - 14 * S > p.Height - 16 * S;
+        if (_pairs)
+        {
+            h += RowsH(items.Length / 2) - RowsH(items.Length);
+            w = Math.Min(p.Width - 32 * S, Math.Max(w, 2 * (items.Max(it => p.Measure(it, UiTextSize.Normal).X) + 50 * S) + 14 * S + 2 * pad));
+        }
         if (h > p.Height - 16 * S)
         {
             // a small window: the logo goes first
@@ -183,6 +198,8 @@ internal sealed class PauseScreen : UiScreen
         _rects.Clear();
         for (int i = 0; i < items.Length; i++)
         {
+            float colW = _pairs ? (box.Width - 2 * pad - 14 * S) / 2 : box.Width - 2 * pad;
+            bool second = _pairs && i % 2 == 1;
             if (_confirm == null && i == ToTitle)
             {
                 // the ways out, apart from the rest
@@ -190,7 +207,7 @@ internal sealed class PauseScreen : UiScreen
                 p.Fill(new Rectangle(box.X + (int)(pad + 40 * S), (int)ly, box.Width - (int)(2 * pad + 80 * S), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine);
                 y += groupGap;
             }
-            var r = new Rectangle(box.X + (int)pad, (int)y, box.Width - (int)(2 * pad), (int)rowH);
+            var r = new Rectangle((int)(box.X + pad + (second ? colW + 14 * S : 0)), (int)y, (int)colW, (int)rowH);
             _rects.Add(r);
             bool on = Enabled(i), sel = i == _cursor && on;
             p.Fill(r, sel ? UiTheme.Gold : UiTheme.Row);
@@ -198,7 +215,8 @@ internal sealed class PauseScreen : UiScreen
             float ty = r.Y + (r.Height - lineH) / 2;
             p.Text(p.Ellipsis(items[i], r.Width - 44 * S, UiTextSize.Normal), r.X + 22 * S, ty,
                 !on ? UiTheme.Faint : sel ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Normal);
-            y += rowH + rowGap;
+            if (!_pairs || second)
+                y += rowH + rowGap;
         }
         y -= rowGap;
 

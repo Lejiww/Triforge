@@ -31,7 +31,17 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   ES's name for the extension of `tex2Dgrad`. A shader OpenGL ES refuses stops the picture: after changing a `.fx`,
   look at its effect in the emulator.
 - **Touch**: `Triforge.Presentation.Input.TouchPad`, a SNES controller drawn over the game, gone while a real one is
-  connected.
+  connected. The player's choices (`EngineSettings.Touch`: when it shows, opacity, size, places, cross under the thumb,
+  vibration, fast-forward) are the TOUCH tab of the options, on Android only (`GameSettings.kOnlyOnTouch`; what means
+  nothing there is in `kNotOnTouch`). The places are moved in `TouchLayoutScreen`.
+- **The screens under a finger**: the engine's own (`UiScreen.TouchSized`) are drawn bigger, with no pad, and a Back button
+  (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) was made for keys and a pointer: it is
+  drawn between two columns of buttons (`TouchPad.Column`), and a tap or a drag in it is a click or the wheel. The retro
+  screens keep the pad over them, as the game.
+- **The launcher's page on a phone**: `ui/app.css`, "A PHONE OR A TABLET" (`html.android`), portrait and landscape;
+  `onPhone()` in `app.js` for the words and the menu at the foot. The app gives the page the system bar's height (`--sb`).
+- **The files, for the player**: `FilesProvider` shows the profiles, and nothing else, in the phone's Files app.
+- **The icon**: `python tools/scripts/make_android_icon.py` (an adaptive icon: background, foreground, monochrome).
 - **Leaving**: a game has no window to close there. `TriforgeEngine.Ended` closes the screen once everything is saved.
 - Not there: the GD Editor, the server, the dev panel, the filmed title screens and the options' live pictures (both
   made by a second game run hidden).
@@ -44,6 +54,8 @@ The emulator without a window, on the computer's graphics card (the software ren
 emulator -avd NAME -no-window -no-audio -gpu host
 adb exec-out screencap -p > screen.png
 ```
+
+A phone's shape is given to it with `adb shell wm size 1272x2772` and `wm density 620` (`reset` puts them back).
 
 A debug build may be looked into: `adb shell run-as io.github.lejiww.triforge ls files`, and its launcher takes the
 launch arguments of the tests from its intent (`args`).

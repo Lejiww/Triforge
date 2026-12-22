@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         // Tab before the window's own focus keys
         AddHandler(KeyDownEvent, (_, e) =>
         {
-            if (e.Key != Key.Tab || e.KeyModifiers != KeyModifiers.None || Typing(e.Source)) return;
+            if (e.Key != Key.Tab || e.KeyModifiers.AsCtrl() != KeyModifiers.None || Typing(e.Source)) return;
             if (!PlanOn && _open?.Kind != MapKind.Room) return;
             TogglePlan();
             e.Handled = true;

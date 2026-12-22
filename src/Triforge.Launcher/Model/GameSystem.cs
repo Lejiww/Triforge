@@ -25,8 +25,8 @@ public class GameSystem
 {
     public static GameSystem Current { get; set; } = new();
 
-    /// <summary>The system's name for the page ("" for a computer: its window has a title bar and the GD Editor).</summary>
-    public virtual string Name => "";
+    /// <summary>The system's name for the page, whose words follow it: windows, macos, linux, flatpak (or another launcher's: android).</summary>
+    public virtual string Name => OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : File.Exists("/.flatpak-info") ? "flatpak" : "linux";
 
     /// <summary>The game is in that folder.</summary>
     public virtual bool HasGame(string folder) => File.Exists(Path.Combine(folder, GameInstall.ExeName));

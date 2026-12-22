@@ -400,7 +400,7 @@ public class PixelGrid : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        Modifiers = e.KeyModifiers;
+        Modifiers = e.KeyModifiers.AsCtrl();
         var p = e.GetPosition(this);
         if (_panning)
         {
@@ -444,7 +444,7 @@ public class PixelGrid : Control
     {
         base.OnPointerPressed(e);
         var props = e.GetCurrentPoint(this).Properties;
-        Modifiers = e.KeyModifiers;
+        Modifiers = e.KeyModifiers.AsCtrl();
         Focus();
         var button = props.PointerUpdateKind switch
         {
@@ -500,7 +500,7 @@ public class PixelGrid : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        Modifiers = e.KeyModifiers;
+        Modifiers = e.KeyModifiers.AsCtrl();
         var props = e.GetCurrentPoint(this).Properties;
         bool anyDown = props.IsLeftButtonPressed || props.IsRightButtonPressed || props.IsMiddleButtonPressed;
         Release(CellAt(e.GetPosition(this), true), anyDown);

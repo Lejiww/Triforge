@@ -38,8 +38,11 @@ public sealed class GameActivity : AndroidGameActivity
             TriforgeEngine.Ended = () => RunOnUiThread(Finish);
             _engine = new TriforgeEngine();
             _engine.Content = new EsContent(_engine.Services, _engine.Content.RootDirectory);
-            SetContentView((View)_engine.Services.GetService(typeof(View)));
+            var view = (View)_engine.Services.GetService(typeof(View));
+            SetContentView(view);
             WholeScreen();
+            Fingers(view);
+            BackPress.Listen(this, Presentation.Input.TouchPad.PressMenu);
             _engine.Run();
         }
         catch (Exception ex)
@@ -52,7 +55,54 @@ public sealed class GameActivity : AndroidGameActivity
     private void WholeScreen()
     {
         Window!.AddFlags(WindowManagerFlags.KeepScreenOn);
-        LauncherActivity.WholeScreen(this);
+        // the system's bars away (a swipe from the edge shows them), under a notch too
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+        {
+            var l = Window!.Attributes!;
+            l.LayoutInDisplayCutoutMode = LayoutInDisplayCutoutMode.ShortEdges;
+            Window.Attributes = l;
+        }
+        Window!.DecorView.SystemUiFlags = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutFullscreen
+                                          | SystemUiFlags.HideNavigation | SystemUiFlags.Fullscreen | SystemUiFlags.ImmersiveSticky;
+        // (once more after the first layout: the room of the bars would stay empty)
+        Window.DecorView.RequestApplyInsets();
+    }
+
+    // What the buttons on the screen need from the system: how big a finger is there, the holes in the screen, the
+    // vibration, and the system's own gestures kept off them (a thumb sliding on the cross would go Back).
+    private void Fingers(View view)
+    {
+        var pad = Resources!.DisplayMetrics!;
+        Presentation.Input.TouchPad.Density = pad.Density;
+        if (OperatingSystem.IsAndroidVersionAtLeast(28))
+            view.SetOnApplyWindowInsetsListener(new Holes());
+        Presentation.Input.TouchPad.Pressed += () =>
+        {
+            if (Engine.Settings.SettingsStore.General.Touch.Vibration)
+                RunOnUiThread(() => view.PerformHapticFeedback(FeedbackConstants.VirtualKey));
+        };
+        if (OperatingSystem.IsAndroidVersionAtLeast(29))
+            Presentation.Input.TouchPad.Placed += () =>
+            {
+                var parts = new System.Collections.Generic.List<Android.Graphics.Rect>();
+                if (Presentation.Input.TouchPad.Shown)
+                    foreach (var (_, box) in Presentation.Input.TouchPad.Parts())
+                        parts.Add(new Android.Graphics.Rect(box.X, box.Y, box.Right, box.Bottom));
+                RunOnUiThread(() => view.SystemGestureExclusionRects = parts);
+            };
+    }
+
+    private sealed class Holes : Java.Lang.Object, View.IOnApplyWindowInsetsListener
+    {
+        public WindowInsets OnApplyWindowInsets(View v, WindowInsets insets)
+        {
+            var holes = new System.Collections.Generic.List<Rectangle>();
+            if (insets!.DisplayCutout?.BoundingRects is { } rects)
+                foreach (var r in rects)
+                    holes.Add(new Rectangle(r.Left, r.Top, r.Width(), r.Height()));
+            Presentation.Input.TouchPad.Holes = holes.ToArray();
+            return insets;
+        }
     }
 
     public override void OnWindowFocusChanged(bool hasFocus)

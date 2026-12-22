@@ -1,7 +1,7 @@
 # Installing
 
-Triforge runs on Windows, Linux, macOS and Android. On a computer it is one folder: everything it keeps (profiles,
-saves, mods, settings, game data) stays in it. On Windows a setup makes that folder for you.
+Triforge runs on Windows, Linux, SteamOS, macOS and Android. Take the file made for your system, install it, and start
+Triforge: it asks for your ROM of the game.
 
 Download: [the latest release](https://github.com/Lejiww/Triforge/releases/latest)
 
@@ -13,9 +13,11 @@ Download: [the latest release](https://github.com/Lejiww/Triforge/releases/lates
 |---|---|---|
 | Windows 10 or 11 (64 bits) | `Triforge-<version>-win-x64-setup.exe`, or the portable `Triforge-<version>-win-x64.zip` | WebView2, the system's web view, for the launcher's window. The setup installs it if it is missing. |
 | Windows 10 (32 bits) | `Triforge-<version>-win-x86-setup.exe`, or the portable `Triforge-<version>-win-x86.zip` | The same. |
-| Linux (x64) | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window. Most desktops have them. |
-| macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | Nothing to install. |
-| macOS, Apple silicon | `Triforge-<version>-osx-arm64.tar.gz` | Nothing to install. |
+| Linux (x64), any distribution | `Triforge-<version>-linux-x64.flatpak` | Flatpak. The file brings the rest. |
+| SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak` | Nothing: SteamOS has Flatpak. |
+| Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window. Most desktops have them. |
+| macOS, Apple silicon (M1 and later) | `Triforge-<version>-osx-arm64.tar.gz` | macOS 14 or later. |
+| macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | macOS 14 or later. |
 | Android 8 or later | `Triforge-<version>-android.apk` | A 64-bit phone or tablet. See [On Android](#on-android). |
 
 No .NET runtime has to be installed on any system: the programs carry their own.
@@ -23,52 +25,54 @@ No .NET runtime has to be installed on any system: the programs carry their own.
 `SHA256SUMS.txt`, beside the archives, holds the SHA-256 of each file (see
 [Checking the download](#checking-the-download)).
 
-## With the Windows setup
+## On Windows
 
-Start the setup and follow it. It installs Triforge for you alone, without an administrator's password, in
-`%LOCALAPPDATA%\Programs\Triforge` (you may choose another folder where you can write), and makes a shortcut to the
-launcher. A newer setup started over it updates Triforge and keeps your profiles, saves, mods and settings.
+**With the setup.** Start it and follow it. It installs Triforge for you alone, without an administrator's password,
+in `%LOCALAPPDATA%\Programs\Triforge` (you may choose another folder), and makes a shortcut to the launcher.
 
-## Unpacking
+**With the portable zip.** Choose "Extract All" on the zip and put the `Triforge` folder where you like: your user
+folder, another drive, a USB disk. Start `Launcher\TriforgeLauncher.exe`.
 
-Each archive holds one folder, `Triforge`.
+The programs are not signed: the first time, Windows may show "Windows protected your PC". Choose "More info", then
+"Run anyway".
 
-1. Download the archive for your system (on Windows, the portable zip).
-2. Unpack it. On Windows, use "Extract All" on the zip. On Linux and macOS:
+## On Linux
 
-   ```sh
-   tar -xzf Triforge-<version>-linux-x64.tar.gz
-   ```
+**With Flatpak.** Open the `.flatpak` file with your software center, or in a terminal:
 
-3. Put the `Triforge` folder where you can write: your user folder, another drive, a USB disk. Do not put it in
-   `Program Files`, `/opt` or the `Applications` folder: Triforge writes your profiles, saves and settings into its
-   own folder.
+```sh
+flatpak install --user ./Triforge-<version>-linux-x64.flatpak
+```
 
-What the folder holds:
+Flatpak fetches what Triforge runs on, from Flathub, the first time. Then start Triforge from your applications' menu,
+or with `flatpak run io.github.lejiww.triforge`.
 
-| In the folder | What it is |
-|---|---|
-| `Launcher\` | The launcher, the program you start. |
-| `Triforge.exe` (`Triforge` on Linux and macOS) | The game. The launcher starts it. |
-| `Editor\` | The GD Editor, opened from the launcher's Tools page. |
-| `Triforge.Server` | The dedicated server (see [Dedicated server](Dedicated-Server)). |
-| `DevPanel\`, `ModKit\` | Windows only: tools for making mods. |
-| `README.txt`, `LICENSE.txt`, `THIRD-PARTY-NOTICES.txt` | How to start, the license, the notices of the work Triforge is built on. |
+**With the archive.** Unpack it, then start `Launcher/TriforgeLauncher`:
 
-No mod and nothing of the original game comes in the archive.
+```sh
+tar -xzf Triforge-<version>-linux-x64.tar.gz
+./Triforge/Launcher/TriforgeLauncher
+```
 
-## Starting
+## On SteamOS
 
-| System | Start |
-|---|---|
-| Windows | `Launcher\TriforgeLauncher.exe` |
-| Linux | `Launcher/TriforgeLauncher` |
-| macOS | `Launcher/TriforgeLauncher` |
+1. In Desktop Mode, download the `.flatpak` file and open it: Discover installs it.
+2. Start Triforge from the applications' menu and give it your ROM. The choice of a file is easier in Desktop Mode, with
+   the trackpad.
+3. To play in Gaming Mode, right-click Triforge in the applications' menu and choose "Add to Steam".
 
-Always start the launcher. The game started alone does not play: it shows a message with an "Open the launcher"
-button.
+## On macOS
 
-The first start is described in [First start and your ROM](First-Start-and-Your-ROM).
+1. Double-click the archive: it unpacks a `Triforge` folder.
+2. Drag `Triforge` (the application in it) to your Applications folder and open it.
+3. Triforge is not signed with an Apple certificate: the first time, macOS says it could not check it. Close that
+   message, open System Settings > Privacy & Security, scroll down, and choose "Open Anyway". macOS asks only once.
+
+In Terminal, one command does the same as step 3:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Triforge.app
+```
 
 ## On Android
 
@@ -77,38 +81,31 @@ The first start is described in [First start and your ROM](First-Start-and-Your-
 2. Open Triforge. It is the same launcher as on a computer: give it your ROM, choose a profile, press **Play**.
 
 The game shows a controller on the screen: the cross, A B X Y, L and R, Select and Start. The button with three bars,
-or the phone's Back button, opens the game's menu, whose last line goes back to the launcher. Connect a controller
+or the phone's Back gesture, opens the game's menu, whose last line goes back to the launcher. Connect a controller
 (Bluetooth or USB) and the buttons leave the screen.
+
+The buttons are set in the options, under **Touch**, from the game's menu or the profile's page:
+
+| Setting | What it does |
+|---|---|
+| Buttons on the screen | Auto hides them while a controller is connected; Always and Never do as they say. |
+| Opacity | How much they hide the game: from 10% to 100%. |
+| Button size | From 70% to 130%. |
+| Move the buttons | Each group is dragged where your thumbs want it. **Reset** puts them all back. |
+| Cross under the thumb | The cross comes where the left thumb touches the screen. |
+| Vibration | A short one for each button pressed. |
+| Fast-forward button | One more button: a press speeds the game up, another brings it back. |
+
+Menus are used with a finger: tap a line, drag a page to scroll it.
 
 What differs from a computer:
 
 - The GD Editor, the dedicated server and the tools for making mods are on computers only. A game made with the GD
   Editor and shared as a file is played on Android as well.
-- Triforge's files are inside the app, where other apps cannot reach. Use the launcher's Share and Export to take a
-  profile or game files out. A mod that asks you to put files in its folder cannot be given any there.
+- Your profiles are in the phone's Files app, under **Triforge** in its menu. A profile's page opens its folder there
+  (**More > Show in Files**): copy into a mod's folder the files it asks for, or copy your saves out.
 - The HD effects ask much of a phone. If the game slows down, turn some off in the profile's options.
 - **Removing the app removes your profiles and saves**: export them first. Installing a newer `.apk` over it keeps them.
-
-## Unsigned programs
-
-Triforge's programs are not signed, so Windows and macOS warn about them the first times.
-
-### Windows SmartScreen
-
-Windows may show "Windows protected your PC" for an unknown program. Choose "More info", then "Run anyway".
-
-### macOS Gatekeeper
-
-macOS refuses to open the programs until you allow them. Either:
-
-- open System Settings > Privacy & Security and choose "Open Anyway" for the program macOS has just blocked; or
-- remove the quarantine mark from the whole folder in a terminal, from the folder that holds `Triforge`:
-
-  ```sh
-  xattr -dr com.apple.quarantine Triforge
-  ```
-
-The command covers the launcher, the game, the GD Editor and the server at once.
 
 ## Checking the download
 
@@ -138,23 +135,46 @@ shasum -a 256 Triforge-<version>-osx-arm64.tar.gz
 If they differ, the download is incomplete or is not the published file: delete it and download it again from the
 releases page.
 
-## Moving Triforge
+## Where your files are
 
-A portable copy: close the launcher and the game, then move the whole `Triforge` folder. Nothing else has to be moved: profiles,
-saves, mods, settings and game data are inside it.
+Your profiles, saves, mods, settings and game data are two folders, `Profiles` and `LauncherData`:
 
-## Updating to another version
+| Triforge comes from | The two folders are in |
+|---|---|
+| The Windows setup | Triforge's own folder: `%LOCALAPPDATA%\Programs\Triforge`, or the one you chose |
+| The Windows zip, the Linux archive | The `Triforge` folder you unpacked |
+| The Linux Flatpak | `~/.var/app/io.github.lejiww.triforge/data/Triforge` |
+| The macOS application | `~/Library/Application Support/Triforge` |
+| The Android app | The app itself; `Profiles` is in the Files app, under Triforge |
 
-With the Windows setup or on Android, install the new version over the old one.
+When Triforge is in a folder it may not write to, they are in your own files instead: `%LOCALAPPDATA%\Triforge` on
+Windows (Triforge put in `Program Files`), `~/.local/share/Triforge` on Linux (in `/opt`).
 
-Everything of yours is inside the `Triforge` folder, in two places:
+The other pages of this guide call that place **the Triforge folder**. A profile's page opens the profile's folder in it:
+**More**, then **Open the folder** (**Show in Finder** on macOS, **Show in Files** on Android).
 
 | Folder | What it holds |
 |---|---|
 | `Profiles\` | Every profile: its mods, saves, settings and backups. |
 | `LauncherData\` | The launcher's own files: the mod library, your ROMs and the game data made from them, the launcher's settings, the removed things. |
 
-Keep a copy of these two folders before changing version.
+## Moving Triforge
+
+The Windows zip and the Linux archive: close the launcher and the game, then move the whole `Triforge` folder. Your files
+go with it.
+
+From one computer to another, or from one kind of file to another: install Triforge there, close it, then copy
+`Profiles` and `LauncherData` to their place on that computer.
+
+## Updating to another version
+
+| Triforge comes from | To update |
+|---|---|
+| The Windows setup, the Flatpak, the Android app | Install the new version over the old one. |
+| The macOS application | Put the new application in place of the old one. |
+| The Windows zip, the Linux archive | Unpack the new version elsewhere, then move `Profiles` and `LauncherData` into it. |
+
+Your files are kept. A copy of `Profiles` and `LauncherData` before a change of version is still a good habit.
 
 What Triforge does by itself after a change of version:
 
@@ -165,8 +185,12 @@ What Triforge does by itself after a change of version:
 
 ## Removing Triforge
 
-Installed with the Windows setup: uninstall Triforge in Windows' settings. Your profiles, saves, mods and settings stay
-in its folder; delete that folder too if you no longer want them.
+| System | How | Your files |
+|---|---|---|
+| Windows, with the setup | Uninstall Triforge in Windows' settings. | They stay in its folder: delete it too if you no longer want them. |
+| Windows zip, Linux archive | Delete the `Triforge` folder. | They go with it. |
+| Linux, Flatpak | Your software center, or `flatpak uninstall io.github.lejiww.triforge`. | They stay, unless you add `--delete-data` or tick that choice. |
+| macOS | Put the application in the Trash. | They stay: delete `~/Library/Application Support/Triforge` too if you no longer want them. |
+| Android | Uninstall the app. | **They go with it**: copy them out first. |
 
-A portable copy: delete the `Triforge` folder. Your profiles, saves, mods, settings and game data go with it. Files you exported
-yourself (a shared profile, exported game files) stay where you saved them.
+Files you exported yourself (a shared profile, exported game files) stay where you saved them.

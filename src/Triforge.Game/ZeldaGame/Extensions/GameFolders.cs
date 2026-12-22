@@ -17,6 +17,14 @@ public static class GameFolders
     /// <summary>The game's own folder.</summary>
     public static string Game => AppDomain.CurrentDomain.BaseDirectory;
 
+    private static string s_data;
+
+    /// <summary>Where the program may write (its log, the dedicated server's folder): the game's folder, or the player's own when that one cannot be written to.</summary>
+    public static string Data => s_data ??= DataOf(Game);
+
+    /// <summary>The same for the game in that folder (the editor, whose program is in the game's Editor\).</summary>
+    public static string DataOf(string game) => PlayerFolder.For(game);
+
     /// <summary>The profile played: its folder (the game's own until one is chosen).</summary>
     public static string Profile { get; private set; } = AppDomain.CurrentDomain.BaseDirectory;
 

@@ -179,9 +179,9 @@ public sealed partial class DatabaseWindow : Window
             if (e.Handled || _studio != null) return;
             bool inText = FocusManager?.GetFocusedElement() is TextBox;
             var ctrl = Avalonia.Input.KeyModifiers.Control;
-            if (!inText && e.KeyModifiers == ctrl && e.Key == Avalonia.Input.Key.Z) { _ = Undo(); e.Handled = true; }
-            else if (!inText && (e.KeyModifiers == ctrl && e.Key == Avalonia.Input.Key.Y || e.KeyModifiers == (ctrl | Avalonia.Input.KeyModifiers.Shift) && e.Key == Avalonia.Input.Key.Z)) { _ = Redo(); e.Handled = true; }
-            else if (!inText && e.KeyModifiers == Avalonia.Input.KeyModifiers.None && e.Key == Avalonia.Input.Key.Escape) { Close(); e.Handled = true; }
+            if (!inText && e.KeyModifiers.AsCtrl() == ctrl && e.Key == Avalonia.Input.Key.Z) { _ = Undo(); e.Handled = true; }
+            else if (!inText && (e.KeyModifiers.AsCtrl() == ctrl && e.Key == Avalonia.Input.Key.Y || e.KeyModifiers.AsCtrl() == (ctrl | Avalonia.Input.KeyModifiers.Shift) && e.Key == Avalonia.Input.Key.Z)) { _ = Redo(); e.Handled = true; }
+            else if (!inText && e.KeyModifiers.AsCtrl() == Avalonia.Input.KeyModifiers.None && e.Key == Avalonia.Input.Key.Escape) { Close(); e.Handled = true; }
         };
         Closing += (_, _) => { if (!Ok && PutBackDone == null) PutBackDone = PutBack(); };
         Closed += (_, _) => Stopped();

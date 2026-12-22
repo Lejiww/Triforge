@@ -117,6 +117,9 @@ LiteNetLib 2.1 (network play) - MIT License - https://github.com/RevenantX/LiteN
 SDL 2 (the game's window and controllers) - zlib License - https://github.com/libsdl-org/SDL
 OpenAL Soft (the sound) - GNU LGPL 2 or later - a library of its own beside the programs (openal.dll, libopenal),
   which may be replaced by another build of it - its source: https://github.com/kcat/openal-soft
+libnotify 0.8.1 (in the Linux Flatpak only: Photino's library asks for it) - GNU LGPL 2.1 or later - a library of its
+  own (/app/lib/libnotify.so.4), Debian's build, its licence in /app/share/licenses/libnotify - its source:
+  https://gitlab.gnome.org/GNOME/libnotify
 WebView2 Loader (the launcher's window on Windows) - Copyright (C) Microsoft Corporation, BSD 3-Clause style license -
   https://www.nuget.org/packages/Microsoft.Web.WebView2 (its LICENSE.txt)
 Windows Implementation Library (in Photino's library for 32-bit Windows) - MIT License - https://github.com/microsoft/wil

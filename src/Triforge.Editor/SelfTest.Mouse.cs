@@ -234,6 +234,14 @@ internal static partial class SelfTest
         Snap(w, P("fit"));
         w.TestKey(Avalonia.Input.Key.D2, KeyModifiers.Control); Settle();
         Check("Ctrl+2: back to 2×", Math.Abs(w.MapScale - 2) < 1e-6);
+        SystemKeys.Mac = true;
+        w.TestKey(Avalonia.Input.Key.F); Settle();
+        double fitted = w.MapScale;
+        w.TestKey(Avalonia.Input.Key.D2, KeyModifiers.Meta); Settle();
+        Check("a Mac's ⌘2 does it too", fitted < 1 && Math.Abs(w.MapScale - 2) < 1e-6, $"{fitted:0.##}× then {w.MapScale:0.##}×");
+        var words = new TextBlock { Text = "Undo: Ctrl+Z" };
+        Check("a Mac's texts and menus have its signs", words.Text == "Undo: ⌘Z" && SystemKeys.Gesture("Ctrl+Shift+S").KeyModifiers == (KeyModifiers.Meta | KeyModifiers.Shift), words.Text);
+        SystemKeys.Mac = OperatingSystem.IsMacOS();
         w.TestKey(Avalonia.Input.Key.OemPlus); Settle();
         Check("+: zoom in", w.MapScale > 2);
         w.TestKey(Avalonia.Input.Key.OemMinus); w.TestKey(Avalonia.Input.Key.OemMinus); Settle();

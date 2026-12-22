@@ -14,8 +14,14 @@ public static class GameInstall
     /// <summary>The game's program name on this system.</summary>
     public static string ExeName => OperatingSystem.IsWindows() ? "Triforge.exe" : "Triforge";
 
+    /// <summary>What the player is told when the game's folder was not found.</summary>
+    public const string Missing = "The game's files are missing. Install Triforge again.";
+
     /// <summary>The game's folder, or null when none was found.</summary>
     public static string Folder { get; } = Find();
+
+    /// <summary>Where the profiles and the launcher's own files are (PlayerFolder: the game's folder, or the player's own when that one cannot be written to).</summary>
+    public static string DataFolder { get; } = PlayerFolder.For(Folder ?? AppContext.BaseDirectory);
 
     private static string Find()
     {
@@ -54,7 +60,7 @@ public static class GameInstall
     {
         problem = null;
         string exe = EditorPath;
-        if (exe == null) { problem = "The GD Editor was not found beside the game."; return null; }
+        if (exe == null) { problem = "The GD Editor is missing. Install Triforge again."; return null; }
         string data = GameData.DataOf(e);
         if (data == null) { problem = "This game data could not be read."; return null; }
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false };
@@ -112,7 +118,7 @@ public static class GameInstall
         problem = null;
         if (Folder == null)
         {
-            problem = "The game was not found beside the launcher.";
+            problem = Missing;
             return null;
         }
         string data = GameData.DataFor(profile);

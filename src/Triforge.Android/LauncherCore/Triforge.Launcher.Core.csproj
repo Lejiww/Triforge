@@ -13,7 +13,8 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\..\Triforge.Launcher\Model\**\*.cs" LinkBase="Model" />
-    <Compile Include="..\..\Triforge.Launcher\Shell\**\*.cs" Exclude="..\..\Triforge.Launcher\Shell\Photino*.cs;..\..\Triforge.Launcher\Shell\SelfTest*.cs" LinkBase="Shell" />
+    <Compile Include="..\..\Triforge.Game\PlayerFolder.cs" Link="Model\PlayerFolder.cs" />
+    <Compile Include="..\..\Triforge.Launcher\Shell\**\*.cs" Exclude="..\..\Triforge.Launcher\Shell\Photino*.cs;..\..\Triforge.Launcher\Shell\GtkFiles.cs;..\..\Triforge.Launcher\Shell\LinuxDesktop.cs;..\..\Triforge.Launcher\Shell\SelfTest*.cs" LinkBase="Shell" />
     <EmbeddedResource Include="..\..\Triforge.Launcher\ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\Triforge.Launcher\news.json" LogicalName="news.json" />
     <EmbeddedResource Include="..\..\Triforge.Launcher\Example\**\*" LogicalName="example/%(RecursiveDir)%(Filename)%(Extension)" />

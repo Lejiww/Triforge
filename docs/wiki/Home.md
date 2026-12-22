@@ -1,6 +1,6 @@
 # Triforge documentation
 
-Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux and macOS.
+Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux, macOS and Android.
 It is a port of the game's code with a launcher, mods, a game editor and play over the network. This documentation
 has three parts: playing, creating a game with the GD Editor, and writing mods.
 

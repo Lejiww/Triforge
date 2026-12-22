@@ -10,7 +10,7 @@ namespace Triforge.Launcher.Model;
 
 /// <summary>
 /// Every profile: the game's Profiles\&lt;id&gt;\ folders (the debug profile, a mod maker's, is left out). The launcher's
-/// own files are in the game's LauncherData\: launcher.json (the profile chosen last) and deleted\ (what was removed,
+/// own files are beside them in LauncherData\: launcher.json (the profile chosen last) and deleted\ (what was removed,
 /// kept there, never lost by a click).
 /// </summary>
 public static class ProfileStore
@@ -20,7 +20,7 @@ public static class ProfileStore
         public string Selected { get; set; }
     }
 
-    private static string Root => GameInstall.Folder ?? AppContext.BaseDirectory;
+    private static string Root => GameInstall.DataFolder;
     public static string LauncherFolder => Path.Combine(Root, "LauncherData");   // (never "launcher": the program's Launcher folder, on Windows)
     private static string StatePath => Path.Combine(LauncherFolder, "launcher.json");
     public static string ProfilesFolder => Path.Combine(Root, "Profiles");

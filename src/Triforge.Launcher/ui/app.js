@@ -283,6 +283,7 @@ async function run(what, args, okText) {
 // The player's own copy of the game, chosen for each profile: a ROM already read, another file, or one dropped on the
 // dialog. Resolves true once the profile has it.
 let romDlg = null;
+const romAsk = () => onPhone() ? 'Your ROM, a file on this phone' : 'Drop your ROM here';
 function romDialog(p) {
   return new Promise(resolve => {
     const bg = document.createElement('div');
@@ -291,7 +292,7 @@ function romDialog(p) {
     bg.innerHTML = `<div class="dlg romdlg"><h2>${p ? 'Your copy of the game' : 'Add game data'}</h2>
       <p>${p ? `Triforge plays <b>A Link to the Past</b> from your own copy of it. Choose the game data of “${esc(p.name)}”.` : 'Triforge makes the game data from your own ROM of <b>A Link to the Past</b>.'}</p>
       ${known.length ? `<div class="list">${known.map(r => `<button data-r="${esc(r.sha1)}" class="${p.rom && p.rom.sha1 === r.sha1 ? 'on' : ''}"><span>${esc(r.name)}</span><span class="muted">${esc(r.label)}</span></button>`).join('')}</div><div class="or">or another ROM</div>` : ''}
-      <div class="romdrop"><div class="ic">${I.data}</div><div><b>Drop your ROM here</b><div class="muted">.sfc or .smc · ${esc(versionsText())}</div></div><button class="btn gold" data-pick="1">Choose the file…</button></div>
+      <div class="romdrop"><div class="ic">${I.data}</div><div><b>${romAsk()}</b><div class="muted">.sfc or .smc · ${esc(versionsText())}</div></div><button class="btn gold" data-pick="1">Choose the file…</button></div>
       <div class="rombusy"><div class="t" aria-live="polite">Reading your ROM…</div><span class="bar"><i style="width:0%"></i></span></div>
       <div class="romerr" role="alert"></div>
       <div class="btns"><button class="btn" data-cancel="1">Cancel</button></div></div>`;
@@ -520,11 +521,14 @@ function dataPage() {
       <td class="wrap">${r.usedBy.length ? r.usedBy.map(esc).join(', ') : '<span class="muted">—</span>'}</td>
       <td>${when(r.added)}</td><td>${size(r.bytes)}</td>
       <td><div style="display:flex;justify-content:flex-end"><button class="ib red" data-act="dataRemove" data-r="${esc(r.sha1)}" data-tip="Remove">${I.trash}</button></div></td></tr>`).join('');
-  const table = roms.length
+  const cards = roms.map(r => `<div class="dcrow"><div class="dch">${flag(r.language)}<b>${esc(r.name)}</b>
+        <button class="ib" data-act="dataRename" data-r="${esc(r.sha1)}" data-tip="Rename">${I.pen}</button><button class="ib red" data-act="dataRemove" data-r="${esc(r.sha1)}" data-tip="Remove">${I.trash}</button></div>
+      <div class="muted">${esc(dataKind(r))} · ${esc(langName(r.language))} · ${size(r.bytes)}</div><div class="muted">${r.usedBy.length ? `Played by ${r.usedBy.map(esc).join(', ')}` : 'In no profile'}</div></div>`).join('');
+  const table = roms.length && onPhone() ? cards : roms.length
     ? `<table class="mtab"><thead><tr><th scope="col">Name</th><th scope="col">Version</th><th scope="col">Language</th><th scope="col">Profiles</th><th scope="col">Added</th><th scope="col">Size</th><th scope="col"><span class="sr">Actions</span></th></tr></thead><tbody>${rows}</tbody></table>`
     : '<div class="estate"><b>No game data yet.</b><p class="muted">Add your ROM of A Link to the Past with the button above: Triforge needs it to play.</p></div>';
   return `<section class="screen opts"><div class="ohead"><div><h1>Game data</h1>
-      <p class="muted">Game data is the game itself as Triforge plays it, made from your own ROM of A Link to the Past. Each profile plays one.</p></div><div style="display:flex;gap:8px"><button class="btn" data-act="dataShared" data-tip="A game someone made with the GD Editor (.tfgame), played with your own ROM">Add a shared game…</button><button class="btn gold" data-act="dataAdd">+ Add game data</button></div></div>
+      <p class="muted">Game data is the game itself as Triforge plays it, made from your own ROM of A Link to the Past. Each profile plays one.</p></div><div class="htools"><button class="btn" data-act="dataShared" data-tip="A game someone made with the GD Editor (.tfgame), played with your own ROM">Add a shared game…</button><button class="btn gold" data-act="dataAdd">+ Add game data</button></div></div>
     <div class="panel">${table}</div></section>`;
 }
 
@@ -539,7 +543,7 @@ function onbCard() {
   const logo = `<img class="onb-logo" src="${LOGO}" alt="Triforge">`;
   if (o.phase === 'pick')
     return `<div class="onb-card">${logo}<h1>${firstRun() ? 'Welcome' : 'Add game data'}</h1><p class="muted">${firstRun() ? 'To play, choose your copy of <b>A Link to the Past</b>.' : 'Choose another copy of <b>A Link to the Past</b>.'}</p>
-      <div class="onb-drop"><div class="big">Drop your ROM here</div><div class="muted" style="font-size:12.5px">.sfc or .smc · ${esc(versionsText())}</div>
+      <div class="onb-drop"><div class="big">${romAsk()}</div><div class="muted" style="font-size:12.5px">.sfc or .smc · ${esc(versionsText())}</div>
         <button class="btn gold" data-act="onbPick">Choose the file…</button></div>
       <div class="romerr ${o.error ? 'on' : ''}" role="alert">${esc(o.error || '')}</div>
       ${firstRun() ? '' : '<div class="btns"><button class="btn" data-act="onbCancel">Cancel</button></div>'}</div>`;
@@ -608,7 +612,9 @@ const S = { data: null, page: 'home', profile: null, ptab: 'overview', menuOpen:
   catalog: null, catBusy: false, catSearch: '', catTag: '', modFrom: 'mods',
   ach: null, achFor: null, achSource: null, achShow: 'all',
   mods: null, modId: null, mod: null, modTab: 'overview', modFilter: 'all', modSearch: '', pmodSearch: '', dataMenu: false, moreOpen: false, onb: null,
-  opt: null, optFor: null, optTab: 'VIDEO', optSel: null, optBusy: false, optError: null, optSaved: false };
+  opt: null, optFor: null, optTab: null, optSel: null, optBusy: false, optError: null, optSaved: false };
+// the system the launcher runs on (windows, macos, linux, flatpak, android): a phone has no window nor GD Editor
+const onPhone = () => !!S.data && S.data.launcher.system === 'android';
 const versionsText = () => { const v = S.data?.playable || []; return v.length < 2 ? (v[0] || '') : v.slice(0, -1).join(', ') + ' or ' + v[v.length - 1]; };
 const profileById = id => S.data?.profiles.find(p => p.id === id);
 const selected = () => profileById(S.data?.selected) || S.data?.profiles[0];
@@ -635,19 +641,22 @@ function go(page, profile) {
 // (each profile's game files and their copies are in its own page: no page lists them all again)
 const MENU = [['home', 'Home', I.home], ['profiles', 'Profiles', I.profiles], ['mods', 'My mods', I.mods], ['browse', 'Browse', I.browse], ['tools', 'Tools', I.tools],
   ['data', 'Game data', I.data]];
+// a phone's bar has room for five: My mods and Browse are two tabs of one page there, and there is no GD Editor
+const PHONE_MENU = [['home', 'Home', I.home], ['profiles', 'Profiles', I.profiles], ['mods', 'Mods', I.mods], ['data', 'Game data', I.data]];
+const modsTabs = on => !onPhone() ? '' : `<div class="ptabbar mtabs" role="tablist" aria-label="Mods">${[['mods', 'My mods'], ['browse', 'Browse']].map(([k, t]) => `<button role="tab" aria-selected="${k === on}" class="${k === on ? 'on' : ''}" data-go="${k}">${t}</button>`).join('')}</div>`;
 
 function render() {
   const app = document.getElementById('app');
   const scroll = document.querySelector('.main')?.scrollTop || 0;
   // the control that has the keyboard keeps it when the page is drawn again
   const focused = document.querySelector('.dlg-bg:not(.onb-over)') ? null : focusKey(document.activeElement);
-  const menuKey = S.page === 'profile' ? 'profiles' : S.page === 'mod' ? (S.modFrom === 'browse' ? 'browse' : 'mods') : S.page;
+  const menuKey = S.page === 'profile' ? 'profiles' : S.page === 'mod' ? (S.modFrom === 'browse' && !onPhone() ? 'browse' : 'mods') : S.page === 'browse' && onPhone() ? 'mods' : S.page;
   const locked = firstRun() ? 'disabled' : '';
-  const phone = S.data && S.data.launcher.system === 'android';   // (no window of its own, no GD Editor there)
+  const phone = onPhone();
   const item = ([k, l, ic]) => `<button data-go="${k}" class="${!locked && menuKey === k ? 'on' : ''}" ${!locked && menuKey === k ? 'aria-current="page"' : ''} ${locked}>${ic}<span>${l}</span></button>`;
   app.innerHTML = `${phone ? '' : `<div class="titlebar" id="titlebar"><div class="grow"></div>
       <div class="wc"><button data-w="minimize" title="Minimize" aria-label="Minimize">${I.min}</button><button data-w="maximize" title="Maximize" aria-label="Maximize">${I.max}</button><button class="x" data-w="close" title="Close" aria-label="Close">${I.close}</button></div></div>`}
-    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge">${MENU.filter(([k]) => !phone || k !== 'tools').map(item).join('')}
+    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge">${(phone ? PHONE_MENU : MENU).map(item).join('')}
       <div class="grow"></div>${item(['settings', 'Settings', I.settings])}</nav>
     <main class="main" tabindex="-1">${page()}</main></div>${onbOverlay()}`;
   // an icon alone is named by its tip; the pictures inside buttons say nothing more
@@ -655,6 +664,7 @@ function render() {
   app.querySelectorAll('button svg, [role=button] svg, nav svg').forEach(e => e.setAttribute('aria-hidden', 'true'));
   const main = document.querySelector('.main');
   if (main && S.keepScroll) main.scrollTop = scroll;
+  if (phone) app.querySelectorAll('.ptabbar, .otabs').forEach(bar => { const on = bar.querySelector('.on'); if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2; });
   mountClips(app);
   S.keepScroll = false;
   if (focused && !app.contains(document.activeElement)) refocus(focused);
@@ -688,7 +698,7 @@ function playButton(p, cls = '') {
 
 // what Play continues; withGame: its game data's name too when there are several (the home page: no list of them there)
 function continueLine(p, withGame = true) {
-  if (!S.data.game) return 'The game was not found beside the launcher.';
+  if (!S.data.game) return 'Triforge is not complete: install it again.';
   if (!p.rom) return S.data.roms.length ? '' : 'Add your ROM to play.';
   const f = firstFile(p);
   const game = withGame && S.data.roms.length > 1 ? ` · ${esc(p.rom.name)}` : '';
@@ -736,7 +746,7 @@ function profiles() {
         <div class="nt ${note ? '' : 'none'}">${note ? `“${esc(note)}”` : 'No notes yet.'}</div></div></div>`;
   }).join('');
   const none = S.data.profiles.length ? '' : '<p class="muted" style="margin-top:14px">No profile yet. A profile holds its own mods, game files and options: make one to play.</p>';
-  return `<section class="screen plist"><div class="head"><h1>Profiles</h1><div style="display:flex;gap:10px"><button class="btn" data-act="importProfile">Import a profile</button><button class="btn gold" data-act="new">+ New profile</button></div></div>
+  return `<section class="screen plist"><div class="head"><h1>Profiles</h1><div class="htools"><button class="btn" data-act="importProfile">Import a profile</button><button class="btn gold" data-act="new">+ New profile</button></div></div>
     ${none}<div class="pgrid2">${cards}<button class="plc new" data-act="new"><div aria-hidden="true">+</div><span>New profile</span></button></div></section>`;
 }
 
@@ -832,6 +842,8 @@ function modsTab(p) {
     ${warn}<div class="pf-mlist">${rows || empty}</div>`;
 }
 
+// (a phone shows the app's files in its Files app)
+const folderWords = () => ({ windows: 'Open the folder', macos: 'Show in Finder', android: 'Show in Files' }[S.data.launcher.system] || 'Open the folder');
 function profile(p) {
   const mods = p.mods, on = mods.filter(m => !m.off).length, updates = mods.filter(m => m.update).length;
   const A = p.achievements;
@@ -842,7 +854,7 @@ function profile(p) {
   const more = S.moreOpen ? `<div class="menu pf-menu right">
       <button data-act="duplicate">Duplicate</button><button data-act="share">Share…</button>
       <button data-act="saves.export">Export the game files…</button><button data-act="saves.import">Import game files…</button>
-      ${S.data.launcher.system === 'android' ? '' : '<button data-act="folder">Open the folder</button>'}<hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
+      <button data-act="folder">${folderWords()}</button><hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
   const body = tab === 'options' ? `<div class="popts">${optionsOf(p)}</div>` : tab === 'achievements' ? `<div class="popts">${achievementsOf(p)}</div>`
     : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : overview(p);
   return `<section class="screen prof"><div class="phero">${p.cover ? clipCanvas(p, 'herobg') : `<div class="bgband" style="${band(p)}"></div>`}<div class="shade"></div>
@@ -906,8 +918,8 @@ async function loadMod(id) {
 }
 
 function myMods() {
-  const head = `<div class="head"><h1>My mods</h1><div style="display:flex;gap:10px"><input type="text" id="modsearch" aria-label="Search my mods" placeholder="Search…" value="${esc(S.modSearch)}" style="width:220px;padding:8px 12px">
-      <button class="btn" data-go="browse">Browse</button><button class="btn gold" data-act="addMods">+ Add a .tfmod</button></div></div>
+  const head = `${modsTabs('mods')}<div class="head"><h1>My mods</h1><div class="htools"><input type="text" id="modsearch" aria-label="Search my mods" placeholder="Search…" value="${esc(S.modSearch)}">
+      ${onPhone() ? '' : '<button class="btn" data-go="browse">Browse</button>'}<button class="btn gold" data-act="addMods">+ Add a .tfmod</button></div></div>
 `;
   if (!S.mods) return `<section class="screen mymods">${head}<div class="loading" role="status">Reading the mods…</div></section>`;
   const hasUpdate = m => !!m.newer || m.profiles.some(p => p.update);
@@ -930,7 +942,7 @@ function myMods() {
       <div class="ma">${m.inLibrary ? `<button class="btn gold" data-act="install" data-id="${esc(m.id)}">Install…</button>` : ''}</div></div>`;
   }).join('');
   const empty = S.mods.length ? '<p class="muted" role="status" style="padding:20px 4px">None by that name.</p>'
-    : `<div class="panel estate"><b>No mod yet.</b><p class="muted">Find mods in Browse. If you already have a .tfmod file, add it with the button above${S.data.launcher.system === 'android' ? '' : ' or drop it on this window'}.</p>
+    : `<div class="panel estate"><b>No mod yet.</b><p class="muted">Find mods in Browse. If you already have a .tfmod file, add it with “Add a .tfmod”${onPhone() ? '' : ' or drop it on this window'}.</p>
         <div class="es-b"><button class="btn gold" data-go="browse">Browse mods</button></div></div>`;
   return `<section class="screen mymods">${head}<div class="fchips">${chips}</div><div class="mlist">${rows || empty}</div></section>`;
 }
@@ -962,7 +974,7 @@ function modPage() {
         <span style="flex:1"></span>${v.inLibrary || v.inCatalogue ? `<button class="btn sm" data-act="install" data-id="${esc(m.id)}" data-v="${esc(v.version)}">Install ${esc(v.version)}…</button>` : ''}</div>
       ${v.changes ? `<div class="changes selectable" tabindex="0" role="group" aria-label="What is new in ${esc(v.version)}">${esc(v.changes)}</div>` : ''}</div>`).join('');
   let body;
-  if (m.builtHere) body = '<p class="muted">This mod was built on this computer: it has no package, so there is nothing more to show.</p>';
+  if (m.builtHere) body = `<p class="muted">This mod was built on this ${onPhone() ? 'device' : 'computer'}: it has no package, so there is nothing more to show.</p>`;
   else if (tab === 'versions') body = vrows ? `<p class="muted" style="font-size:13px;margin-bottom:12px">Installing an older version keeps a profile at that version: useful to join a multiplayer game that plays it.</p><div class="vlist">${vrows}</div>` : '<p class="muted">No notes about its versions.</p>';
   else body = `${m.loads === false ? `<div class="notice warn" role="status">${esc(m.name)} ${esc(m.version || '')} was made for another version of Triforge and will not load.${newer ? '' : ' Look for another version in the Versions tab.'}</div>` : ''}
       ${m.description ? `<p class="desc selectable">${esc(m.description)}</p>` : ''}
@@ -1028,8 +1040,8 @@ function loadCatIcons() {
 const CAT_STATES = { installed: ['teal', 'Installed'], update: ['gold', 'Update available'], incompatible: ['warn', NOT_FOR] };
 function browsePage() {
   const C = S.catalog;
-  const head = (tools = '') => `<div class="head"><div><h1>Browse</h1><p class="muted" style="font-size:13.5px;margin-top:4px">Mods published by their authors. A mod is a program: install mods from people you trust.</p></div>
-      <div style="display:flex;gap:10px;align-items:center">${tools}</div></div>`;
+  const head = (tools = '') => `${modsTabs('browse')}<div class="head"><div><h1>Browse</h1><p class="muted" style="font-size:13.5px;margin-top:4px">Mods published by their authors. A mod is a program: install mods from people you trust.</p></div>
+      <div class="htools">${tools}</div></div>`;
   if (!C) return `<section class="screen mymods">${head()}<div class="loading" role="status">Reading the catalogue…</div></section>`;
   const again = `<button class="btn" data-act="catRefresh" ${S.catBusy ? 'disabled' : ''}>${S.catBusy ? 'Reading…' : 'Try again'}</button>`;
   if (C.problem && !C.known)
@@ -1038,7 +1050,7 @@ function browsePage() {
     return `<section class="screen mymods">${head()}<div class="panel estate"><b>The catalogue could not be reached.</b>
         <p class="muted">Check your internet connection, then try again. The mods you already have still work, and a .tfmod file can be added from My mods.</p>
         <div class="es-b">${again}<button class="btn" data-go="mods">My mods</button></div></div></section>`;
-  const search = `<input type="text" id="catsearch" aria-label="Search the catalogue" placeholder="Search…" value="${esc(S.catSearch)}" style="width:240px;padding:8px 12px">
+  const search = `<input type="text" id="catsearch" aria-label="Search the catalogue" placeholder="Search…" value="${esc(S.catSearch)}">
       <button class="btn" data-act="catRefresh" ${S.catBusy ? 'disabled' : ''}>${S.catBusy ? 'Reading…' : 'Refresh'}</button>`;
   const offline = C.offline ? `<div class="notice" role="status">${C.problem ? esc(C.problem) : 'The catalogue could not be reached: this is the list as it was last read.'}</div>` : '';
   if (!C.mods.length)
@@ -1076,7 +1088,7 @@ function launcherSettings() {
   const L = S.data.launcher;
   return `<section class="screen lsets"><h1 style="margin-bottom:22px">Settings</h1>
     <div class="lgrid"><div class="col">
-      ${S.data.launcher.system === 'android' ? '' : `<div class="panel"><h3 class="sec" aria-level="2">Playing</h3>
+      ${onPhone() ? '' : `<div class="panel"><h3 class="sec" aria-level="2">Playing</h3>
         ${choiceRow('While playing', '', 'whilePlaying', [['minimize', 'Hide the launcher'], ['stay', 'Keep it open'], ['close', 'Close it']])}</div>`}
       <div class="panel"><h3 class="sec" aria-level="2">Backups</h3>
         ${toggleRow('Back up before each game', '', 'copyBeforeGame')}
@@ -1102,8 +1114,8 @@ function applyLauncher() { document.body.classList.toggle('calm', systemCalm.mat
 if (systemCalm.addEventListener) systemCalm.addEventListener('change', applyLauncher);
 
 // ---- the game's options of a profile (the game's own lines, through the program)
-const TAB_NAMES = { 'VIDEO': 'Video', 'HD EFFECTS': 'HD effects', 'AUDIO': 'Audio', 'CONTROLS': 'Controls', 'SYSTEM': 'System', 'GAME FILE': 'New games' };
-const TAB_ORDER = ['VIDEO', 'HD EFFECTS', 'AUDIO', 'CONTROLS', 'SYSTEM', 'GAME FILE'];
+const TAB_NAMES = { 'TOUCH': 'Touch screen', 'VIDEO': 'Video', 'HD EFFECTS': 'HD effects', 'AUDIO': 'Audio', 'CONTROLS': 'Controls', 'SYSTEM': 'System', 'GAME FILE': 'New games' };
+const TAB_ORDER = ['TOUCH', 'VIDEO', 'HD EFFECTS', 'AUDIO', 'CONTROLS', 'SYSTEM', 'GAME FILE'];
 const isToggle = s => s.choices.length === 2 && s.choices[0] === 'Off' && s.choices[1] === 'On';
 
 async function loadOptions(id) {
@@ -1147,6 +1159,9 @@ function optionsOf(p) {
   if (!tabs.find(t => t.tab === S.optTab)) S.optTab = tabs[0].tab;
   const tab = tabs.find(t => t.tab === S.optTab);
   let sel = tab.settings.find(s => s.key === S.optSel) || tab.settings[0];
+  const helpOf = s => (s.choiceHelp && s.choiceHelp[s.current]) || s.help;
+  // (a phone has no room beside the list: the line touched shows its words under it)
+  const under = s => !onPhone() || s.key !== S.optSel ? '' : `<div class="ounder"><p>${esc(helpOf(s))}</p>${s.restart ? '<p class="accent">Takes effect when the game restarts.</p>' : ''}${s.original >= 0 ? `<p class="muted">Original game: ${esc(s.choices[s.original])}</p>` : ''}</div>`;
   let rows = '', group = null;
   for (const s of tab.settings) {
     if (s.group !== group) { group = s.group; if (group) rows += `<div class="ogroup">${esc(group)}</div>`; }
@@ -1155,10 +1170,9 @@ function optionsOf(p) {
       ? `<div class="seg2" role="group" aria-label="${esc(s.label)}">${[0, 1].map(v => `<button class="${s.current === v ? 'on' : ''}" aria-pressed="${s.current === v}" data-sv="${v}" ${s.current !== v ? `data-act="optToggle" data-k="${esc(s.key)}"` : ''}>${esc(s.choices[v] || (v ? 'On' : 'Off'))}</button>`).join('')}</div>`
       : `<div class="stepper" role="group" aria-label="${esc(s.label)}"><button data-act="optStep" data-k="${esc(s.key)}" data-d="-1" aria-label="${esc(s.label)}: previous choice" ${s.current <= 0 ? 'disabled' : ''}>◂</button>
           <span aria-live="polite">${esc(s.choices[s.current])}</span><button data-act="optStep" data-k="${esc(s.key)}" data-d="1" aria-label="${esc(s.label)}: next choice" ${s.current >= s.choices.length - 1 ? 'disabled' : ''}>▸</button></div>`;
-    rows += `<div class="orow ${s.key === sel.key ? 'sel' : ''}" data-act="optSel" data-k="${esc(s.key)}"><span>${esc(s.label)}${changed ? '<i class="dot" title="Not the original game\'s"></i>' : ''}${s.restart ? '<i class="rs">next start</i>' : ''}</span>${ctl}</div>`;
+    rows += `<div class="orow ${(onPhone() ? S.optSel : sel.key) === s.key ? 'sel' : ''}" data-act="optSel" data-k="${esc(s.key)}"><span>${esc(s.label)}${changed ? '<i class="dot" title="Not the original game\'s"></i>' : ''}${s.restart ? '<i class="rs">next start</i>' : ''}</span>${ctl}</div>${under(s)}`;
   }
-  const help = (sel.choiceHelp && sel.choiceHelp[sel.current]) || sel.help;
-  const side = `<div class="panel ohelp"><h2>${esc(sel.label)}</h2><p>${esc(help)}</p>
+  const side = onPhone() ? '' : `<div class="panel ohelp"><h2>${esc(sel.label)}</h2><p>${esc(helpOf(sel))}</p>
       ${sel.restart ? '<p class="accent" style="font-size:12px">Takes effect when the game restarts.</p>' : ''}
       ${sel.original >= 0 ? `<p class="muted" style="font-size:12px">Original game: ${esc(sel.choices[sel.original])}</p>` : ''}
       ${S.optTab === 'GAME FILE' ? '<p class="muted" style="font-size:12px;margin-top:10px">For new game files.</p>' : ''}</div>`;
@@ -1331,9 +1345,9 @@ const ACTS = {
     progressDlg.close(); progressDlg = null;
     if (d) setState(d); else refresh().catch(() => {});
   },
-  ptab(el) { S.ptab = el.dataset.t; S.optSel = null; location.hash = `profile/${S.profile}${S.ptab !== 'overview' ? '/' + S.ptab : ''}`; render(); document.querySelector('.main')?.scrollTo(0, 260); refocus(`button[data-act="ptab"][data-t="${S.ptab}"]`); },
+  ptab(el) { S.ptab = el.dataset.t; S.optSel = null; location.hash = `profile/${S.profile}${S.ptab !== 'overview' ? '/' + S.ptab : ''}`; render(); { const m = document.querySelector('.main'), bar = document.querySelector('.prof .ptabbar'); m?.scrollTo(0, onPhone() && bar ? bar.offsetTop : 260); } refocus(`button[data-act="ptab"][data-t="${S.ptab}"]`); },
   optTab(el) { S.optTab = el.dataset.t; S.optSel = null; render(); },
-  optSel(el) { if (S.optSel !== el.dataset.k) { S.optSel = el.dataset.k; S.keepScroll = true; render(); } },
+  optSel(el) { const k = el.dataset.k, again = S.optSel === k; if (!again || onPhone()) { S.optSel = again ? null : k; S.keepScroll = true; render(); } },
   optToggle(el) { const s = S.opt.tabs.find(t => t.tab === S.optTab).settings.find(x => x.key === el.dataset.k); choose(S.optTab, s.key, s.current ? 0 : 1); },
   optStep(el) { const s = S.opt.tabs.find(t => t.tab === S.optTab).settings.find(x => x.key === el.dataset.k); choose(S.optTab, s.key, Math.max(0, Math.min(s.choices.length - 1, s.current + +el.dataset.d))); },
   async optReset() {
@@ -1585,6 +1599,34 @@ document.addEventListener('input', e => {
 
 // Escape closes the card over the page (not while it works)
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.onbOpen && !document.querySelector('.dlg-bg:not(.onb-over)')) ACTS.onbCancel(); });
+
+// A phone's Back: closes what is open, else goes to the page this one was opened from; false when there is nothing left
+// to go back to (the app is left).
+window.__back = () => {
+  const dlg = [...document.querySelectorAll('.dlg-bg')].pop();
+  if (dlg || S.menuOpen || S.dataMenu || S.moreOpen) {
+    (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return true;
+  }
+  if (!S.data || firstRun() || S.page === 'home') return false;
+  if (S.page === 'mod') go(S.modFrom === 'browse' ? 'browse' : 'mods');
+  else if (S.page === 'profile' && S.ptab !== 'overview') { S.ptab = 'overview'; render(); }
+  else if (S.page === 'browse') go('mods');
+  else go(S.page === 'profile' ? 'profiles' : 'home');
+  return true;
+};
+// the ring around what has the focus: on a phone, only while a controller or a keyboard moves it
+document.addEventListener('keydown', e => { if (/^(Arrow|Tab)/.test(e.key)) document.documentElement.classList.add('keys'); }, true);
+document.addEventListener('pointerdown', () => document.documentElement.classList.remove('keys'), true);
+// a finger leaves the pointer's looks on what it touched: a phone has none of them
+if (document.documentElement.classList.contains('android'))
+  for (const sheet of document.styleSheets)
+    for (let i = sheet.cssRules.length - 1; i >= 0; i--) {
+      const rule = sheet.cssRules[i];
+      if (!rule.selectorText || !rule.selectorText.includes(':hover')) continue;
+      const left = rule.selectorText.split(/,(?![^(]*\))/).filter(x => !x.includes(':hover'));
+      if (left.length) rule.selectorText = left.join(','); else sheet.deleteRule(i);
+    }
 
 // no zoom, no browser keys: it must feel like a program
 document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });

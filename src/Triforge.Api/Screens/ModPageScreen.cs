@@ -13,7 +13,8 @@ namespace Triforge.Modding;
 /// whether it runs (or why not); then its description and its settings: a button per screen the mod made for itself
 /// (<see cref="ModContext.AddMenu(string, System.Func{ModScreen})"/>, opened over this page, closing it comes back
 /// here), or plainly that it has none. On the right, what its package says (its mod.json: license, the mods it needs,
-/// tags, the modding API, what changed in this version).
+/// tags, the modding API, what changed in this version). A page higher than the screen (a phone's, a small window's)
+/// scrolls; on a phone the settings come before the description.
 /// </summary>
 internal sealed class ModPageScreen : UiScreen
 {
@@ -23,6 +24,9 @@ internal sealed class ModPageScreen : UiScreen
     private readonly string _icon;
     private int _cursor;
     private readonly List<Rectangle> _rects = new();
+    private Rectangle _view;              // where the page is seen, and how far it is scrolled in it
+    private float _scroll, _pageH, _aboutH;
+    private bool _reveal;                 // the chosen button is brought into view
 
     public ModPageScreen(ModEntry entry, List<ModMenuEntry> screens)
     {
@@ -35,6 +39,9 @@ internal sealed class ModPageScreen : UiScreen
 
     public override bool ShowsGame => false;
 
+    internal override bool TouchSized => true;
+    internal override bool TouchBack => true;
+
     public override void Update(UiInput input)
     {
         if (input.Back)
@@ -42,12 +49,19 @@ internal sealed class ModPageScreen : UiScreen
             Close();
             return;
         }
+        float max = System.Math.Max(0, _pageH - _view.Height);
+        _scroll = System.Math.Clamp(_scroll - input.Wheel * 60 - input.Drag, 0, max);
         if (_screens.Count == 0 || !_entry.Loaded)
+        {
+            if (input.Up || input.Down)
+                _scroll = System.Math.Clamp(_scroll + (input.Down ? 60 : -60), 0, max);
             return;
+        }
         if (input.Up) _cursor = (_cursor + _screens.Count - 1) % _screens.Count;
         if (input.Down) _cursor = (_cursor + 1) % _screens.Count;
+        _reveal |= input.Up || input.Down;
         for (int i = 0; i < _rects.Count; i++)
-            if (_rects[i].Contains(input.Mouse))
+            if (_rects[i].Contains(input.Mouse) && _view.Contains(input.Mouse))
             {
                 if (input.MouseMoved) _cursor = i;
                 if (input.Click) { _cursor = i; ModScreens.Instance.Open(_screens[i]); return; }
@@ -73,7 +87,11 @@ internal sealed class ModPageScreen : UiScreen
         p.Panel(panel, _entry.Loaded ? UiTheme.Gold : UiTheme.Bad);
         float pad = 32 * S;
         float aboutW = System.Math.Min(420 * S, panel.Width * 0.36f);
-        float x = panel.X + pad, y = panel.Y + 24 * S, w = panel.Width - 3 * pad - aboutW;
+        _view = new Rectangle(panel.X + 1, panel.Y + 1, panel.Width - 2, panel.Height - 2);
+        _scroll = System.Math.Clamp(_scroll, 0, System.Math.Max(0, _pageH - _view.Height));
+        float start = panel.Y + 24 * S - _scroll;
+        float x = panel.X + pad, y = start, w = panel.Width - 3 * pad - aboutW;
+        p.Clip(_view);
 
         // ---- the top: the icon, big, beside the name
         int isz = (int)(112 * S);
@@ -88,7 +106,10 @@ internal sealed class ModPageScreen : UiScreen
         float tx = x + isz + 22 * S, tw = w - isz - 22 * S, ty = y + 2 * S;
         p.Text(p.Ellipsis(mod.Name, tw, UiTextSize.Title), tx, ty, UiTheme.Gold, UiTextSize.Title);
         ty += p.LineHeight(UiTextSize.Title) + 2 * S;
-        p.Text(p.Ellipsis(EngineTexts.ModsMeta.Format(mod.Version, mod.Author, mod.Id), tw, UiTextSize.Normal), tx, ty, UiTheme.Dim);
+        string meta = EngineTexts.ModsMeta.Format(mod.Version, mod.Author, mod.Id);
+        if (p.Measure(meta, UiTextSize.Normal).X > tw)   // (no room for all of it: its id is left out)
+            meta = EngineTexts.ModsMetaShort.Format(mod.Version, mod.Author);
+        p.Text(p.Ellipsis(meta, tw, UiTextSize.Normal), tx, ty, UiTheme.Dim);
         ty += p.LineHeight(UiTextSize.Normal) + 4 * S;
         string site = !string.IsNullOrWhiteSpace(_manifest?.Website) ? _manifest.Website : mod.Website;
         if (!string.IsNullOrWhiteSpace(site))
@@ -110,21 +131,22 @@ internal sealed class ModPageScreen : UiScreen
         }
         y = System.Math.Max(y + isz, ty + p.LineHeight(UiTextSize.Normal)) + 18 * S;
 
-        // ---- its description
+        // ---- its description (a phone: under the settings, all of it)
         p.Fill(new Rectangle((int)x, (int)y, (int)w, 1), UiTheme.PanelLine);
         y += 14 * S;
-        y += p.Paragraph(mod.Description, x, y, w, UiTheme.Text, UiTextSize.Normal, 6) + 22 * S;
+        if (!p.Touching)
+            y += p.Paragraph(mod.Description, x, y, w, UiTheme.Text, UiTextSize.Normal, 6) + 22 * S;
 
         // ---- its settings: buttons that say so, or plainly none
         _rects.Clear();
         p.Text(EngineTexts.ModsSettings, x, y, UiTheme.Gold, UiTextSize.Small);
         y += p.LineHeight(UiTextSize.Small) + 8 * S;
         if (!_entry.Loaded)
-            NoSettings(p, x, y, w, EngineTexts.ModsSettingsNotRunning);
+            y += NoSettings(p, x, y, w, EngineTexts.ModsSettingsNotRunning) + 10 * S;
         else if (_screens.Count == 0)
-            NoSettings(p, x, y, w, EngineTexts.ModsNoSettings);
+            y += NoSettings(p, x, y, w, EngineTexts.ModsNoSettings) + 10 * S;
         else
-            for (int i = 0; i < _screens.Count && y < panel.Bottom - 60 * S; i++)
+            for (int i = 0; i < _screens.Count; i++)
             {
                 var r = new Rectangle((int)x, (int)y, (int)System.Math.Min(w, 560 * S), (int)(60 * S));
                 _rects.Add(r);
@@ -138,10 +160,15 @@ internal sealed class ModPageScreen : UiScreen
                 p.Text(open, r.Right - 44 * S - ow, r.Y + (r.Height - p.LineHeight(UiTextSize.Small)) / 2, sel ? UiTheme.Gold : UiTheme.Faint, UiTextSize.Small);
                 p.Arrow(new Vector2(r.Right - 22 * S, r.Center.Y), 1, 12 * S, sel ? UiTheme.Gold : UiTheme.Faint);
                 y += 70 * S;
+                if (sel && _reveal)
+                    _scroll += System.Math.Min(0, r.Y - 8 * S - _view.Y) + System.Math.Max(0, r.Bottom + 8 * S - _view.Bottom);
             }
+        _reveal = false;
+        if (p.Touching)
+            y += 10 * S + p.Paragraph(mod.Description, x, y + 10 * S, w, UiTheme.Text, UiTextSize.Normal, 40);
 
         // ---- on the right: what its package says
-        var about = new Rectangle((int)(panel.Right - pad - aboutW), (int)(panel.Y + 24 * S), (int)aboutW, (int)(panel.Height - 48 * S));
+        var about = new Rectangle((int)(panel.Right - pad - aboutW), (int)start, (int)aboutW, (int)System.Math.Max(panel.Height - 48 * S, _aboutH));
         p.Round(about, UiTheme.BarBack * 0.6f, 12 * S);
         p.RoundFrame(about, UiTheme.Gold * 0.18f, 12 * S);
         float ax = about.X + 20 * S, ay = about.Y + 16 * S, aw = about.Width - 40 * S;
@@ -149,7 +176,7 @@ internal sealed class ModPageScreen : UiScreen
         ay += p.LineHeight(UiTextSize.Small) + 10 * S;
         void Fact(string key, string value)
         {
-            if (string.IsNullOrWhiteSpace(value) || ay > about.Bottom - 40 * S) return;
+            if (string.IsNullOrWhiteSpace(value)) return;
             p.Text(key, ax, ay, UiTheme.Dim, UiTextSize.Small);
             ay += p.LineHeight(UiTextSize.Small);
             ay += p.Paragraph(value, ax, ay, aw, UiTheme.Text, UiTextSize.Normal, 2) + 10 * S;
@@ -157,7 +184,7 @@ internal sealed class ModPageScreen : UiScreen
         Fact(EngineTexts.ModsLicense, _manifest?.License);
         var deps = (_manifest?.Dependencies is { Length: > 0 } md ? md : SafeDependencies(mod)) ?? System.Array.Empty<string>();
         Fact(EngineTexts.ModsNeeds, deps.Length > 0 ? string.Join(", ", deps) : EngineTexts.ModsNeedsNone);
-        if (_manifest?.Tags is { Length: > 0 } tags && ay < about.Bottom - 60 * S)
+        if (_manifest?.Tags is { Length: > 0 } tags)
         {
             p.Text(EngineTexts.ModsTags, ax, ay, UiTheme.Dim, UiTextSize.Small);
             ay += p.LineHeight(UiTextSize.Small) + 4 * S;
@@ -175,11 +202,25 @@ internal sealed class ModPageScreen : UiScreen
             ay += p.LineHeight(UiTextSize.Small) + 18 * S;
         }
         Fact(EngineTexts.ModsApi, SafeApi(mod));
-        if (!string.IsNullOrWhiteSpace(_manifest?.Changes) && ay < about.Bottom - 60 * S)
+        if (!string.IsNullOrWhiteSpace(_manifest?.Changes))
         {
             p.Text(EngineTexts.ModsChanges, ax, ay, UiTheme.Dim, UiTextSize.Small);
             ay += p.LineHeight(UiTextSize.Small);
-            p.Paragraph(_manifest.Changes, ax, ay, aw, UiTheme.Text, UiTextSize.Small, (int)((about.Bottom - 16 * S - ay) / p.LineHeight(UiTextSize.Small)));
+            float room = start + panel.Height - 64 * S - ay;   // (what the page has left without scrolling)
+            ay += p.Paragraph(_manifest.Changes, ax, ay, aw, UiTheme.Text, UiTextSize.Small,
+                p.Touching ? 40 : System.Math.Max(4, (int)(room / p.LineHeight(UiTextSize.Small)))) + 10 * S;
+        }
+        _aboutH = ay + 6 * S - start;
+        p.Clip(null);
+
+        // ---- the page's length, its bar
+        _pageH = System.Math.Max(System.Math.Max(y, start + _aboutH) - start + 48 * S, panel.Height - 2);
+        if (_pageH > _view.Height + 1)
+        {
+            float trackH = panel.Height - 16 * S, thumbH = System.Math.Max(24 * S, trackH * _view.Height / _pageH);
+            float thumbY = panel.Y + 8 * S + (trackH - thumbH) * _scroll / (_pageH - _view.Height);
+            p.Fill(new Rectangle((int)(panel.Right - 12 * S), (int)(panel.Y + 8 * S), (int)(4 * S), (int)trackH), UiTheme.BarBack);
+            p.Fill(new Rectangle((int)(panel.Right - 12 * S), (int)thumbY, (int)(4 * S), (int)thumbH), UiTheme.Gold * 0.8f);
         }
 
         if (_rects.Count > 0)
@@ -189,7 +230,7 @@ internal sealed class ModPageScreen : UiScreen
     }
 
     // No settings: a quiet box that says so, its sliders greyed.
-    private static void NoSettings(UiPainter p, float x, float y, float w, string text)
+    private static float NoSettings(UiPainter p, float x, float y, float w, string text)
     {
         float S = p.S;
         float tw = p.Measure(text, UiTextSize.Normal).X;
@@ -197,6 +238,7 @@ internal sealed class ModPageScreen : UiScreen
         p.RoundFrame(r, UiTheme.PanelLine, 12 * S);
         Sliders(p, new Vector2(r.X + 34 * S, r.Center.Y), 15 * S, UiTheme.Faint * 0.8f);
         p.Paragraph(text, r.X + 64 * S, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, r.Width - 76 * S, UiTheme.Faint, UiTextSize.Normal, 2);
+        return r.Height;
     }
 
     // The settings' sign: three lines, each with its knob.

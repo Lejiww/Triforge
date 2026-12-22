@@ -207,10 +207,10 @@ internal sealed class PixelStudio : Border
     private void OnKey(object s, KeyEventArgs e)
     {
         if (e.Source is TextBox) return;
-        bool ctrl = e.KeyModifiers == KeyModifiers.Control;
+        bool ctrl = e.KeyModifiers.AsCtrl() == KeyModifiers.Control;
         if (ctrl && e.Key == Key.Z) { _ = Step(true); e.Handled = true; }
         else if (ctrl && e.Key == Key.Y) { _ = Step(false); e.Handled = true; }
-        else if (e.KeyModifiers == KeyModifiers.None)
+        else if (e.KeyModifiers.AsCtrl() == KeyModifiers.None)
         {
             if (e.Key == Key.B) SetTool(Tool.Pencil);
             else if (e.Key == Key.E) SetTool(Tool.Eraser);

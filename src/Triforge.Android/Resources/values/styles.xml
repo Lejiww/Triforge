@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="page">#21190F</color>
+  <!-- the launcher: its page's color from the first moment, under the system's bars too -->
+  <style name="Launcher" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/page</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+  </style>
+</resources>

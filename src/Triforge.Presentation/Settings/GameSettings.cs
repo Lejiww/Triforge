@@ -62,13 +62,23 @@ internal static class GameSettings
     public static event Action Changed;
 
     private static readonly string[] kOnOff = { "Off", "On" };
+    private static readonly int[] kOpacities = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 }, kSizes = { 70, 80, 90, 100, 110, 120, 130 };
 
     public const string GameFileTab = "GAME FILE";
 
     /// <summary>Menu tabs; MODS only shows when there are mods in the Mods folder.</summary>
     public static string[] Tabs => s_modLines.Count != 0 ? kTabsWithMods : kTabs;
-    private static readonly string[] kTabs = { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
-    private static readonly string[] kTabsWithMods = { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM", "MODS" };
+    private static readonly string[] kTabs = Input.TouchPad.Exists
+        ? new[] { GameFileTab, "TOUCH", "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" }
+        : new[] { GameFileTab, "VIDEO", "HD EFFECTS", "AUDIO", "CONTROLS", "SYSTEM" };
+    private static readonly string[] kTabsWithMods = kTabs.Append("MODS").ToArray();
+
+    // What a phone or a tablet has not: a window, video modes, a keyboard's turbo key, the mod makers' tools (its touch
+    // buttons, where a player has them, are the TOUCH tab's)
+    private static readonly string[] kNotOnTouch = { "WindowSize", "WindowScale", "Fullscreen", "VSync", "TurboKey", "DebugMode" };
+    private static readonly string[] kOnlyOnTouch = { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout", "TouchFollow", "TouchVibration", "TouchFast" };
+
+    private static bool OnThisSystem(Setting s) => !(Input.TouchPad.Exists ? kNotOnTouch : kOnlyOnTouch).Contains(s.Key);
 
     // MODS tab: one line per mod found, opening its page (information and the mod's own screens).
     private static readonly List<Setting> s_modLines = new();
@@ -82,7 +92,8 @@ internal static class GameSettings
         if (name == "MODS")
             return new List<Setting>(s_modLines);
         var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly));
-        l.Add(ResetLine(tab));
+        if (name != "TOUCH")   // (the original game had none of it)
+            l.Add(ResetLine(tab));
         return l;
     }
 
@@ -97,7 +108,9 @@ internal static class GameSettings
         (GameFileTab, "The world", new[] { "OpenWorld", "MapFog", "MirrorToDarkworld", "MushroomOnce" }),
         (GameFileTab, "On the screen", new[] { "ShowMaxItemsInYellow", "CarriedObjectsOnTop", "DisableLowHealthBeep" }),
         (GameFileTab, "Bug fixes", new[] { "MiscBugFixes", "GameChangingBugFixes" }),
-        ("VIDEO", "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
+        ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
+        ("TOUCH", "Playing", new[] { "TouchFollow", "TouchVibration", "TouchFast" }),
+        ("VIDEO", Input.TouchPad.Exists ? "The screen" : "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
         ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
         ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
@@ -249,6 +262,12 @@ internal static class GameSettings
         Get = () => Math.Max(0, Array.IndexOf(values, get())), Set = v => set(values[v]), Original = original,
     };
 
+    // A counter in the picture's corner, or in the window's title where there is a window.
+    private static Setting Counter(string key, string label, Func<CounterPlace> get, Action<CounterPlace> set, string help) => Input.TouchPad.Exists
+        ? Toggle("VIDEO", key, label, () => get() == CounterPlace.Screen, v => set(v ? CounterPlace.Screen : CounterPlace.Off), help + " It is in the top right corner.")
+        : Pick("VIDEO", key, label, new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen }, get, set,
+            help + " Title puts it in the window title and Screen in the top right corner.", original: 0);
+
     private static List<Setting> Build() => new List<Setting>
     {
         // ---- GAME FILE: how the game plays, each game file its own (the game's [Features]) ----
@@ -296,7 +315,7 @@ internal static class GameSettings
             "Size of the game window as a multiple of the Super Nintendo picture. Bigger values give a bigger window. Choosing one sets Resolution back to Auto."),
         Resolution(),
         Toggle("VIDEO", "FillScreen", "Fill screen", () => G.Display.FillScreen, v => G.Display.FillScreen = v,
-            "Scales the picture to fill the window or the screen. Off keeps every pixel exactly the same size which can leave black borders around the picture.", original: -1),
+            (Input.TouchPad.Exists ? "Scales the picture to fill the screen." : "Scales the picture to fill the window or the screen.") + " Off keeps every pixel exactly the same size which can leave black borders around the picture.", original: -1),
         Toggle("VIDEO", "Fullscreen", "Fullscreen", () => G.Display.Fullscreen, v => G.Display.Fullscreen = v,
             "Shows the game on the whole screen instead of in a window.", original: -1),
         Pick("VIDEO", "Filter", "Filter", Shaders.FilterLabels, Shaders.FilterNames, () => G.Display.Filter ?? "", v => G.Display.Filter = v,
@@ -305,7 +324,7 @@ internal static class GameSettings
             null, original: 0),
         Pick("VIDEO", "FpsLimit", "FPS limit", new[] { "30", "50", "60", "90", "120", "144", "160", "Max" }, new[] { 30, 50, 60, 90, 120, 144, 160, 0 },
             () => G.Display.FpsLimit, v => G.Display.FpsLimit = v,
-            "Most pictures shown per second. The game always runs at its normal speed of sixty frames per second whatever you pick. Max draws as fast as the computer can and never waits for the screen.", original: 2),
+            "Most pictures shown per second. The game always runs at its normal speed of sixty frames per second whatever you pick. Max draws as fast as it can and never waits for the screen.", original: 2),
         Toggle("VIDEO", "VSync", "VSync", () => G.Display.VSync, v => G.Display.VSync = v,
             "Waits for the screen to refresh before showing a picture so no tearing line appears. The FPS can then not go past the refresh rate your screen really uses.", original: -1),
         Toggle("VIDEO", "MotionSmoothing", "Motion smoothing", () => G.Display.MotionSmoothing, v => G.Display.MotionSmoothing = v,
@@ -318,19 +337,42 @@ internal static class GameSettings
         Toggle("VIDEO", "WideCamera", "Wide camera", () => G.Effects.WideCamera, v => G.Effects.WideCamera = v,
             "With a wide or taller screen the view stays inside the current area at its edges so no black band shows. Link is then off center near the edges."),
         HairColor(),
-        Pick("VIDEO", "ShowFps", "Show FPS", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+        Counter("ShowFps", "Show FPS",
             () => G.Display.ShowFps, v => G.Display.ShowFps = v,
-            "Frames per second of the display. How many pictures your screen shows each second. Title puts it in the window title and Screen in the top right corner.", original: 0),
-        Pick("VIDEO", "ShowPlayTime", "Show play time", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+            "Frames per second of the display. How many pictures your screen shows each second."),
+        Counter("ShowPlayTime", "Show play time",
             () => G.Display.ShowPlayTime, v => G.Display.ShowPlayTime = v,
-            "The time played on the game file, as the FPS are shown. It stops while the game is paused. Title puts it in the window title and Screen in the top right corner. A plus after it: the game file was begun before its time was counted.", original: 0),
+            "The time played on the game file, as the FPS are shown. It stops while the game is paused. A plus after it: the game file was begun before its time was counted."),
         Pick("VIDEO", "MenuTextSize", "Menu text size", new[] { "Normal", "Large", "Larger" }, new[] { 100, 115, 130 },
             () => G.Display.MenuTextSize >= 130 ? 130 : G.Display.MenuTextSize >= 115 ? 115 : 100, v => G.Display.MenuTextSize = v,
-            "The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. Larger reads better from a sofa or on a handheld. The game's own text and its HUD keep their size."),
+            "The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. Larger reads better from a sofa or on a small screen. The game's own text and its HUD keep their size."),
         ButtonsLine(),
-        Pick("VIDEO", "ShowUps", "Show UPS", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
+        Counter("ShowUps", "Show UPS",
             () => G.Display.ShowUps, v => G.Display.ShowUps = v,
-            "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed. Title puts it in the window title and Screen in the top right corner.", original: 0),
+            "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed."),
+
+        // ---- TOUCH: the buttons over the game (a phone, a tablet) ----
+        Pick("TOUCH", "TouchButtons", "Buttons on the screen", new[] { "Auto", "Always", "Never" },
+            new[] { TouchButtons.Auto, TouchButtons.Always, TouchButtons.Never }, () => G.Touch.Buttons, v => G.Touch.Buttons = v,
+            "The Super Nintendo's buttons drawn over the game. Auto hides them while a controller is connected. With Never, the system's Back opens the pause menu."),
+        Pick("TOUCH", "TouchOpacity", "Opacity", kOpacities.Select(o => o + "%").ToArray(), kOpacities,
+            () => Math.Clamp((G.Touch.Opacity + 5) / 10 * 10, 10, 100), v => G.Touch.Opacity = v,
+            "How much the buttons hide the game under them: 10% lets almost everything through, 100% is solid."),
+        Pick("TOUCH", "TouchSize", "Button size", kSizes.Select(o => o + "%").ToArray(), kSizes,
+            () => Math.Clamp((G.Touch.Size + 5) / 10 * 10, 70, 130), v => G.Touch.Size = v,
+            "How big the buttons are."),
+        new Setting
+        {
+            Tab = "TOUCH", Key = "TouchLayout", Label = "Move the buttons", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+            Run = () => UiScreens.Open(new TouchLayoutScreen()),
+            Help = "Drag the cross and each group of buttons where your thumbs want them.",
+        },
+        Toggle("TOUCH", "TouchFollow", "Cross under the thumb", () => G.Touch.FollowThumb, v => G.Touch.FollowThumb = v,
+            "The cross comes under your thumb wherever it lands on the left of the screen, and follows it. Off, the cross stays in its place.", original: -1),
+        Toggle("TOUCH", "TouchVibration", "Vibration", () => G.Touch.Vibration, v => G.Touch.Vibration = v,
+            "A light tap under the finger for each button pressed. The phone's own vibration settings still apply.", original: -1),
+        Toggle("TOUCH", "TouchFast", "Fast-forward button", () => G.Touch.FastForward, v => G.Touch.FastForward = v,
+            "One more button: touch it and the game runs faster, touch it again and it is back to normal. Turbo speed (Controls) sets how fast. The achievements earned after using it are not marked clean until the game file is opened again.", original: -1),
 
         // ---- HD EFFECTS ----
         Pick("HD EFFECTS", "WorldMap", "World map", new[] { "Original", "Original HD", "Real world", "Parchment" },
@@ -388,11 +430,11 @@ internal static class GameSettings
         // ---- CONTROLS ----
         Pick("CONTROLS", "GameSpeed", "Game speed", new[] { "Normal", "x2" }, new[] { 1, 2 }, () => G.Controls.GameSpeed >= 2 ? 2 : 1,
             v => G.Controls.GameSpeed = v,
-            "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. The turbo key still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again.", original: 0),
+            "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. " + (Input.TouchPad.Exists ? "The fast-forward button" : "The turbo key") + " still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again.", original: 0),
         Toggle("CONTROLS", "TurboKey", "Turbo key", () => G.Controls.TurboKey, v => G.Controls.TurboKey = v,
             "While the key left of the one key is held the game runs faster as set by Turbo speed. On a French keyboard it is the square key under Escape. Holding it while a game file is played means the achievements earned after it are not marked clean until the game file is opened again."),
         Pick("CONTROLS", "TurboSpeed", "Turbo speed", new[] { "x2", "x4", "x8" }, new[] { 2, 4, 8 }, () => G.Controls.TurboSpeed, v => G.Controls.TurboSpeed = v,
-            "How much faster the game runs while the turbo key is held. Two four or eight times the normal speed. The sound plays faster too like a fast forward.", original: 1),
+            (Input.TouchPad.Exists ? "How much faster the game runs with the fast-forward button. Two four" : "How much faster the game runs while the turbo key is held. Two four") + " or eight times the normal speed. The sound plays faster too like a fast forward.", original: 1),
         Toggle("CONTROLS", "StickAsDpad", "Stick moves Link", () => G.Controls.StickAsDpad,
             v => { G.Controls.StickAsDpad = v; Triforge.Presentation.Input.InputBindings.StickAsDpad = v; },
             "A controller's left stick moves Link as the cross does. Off: only the cross moves him.", original: 1),
@@ -409,7 +451,7 @@ internal static class GameSettings
         Toggle("SYSTEM", "DimFlashes", "Dim flashes", () => G.System.DimFlashes, v => G.System.DimFlashes = v,
             "Softens the bright full screen flashes such as lightning like in the Virtual Console releases. Easier on the eyes."),
         DebugLine(),
-    }.Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
+    }.Where(OnThisSystem).Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
 
     // The keyboard key and the controller input of each SNES button: a screen of its own.
     private static Setting ButtonsLine() => new Setting
@@ -417,7 +459,9 @@ internal static class GameSettings
         Tab = "CONTROLS", Key = "Buttons", Label = "Change buttons", Choices = new[] { "Open" },
         Get = () => 0, Set = v => { },
         Run = () => UiScreens.Open(new ButtonsScreen()),
-        Help = "The keyboard key and the controller button of each Super Nintendo button, and the inputs that open the pause menu. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
+        Help = Input.TouchPad.Exists
+            ? "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, and which opens the pause menu. The buttons on the screen have their own tab, Touch."
+            : "The keyboard key and the controller button of each Super Nintendo button, and the inputs that open the pause menu. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
     };
 
     // The lines that only work with another one (or a choice of another): their parent's key, or a test of their own.
@@ -438,7 +482,7 @@ internal static class GameSettings
                 Parent("EnhWater"); break;
             case "EnhWaterFoam": Parent("EnhWater", "EnhWaterSurface"); break;
             case "EnhAmbience": Parent("EnhLights"); break;
-            case "TurboSpeed": Parent("TurboKey"); break;
+            case "TurboSpeed": Parent(Input.TouchPad.Exists ? "TouchFast" : "TurboKey"); break;
             case "MotionSmoothing":
                 s.Applies = () => G.Display.FpsLimit == 0 || G.Display.FpsLimit > 60;
                 s.Needs = () => EngineTexts.OptionsNeedsFps.Text;

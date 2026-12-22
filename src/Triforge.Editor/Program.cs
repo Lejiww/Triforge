@@ -61,6 +61,7 @@ public sealed class App : Application
 
     public override void Initialize()
     {
+        SystemKeys.Install();
         // Fluent's controls in the launcher's colours (its "Evening"), then the editor's own look (Theme.axaml)
         var fluent = new FluentTheme();
         fluent.Palettes[Avalonia.Styling.ThemeVariant.Dark] = new ColorPaletteResources

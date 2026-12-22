@@ -643,7 +643,7 @@ public sealed partial class MainWindow
         // (before the list's own keys: Alt+Up / Down would move its selection)
         list.AddHandler(Avalonia.Input.InputElement.KeyDownEvent, (_, e) =>
         {
-            bool ctrl = e.KeyModifiers == Avalonia.Input.KeyModifiers.Control, alt = e.KeyModifiers == Avalonia.Input.KeyModifiers.Alt;
+            bool ctrl = e.KeyModifiers.AsCtrl() == Avalonia.Input.KeyModifiers.Control, alt = e.KeyModifiers.AsCtrl() == Avalonia.Input.KeyModifiers.Alt;
             switch (e.Key)
             {
                 case Avalonia.Input.Key.Enter: case Avalonia.Input.Key.Space when !ctrl: Edit(); break;
@@ -661,7 +661,7 @@ public sealed partial class MainWindow
             }
             e.Handled = true;
         }, Avalonia.Interactivity.RoutingStrategies.Tunnel);
-        MenuItem Item(string text, Action a, string key = null) { var m = new MenuItem { Header = text, InputGesture = key == null ? null : Avalonia.Input.KeyGesture.Parse(key) }; m.Click += (_, _) => a(); return m; }
+        MenuItem Item(string text, Action a, string key = null) { var m = new MenuItem { Header = text, InputGesture = key == null ? null : SystemKeys.Gesture(key) }; m.Click += (_, _) => a(); return m; }
         list.ContextMenu = new ContextMenu
         {
             Items =

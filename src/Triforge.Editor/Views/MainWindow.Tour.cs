@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         ("menu", "The menus", "Everything else is in the menus: File (save, check my game, share it), Edit, View (the grid, the marks, the areas beside), Mode (layers, tools), Map, Tools, Game. Help > Keys (F1): every key."),
     };
 
-    private string SettingsFile => Path.Combine(GameFolder, "LauncherData", "editor-settings.json");
+    private string SettingsFile => Path.Combine(PlayerFiles, "LauncherData", "editor-settings.json");
 
     private sealed class EditorSettings { public bool TourSeen { get; set; } }
 

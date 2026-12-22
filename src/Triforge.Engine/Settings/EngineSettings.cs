@@ -1,3 +1,5 @@
+using System;
+
 namespace Triforge.Engine.Settings;
 
 /// <summary>
@@ -11,6 +13,7 @@ public sealed class EngineSettings
     public EffectSettings Effects { get; set; } = new();
     public AudioSettings Audio { get; set; } = new();
     public ControlSettings Controls { get; set; } = new();
+    public TouchSettings Touch { get; set; } = new();
     public SystemSettings System { get; set; } = new();
     public GameFileOptions NewGameDefaults { get; set; } = new();
 }
@@ -24,7 +27,8 @@ public sealed class DisplaySettings
     /// <summary>The window as a multiple of the SNES picture (1-6), with Resolution "auto".</summary>
     public int WindowScale { get; set; } = 3;
     public bool Fullscreen { get; set; }
-    public bool FillScreen { get; set; }
+    /// <summary>The largest picture of its shape, not a whole multiple of the SNES's (a phone or a tablet: its screen is small).</summary>
+    public bool FillScreen { get; set; } = OperatingSystem.IsAndroid();
     public bool VSync { get; set; }
     /// <summary>Pictures per second, 0 for no limit; the game itself stays at 60 frames per second.</summary>
     public int FpsLimit { get; set; } = 60;
@@ -113,6 +117,26 @@ public sealed class ControlSettings
     public bool TurboKey { get; set; } = true;
     /// <summary>2, 4 or 8 times the normal speed while the turbo key is held.</summary>
     public int TurboSpeed { get; set; } = 4;
+}
+
+public enum TouchButtons { Auto, Always, Never }
+
+/// <summary>The buttons drawn over the game on a touch screen (a phone, a tablet).</summary>
+public sealed class TouchSettings
+{
+    /// <summary>When they show: Auto, while no controller is connected.</summary>
+    public TouchButtons Buttons { get; set; }
+    /// <summary>10 (barely seen) to 100 (solid).</summary>
+    public int Opacity { get; set; } = 40;
+    /// <summary>In percent of the usual size: 70 to 130.</summary>
+    public int Size { get; set; } = 100;
+    /// <summary>The cross goes under the thumb wherever it lands on the left of the screen.</summary>
+    public bool FollowThumb { get; set; }
+    public bool Vibration { get; set; }
+    /// <summary>A button more: the game at the turbo speed.</summary>
+    public bool FastForward { get; set; }
+    /// <summary>The groups the player moved ("Cross 3,-10; Menu 0,5": hundredths of the screen's height); "" the usual places.</summary>
+    public string Layout { get; set; } = "";
 }
 
 public sealed class SystemSettings

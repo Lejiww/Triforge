@@ -19,7 +19,7 @@ public static class GameLog
 
     public static void Initialize(string path = null)
     {
-        _logPath = path ?? Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "zelda_debug.log");
+        _logPath = path ?? Path.Combine(GameFolders.Data, "zelda_debug.log");
         try
         {
             _writer = new StreamWriter(_logPath, false) { AutoFlush = true };

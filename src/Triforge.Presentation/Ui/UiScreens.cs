@@ -50,6 +50,10 @@ public sealed class UiInput
     public bool RightClick { get; internal set; }
     /// <summary>The left mouse button held down.</summary>
     public bool MouseDown { get; internal set; }
+    /// <summary>What <see cref="Click"/> says came from a finger: it points at nothing between two touches.</summary>
+    internal bool Touch { get; set; }
+    /// <summary>The pixels a finger dragged the page this frame (+ down), for a screen that scrolls by the pixel (<see cref="UiScreen.DragStep"/> 0).</summary>
+    internal float Drag { get; set; }
     /// <summary>The characters typed this frame (the system's keyboard layout, accents included; no control character).</summary>
     public string Text { get; internal set; } = "";
     /// <summary>The keyboard's whole state, for screens that need more (a key to bind, a shortcut).</summary>
@@ -110,6 +114,27 @@ public abstract class UiScreen
     /// on top. Ctrl+I still toggles the inspector.
     /// </summary>
     public virtual bool TakesKeyboard => false;
+
+    /// <summary>
+    /// An engine's screen, made for the fingers too: on a touch system everything on it is a little bigger, the pad drawn over
+    /// the game leaves the screen, and a tap is a click. (A mod's screen keeps the pad: its size is the design's.)
+    /// </summary>
+    internal virtual bool TouchSized => false;
+
+    /// <summary>A <see cref="TouchSized"/> screen with no button of its own to leave it: one is drawn at its foot, in the keys' help's place.</summary>
+    internal virtual bool TouchBack => false;
+
+    /// <summary>The finger drags something of it (a color, a button): it is the mouse, held; else a drag scrolls.</summary>
+    internal virtual bool TakesDrag => false;
+
+    /// <summary>On a touch screen it is drawn between the buttons, one column of them on each side (a mod's own screen: Input.TouchPad.Column).</summary>
+    internal virtual bool TouchColumns => false;
+
+    /// <summary>The screens under it are not drawn: the game alone behind it, not dimmed.</summary>
+    internal virtual bool Alone => false;
+
+    /// <summary>The pixels of a drag that are one step of the wheel (0: the screen scrolls by the pixel, <see cref="UiInput.Drag"/>).</summary>
+    internal virtual float DragStep => 0;
 }
 
 /// <summary>
@@ -257,20 +282,58 @@ internal static class UiScreens
             return;
         var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight, TextZoom = TextZoom };
         p.Begin();
+        float design = p.S;
         var bottom = s_stack[0];
-        if (bottom.ShowsGame && bottom.DimsGame)
+        bool alone = Top.Alone;
+        if (bottom.ShowsGame && bottom.DimsGame && !alone)
             p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0, 160));
-        foreach (var s in s_stack.ToArray())
+        foreach (var s in alone ? new[] { Top } : s_stack.ToArray())
         {
             p.Alpha = (float)Math.Min(1, s.Age / 0.18);   // a quick fade in
-            try { s.Draw(p); }
+            int column = s.TouchColumns ? Input.TouchPad.Column : 0;
+            if (column > 0 && !s.ShowsGame)
+                p.Fill(new Rectangle(0, 0, p.Width, p.Height), UiTheme.BarBack);
+            p.Between(column);
+            if (column == 0)
+                p.S = s.TouchSized ? design * TouchZoom(design) : design;
+            Scale = p.S;
+            p.Touching = s.TouchSized && Input.TouchPad.Touching;
+            try
+            {
+                s.Draw(p);
+                if (s == Top)
+                    DrawBack(p, s);
+            }
             catch (Exception ex)
             {
                 Fail(s, "Draw", ex);
                 s.Close();
             }
         }
+        p.Between(0);
         p.End();
+    }
+
+    /// <summary>The scale (<see cref="UiPainter.S"/>) the top screen was last drawn with.</summary>
+    internal static float Scale { get; private set; } = 1;
+
+    // A finger is bigger than a pointer: the engine's screens on a phone, as big as its height allows.
+    private static float TouchZoom(float design) =>
+        Input.TouchPad.Exists ? Math.Clamp(0.7f * Input.TouchPad.Density / design, 1, 1.45f) : 1;
+
+    private static Rectangle s_back;
+
+    // The way out of a full screen touched with the fingers, where the keys' help is with a controller.
+    private static void DrawBack(UiPainter p, UiScreen s)
+    {
+        s_back = Rectangle.Empty;
+        if (!p.Touching || !s.TouchBack)
+            return;
+        float S = p.S, h = 46 * S, w = p.Measure(EngineTexts.HintBack, UiTextSize.Normal).X + 78 * S;
+        s_back = new Rectangle((int)(44 * S), (int)(p.Height - 55 * S), (int)w, (int)h);
+        p.Fill(s_back, UiTheme.Row);
+        p.Triangle(new Vector2(s_back.X + 24 * S, s_back.Center.Y), -1, 14 * S, UiTheme.Gold);
+        p.Text(EngineTexts.HintBack, s_back.X + 44 * S, s_back.Y + (h - p.LineHeight(UiTextSize.Normal)) / 2, UiTheme.Text, UiTextSize.Normal);
     }
 
     /// <summary>The screens' text size (the options' Menu text size): 1, 1.15 or 1.3.</summary>
@@ -368,6 +431,7 @@ internal static class UiScreens
             s_prevBits = bits;
             s_prevMenu = menu;
             s_held = -2;
+            s_speed = 0;
         }
         var mouse = active ? Mouse.GetState() : s_prevMouse;
         bool K(Keys k) => kb.IsKeyDown(k) && !s_prevKb.IsKeyDown(k);
@@ -422,6 +486,77 @@ internal static class UiScreens
         s_prevBits = bits;
         s_prevMenu = menu;
         s_prevMouse = mouse;
+        if (Input.TouchPad.Exists && active)
+            Fingers(input, seconds);
         return input;
+    }
+
+    private static float s_lastY, s_dragged, s_speed;
+    private static bool s_stopped;   // this touch only stopped the page running on
+    private static UiScreen s_touched;   // the screen this touch began on: what it closed or opened is not touched by it
+
+    // A finger on a screen: a tap is a click where it began, a drag scrolls (the page runs on a little when let go).
+    private static void Fingers(UiInput input, double seconds)
+    {
+        var f = Input.TouchPad.Finger;
+        var top = Top;
+        if (f.Pressed)
+            s_touched = top;
+        if ((f.Down || f.Released) && s_touched != top)
+            return;
+        if (top.TakesDrag)
+        {
+            if (f.Down || f.Released)
+            {
+                input.Mouse = f.At.ToPoint();
+                input.MouseMoved = input.Touch = true;
+                input.MouseDown = f.Down;
+                input.Click = f.Pressed;
+            }
+            return;
+        }
+        float moved = 0;
+        if (f.Pressed)
+        {
+            s_lastY = f.At.Y;
+            s_stopped = Math.Abs(s_speed) > 200;
+            s_speed = s_dragged = 0;
+        }
+        else if (f.Down && f.Moved)
+        {
+            moved = f.At.Y - s_lastY;
+            s_lastY = f.At.Y;
+            if (seconds > 0)
+                s_speed = MathHelper.Lerp(s_speed, moved / (float)seconds, 0.35f);
+        }
+        else if (f.Released && !f.Moved && !s_stopped)
+        {
+            input.Mouse = f.Start.ToPoint();
+            if (top.TouchColumns)
+                input.Mouse = new Point(input.Mouse.X - Input.TouchPad.Column, input.Mouse.Y);
+            input.Click = input.MouseMoved = input.Touch = true;
+            if (s_back.Contains(input.Mouse))
+            {
+                input.Click = input.MouseMoved = false;
+                input.Back = true;
+            }
+        }
+        else if (!f.Down && s_speed != 0)
+        {
+            moved = s_speed * (float)seconds;
+            s_speed *= MathF.Exp(-4 * (float)seconds);
+            if (Math.Abs(s_speed) < 60)
+                s_speed = 0;
+        }
+        if (moved == 0)
+            return;
+        input.Drag = moved;
+        if (top.DragStep > 0)
+        {
+            s_dragged += moved;
+            int steps = (int)(s_dragged / top.DragStep);
+            s_dragged -= steps * top.DragStep;
+            input.Wheel += steps;
+        }
     }
 }

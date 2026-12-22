@@ -61,6 +61,17 @@ The pause menu, the options, the achievements and the mods' pages are driven the
 
 The mouse works too: pointing chooses, a click confirms, the wheel scrolls. A direction held repeats. The SNES buttons are read through your own bindings; the keyboard keys of this table always work.
 
+## On a touch screen
+
+On Android the Super Nintendo's buttons are drawn over the game: the cross on the left, A B X Y on the right, L and R above
+them, Select and Start, and a button with three bars which opens the pause menu. The phone's Back does the same as that
+last one. They leave the screen while a controller is connected.
+
+In the menus, tap a line to choose it and drag the page to scroll it. In a mod's own screen, the buttons stand on both
+sides of it: use them, or tap the screen itself.
+
+Where the buttons are, their size and their opacity are options: see [Game Options](Game-Options#touch).
+
 ## The controller's stick and dead zone
 
 Both are in the options, tab CONTROLS, group **Controller**:

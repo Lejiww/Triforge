@@ -52,7 +52,7 @@ public sealed class Overlays
         foreach (var (text, center, height) in Presentation.Input.TouchPad.Labels())
         {
             var size = font.MeasureString(text);
-            _spriteBatch.DrawString(font, text, center, Color.White * 0.8f, 0, size / 2, height / size.Y, SpriteEffects.None, 0);
+            _spriteBatch.DrawString(font, text, center, Color.White * Presentation.Input.TouchPad.LetterAlpha, 0, size / 2, height / size.Y, SpriteEffects.None, 0);
         }
         _spriteBatch.End();
     }

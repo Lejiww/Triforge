@@ -39,10 +39,11 @@ on your computer. Every official version is played: USA, Europe, France, Germany
    | System | File |
    |---|---|
    | Windows 10 and 11 | `win-x64-setup.exe`, or `win-x86-setup.exe` for a 32-bit Windows (a `.zip` of each needs no installation) |
-   | macOS | `osx-arm64.tar.gz` (Apple silicon) or `osx-x64.tar.gz` (Intel) |
-   | Linux (x64) | `linux-x64.tar.gz`: Ubuntu 24.04, Debian 13, Fedora 39 or later, with WebKitGTK 4.1 |
+   | macOS 14 and later | `osx-arm64.tar.gz` (Apple silicon) or `osx-x64.tar.gz` (Intel) |
+   | Linux (x64), SteamOS | `linux-x64.flatpak`, for any distribution with Flatpak |
+   | Linux without Flatpak | `linux-x64.tar.gz`: Ubuntu 24.04, Debian 13, Fedora 39 or later, with WebKitGTK 4.1 |
    | Android 8 and later | `android.apk`: the game with touch controls or a controller, and the launcher; the GD Editor is on computers only |
-2. Start the launcher (`Launcher/TriforgeLauncher` in the archives), and give it your ROM of the game when it asks.
+2. Install it ([how, on each system](docs/wiki/Installing.md)), start it, and give it your ROM of the game when it asks.
 3. Choose a profile and press **Play**.
 
 The [player's guide](docs/wiki/Player-Guide.md) covers profiles, mods, options, controls, saves and playing online.

@@ -22,11 +22,14 @@ public sealed class UiPainter
     private int _poolUsed;
 
     /// <summary>The window's width, pixels.</summary>
-    public int Width { get; }
+    public int Width { get; private set; }
     /// <summary>The window's height, pixels.</summary>
     public int Height { get; }
     /// <summary>The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it.</summary>
-    public float S { get; }
+    public float S { get; internal set; }
+
+    /// <summary>The screen is touched, with no controller: no keys' help, no button drawn beside the tabs.</summary>
+    internal bool Touching { get; set; }
     /// <summary>The opacity everything is drawn with, 0 to 1 (1: opaque); the screens' fades set it.</summary>
     public float Alpha { get; set; } = 1;
     /// <summary>The screens' clock in seconds, to animate with.</summary>
@@ -70,10 +73,31 @@ public sealed class UiPainter
         _sb.End();
         _clipped = r != null;
         if (r is Rectangle c)
-            _gd.ScissorRectangle = Rectangle.Intersect(c, new Rectangle(0, 0, Width, Height));
+        {
+            c.Offset(_gd.Viewport.X, _gd.Viewport.Y);   // (the cut is counted from the window's corner)
+            _gd.ScissorRectangle = Rectangle.Intersect(c, _gd.Viewport.Bounds);
+        }
         Begin();
     }
     internal void End() => _sb.End();
+
+    /// <summary>
+    /// From now on the window is only its middle, between two columns that wide (0: all of it again): a mod's screen
+    /// beside the touch screen's buttons. Everything drawn and measured is in that part.
+    /// </summary>
+    internal void Between(int column)
+    {
+        var now = _gd.Viewport;
+        int whole = now.Width + 2 * now.X;
+        if (now.X == column)
+            return;
+        _sb.End();
+        GameView = GameView with { X = GameView.X + now.X - column };
+        _gd.Viewport = new Viewport(column, 0, whole - 2 * column, now.Height);
+        Width = _gd.Viewport.Width;
+        S = Math.Min(Height / 720f, Width / 1280f);
+        Begin();
+    }
 
     // ---- Background ----
 
@@ -373,10 +397,10 @@ public sealed class UiPainter
     /// the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's
     /// bindings); any other key as a key cap. Returns the width used.
     /// </summary>
-    public float Hints(float x, float y, params (string key, string what)[] hints) => Hints(x, y, true, hints);
+    public float Hints(float x, float y, params (string key, string what)[] hints) => Touching ? 0 : Hints(x, y, true, hints);
 
     /// <summary>The width <c>Hints</c> takes.</summary>
-    public float HintsWidth(params (string key, string what)[] hints) => Hints(0, 0, false, hints);
+    public float HintsWidth(params (string key, string what)[] hints) => Touching ? 0 : Hints(0, 0, false, hints);
 
     private float Hints(float x, float y, bool draw, (string key, string what)[] hints)
     {
@@ -410,7 +434,7 @@ public sealed class UiPainter
     /// "PageUp", "PageDown", "Clear", "UpDown", "LeftRight"), its left at x and its text's top at y; returns its width.
     /// </summary>
     internal float Glyph(string action, float x, float y, bool draw = true) =>
-        Input.InputDevice.Style == Input.GlyphStyle.Keyboard ? KeyboardPart(action, x, y, draw)
+        Touching ? 0 : Input.InputDevice.Style == Input.GlyphStyle.Keyboard ? KeyboardPart(action, x, y, draw)
         : ControllerPart(action, Input.InputDevice.Style, x, y + LineHeight(UiTextSize.Small) / 2, draw);
 
     // The menu actions of an engine key text (null: not one of them).

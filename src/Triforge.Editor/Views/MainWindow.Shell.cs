@@ -49,7 +49,7 @@ public sealed partial class MainWindow
         MenuItem Item(string header, Action a, string keys = null, Func<bool> on = null)
         {
             var i = new MenuItem { Header = header };
-            if (keys != null) i.InputGesture = KeyGesture.Parse(keys);
+            if (keys != null) i.InputGesture = SystemKeys.Gesture(keys);
             i.Click += (_, _) => a();
             if (on != null) _menuChecks.Add((i, on));
             return i;
