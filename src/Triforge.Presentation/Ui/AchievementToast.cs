@@ -25,6 +25,12 @@ internal static class AchievementToast
     private static UnlockSound s_sound;   // the card's sound, until it could play (its channel free)
     private static int s_soundTries;
 
+    /// <summary>Where the card stands in this picture (its place once down), empty when none is shown: the mods' cards make room for it.</summary>
+    internal static Rectangle Place { get; private set; }
+
+    /// <summary>How much of the card is there, 0 to 1: it comes, then goes.</summary>
+    internal static float Presence { get; private set; }
+
     /// <summary>At start: the cards follow the achievements unlocked.</summary>
     public static void Install()
     {
@@ -42,6 +48,8 @@ internal static class AchievementToast
     {
         double dt = Math.Min(s_clock.Elapsed.TotalSeconds, 0.1);   // (no time passes while the picture is not drawn: a screen open)
         s_clock.Restart();
+        Place = Rectangle.Empty;
+        Presence = 0;
         if (s_card == null)
         {
             lock (s_queue)
@@ -81,6 +89,8 @@ internal static class AchievementToast
         k = 1 - (1 - k) * (1 - k);
         float top = view.Y + view.Height * 0.2f;   // under the game's HUD (its hearts, rupees and items: the top fifth)
         var box = new Rectangle((int)(view.X + (view.Width - w) / 2), (int)(top - (1 - k) * 24 * S), (int)w, (int)h);
+        Place = new Rectangle(box.X, (int)top, box.Width, box.Height);
+        Presence = k;
         float keep = p.Alpha;
         p.Alpha = keep * k;
         p.Glow(box.Center.ToVector2(), w * 0.7f, h * 1.1f, UiTheme.Gold * 0.18f);
