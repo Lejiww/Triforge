@@ -16,7 +16,7 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 | Member | What it does |
 |---|---|
 | `IReadOnlyCollection<AreaId> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
-| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` |  |
+| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` | The safe rectangles: each with its area, its top left (X, Y) in world pixels and its size (W x H pixels). |
 | `IReadOnlyCollection<RoomId> Rooms { get; }` | The safe rooms. |
 
 **Methods**

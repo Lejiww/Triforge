@@ -28,9 +28,9 @@ A light's color: the lit picture's colors multiplied by it (1, 1, 1: white light
 | Member | What it does |
 |---|---|
 | `public static readonly LightColor Candle` | Ready light colors. |
-| `public static readonly LightColor Crystal` |  |
-| `public static readonly LightColor Fire` |  |
+| `public static readonly LightColor Crystal` | A crystal's light: cyan, with little red. |
+| `public static readonly LightColor Fire` | A fire's orange light, redder than [LightColor.Candle](LightColor). |
 | `public static readonly LightColor Lantern` | A lantern's warm light (the default; Link's own at full warmth is about this). |
-| `public static readonly LightColor Magic` |  |
-| `public static readonly LightColor Moon` |  |
-| `public static readonly LightColor White` |  |
+| `public static readonly LightColor Magic` | A violet light (less green, more blue). |
+| `public static readonly LightColor Moon` | Moonlight: a cool light, a little blue. |
+| `public static readonly LightColor White` | White light: the lit picture keeps its own colors. |

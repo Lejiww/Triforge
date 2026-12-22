@@ -595,7 +595,7 @@ async function onbStart(args) {
   const shown = name || r.name;
   await ask({ title: 'Ready to play', wide: true, buttons: ["Let's go"], main: 0,
     html: `<div class="onb-ok">✓</div><p class="muted" style="text-align:center">“${esc(shown)}” has been added.</p>
-      <div class="onb-hint"><span class="n">1</span><div>Other versions of the game can be added at any time from <b>Game data</b> in the menu on the left.</div></div>
+      <div class="onb-hint"><span class="n">1</span><div>Other versions of the game can be added at any time from <b>Game data</b> in the menu.</div></div>
       <div class="onb-hint"><span class="n">2</span><div>Each profile chooses which game data it plays, next to its <b>Play</b> button.</div></div>` });
   document.body.classList.add('showdata');
   setTimeout(() => document.body.classList.remove('showdata'), 4000);
@@ -643,10 +643,11 @@ function render() {
   const focused = document.querySelector('.dlg-bg:not(.onb-over)') ? null : focusKey(document.activeElement);
   const menuKey = S.page === 'profile' ? 'profiles' : S.page === 'mod' ? (S.modFrom === 'browse' ? 'browse' : 'mods') : S.page;
   const locked = firstRun() ? 'disabled' : '';
+  const phone = S.data && S.data.launcher.system === 'android';   // (no window of its own, no GD Editor there)
   const item = ([k, l, ic]) => `<button data-go="${k}" class="${!locked && menuKey === k ? 'on' : ''}" ${!locked && menuKey === k ? 'aria-current="page"' : ''} ${locked}>${ic}<span>${l}</span></button>`;
-  app.innerHTML = `<div class="titlebar" id="titlebar"><div class="grow"></div>
-      <div class="wc"><button data-w="minimize" title="Minimize" aria-label="Minimize">${I.min}</button><button data-w="maximize" title="Maximize" aria-label="Maximize">${I.max}</button><button class="x" data-w="close" title="Close" aria-label="Close">${I.close}</button></div></div>
-    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge">${MENU.map(item).join('')}
+  app.innerHTML = `${phone ? '' : `<div class="titlebar" id="titlebar"><div class="grow"></div>
+      <div class="wc"><button data-w="minimize" title="Minimize" aria-label="Minimize">${I.min}</button><button data-w="maximize" title="Maximize" aria-label="Maximize">${I.max}</button><button class="x" data-w="close" title="Close" aria-label="Close">${I.close}</button></div></div>`}
+    <div class="body"><nav class="nav ${locked ? 'locked' : ''}" aria-label="Pages"><img class="nlogo" src="${LOGO}" alt="Triforge">${MENU.filter(([k]) => !phone || k !== 'tools').map(item).join('')}
       <div class="grow"></div>${item(['settings', 'Settings', I.settings])}</nav>
     <main class="main" tabindex="-1">${page()}</main></div>${onbOverlay()}`;
   // an icon alone is named by its tip; the pictures inside buttons say nothing more
@@ -841,7 +842,7 @@ function profile(p) {
   const more = S.moreOpen ? `<div class="menu pf-menu right">
       <button data-act="duplicate">Duplicate</button><button data-act="share">Share…</button>
       <button data-act="saves.export">Export the game files…</button><button data-act="saves.import">Import game files…</button>
-      <button data-act="folder">Open the folder</button><hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
+      ${S.data.launcher.system === 'android' ? '' : '<button data-act="folder">Open the folder</button>'}<hr><button class="red" data-act="delete">Delete this profile…</button></div>` : '';
   const body = tab === 'options' ? `<div class="popts">${optionsOf(p)}</div>` : tab === 'achievements' ? `<div class="popts">${achievementsOf(p)}</div>`
     : tab === 'mods' ? `<div class="popts">${modsTab(p)}</div>` : overview(p);
   return `<section class="screen prof"><div class="phero">${p.cover ? clipCanvas(p, 'herobg') : `<div class="bgband" style="${band(p)}"></div>`}<div class="shade"></div>
@@ -929,7 +930,7 @@ function myMods() {
       <div class="ma">${m.inLibrary ? `<button class="btn gold" data-act="install" data-id="${esc(m.id)}">Install…</button>` : ''}</div></div>`;
   }).join('');
   const empty = S.mods.length ? '<p class="muted" role="status" style="padding:20px 4px">None by that name.</p>'
-    : `<div class="panel estate"><b>No mod yet.</b><p class="muted">Find mods in Browse. If you already have a .tfmod file, add it with the button above or drop it on this window.</p>
+    : `<div class="panel estate"><b>No mod yet.</b><p class="muted">Find mods in Browse. If you already have a .tfmod file, add it with the button above${S.data.launcher.system === 'android' ? '' : ' or drop it on this window'}.</p>
         <div class="es-b"><button class="btn gold" data-go="browse">Browse mods</button></div></div>`;
   return `<section class="screen mymods">${head}<div class="fchips">${chips}</div><div class="mlist">${rows || empty}</div></section>`;
 }
@@ -1075,8 +1076,8 @@ function launcherSettings() {
   const L = S.data.launcher;
   return `<section class="screen lsets"><h1 style="margin-bottom:22px">Settings</h1>
     <div class="lgrid"><div class="col">
-      <div class="panel"><h3 class="sec" aria-level="2">Playing</h3>
-        ${choiceRow('While playing', '', 'whilePlaying', [['minimize', 'Hide the launcher'], ['stay', 'Keep it open'], ['close', 'Close it']])}</div>
+      ${S.data.launcher.system === 'android' ? '' : `<div class="panel"><h3 class="sec" aria-level="2">Playing</h3>
+        ${choiceRow('While playing', '', 'whilePlaying', [['minimize', 'Hide the launcher'], ['stay', 'Keep it open'], ['close', 'Close it']])}</div>`}
       <div class="panel"><h3 class="sec" aria-level="2">Backups</h3>
         ${toggleRow('Back up before each game', '', 'copyBeforeGame')}
         ${choiceRow('Backups kept per profile', '', 'copiesKept', L.copiesChoices.map(n => [n, String(n)]))}</div>

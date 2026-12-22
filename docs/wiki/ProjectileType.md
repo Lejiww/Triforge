@@ -7,6 +7,8 @@
 public sealed class ProjectileType : SpriteType
 ```
 
+A sprite type of the game whose sprites are thrown or shot by other sprites ([ActorKind.Projectile](ActorKind)).
+
 **Reached with** `Game.Projectiles[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

@@ -23,7 +23,7 @@ An achievement unlocked ([GameAchievements.Unlocked](GameAchievements)).
 
 | Member | What it does |
 |---|---|
-| `ModAchievement Achievement { get; }` |  |
+| `ModAchievement Achievement { get; }` | The achievement unlocked. |
 | `bool WasDone { get; }` | Found already done when the game file opened (no card of its own). |
 
 **Types used here:** [ModAchievement](ModAchievement)

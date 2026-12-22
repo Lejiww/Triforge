@@ -33,7 +33,7 @@ public static class GameInstall
         return null;
     }
 
-    private static bool Has(string folder) => File.Exists(Path.Combine(folder, ExeName));
+    private static bool Has(string folder) => GameSystem.Current.HasGame(folder);
 
     /// <summary>The map editor's program (in the game's Editor folder), or null when it is not there.</summary>
     public static string EditorPath
@@ -71,7 +71,7 @@ public static class GameInstall
     /// </summary>
     public static bool FilmTitle(GameData.Entry e, Action<double> progress)
     {
-        if (Folder == null || File.Exists(e.TitleClipPath))
+        if (Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
             return File.Exists(e.TitleClipPath);
         string work = Path.Combine(ProfileStore.LauncherFolder, "title-clip");
         var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName))
@@ -104,10 +104,10 @@ public static class GameInstall
     }
 
     /// <summary>
-    /// Starts the game with that profile, after a copy of its game files (Backups). The game's process, or null with
+    /// Starts the game with that profile, after a copy of its game files (Backups). The game running, or null with
     /// the reason it could not start.
     /// </summary>
-    public static Process Play(Profile profile, out string problem)
+    public static IGameRun Play(Profile profile, out string problem)
     {
         problem = null;
         if (Folder == null)
@@ -127,14 +127,9 @@ public static class GameInstall
                 Backups.Make(profile);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // no copy: the game still starts
-        var psi = new ProcessStartInfo(Path.Combine(Folder, ExeName)) { WorkingDirectory = Folder, UseShellExecute = false };
-        psi.ArgumentList.Add("--profile");
-        psi.ArgumentList.Add(profile.Folder);
-        psi.ArgumentList.Add("--assets");
-        psi.ArgumentList.Add(data);
         try
         {
-            var p = Process.Start(psi);
+            var p = GameSystem.Current.Play(new[] { "--profile", profile.Folder, "--assets", data });
             profile.LastPlayed = DateTime.Now;
             profile.Save();
             return p;

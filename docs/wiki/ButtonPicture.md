@@ -14,8 +14,8 @@ One button's picture: the engine's, or a mod's in its place everywhere it shows.
 | Member | What it does |
 |---|---|
 | `Buttons Button { get; }` | The button it shows. |
-| `bool IsChanged { get; }` | A mod changed it. |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `bool IsChanged { get; }` | A mod's picture stands in for the engine's. |
+| `string Name { get; }` | "button " and the button's name ("button A"). |
 | `ModImage Original { get; }` | The engine's own picture. |
 | `ModImage Picture { get; set; }` | The picture shown; set: a mod's in its place (null: the engine's back). |
 
@@ -23,7 +23,7 @@ One button's picture: the engine's, or a mod's in its place everywhere it shows.
 
 | Member | What it does |
 |---|---|
-| `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `void Reset()` | The engine's own picture back (the same as setting [ButtonPicture.Picture](ButtonPicture) to null). |
+| `override string ToString()` | Its [ButtonPicture.Name](ButtonPicture). |
 
 **Types used here:** [Buttons](Buttons), [ModImage](ModImage)

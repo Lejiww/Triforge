@@ -506,7 +506,7 @@ internal static class ModsBridge
     {
         if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https"))
             throw new InvalidOperationException("Not a web address.");
-        Process.Start(new ProcessStartInfo(u.AbsoluteUri) { UseShellExecute = true });
+        GameSystem.Current.OpenWeb(u.AbsoluteUri);
     }
 
     private static string DataOf(string png)

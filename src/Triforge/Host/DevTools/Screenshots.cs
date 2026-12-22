@@ -7,8 +7,8 @@ using Triforge.Diagnostics;
 namespace Triforge.Host.DevTools;
 
 /// <summary>
-/// The PPU's raw pictures saved as BMP next to the game: F11, a few fixed frames (with a count of the lit pixels in the
-/// log), and TF_SMOOTHDUMP="FRAME,FRAME...": every in-between picture of those game frames (motion smoothing).
+/// The PPU's raw pictures saved as BMP next to the game: F11 (a count of the lit pixels goes to the
+/// log at a few frames), and TF_SMOOTHDUMP="FRAME,FRAME...": every in-between picture of those game frames (motion smoothing).
 /// </summary>
 public sealed class Screenshots
 {
@@ -40,17 +40,6 @@ public sealed class Screenshots
                 if (pixels[px] != 0 || pixels[px + 1] != 0 || pixels[px + 2] != 0)
                     nonBlack++;
             GameLog.Log($"[RENDER] F{frame} pixels={w}x{h} nonBlack={nonBlack}/{w * h} ({100.0 * nonBlack / (w * h):F1}%)");
-        }
-
-        if (frame == 550 || frame == 600 || frame == 900)
-        {
-            try
-            {
-                string autoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"auto_screenshot_f{frame}.bmp");
-                SaveBmp(autoPath, pixels, w, h);
-                GameLog.Log($"[AUTO-SCREENSHOT] Saved to {autoPath}");
-            }
-            catch { }
         }
 
         if (Keyboard.GetState().IsKeyDown(Keys.F11) && !_f11Held)

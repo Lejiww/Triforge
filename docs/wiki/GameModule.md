@@ -7,7 +7,7 @@
 public enum GameModule
 ```
 
-The game's main modules (main_module_index).
+The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading; Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's story and demo; SpawnSelect asks where to start after loading a game file.
 
 **Reached with** `Game.World.Module`, `Game.Events.Game.ModuleChanged[...].Current`, `Game.Events.Game.ModuleChanged[...].Previous`
 

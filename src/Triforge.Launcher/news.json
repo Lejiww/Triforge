@@ -7,6 +7,12 @@
   },
   "items": [
     {
+      "date": "2026-12-24",
+      "kind": "Release",
+      "title": "Triforge 1.0",
+      "text": "The first release: the original game from your own ROM, mods to install from Browse, and the GD Editor to make your own games. For Windows, Linux, macOS and Android."
+    },
+    {
       "date": "2026-11-02",
       "kind": "Dev log",
       "title": "A launcher of its own",

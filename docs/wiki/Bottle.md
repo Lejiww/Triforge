@@ -25,6 +25,6 @@ A bottle (1-4): what it holds.
 | Member | What it does |
 |---|---|
 | `bool Equip()` | Puts it on Y (it must hold something), as [Item.Equip](Item); false when it cannot be. |
-| `override string ToString()` |  |
+| `override string ToString()` | The bottle's number and what it holds, for logs. |
 
 **Types used here:** [BottleContent](BottleContent), [ModImage](ModImage)

@@ -114,7 +114,7 @@ internal static class LauncherGate
     // SDL2 as MonoGame ships it (runtimes\<system>\native), else the system's.
     private static ShowMessageBox LoadSdl()
     {
-        string rid = RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "arm64" : "x64";
+        string rid = RuntimeInformation.ProcessArchitecture switch { Architecture.Arm64 => "arm64", Architecture.X86 => "x86", _ => "x64" };
         string[] candidates = OperatingSystem.IsWindows()
             ? new[] { Path.Combine(AppContext.BaseDirectory, "runtimes", "win-" + rid, "native", "SDL2.dll"), "SDL2.dll" }
             : OperatingSystem.IsMacOS()

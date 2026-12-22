@@ -33,6 +33,51 @@ internal static class HdScene
     /// <summary>A dark room is being played (the game would draw its lantern cone).</summary>
     public static bool InDarkRoom()
     {
+        bool live = InDarkRoomLive();
+        UpdateHold(live);
+        return s_hold ? s_heldDark : live;
+    }
+
+    // Port (HD lights): a room's light kept through a transition until the screen is black. The game clears its lit
+    // torches and its darkness on a transition's first frame (ResetTransitionPropsAndAdvanceSubmodule) while the room
+    // left is still shown, its own colors fading slowly: read live, the next room's light fell on it at once.
+    private static bool s_hold, s_released, s_heldDark;
+    private static int s_heldTorches;
+
+    // The lit torches the light is made of (the held room's through a transition).
+    private static int LitTorches => s_hold ? s_heldTorches : dung_num_lit_torches;
+
+    private static void UpdateHold(bool dark)
+    {
+        if (main_module_index == 7 && submodule_index is 0 or 0x0a)
+        {
+            // played (a torch lit or burning out: 0x0A): the light as it is
+            s_hold = s_released = false;
+            s_heldDark = dark;
+            s_heldTorches = dung_num_lit_torches;
+            return;
+        }
+        if (main_module_index != 7)
+        {
+            s_hold = false;   // (the menus show the room as it was; another module, its own light)
+            return;
+        }
+        if (!s_hold && !s_released)
+            s_hold = true;   // a transition's first frame
+        // black: the brightness down (stairs, falls), or a door's palette fade done (Module07_02_FadedFilter, rooms
+        // asking for darkness); a transition with neither keeps the light until it ends
+        var ppu = ZeldaRtl.Env.ppu;
+        bool black = ppu != null && ppu.enhFade <= 0f ||
+                     submodule_index == 2 && subsubmodule_index >= 3 && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
+        if (s_hold && black)
+        {
+            s_hold = false;
+            s_released = true;
+        }
+    }
+
+    private static bool InDarkRoomLive()
+    {
         int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
         if (mod != 7)
             return false;
@@ -59,10 +104,37 @@ internal static class HdScene
     /// under it (as OverworldOverlay_HandleRain decides, Misery Mire's rain aside): the game's overlay not drawn.</summary>
     public static bool GameRainHidden()
     {
-        if (!SkyFx.HideGameRain || !GameHost.PortAdditions) return false;   // (without the HD passes nothing would draw it)
+        // (without the HD passes nothing would draw it: a mod's sky, or the HD atmosphere's own rain)
+        if (!(SkyFx.HideGameRain || Config.Instance.EnhAtmosphere) || !GameHost.PortAdditions) return false;
         int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
         return OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7)
             && (byte)overworld_screen_index != 0x70 && GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2);
+    }
+
+    /// <summary>
+    /// The story's stormy night outdoors drawn by the HD atmosphere alone (no mod's sky): the game's rain overlay not
+    /// drawn (<see cref="GameRainHidden"/>), the HD rain falling, a real night over the world and the lightning at the
+    /// game's own moments (its thunder heard as it is).
+    /// </summary>
+    public static bool StormOutside() => !SkyFx.HideGameRain && GameRainHidden();
+
+    /// <summary>The night of <see cref="StormOutside"/>: how dark (GradeFx.Darkness's scale).</summary>
+    public const float kStormDarkness = 1.5f;
+
+    /// <summary>
+    /// The lightning of <see cref="StormOutside"/> this game frame, from the last one's: at the moments the game's
+    /// overlay flashes (OverworldOverlay_HandleRain: frames 3-4, 36-43 with its thunder, 88-89 of its counter), a
+    /// strike's flicker; between them, dying away.
+    /// </summary>
+    public static float StormLightning(float last)
+    {
+        if (!StormOutside() || main_module_index != 9)
+            return 0f;
+        int f = frame_counter;
+        float now = f is 3 or 4 ? 0.30f
+                  : f is >= 36 and <= 43 ? (f is 36 or 37 ? 0.55f : f is 38 or 39 ? 0.25f : f is 40 or 41 ? 0.45f : 0.30f)
+                  : f is 88 or 89 ? 0.28f : 0f;
+        return System.Math.Max(now, last * 0.82f);
     }
 
     /// <summary>
@@ -98,6 +170,16 @@ internal static class HdScene
 
     /// <summary>The sun's light, 0 night .. 1 day (Game.Time's sun: the mod that makes time pass sets it; 1 without one).</summary>
     public static float SunLight = 1;
+    /// <summary>
+    /// A house during the story's stormy night (Link's house as the game starts, until the rain stops): no sun at its
+    /// windows but a faint moonlight with the rain running down the glass, and now and then the lightning pouring in,
+    /// the thunder heard a moment later, muffled by the walls. With the HD lights and the room ambience only.
+    /// </summary>
+    public static bool StormNight;
+    /// <summary>The lightning's light on this picture: 0 none, up to about 1.5 at a strike's first flash.</summary>
+    public static float Lightning;
+    /// <summary>What the house's windows let in (HdPrep's SunLight): the sun by day; the moon and the lightning in the storm.</summary>
+    public static float WindowLight = 1;
 
     /// <summary>
     /// The windows of the house Link is in (its wall decor: [N] 0x3A/0x3B on the walls above and below, [W] 0x76/0x77 on
@@ -159,8 +241,11 @@ internal static class HdScene
         LostWoods = Outdoors && (area & 0x3f) == 0x00;
         // As OverworldOverlay_HandleRain decides it (the story's rain rule: mods may turn it off or on).
         Raining = Outdoors && (area == 0x70 || GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2)) && (Get_save_ow_event_info(0x70) & 0x20) == 0
-            && !GameRainHidden();   // a mod's rain instead
+            && !(SkyFx.HideGameRain && GameRainHidden());   // a mod's rain instead (the HD atmosphere's: its own drops)
         Frame = frame;
+        StormNight = Ambience && Indoors && cur_palace_index_x2 == 0xff && lights
+            && GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2) && (Get_save_ow_event_info(0x70) & 0x20) == 0;
+        UpdateStorm(frame);
         Place = Indoors ? dungeon_room_index : 0x10000 | overworld_screen_index;
         WorldLeft = BG2HOFS_copy2 + MotionSmoothing.CamDX + ppu.viewShiftX - e;
         WorldTop = BG2VOFS_copy2 + MotionSmoothing.CamDY - ppu.viewShiftY + 1;
@@ -449,7 +534,7 @@ internal static class HdScene
     private static void UpdateLantern(Ppu ppu, int frame)
     {
         int e = ppu.extraLeftRight;
-        Ambient = System.Math.Min(0.06f + 0.22f * dung_num_lit_torches, 0.95f);
+        Ambient = System.Math.Min(0.06f + 0.22f * LitTorches, 0.95f);
         bool lamp = link_item_torch != 0;
         Flicker = 1f + 0.04f * (float)System.Math.Sin(frame * 0.21) + 0.03f * (float)System.Math.Sin(frame * 0.123 + 1.7);
         LightX = link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX - ppu.viewShiftX + e + 8;
@@ -462,10 +547,24 @@ internal static class HdScene
         LightR2 = lamp ? 88 : 0;
         LightStrength = lamp ? 1f : 0f;
         Windows.Clear();
-        if (Ambience)
+        WindowLight = SunLight;
+        if (Ambience && StormNight)
+        {
+            // the stormy night: dim and cold, a faint moonlight at the windows; a strike lights the whole room for a
+            // moment, pouring in by them
+            Ambient = System.Math.Min(0.30f + 0.08f * LitTorches + 0.42f * Lightning, 1f);
+            LightStrength = 0;
+            LightR2 = 0;
+            WindowLight = 0.24f + 1.5f * Lightning;
+            FindWindows();
+            foreach (var w in s_roomWindows)
+                if (Windows.Count < kMaxWindows)
+                    Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx, w.Dy));
+        }
+        else if (Ambience)
         {
             // a lit room: a dim light rather than the dark, brighter with each torch that burns; no lamp (it is lit)
-            Ambient = System.Math.Min(0.58f + 0.08f * dung_num_lit_torches, 0.95f);
+            Ambient = System.Math.Min(0.58f + 0.08f * LitTorches, 0.95f);
             LightStrength = 0;
             LightR2 = 0;
             // a house by day: the sun comes in by its windows, and the room is brighter for it
@@ -478,6 +577,78 @@ internal static class HdScene
                 if (Windows.Count > 0)
                     Ambient = System.Math.Min(Ambient + 0.08f * SunLight, 0.9f);
             }
+        }
+    }
+
+    // ---- the stormy night's lightning and thunder
+
+    private static readonly System.Random s_storm = new();
+    private static int s_stormFrame = -1;          // the last game frame the storm advanced to (-1: not in a storm)
+    private static int s_nextStrike, s_strikeAt = -1, s_thunderAt = -1, s_lastThunder;
+    private static float s_strength, s_thunderVolume, s_thunderPan;
+    private static readonly (int At, float Peak)[] s_pulses = new (int, float)[3];
+    private static int s_pulseCount;
+
+    // The storm advanced to this game frame (it stops with the game: a pause, the menus): a strike every 8 to 25
+    // seconds, two or three flashes close together, its thunder later the further it fell (sound at 340 m/s: a
+    // second or two for a near one, several for a far one) and softer.
+    private static void UpdateStorm(int frame)
+    {
+        if (!StormNight)
+        {
+            s_stormFrame = -1;
+            s_thunderAt = -1;
+            Lightning = 0;
+            return;
+        }
+        if (s_stormFrame < 0 || frame < s_stormFrame || frame - s_stormFrame > 600)
+        {
+            // the storm starts (a house entered, a game loaded): the first strike soon
+            s_stormFrame = frame;
+            s_strikeAt = -1;
+            s_thunderAt = -1;
+            s_nextStrike = frame + s_storm.Next(150, 360);
+        }
+        s_stormFrame = frame;
+        if (frame >= s_nextStrike)
+        {
+            s_strikeAt = frame;
+            s_strength = 0.45f + 0.55f * (float)s_storm.NextDouble();
+            s_pulseCount = 1 + s_storm.Next(0, 3);
+            int at = 0;
+            for (int i = 0; i < s_pulseCount; i++)
+            {
+                s_pulses[i] = (at, s_strength * (i == 0 ? 1f : 0.45f + 0.4f * (float)s_storm.NextDouble()));
+                at += s_storm.Next(4, 10);
+            }
+            s_thunderAt = frame + 20 + (int)((1 - s_strength) * 200) + s_storm.Next(0, 30);
+            s_thunderVolume = 0.35f + 0.65f * s_strength;
+            s_thunderPan = (float)(s_storm.NextDouble() * 0.6 - 0.3);
+            s_nextStrike = frame + s_storm.Next(480, 1500);
+        }
+        Lightning = 0;
+        if (s_strikeAt >= 0)
+        {
+            int d = frame - s_strikeAt;
+            for (int i = 0; i < s_pulseCount; i++)
+            {
+                int t = d - s_pulses[i].At;
+                if (t >= 0)
+                    Lightning += s_pulses[i].Peak * (t < 2 ? 1f : (float)System.Math.Exp(-(t - 2) / 4.0));
+            }
+            Lightning = System.Math.Min(Lightning, 1.5f);
+            if (d > 90)
+                s_strikeAt = -1;
+        }
+        if (s_thunderAt >= 0 && frame >= s_thunderAt)
+        {
+            s_thunderAt = -1;
+            int n = 1 + s_storm.Next(0, 4);
+            if (n == s_lastThunder)
+                n = n % 4 + 1;
+            s_lastThunder = n;
+            string file = System.IO.Path.Combine(System.AppContext.BaseDirectory, "Content", "Sounds", $"thunder{n}.ogg");
+            Audio.PlayEffect(file, s_thunderPan, volume: s_thunderVolume);
         }
     }
 

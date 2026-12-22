@@ -13,7 +13,7 @@ Controller buttons, as the game reads them.
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No button. |
 | `B` | 1 |  |
 | `Y` | 2 |  |
 | `Select` | 4 |  |

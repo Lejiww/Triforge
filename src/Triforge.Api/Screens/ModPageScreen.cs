@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Xna.Framework;
@@ -63,7 +63,11 @@ internal sealed class ModPageScreen : UiScreen
         p.Background();
         p.Glow(new Vector2(p.Width * 0.3f, 60 * S), 520 * S, 160 * S, new Color(80, 200, 230) * 0.10f);
         float lw = p.Logo(M, 22 * S, 46 * S);
-        p.Text(EngineTexts.ModsTitle, M + lw + 22 * S, 26 * S, UiTheme.Dim, UiTextSize.Title);
+        // where it is: the options, their Mods tab, this mod
+        float bx = M + lw + 22 * S;
+        bx += p.Text(EngineTexts.OptionsTitle + "  ›  ", bx, 26 * S, UiTheme.Faint, UiTextSize.Title);
+        bx += p.Text(EngineTexts.ModsTitle + "  ›  ", bx, 26 * S, UiTheme.Dim, UiTextSize.Title);
+        p.Text(p.Ellipsis(mod.Name, p.Width - M - bx, UiTextSize.Title), bx, 26 * S, UiTheme.Text, UiTextSize.Title);
 
         var panel = new Rectangle((int)M, (int)(96 * S), (int)(p.Width - 2 * M), (int)(p.Height - 96 * S - 64 * S));
         p.Panel(panel, _entry.Loaded ? UiTheme.Gold : UiTheme.Bad);

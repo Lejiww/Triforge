@@ -297,11 +297,13 @@ public static partial class ZeldaRtl
                 extraBottom = BitConverter.ToUInt16(g_ram, 0x602) - Ram.BG2VOFS_copy2;
             }
         }
-        else if (mod == 7 && GameHost.PortAdditions && Config.Instance.WideCamera &&
-                 !(Ram.hdr_dungeon_dark_with_lantern != 0 && Ram.TS_copy != 0))
+        else if (mod == 7 && GameHost.PortAdditions && Config.Instance.WideCamera)
         {
             // Port customisation (wide camera): indoors the picture stays inside the room and slides through the
-            // room transitions (Extensions/DungeonWideView.cs)
+            // room transitions (Extensions/DungeonWideView.cs).
+            // A dark room lit by the lamp too: its light cone (BG1, on the subscreen, 512 pixels wide: as wide as
+            // the widest picture) moves with the world layers and darkens the side columns as the rest, so lighting
+            // a torch neither moves the camera nor shows the sides at once - they brighten with the whole room.
             DungeonWideView.Compute(commit, Env.ppu.extraLeftRight, Env.ppu.extraBottomMax, out extraLeft, out extraRight,
                                     out extraBottom, out roomShiftX, out roomShiftY);
             roomView = true;
@@ -500,6 +502,7 @@ public static partial class ZeldaRtl
             g_ram[0x800 + i * 4 + 1] = 0xf0;  // oam_buf[i].y
         ExtSpriteSlots.Oam.Clear();   // port: the extended OAM is rebuilt every frame too
         ExtSpriteSlots.OamBank.Clear();
+        ExtSpriteSlots.OamTrueX.Clear();
         Sprite.ClearOamBanks();   // port: the entries' graphics banks go with them
     }
 

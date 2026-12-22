@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The launcher without its window (src/Triforge.Launcher's Model, Shell and page) as a library for the Android app:
+       a library of its own, so that its names (LaunchArgs, State...) are not mixed with the game's. -->
+  <PropertyGroup>
+    <AssemblyName>TriforgeLauncherCore</AssemblyName>
+    <RootNamespace>Triforge.Launcher</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\Triforge.RomData\Triforge.RomData.csproj" />
+    <InternalsVisibleTo Include="Triforge" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\Triforge.Launcher\Model\**\*.cs" LinkBase="Model" />
+    <Compile Include="..\..\Triforge.Launcher\Shell\**\*.cs" Exclude="..\..\Triforge.Launcher\Shell\Photino*.cs;..\..\Triforge.Launcher\Shell\SelfTest*.cs" LinkBase="Shell" />
+    <EmbeddedResource Include="..\..\Triforge.Launcher\ui\**\*" LogicalName="ui/%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\Triforge.Launcher\news.json" LogicalName="news.json" />
+    <EmbeddedResource Include="..\..\Triforge.Launcher\Example\**\*" LogicalName="example/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

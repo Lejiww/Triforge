@@ -7,6 +7,8 @@
 public sealed class BossType : SpriteType
 ```
 
+A sprite type of the game whose sprites are bosses or parts of one ([ActorKind.Boss](ActorKind)).
+
 **Reached with** `Game.Bosses[...]`, `Game.Events.Bosses.Defeated[...].Type`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

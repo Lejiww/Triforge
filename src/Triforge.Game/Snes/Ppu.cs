@@ -2286,11 +2286,14 @@ namespace Triforge.Snes
         public readonly System.Collections.Generic.List<(uint entry, byte high)> extOam = new();
         /// <summary>The open world: each extOam entry's area bank (null: the video memory's sprite set).</summary>
         public readonly System.Collections.Generic.List<AreaBank> extOamBank = new();
+        /// <summary>Each extOam entry's whole x on the screen when the game noted it (short.MinValue: not known).</summary>
+        public readonly System.Collections.Generic.List<short> extOamTrueX = new();
 
         private void EvaluateExtOam(int line, byte spriteSize0, byte spriteSize1)
         {
             int extra_left_right = extraLeftRight;
             var banks = extOamBank.Count == extOam.Count ? extOamBank : null;
+            var trueX = extOamTrueX.Count == extOam.Count ? extOamTrueX : null;
             int ei = -1;
             foreach (var (entry, high) in CollectionsMarshal.AsSpan(extOam))
             {
@@ -2302,7 +2305,9 @@ namespace Triforge.Snes
                 if (row >= spriteSize)
                     continue;
                 int x = (int)(entry & 0xff) + (high & 1) * 256;
-                if (spriteWrapCentered)
+                if (spriteWrapCentered && trueX != null && trueX[ei] != short.MinValue && (trueX[ei] & 0x1ff) == x)
+                    x = trueX[ei];   // its whole x: a picture wider than 512 pixels never shows it on the other side
+                else if (spriteWrapCentered)
                 {
                     int centre = viewShiftX + (256 + extraRightCur - extraLeftCur) / 2;
                     x = ((x - (centre - 256)) & 0x1ff) + (centre - 256);

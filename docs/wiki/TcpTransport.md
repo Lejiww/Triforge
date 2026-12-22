@@ -26,11 +26,11 @@ A transport over TCP: a host listens on a port, players connect to its address (
 | Member | What it does |
 |---|---|
 | `string AddressOf(int connection)` | The address of the other side of a connection (its IP), null when not known. |
-| `void Close(int connection)` | Closes a connection. |
-| `void Connect(string address, int port)` | Opens a connection to a host (the Connected event follows, or Disconnected with why). |
-| `void Dispose()` |  |
+| `void Close(int connection)` | Closes a connection; its Disconnected event follows with the reason "closed". |
+| `void Connect(string address, int port)` | Connects on a thread of its own; the Connected event follows, or Disconnected with the error's words. `address`: The host's name or IP address. `port`: The port the host listens on. |
+| `void Dispose()` | Stops listening and closes every connection. |
 | `void Listen(int port)` | Waits for connections on a port (0: any free one). |
 | `bool Poll(out TransportEvent e)` | The next event, if any (called each frame on the game's thread until it gives false). |
-| `void Send(int connection, byte[] frame)` | Sends a frame on a connection (whole, in order with the others). |
+| `void Send(int connection, byte[] frame)` | Sends a frame whole and in order (its length, then its bytes). An unknown connection: nothing; an error closes the connection (the Disconnected event follows). |
 
 **Types used here:** [TransportEvent](TransportEvent)

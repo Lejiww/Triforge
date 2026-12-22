@@ -21,15 +21,15 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 
 | Member | What it does |
 |---|---|
-| `List<CommonEvent> Common { get; set; }` |  |
-| `List<ScriptEvent> Events { get; set; }` |  |
+| `List<CommonEvent> Common { get; set; }` | The common events. |
+| `List<ScriptEvent> Events { get; set; }` | Every map's events, all maps together (each names its map in [ScriptEvent.Map](ScriptEvent)). |
 | `List<StoryGate> Gates { get; set; }` | The story's gates the project sets (null or none: the game's own); `GameState.Gates`. |
-| `bool IsEmpty { get; }` |  |
-| `int NextCommonId { get; set; }` |  |
+| `bool IsEmpty { get; }` | Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written ([EventBook.WriteBeside](EventBook)). |
+| `int NextCommonId { get; set; }` | The next common event's id: ids are never given twice (see [EventBook.NewCommonId](EventBook)). |
 | `int NextEventId { get; set; }` | The next event's id: ids are never given twice (a deleted event's self switches, a call to a deleted common event, stay theirs). |
 | `List<string> Switches { get; set; }` | The switches' names (switch n is Switches[n - 1]). |
 | `List<string> Variables { get; set; }` | The variables' names (variable n is Variables[n - 1]). |
-| `int Version { get; set; }` |  |
+| `int Version { get; set; }` | The file format's version, written in the file (1). |
 
 **Fields**
 
@@ -41,18 +41,18 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 
 | Member | What it does |
 |---|---|
-| `EventBook Clone()` |  |
+| `EventBook Clone()` | A copy that shares nothing with this book (written to JSON and read back). |
 | `int NewCommonId()` | A new common event's id, never given before. |
 | `int NewEventId()` | A new event's id, never given before. |
-| `string SwitchName(int n)` |  |
-| `string ToJson()` |  |
-| `string VariableName(int n)` |  |
+| `string SwitchName(int n)` | A switch's name: the book's for its own switches (1 and up), the game's for the game's own (9001 and up). Empty when it has none. `n`: The switch's number. |
+| `string ToJson()` | The book as the JSON text its file holds (indented, default values left out, enums by name). |
+| `string VariableName(int n)` | A variable's name: the book's for its own variables (1 and up), the game's for the game's own (9001 and up). Empty when it has none. `n`: The variable's number. |
 | `void WriteBeside(string assetsFile)` | Written beside a game data (an empty book: the file taken away). |
 | `static EventBook Beside(string assetsFile)` | The book beside a game data (an empty one when it has none). |
 | `static string FieldKey(int id)` | The key of a map of the game data's own (`WorldBook`): "map:1A". |
-| `static EventBook FromJson(string json)` |  |
+| `static EventBook FromJson(string json)` | A book read from its JSON text. An event read without a page gets an empty one, a common event without commands an empty list. |
 | `static string MapKey(AreaId area)` | The key of an overworld area's map (its top left screen), for [ScriptEvent.Map](ScriptEvent). |
 | `static string MapKey(RoomId room)` | The key of a room's map, for [ScriptEvent.Map](ScriptEvent). |
-| `static string PathBeside(string assetsFile)` |  |
+| `static string PathBeside(string assetsFile)` | The path of the events' file beside a game data file (same folder, [EventBook.FileName](EventBook)); null when `assetsFile` is null or empty. |
 
 **Types used here:** [AreaId](AreaId), [CommonEvent](CommonEvent), [RoomId](RoomId), [ScriptEvent](ScriptEvent), [StoryGate](StoryGate)

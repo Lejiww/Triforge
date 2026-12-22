@@ -13,23 +13,23 @@ A game data file (zelda3_assets.dat) to change outside the game (a tool, the GD 
 
 | Member | What it does |
 |---|---|
-| `GameDataFile(string path)` |  |
+| `GameDataFile(string path)` | Reads a game data file whole into memory; the file itself is not kept open nor changed. The file is not a game data file. `path`: The file to read (a zelda3_assets.dat). |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
 | `IReadOnlyList<string> Names { get; }` | The assets' names in the file's order (the engine's order). |
-| `string Path { get; }` |  |
+| `string Path { get; }` | The file's path, as given to the constructor. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
 | `byte[] Bytes()` | The file's bytes (as AssetFile.Write makes them). |
-| `byte[] Get(string name)` | A block's bytes (a copy, or the file's own array: change it through [IGameTables.Set](IGameTables)). |
+| `byte[] Get(string name)` | An asset's bytes: the file's own array, not a copy (change an asset through [GameDataFile.Set](GameDataFile)). Throws when the file has no asset of that name. |
 | `bool Has(string name)` | It has a block of that name. |
 | `void Save(string path)` | Writes the file to `path`, whole or not at all (a new file, then moved over the old). |
-| `void Set(string name, byte[] data)` | Replaces a block. |
+| `void Set(string name, byte[] data)` | Replaces an asset's bytes in memory (any size); nothing is written to disk. Throws when the file has no asset of that name: none can be added. |
 | `static byte[] Pack(IReadOnlyList<byte[]> arr)` | Packs arrays as Triforge.RomData's AssetFile.PackArrays does (the index size chosen by the total). |
 | `static List<byte[]> Unpack(byte[] a)` | The arrays of a packed asset: the offsets of the 2nd.. (16 or 32 bits), the arrays, the count - 1 last (+ 8192 for 32-bit offsets). |

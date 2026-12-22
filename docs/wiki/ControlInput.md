@@ -21,9 +21,9 @@ An input of the player's devices: a keyboard key, or a controller's button, trig
 
 | Member | What it does |
 |---|---|
-| `bool Equals(ControlInput other)` |  |
-| `override bool Equals(object obj)` |  |
-| `override int GetHashCode()` |  |
-| `override string ToString()` |  |
+| `bool Equals(ControlInput other)` | The same key or the same controller input (false for null). |
+| `override bool Equals(object obj)` | True for another [ControlInput](ControlInput) of the same key or controller input. |
+| `override int GetHashCode()` | A hash that agrees with [ControlInput.Equals](ControlInput): equal inputs give the same. |
+| `override string ToString()` | Its [ControlInput.Name](ControlInput). |
 | `static ControlInput OfController(string name)` | A controller input by its zelda3.ini name ("A", "L3", "R3", "Lb", "Rb", "Back", "LsUp"...), to read with [GameControls.IsHeld](GameControls); null when the name is unknown. |
 | `static ControlInput OfKey(Keys key)` | A keyboard key, to bind from code ([GameControls.Set](GameControls)). |

@@ -26,14 +26,14 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `int BonusHealth { get; }` | All the hearts lent by mods now (eighths). |
 | `bool CanOpenMenu { get; }` | Start would open the item menu now: he walks around and is free (no medallion spell, not held still, the menu not blocked, outdoors no special entrance opening). Where he is: [Game.World](Game). |
 | `int DashCharge { get; set; }` | The Pegasus dash's charge, the frames left before he runs (29 as it starts, while [PlayerCharacter.State](PlayerCharacter) is StartDash). Lower it to make the dash charge faster. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
-| `override int Floor { get; set; }` | Floor in rooms with two levels (0 lower, 1 upper), as sprites use it. |
+| `override bool Exists { get; }` | Always true: Link is never removed. |
+| `override Facing Facing { get; set; }` | The way Link faces. Set: he turns at once. |
+| `override int Floor { get; set; }` | The floor Link is on in rooms with two levels: 0 the upper, 1 the lower (sprites count it the same way). |
 | `Follower Follower { get; set; }` | Who follows him (kept with the game file). Set: the game takes the new one as it loads the next place (its look and its place behind Link). |
-| `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
+| `override int Health { get; set; }` | His health in eighths of a heart (8: one heart), from 0 to [PlayerCharacter.MaxHealth](PlayerCharacter). |
 | `int HeartPieces { get; set; }` | Heart pieces toward the next container (0-3). |
 | `override Box HitBox { get; }` | His body, 16 x 16 at his feet. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | His health is above 0. |
 | `bool IsBunny { get; }` | He is a bunny (the Dark World without the Moon Pearl). |
 | `bool IsCapeOn { get; }` | He wears the magic cape now (invisible, his magic running down). |
 | `bool IsCarrying { get; }` | He holds something over his head (a pot, a bush, a bomb...). |
@@ -43,13 +43,13 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `bool IsWalking { get; }` | He is walking (a direction held and moving). |
 | `ItemId ItemInUse { get; }` | The item Link is using now ([ItemId.None](ItemId): none; the shovel is the flute's place). |
 | `int Keys { get; }` | Small keys of the dungeon he is in. |
-| `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
+| `override ActorKind Kind { get; }` | Always [ActorKind.Player](ActorKind). |
 | `LinkLimits Limits { get; }` | His counters past the game's limits: more hearts, magic, rupees, bombs, arrows (set them in Load). |
 | `int Magic { get; set; }` | Magic units (a full meter: 128, or Game.Link.Limits.MaxMagic). |
 | `int MagicUse { get; set; }` | Magic use: 0 normal, 1 half, 2 quarter. |
 | `int MaxHealth { get; set; }` | Heart containers, eighths of a heart (8 to 160, or to Game.Link.Limits.MaxHearts * 8). |
-| `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
-| `(int, int) PictureCenter { get; }` |  |
+| `override string Name { get; }` | Always "Link". |
+| `(int, int) PictureCenter { get; }` | His middle where the picture shows him: [PlayerCharacter.ScreenCenter](PlayerCharacter) moved as the wide camera moves the world. For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter. |
 | `int Rupees { get; set; }` | Rupees (the counter counts up or down to this). |
 | `(int, int) ScreenCenter { get; }` | His middle on the game's view (his body, raised by his height): to draw around him. |
 | `int ScreenX { get; }` | His position on the game's 256-wide view (the wide sides are negative / past 256), his body's top left. |
@@ -59,12 +59,12 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `LinkState State { get; }` | What he is doing, as the game's player states. |
 | `int StunFrames { get; set; }` | The frames he stays stunned after a blow (16 for most). |
 | `int SwordFrames { get; }` | The frames of his sword's swing or charge so far (0 when he is not swinging or charging). |
-| `override ActorType Type { get; }` | What the actor is (its type: the same for every Octorok, every arrow), null for Link. |
+| `override ActorType Type { get; }` | Always null: Link has no type. |
 | `override int VelocityX { get; set; }` | Speed in 1/16 pixel per frame (16 = one pixel each frame), -128..127. |
 | `override int VelocityY { get; set; }` | Speed along y, 1/16 pixel per frame, -128..127. |
 | `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
-| `override int X { get; set; }` | Its place along x, world pixels. |
-| `override int Y { get; set; }` | Its place along y, world pixels. |
+| `override int X { get; set; }` | His place along x in world pixels: the left of his 16 x 16 body. |
+| `override int Y { get; set; }` | His place along y in world pixels: the top of his 16 x 16 body. |
 | `override int Z { get; set; }` | Height above the ground (jumping, falling from a ledge...). |
 
 **Methods**
@@ -78,7 +78,7 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `void Heal(int amount)` | Heals him (eighths of a heart), with the game's heart refill. |
 | `override void Kill()` | Falls as when hurt past his last heart: the game over. |
 | `override void Move()` | Moves him by his speed (whole pixels: 16 = one pixel); the game's own moves keep him out of walls. |
-| `ActorPicture Picture()` | His middle where the picture shows him: [PlayerCharacter.ScreenCenter](PlayerCharacter) moved as the wide camera moves the world. For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter. |
+| `ActorPicture Picture()` | Link as the game drew him this frame (his body, his sword and shield; not the items he holds out), its top left from his place ([Actor.X](Actor), [Actor.Y](Actor)): to show him elsewhere (another player's screen, a replay's ghost). Null when he is not drawn, and on the first call (the game starts noting his pieces then). |
 | `bool Receive(ModItemType item)` | He holds up a mod's item (its icon) with the item fanfare and gets it ([ModItemRegistry.Give](ModItemRegistry)). Only while he walks around ([WorldRegistry.IsPlaying](WorldRegistry)); false otherwise (call it again later). |
 | `bool Receive(ReceiptId receipt)` | He holds up a game item (as in Game.Events.Player.ItemGiving) and gets it with its text, as from a chest. Only while he walks around ([WorldRegistry.IsPlaying](WorldRegistry)); false otherwise (call it again later). Game.Events.Player.ItemGiving is raised with an [ItemSourceKind.Other](ItemSourceKind) source. |
 | `bool ReceivePicture(ModImage image, int frame = 0)` | He holds up a mod's picture (a 16 x 16 frame) as a chest's item, with the item fanfare; nothing of the game's is given (the mod gives what it stands for). A text shown then (Game.Texts.Show) comes once he has put it down. Only while he walks around ([WorldRegistry.IsPlaying](WorldRegistry)); false otherwise (call it again later). The game's item events are not raised. |

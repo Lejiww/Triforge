@@ -43,6 +43,12 @@ internal static class EditorTest
     /// <summary>The test started and Link not there yet: the program covers the game with a loading screen.</summary>
     public static bool Covering => s_on && !s_ready && !s_failed;
 
+    /// <summary>Link is where the test asked (testhere: ready).</summary>
+    public static bool IsReady => s_ready;
+
+    /// <summary>Link could not be taken there (testhere: failed).</summary>
+    public static bool HasFailed => s_failed;
+
     /// <summary>A test of the editor's is going on (started with the setting).</summary>
     public static bool Started => s_on;
 

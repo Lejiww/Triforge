@@ -32,6 +32,6 @@ One player of the game played together ([GamePlayers](GamePlayers)): who, the co
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The player's name and color, for logs. |
 
 **Types used here:** [IPlace](IPlace), [Peer](Peer), [PlayerColor](PlayerColor), [PropertyBag](PropertyBag), [RemoteActor](RemoteActor)

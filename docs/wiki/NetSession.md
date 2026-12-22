@@ -71,7 +71,7 @@ A message is any class System.Text.Json can write (public properties); its name 
 
 | Member | What it does |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | Leaves the session (the same as [NetSession.Leave](NetSession)). |
 | `void Host(string name, int port, INetTransport transport, bool announce, bool dedicated)` | Hosts a session; `dedicated`: a dedicated server (no player of its own, not counted). |
 | `void Host(string name, int port = 47631, INetTransport transport = null, bool announce = true)` | Hosts a session: players join this side's address and port; it is announced on the local network. |
 | `void Join(LanGame game, string name = "Player", INetTransport transport = null)` | Joins a game found on the local network. |
@@ -80,7 +80,7 @@ A message is any class System.Text.Json can write (public properties); its name 
 | `void Kick(Peer peer, string reason = "kicked")` | Sends a player away (the host): they are told why. |
 | `void Leave(string reason = "left")` | Leaves the session (a host's ends it for everyone). |
 | `void On<T>(Action<Peer, T> handler)` | Calls `handler` for each message of this type received (who sent it, the message). |
-| `void Pump()` |  |
+| `void Pump()` | Reads what arrived, sends what waits (the shared actors, the pings, the announces). [GameNet](GameNet) does it for its sessions at the end of each frame; a session made by a mod and not given to [GameNet.Add](GameNet) calls it itself. |
 | `void Register<T>(string name = null)` | Names a message type on the network (both sides give the same name; by default its full type name). |
 | `void Send<T>(T message)` | Sends a message to every other player. |
 | `void Send<T>(Peer to, T message)` | Sends a message to one player. |

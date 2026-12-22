@@ -60,6 +60,7 @@ internal static class Program
         }
 
         var window = new PhotinoWindow()
+            .SetLogVerbosity(0)                  // (it would write each message in the terminal the launcher was started from)
             .SetTitle("Triforge")
             .SetChromeless(true)                 // its own title bar, in the page
             .SetUseOsDefaultSize(false)
@@ -78,7 +79,7 @@ internal static class Program
         string icon = Path.Combine(AppContext.BaseDirectory, "Icon.ico");
         if (File.Exists(icon))
             window.SetIconFile(icon);
-        var bridge = new Bridge(window);
+        var bridge = new Bridge(new PhotinoLauncherWindow(window));
         // the tests: the page's first message written, then the window closes
         if (LaunchArgs.Get("TF_BRIDGETEST") is { Length: > 0 } log)
             bridge.OnReady = text =>

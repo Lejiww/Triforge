@@ -7,6 +7,8 @@
 public sealed class NpcType : SpriteType
 ```
 
+A sprite type of the game whose sprites are people or animals ([ActorKind.Npc](ActorKind)).
+
 **Reached with** `Game.Npcs[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

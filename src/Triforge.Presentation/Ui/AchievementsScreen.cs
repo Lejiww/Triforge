@@ -9,12 +9,13 @@ namespace Triforge.Presentation.Ui;
 
 /// <summary>
 /// The game file's achievements (the pause menu's Achievements): a tab per set (the game's own, then each mod's), its
-/// count, and each achievement with its icon, name and what to do (a hidden one "???" until unlocked), its progress or
-/// the day it was unlocked, and a small Triforce when it was unlocked clean (no state loaded, no turbo, no debug mode).
+/// count, a filter (all, earned, locked), and each achievement with its icon, name and what to do (a hidden one "???"
+/// until unlocked), its state in words (earned and the day, its progress, locked), and a small Triforce when it was
+/// earned clean (no state loaded, no faster game, no debug mode), explained above the list.
 /// </summary>
 internal sealed class AchievementsScreen : UiScreen
 {
-    private int _tab, _top, _visible = 6;
+    private int _tab, _top, _visible = 6, _filter;   // _filter: 0 all, 1 earned, 2 locked
     private readonly List<string> _sources;
     private readonly List<Rectangle> _tabRects = new();
 
@@ -25,7 +26,12 @@ internal sealed class AchievementsScreen : UiScreen
             _sources.Add(Achievement.GameSource);
     }
 
-    private List<Achievement> Items => AchievementBook.All.Where(a => a.Source == _sources[_tab]).ToList();
+    private readonly List<Rectangle> _filterRects = new();
+
+    private List<Achievement> Items => AchievementBook.All.Where(a => a.Source == _sources[_tab]
+        && (_filter == 0 || (_filter == 1) == a.IsUnlocked)).ToList();
+
+    private static string[] Filters => new[] { EngineTexts.AchFilterAll.Text, EngineTexts.AchFilterEarned.Text, EngineTexts.AchFilterLocked.Text };
 
     public override void Update(UiInput input)
     {
@@ -34,12 +40,23 @@ internal sealed class AchievementsScreen : UiScreen
             Close();
             return;
         }
-        if (input.PrevTab || input.NextTab || input.Left || input.Right)
+        if (input.PrevTab || input.NextTab)
         {
-            int n = _sources.Count, d = input.NextTab || input.Right ? 1 : -1;
+            int n = _sources.Count, d = input.NextTab ? 1 : -1;
             _tab = (_tab + d + n) % n;
             _top = 0;
         }
+        if (input.Left || input.Right)
+        {
+            _filter = (_filter + (input.Right ? 1 : 2)) % 3;
+            _top = 0;
+        }
+        for (int i = 0; i < _filterRects.Count; i++)
+            if (input.Click && _filterRects[i].Contains(input.Mouse))
+            {
+                _filter = i;
+                _top = 0;
+            }
         int count = Items.Count;
         if (input.Up) _top = Math.Max(0, _top - 1);
         if (input.Down) _top = Math.Min(Math.Max(0, count - _visible), _top + 1);
@@ -59,14 +76,15 @@ internal sealed class AchievementsScreen : UiScreen
     {
         float S = p.S, M = 44 * S;
         int W = p.Width, H = p.Height;
-        p.Background(0.93f);
+        p.Background();
         p.Glow(new Vector2(W * 0.3f, 60 * S), 520 * S, 160 * S, UiTheme.Gold * 0.08f);
         float lw = p.Logo(M, 22 * S, 46 * S);
         p.Text(EngineTexts.AchTitle, M + lw + 22 * S, 26 * S, UiTheme.Text, UiTextSize.Title);
 
         // the tabs: the sets, each with its count
         _tabRects.Clear();
-        float tx = M, ty = 92 * S;
+        float ty = 92 * S;
+        float tx = M + p.Glyph("PrevTab", M, ty + (p.LineHeight(UiTextSize.Large) - p.LineHeight(UiTextSize.Small)) / 2) + 26 * S;
         for (int i = 0; i < _sources.Count; i++)
         {
             var set = AchievementBook.All.Where(a => a.Source == _sources[i]).ToList();
@@ -83,17 +101,61 @@ internal sealed class AchievementsScreen : UiScreen
             p.Text(name, tx, ty, on ? UiTheme.Gold : UiTheme.Dim, UiTextSize.Large);
             tx += m.X + 36 * S;
         }
-        p.Fill(new Rectangle((int)M, (int)(ty + 34 * S), (int)(W - 2 * M), 1), UiTheme.PanelLine);
+        p.Glyph("NextTab", tx - 10 * S, ty + (p.LineHeight(UiTextSize.Large) - p.LineHeight(UiTextSize.Small)) / 2);
+        float lineY = ty + Math.Max(34 * S, p.LineHeight(UiTextSize.Large) + 10 * S);
+        p.Fill(new Rectangle((int)M, (int)lineY, (int)(W - 2 * M), 1), UiTheme.PanelLine);
 
-        var list = new Rectangle((int)M, (int)(ty + 52 * S), (int)(W - 2 * M), (int)(H - 64 * S - (ty + 52 * S)));
+        // the filter, three cases (the one in use lit, underlined), and what the small Triforce means
+        var filters = Filters;
+        float fy = lineY + 14 * S, fh = Math.Max(34 * S, p.LineHeight(UiTextSize.Normal) + 10 * S);
+        // the note takes what is left of the line, on two lines when it needs them
+        float casesW = 0;
+        foreach (var f in filters) casesW += p.Measure(f, UiTextSize.Normal).X + 40 * S;
+        float glyphW = p.Glyph("LeftRight", 0, 0, draw: false);
+        int ns = (int)(16 * S * p.TextZoom);
+        float noteRoom = W - M - (M + casesW + 12 * S + glyphW + 28 * S) - ns - 10 * S;
+        var note = p.Wrap(EngineTexts.AchCleanNote, Math.Max(40 * S, noteRoom), UiTextSize.Small, 2);
+        float small = p.LineHeight(UiTextSize.Small);
+        fh = Math.Max(fh, note.Count * small + 8 * S);
+        _filterRects.Clear();
+        float fx = M;
+        for (int i = 0; i < filters.Length; i++)
+        {
+            float fw = p.Measure(filters[i], UiTextSize.Normal).X + 36 * S;
+            var fr = new Rectangle((int)fx, (int)fy, (int)fw, (int)fh);
+            _filterRects.Add(fr);
+            bool on = i == _filter;
+            p.Fill(fr, on ? UiTheme.CaseOn : UiTheme.Value);
+            if (on) p.Fill(new Rectangle(fr.X, fr.Bottom - Math.Max(2, (int)(3 * S)), fr.Width, Math.Max(2, (int)(3 * S))), UiTheme.Gold);
+            p.TextCentered(filters[i], fr.Center.X, fr.Y + (fh - p.LineHeight(UiTextSize.Normal)) / 2, on ? UiTheme.CaseOnText : UiTheme.Dim);
+            fx = fr.Right + 4 * S;
+        }
+        fx += 12 * S;
+        p.Glyph("LeftRight", fx, fy + (fh - p.LineHeight(UiTextSize.Small)) / 2);
+        {
+            float nw = 0;
+            foreach (var l in note) nw = Math.Max(nw, p.Measure(l, UiTextSize.Small).X);
+            float ny = fy + (fh - note.Count * small) / 2;
+            AchievementArt.Triforce(p, new Rectangle((int)(W - M - nw - 10 * S - ns), (int)(fy + (fh - ns) / 2), ns, ns), UiTheme.Gold);
+            foreach (var l in note)
+            {
+                p.Text(l, W - M - nw, ny, UiTheme.Dim, UiTextSize.Small);
+                ny += small;
+            }
+        }
+
+        float listY = fy + fh + 14 * S;
+        var list = new Rectangle((int)M, (int)listY, (int)(W - 2 * M), (int)(H - 64 * S - listY));
         p.Panel(list);
         var items = Items;
-        float rowH = 76 * S, pad = 14 * S;
+        float rowH = Math.Max(76 * S, p.LineHeight(UiTextSize.Normal) + p.LineHeight(UiTextSize.Small) + 32 * S), pad = 14 * S;
         _visible = Math.Max(1, (int)((list.Height - 2 * pad) / rowH));
         _top = Math.Clamp(_top, 0, Math.Max(0, items.Count - _visible));
         if (!AchievementBook.Active)
             p.TextCentered(AchievementBook.File == 0 ? EngineTexts.AchNoFile : EngineTexts.AchOff, list.Center.X, list.Y + pad, UiTheme.Warn, UiTextSize.Small);
         float listTop = list.Y + pad + (AchievementBook.Active ? 0 : p.LineHeight(UiTextSize.Small) + 6 * S);
+        if (items.Count == 0)
+            p.TextCentered(EngineTexts.AchNone, list.Center.X, listTop + 20 * S, UiTheme.Dim);
         for (int i = 0; i < _visible && _top + i < items.Count; i++)
         {
             var a = items[_top + i];
@@ -105,7 +167,7 @@ internal sealed class AchievementsScreen : UiScreen
             AchievementArt.Icon(p, icon, a);
             bool secret = a.Hidden && !a.IsUnlocked;
             float x = icon.Right + 18 * S, right = r.Right - 18 * S;
-            float infoW = 230 * S;
+            float infoW = 250 * S * p.TextZoom;
             p.Text(p.Ellipsis(secret ? EngineTexts.AchSecretName : a.Name, right - infoW - x, UiTextSize.Normal), x, r.Y + 10 * S,
                 a.IsUnlocked ? UiTheme.Gold : UiTheme.Text);
             p.Text(p.Ellipsis(secret ? EngineTexts.AchSecretText : a.Description, right - infoW - x, UiTextSize.Small), x,
@@ -115,11 +177,11 @@ internal sealed class AchievementsScreen : UiScreen
             float iy = r.Y + (r.Height - p.LineHeight(UiTextSize.Small)) / 2;
             if (a.IsUnlocked)
             {
-                string day = a.UnlockedAt?.ToString("d MMM yyyy", CultureInfo.InvariantCulture) ?? "";
-                p.TextRight(day, right, iy, UiTheme.Dim, UiTextSize.Small);
+                string day = a.UnlockedAt is { } at ? EngineTexts.AchEarnedOn.Format(at.ToString("d MMM yyyy", CultureInfo.InvariantCulture)) : EngineTexts.AchEarned.Text;
+                p.TextRight(day, right, iy, UiTheme.Gold, UiTextSize.Small);
                 if (a.Clean)
                 {
-                    int ts = (int)(16 * S);
+                    int ts = (int)(16 * S * p.TextZoom);
                     AchievementArt.Triforce(p, new Rectangle((int)(right - p.Measure(day, UiTextSize.Small).X - 12 * S - ts),
                         (int)(r.Center.Y - ts / 2f), ts, ts), UiTheme.Gold);
                 }
@@ -133,7 +195,7 @@ internal sealed class AchievementsScreen : UiScreen
                 p.TextRight($"{a.Progress}/{a.Goal}", bar.X - 10 * S, iy, UiTheme.Dim, UiTextSize.Small);
             }
             else
-                p.TextRight(EngineTexts.AchLocked, right, iy, UiTheme.Faint, UiTextSize.Small);
+                p.TextRight(EngineTexts.AchLocked, right, iy, UiTheme.Dim, UiTextSize.Small);
         }
         if (items.Count > _visible)
         {
@@ -143,12 +205,7 @@ internal sealed class AchievementsScreen : UiScreen
             p.Fill(new Rectangle(list.Right - (int)(14 * S), (int)thumbY, (int)(4 * S), (int)thumbH), UiTheme.Gold * 0.8f);
         }
 
-        p.Hints(M, H - 42 * S, (EngineTexts.KeysUpDown, EngineTexts.HintScroll), (EngineTexts.KeysTab, EngineTexts.HintTab),
-            (EngineTexts.KeysBack, EngineTexts.HintBack));
-        // what the small Triforce means
-        float nw = p.Measure(EngineTexts.AchCleanNote, UiTextSize.Small).X;
-        int ns = (int)(16 * S);
-        AchievementArt.Triforce(p, new Rectangle((int)(W - M - nw - 10 * S - ns), (int)(H - 40 * S + 2 * S), ns, ns), UiTheme.Gold);
-        p.TextRight(EngineTexts.AchCleanNote, W - M, H - 40 * S, UiTheme.Faint, UiTextSize.Small);
+        p.Hints(M, H - 42 * S, (EngineTexts.KeysUpDown, EngineTexts.HintScroll), (EngineTexts.KeysPages, EngineTexts.HintPage),
+            (EngineTexts.KeysLeftRight, EngineTexts.HintFilter), (EngineTexts.KeysTab, EngineTexts.HintTab), (EngineTexts.KeysBack, EngineTexts.HintBack));
     }
 }

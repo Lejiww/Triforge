@@ -9,9 +9,19 @@ internal sealed record Question(string Title, string Text, (string Key, string W
 {
     /// <summary>Run on yes, before the change it asks about (the window made bigger first...).</summary>
     public Action Before { get; init; }
+
+    /// <summary>Seconds before the question answers no by itself (0: it waits); <see cref="Text"/>'s {0} shows the seconds left.</summary>
+    public double Timeout { get; init; }
+
+    /// <summary>Run on no: Back, the no button, the time out.</summary>
+    public Action OnNo { get; init; }
 }
 
-/// <summary>Asks a <see cref="Question"/>: the yes runs <see cref="Question"/>'s action, the no or Back leaves things as they are.</summary>
+/// <summary>
+/// Asks a <see cref="Question"/> in the Triforge look: the yes runs its action, the no, Back or the time out leave
+/// things as they are (or run <see cref="Question.OnNo"/>). The no is chosen first, and a press that comes with the
+/// opening answers nothing.
+/// </summary>
 internal sealed class ConfirmScreen : UiScreen
 {
     private readonly Question _q;
@@ -25,13 +35,27 @@ internal sealed class ConfirmScreen : UiScreen
         _yes = yes ?? throw new ArgumentNullException(nameof(yes));
     }
 
+    private void Answer(bool yes)
+    {
+        Close();
+        if (yes)
+            _yes();
+        else
+            _q.OnNo?.Invoke();
+    }
+
     public override void Update(UiInput input)
     {
+        if (_q.Timeout > 0 && Age >= _q.Timeout)
+        {
+            Answer(false);
+            return;
+        }
         if (Age < 0.25)
             return;   // a press that came with the opening (or a double press) answers nothing
         if (input.Back)
         {
-            Close();
+            Answer(false);
             return;
         }
         if ((input.Left || input.Right || input.Up || input.Down) && _q.Yes != null)
@@ -41,72 +65,82 @@ internal sealed class ConfirmScreen : UiScreen
             if (_q.Yes != null && _yesRect.Contains(input.Mouse)) _cursor = 0;
             if (_noRect.Contains(input.Mouse)) _cursor = 1;
         }
-        if (input.Confirm || input.Click && (_q.Yes != null && _yesRect.Contains(input.Mouse) || _noRect.Contains(input.Mouse)))
-        {
-            Close();
-            if (_cursor == 0)
-                _yes();
-        }
+        if (input.Click && _q.Yes != null && _yesRect.Contains(input.Mouse))
+            Answer(true);
+        else if (input.Click && _noRect.Contains(input.Mouse))
+            Answer(false);
+        else if (input.Confirm)
+            Answer(_cursor == 0);
     }
+
+    private string Text => _q.Timeout > 0 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, _q.Text, Math.Max(1, (int)Math.Ceiling(_q.Timeout - Age))) : _q.Text;
+
+    private static (string, string)[] Hints => new[] { (EngineTexts.KeysLeftRight.Text, EngineTexts.HintChoose.Text), (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) };
 
     public override void Draw(UiPainter p)
     {
         float S = p.S, w = Math.Min(p.Width - 40 * S, 640 * S), pad = 30 * S;
+        w = Math.Min(p.Width - 40 * S, Math.Max(w, p.HintsWidth(Hints) + 2 * pad));
         // the normal text, or the small one when the question would not fit the window's height
         var ts = UiTextSize.Normal;
         float h = Height(p, ts, w, pad, out float lh, out float keyW, out float whatW);
         if (h > p.Height - 20 * S)
             h = Height(p, ts = UiTextSize.Small, w, pad, out lh, out keyW, out whatW);
         var box = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);
-        p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0) * 0.55f);
-        p.Fill(box, new Color(14, 11, 30));
-        p.Frame(box, UiTheme.PanelLine, 1);
-        p.Fill(new Rectangle(box.X, box.Y, box.Width, (int)(3 * S)), UiTheme.Gold);
+        p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.55f);
+        p.Panel(box);
         float x = box.X + pad, y = box.Y + pad;
-        p.Text(_q.Title, x, y, UiTheme.Gold, UiTextSize.Large);
+        p.Text(_q.Title, x, y, UiTheme.Section, UiTextSize.Large);
         y += p.LineHeight(UiTextSize.Large) + 14 * S;
-        y += p.Paragraph(_q.Text, x, y, w - 2 * pad, UiTheme.Text, ts) + 16 * S;
+        y += p.Paragraph(Text, x, y, w - 2 * pad, UiTheme.Text, ts) + 16 * S;
         foreach (var (key, what) in _q.Keys)
         {
             var kr = new Rectangle((int)x, (int)(y - 2 * S), (int)(p.Measure(key, ts).X + 18 * S), (int)(lh + 4 * S));
-            p.Fill(kr, UiTheme.BarBack);
-            p.Frame(kr, UiTheme.PanelLine, 1);
+            p.Fill(kr, UiTheme.KeyCap);
+            p.Frame(kr, UiTheme.KeyCapLine, Math.Max(1, (int)(1.5f * S)));
             p.Text(key, x + 9 * S, y, UiTheme.Gold, ts);
-            y += Math.Max(lh, p.Paragraph(what, x + keyW + 14 * S, y, whatW, UiTheme.Text, ts)) + 6 * S;
+            y += Math.Max(lh, p.Paragraph(what, x + keyW + 14 * S, y, whatW, UiTheme.HelpText, ts)) + 6 * S;
         }
-        y += 24 * S;
+        y += 18 * S;
+        float bh = ButtonHeight(p);
         float bw = (w - 2 * pad - 20 * S) / 2;
-        _yesRect = new Rectangle((int)x, (int)y, (int)bw, (int)(42 * S));
-        _noRect = new Rectangle((int)(x + bw + 20 * S), (int)y, (int)bw, (int)(42 * S));
+        _yesRect = new Rectangle((int)x, (int)y, (int)bw, (int)bh);
+        _noRect = new Rectangle((int)(x + bw + 20 * S), (int)y, (int)bw, (int)bh);
         if (_q.Yes == null)
         {
             // a refusal: its one button in the middle
             _yesRect = Rectangle.Empty;
-            _noRect = new Rectangle((int)(x + (w - 2 * pad - bw) / 2), (int)y, (int)bw, (int)(42 * S));
+            _noRect = new Rectangle((int)(x + (w - 2 * pad - bw) / 2), (int)y, (int)bw, (int)bh);
         }
         else
             Button(p, _yesRect, _q.Yes, _cursor == 0);
         Button(p, _noRect, _q.No, _cursor == 1);
+        p.Hints(x, box.Bottom - pad - p.LineHeight(UiTextSize.Small) + 2 * S, Hints);
     }
+
+    private static float ButtonHeight(UiPainter p) => Math.Max(44 * p.S, p.LineHeight(UiTextSize.Normal) + 18 * p.S);
 
     // the box's height with that text size
     private float Height(UiPainter p, UiTextSize ts, float w, float pad, out float lh, out float keyW, out float whatW)
     {
         float S = p.S;
         lh = p.LineHeight(ts);
-        int textLines = p.Wrap(_q.Text, w - 2 * pad, ts).Count;
+        int textLines = p.Wrap(Text, w - 2 * pad, ts).Count;
         keyW = _q.Keys.Length == 0 ? 0 : _q.Keys.Max(k => p.Measure(k.Key, ts).X) + 18 * S;
         float ww = w - 2 * pad - keyW - 14 * S;
         whatW = ww;
         float l = lh;
         float keysH = _q.Keys.Sum(k => Math.Max(1, p.Wrap(k.What, ww, ts).Count) * l + 6 * S);
-        return pad + p.LineHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 24 * S + 50 * S + pad;
+        return pad + p.LineHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 18 * S + ButtonHeight(p)
+             + 22 * S + p.LineHeight(UiTextSize.Small) + pad;
     }
 
+    // a button: the chosen one orange, ringed white (the Triforge look)
     private static void Button(UiPainter p, Rectangle r, string text, bool selected)
     {
-        p.Fill(r, selected ? UiTheme.Gold * 0.25f : UiTheme.BarBack);
-        p.Frame(r, selected ? UiTheme.Gold : UiTheme.PanelLine, 1);
-        p.TextCentered(text, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, selected ? UiTheme.Gold : UiTheme.Text);
+        p.Fill(r, selected ? UiTheme.Gold : UiTheme.Row);
+        if (selected) p.Ringed(r);
+        p.TextCentered(p.Ellipsis(text, r.Width - 16 * p.S, UiTextSize.Normal), r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2,
+            selected ? UiTheme.ChosenText : UiTheme.Text);
     }
 }

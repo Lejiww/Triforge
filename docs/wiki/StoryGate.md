@@ -21,7 +21,7 @@ One of the story's gates set by a project (the Master Sword's pedestal, the cast
 |---|---|
 | `int A { get; set; }` | The switch, the variable or the item (an ItemId). |
 | `int B { get; set; }` | The variable's value at least. |
-| `GateKind Kind { get; set; }` |  |
+| `GateKind Kind { get; set; }` | How the gate opens ([GateKind.Game](GateKind): left to the game's own rule). |
 | `string Rule { get; set; }` | The gate: a StoryRule's name (MasterSword, CastleBarrier, GanonsTower, MoonPearl). |
 
 **Types used here:** [GateKind](GateKind)

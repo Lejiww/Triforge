@@ -319,29 +319,14 @@ public static class Library
     {
         if (GameInstall.Folder == null)
             throw new InvalidOperationException("The game was not found beside the launcher.");
-        var psi = new ProcessStartInfo(Path.Combine(GameInstall.Folder, GameInstall.ExeName))
+        if (GameSystem.Current.Run(new[] { "--profile", p.Folder, "--install-mods" }, 60000) is not var (exit, output, errors))
         {
-            WorkingDirectory = GameInstall.Folder, UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardOutput = true, RedirectStandardError = true,
-        };
-        psi.ArgumentList.Add("--profile");
-        psi.ArgumentList.Add(p.Folder);
-        psi.ArgumentList.Add("--install-mods");
-        using var game = Process.Start(psi) ?? throw new InvalidOperationException("The game could not start.");
-        // (both read at once: one left unread would fill and hold the game)
-        var errorText = game.StandardError.ReadToEndAsync();
-        var outputText = game.StandardOutput.ReadToEndAsync();
-        if (!game.WaitForExit(60000))
-        {
-            try { game.Kill(true); } catch (InvalidOperationException) { }
             Log(p, -1, "", "no end after 60 seconds");
             throw new InvalidOperationException("The game did not finish installing the mods.");
         }
-        game.WaitForExit();
-        string output = outputText.Result, errors = errorText.Result;
-        var done = Outcome(game.ExitCode, output);
+        var done = Outcome(exit, output);
         if (done.Stopped || done.Errors.Count > 0)
-            Log(p, game.ExitCode, output, errors);
+            Log(p, exit, output, errors);
         return done;
     }
 

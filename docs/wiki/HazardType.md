@@ -7,6 +7,8 @@
 public sealed class HazardType : SpriteType
 ```
 
+A sprite type of the game whose sprites are traps ([ActorKind.Hazard](ActorKind)).
+
 **Reached with** `Game.Hazards[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

@@ -204,6 +204,34 @@ float Flicker;
 float4 Windows[MAX_WINDOWS];
 float WindowCount;
 float SunLight;
+// The house's stormy night (HdScene.StormNight): Storm 1, StormTime in seconds. The windows let in a faint moonlight
+// (SunLight low) or a lightning strike (SunLight high), always through the rain running down the glass.
+float Storm, StormTime;
+
+float GlassHash(float n) { return frac(sin(n * 127.1) * 43758.5453); }
+
+// The rain running down a window's glass, as its shadow in the light coming through: across the shaft, narrow
+// columns (u, in Super Nintendo pixels), each with drops sliding down at its own pace and the thin trail they leave;
+// the shadow stretches with the light (along: how far into the room). 1 clear .. about 0.45 under a drop.
+float RainOnGlass(float u, float along, float window)
+{
+    float spread = 1.0 + max(along, 0) * 0.030;     // the shadow widens as the light does
+    float x = u / spread;
+    float col = floor(x / 2.5);
+    float h = GlassHash(col + window * 31.7);
+    float h2 = GlassHash(col * 1.7 + window * 7.3 + 3.1);
+    float fx = frac(x / 2.5);
+    float inCol = smoothstep(0.0, 0.3, fx) * smoothstep(1.0, 0.7, fx);
+    // a drop: the light's way into the room stands for the glass's height (higher on the glass: further in)
+    float y = along / spread * 0.35 + StormTime * (2.0 + 5.0 * h) + h2 * 40.0;
+    float fy = frac(y / 9.0);
+    float drop = smoothstep(0.0, 0.10, fy) * smoothstep(0.32, 0.12, fy);
+    float trail = smoothstep(0.30, 1.0, fy) * 0.35;
+    float wet = (drop * step(0.35, h) + trail * step(0.55, h2)) * inCol;
+    // the whole pane rippling a little: water sheeting down
+    float sheet = 0.88 + 0.12 * sin(u * 0.9 + StormTime * 3.0 + h * 6.0) * sin(along * 0.25 - StormTime * 5.5);
+    return saturate(1.0 - wet * 0.55) * lerp(1.0, sheet, Storm);
+}
 
 // The daylight at p from the windows: a shaft from each, widening and fading into the room, and a soft glow at the
 // window itself.
@@ -223,6 +251,13 @@ float Daylight(float2 p)
             float shaft = along > -6 ? saturate(1.0 - across / halfW) : 0;
             shaft = smoothstep(0.0, 0.6, shaft) * exp(-max(along, 0) / 70.0);
             float glow = exp(-dot(v, v) / (2.0 * 15.0 * 15.0));
+            if (Storm > 0.5)
+            {
+                // the rain on the glass, in the light it lets through (on the signed distance across the shaft)
+                float u = v.x * w.w - v.y * w.z;
+                shaft *= RainOnGlass(u, along, i);
+                glow *= 0.8 + 0.2 * RainOnGlass(u * 2.0, 0, i + 5);
+            }
             sum += shaft * 1.25 + glow * 0.6;
         }
     }

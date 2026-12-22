@@ -30,6 +30,6 @@ An entrance: a door of the overworld and the room it leads to (the game's kEntra
 | Member | What it does |
 |---|---|
 | `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and the room it leads into, for logs. |
 
 **Types used here:** [DungeonId](DungeonId), [EntranceId](EntranceId), [MusicTrack](MusicTrack), [RoomId](RoomId)

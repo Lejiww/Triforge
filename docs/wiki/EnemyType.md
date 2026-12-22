@@ -7,6 +7,8 @@
 public sealed class EnemyType : SpriteType
 ```
 
+A sprite type of the game whose sprites are enemies ([ActorKind.Enemy](ActorKind)).
+
 **Reached with** `Game.Enemies[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

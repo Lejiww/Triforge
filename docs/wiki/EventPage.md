@@ -19,7 +19,7 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 
 | Member | What it does |
 |---|---|
-| `List<EventCommand> Commands { get; set; }` |  |
+| `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](EventPage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
 | `int Item { get; set; }` | Link has this item (an ItemId; -1: no condition). |
@@ -32,10 +32,10 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `int Sprite { get; set; }` | A game sprite shown at the event's place while the page is at work (a SpriteId; -1: nothing shown). |
 | `bool Stepping { get; set; }` | Its steps shown even while it stands (RPG Maker's stepping animation; true by default). |
 | `int Switch1 { get; set; }` | Switch on (0: no condition). |
-| `int Switch2 { get; set; }` |  |
+| `int Switch2 { get; set; }` | A second switch that must be on too (0: no condition). |
 | `bool Through { get; set; }` | It goes through walls and Link (RPG Maker's "Through"). |
-| `EventTrigger Trigger { get; set; }` |  |
+| `EventTrigger Trigger { get; set; }` | What starts the page's commands (by default Link facing it presses A). |
 | `int Variable { get; set; }` | Variable at least [EventPage.VariableAtLeast](EventPage) (0: no condition). |
-| `int VariableAtLeast { get; set; }` |  |
+| `int VariableAtLeast { get; set; }` | The least value [EventPage.Variable](EventPage) must have for the page to be at work. |
 
 **Types used here:** [EventCommand](EventCommand), [EventMove](EventMove), [EventPriority](EventPriority), [EventTrigger](EventTrigger)

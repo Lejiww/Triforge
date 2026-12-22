@@ -27,6 +27,6 @@ A player of a session: its number (1 the host), its name.
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The player's name and number in the session, for logs. |
 
 **Types used here:** [PropertyBag](PropertyBag)

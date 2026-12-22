@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.INTERNET" />
+  <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+  <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+  <uses-feature android:name="android.hardware.gamepad" android:required="false" />
+  <!-- the profiles and saves stay the player's: no copy of them in the system's cloud backup (they may be big) -->
+  <application android:allowBackup="false" android:icon="@mipmap/icon" android:label="Triforge" android:isGame="true" android:appCategory="game" android:largeHeap="true" />
+</manifest>

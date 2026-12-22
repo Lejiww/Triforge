@@ -71,6 +71,12 @@ public sealed class TestRun
         foreach (var f in parts[1].Split(';'))
             _shotFrames.Add(uint.Parse(f));
         _shotDir = parts.Length > 2 ? parts[2] : AppDomain.CurrentDomain.BaseDirectory;
+        foreach (var pr in (Triforge.LaunchArgs.Get("TF_PRESS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var q = pr.Split(':', 3);
+            if (q.Length == 3 && uint.TryParse(q[0], out uint at))
+                _presses.Add((at, q[1] == "key", q[2]));
+        }
         foreach (var h in (Triforge.LaunchArgs.Get("TF_HOLD") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var r = h.Split(':');
@@ -80,6 +86,24 @@ public sealed class TestRun
     }
 
     /// <summary>TF_HOLD: the buttons held at this frame.</summary>
+    private readonly List<(uint Frame, bool Keyboard, string Name)> _presses = new();
+
+    /// <summary>
+    /// TF_PRESS="FRAME:key:NAME;FRAME:pad:NAME...": at those frames an input is reported as just pressed to the screens
+    /// that wait for one (the buttons' screen), by its settings name (a key "F", "Escape"; a controller "Lb", "L2", "A").
+    /// </summary>
+    public void InjectPresses(uint frame)
+    {
+        for (int i = _presses.Count - 1; i >= 0; i--)
+            if (frame >= _presses[i].Frame)
+            {
+                var b = Presentation.Input.InputBinding.Parse(_presses[i].Name, _presses[i].Keyboard);
+                Presentation.Input.InputBindings.InjectPress(b);
+                Triforge.Diagnostics.GameLog.Log($"TF_PRESS: {_presses[i].Name} at frame {frame} ({(b.IsNone ? "unknown" : b.DisplayName)})");
+                _presses.RemoveAt(i);
+            }
+    }
+
     public int HeldButtons(uint frame)
     {
         int buttons = 0;

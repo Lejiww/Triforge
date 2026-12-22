@@ -24,12 +24,12 @@ What shows is, from the first: this showing's text ([Message.Showing](Message)),
 
 | Member | What it does |
 |---|---|
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: a message is never removed. |
 | `bool HasChoice { get; }` | It asks something: [Choose], [Choose2], [Choose3], an [Item] choice. |
 | `MessageId Id { get; }` | Which message of the game it is (a mod's own message has none of these names: keep the [Message](Message) itself). |
 | `bool IsChanged { get; }` | A mod changed it ([Message.Text](Message) or [Message.SetText](Message)). |
 | `bool IsGame { get; }` | One of the game's own messages (else a mod's). |
-| `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `string Name { get; }` | Its [MessageId](MessageId)'s name for one of the game's that has one; else "message" (the game's) or "text" (a mod's) and its number. |
 | `string Original { get; }` | The text as made: the game's in its files (its language), a mod's as first given. |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
 | `GameEvent<MessageShowingArgs> Showing { get; }` | It is about to show (in play): change [MessageShowingArgs.Text](MessageShowingArgs) for this showing only, or skip it. |
@@ -43,6 +43,6 @@ What shows is, from the first: this showing's text ([Message.Showing](Message)),
 | `void Reset()` | A mod's changes away: the original back. |
 | `void SetText(Func<string> make)` | A text made each time it shows (a count, a name...). |
 | `void Show()` | Opens the text box with it as the game's people do (as soon as Link walks around). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and the text it shows now, for logs. |
 
 **Types used here:** [GameEvent&lt;T&gt;](GameEvent-T), [MessageId](MessageId), [MessageShowingArgs](MessageShowingArgs), [PropertyBag](PropertyBag)

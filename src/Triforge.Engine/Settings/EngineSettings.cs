@@ -43,6 +43,8 @@ public sealed class DisplaySettings
     public CounterPlace ShowUps { get; set; }
     /// <summary>The time played on the game file (counted with its achievements), where the FPS go.</summary>
     public CounterPlace ShowPlayTime { get; set; }
+    /// <summary>The engine's menus' text, in percent of its design size: 100, 115 or 130.</summary>
+    public int MenuTextSize { get; set; } = 100;
 }
 
 public enum WorldMapStyle { Original, OriginalHd, RealWorld, Parchment }

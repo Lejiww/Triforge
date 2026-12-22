@@ -19,7 +19,6 @@ dépôt. La référence de l'API (en anglais) : `docs/api/` (chaque type et chaq
 `dotnet run --project tools/ApiReference`) et `docs/MODDING-API.md` (expliquée, avec des
 exemples). Les
 exemples sont dans `mods/LinkSpriteSwap` (l'apparence de Link, avec son propre écran et un aperçu animé),
-`mods/KeyConfig` (l'écran des contrôles : une manette SNES dessinée par le mod, l'API `Controls`),
 `mods/EnhancedInventory` (le menu des objets remplacé par un anneau autour de Link : `Player`, `GameItems`),
 `mods/MusicPacks` (les packs de musiques MSU-1, un pack ou un mélange de tous : `Game.Sound.UseMusicPack`),
 `mods/SmallQuest` (un petit jeu complet écrit seulement en code, voir « Un jeu complet en code ») et

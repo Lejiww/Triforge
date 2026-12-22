@@ -179,8 +179,7 @@ public static class GameApi
             s_version = null;
             try
             {
-                string dll = folder == null ? null : Path.Combine(folder, "Triforge.Api.dll");
-                if (dll != null && File.Exists(dll) && System.Reflection.AssemblyName.GetAssemblyName(dll).Version is { } v)
+                if (folder != null && GameSystem.Current.ApiVersion(folder) is { } v)
                     s_version = Known(v);
             }
             catch (Exception ex) when (ex is IOException or BadImageFormatException or UnauthorizedAccessException or System.Security.SecurityException) { }

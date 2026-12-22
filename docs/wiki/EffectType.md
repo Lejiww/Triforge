@@ -7,6 +7,8 @@
 public sealed class EffectType : SpriteType
 ```
 
+A sprite type of the game whose sprites have no body of their own ([ActorKind.Effect](ActorKind)), and every sprite type of no other kind.
+
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)
 
 

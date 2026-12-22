@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading;
 using Microsoft.Xna.Framework;
@@ -36,6 +36,9 @@ public sealed class TriforgeEngine : Game
     private readonly AutoTest _autoTest = AutoTest.FromCommandLine();
     private readonly TestRun _testRun = new();
     private readonly DeterminismTest _determinism = new();   // --TF_DETERMINISM
+    private uint _pictures;   // pictures drawn (the tests' --TF_SHOTPICTURES)
+    private readonly SceneMaker _sceneMaker = SceneMaker.Requested();   // --TF_PREVIEWSCENE: this run makes a preview's scene
+    private readonly PreviewScenes _scenes = SceneMaker.Active || OperatingSystem.IsAndroid() ? null : new();   // the options' live previews (made by a second game: none on Android)
     private readonly PreviewShots _previews = new();   // the HD effects' pictures of the options, from the player's game
     private readonly Moments _moments = new();
     private readonly TitleClip _titleClip = TitleClip.Requested();   // --TF_TITLECLIP: the launcher's picture of a new game data         // the launcher's clips of a profile, from the player's game
@@ -55,6 +58,12 @@ public sealed class TriforgeEngine : Game
     private bool _exitConfirmed;
     private readonly DevPanelSession _panel;   // the dev panel's (--panel), or null
 
+    /// <summary>
+    /// Set where a game does not end by closing its window (the Android app: its screen closes): called once everything
+    /// is saved and stopped, instead of the platform's own exit.
+    /// </summary>
+    public static Action Ended;
+
     public TriforgeEngine()
     {
         _graphics = new GraphicsDeviceManager(this);
@@ -67,12 +76,13 @@ public sealed class TriforgeEngine : Game
         _runner = new GameRunner(_audio, _autoTest);
         _input = new InputRouter(OpenPauseMenu, ToggleAutoTest, _runner.StateSlot);
         if (DevPanelLink.Active)
-            _panel = new DevPanelSession(_runner, _input, () => { _exitConfirmed = true; Exit(); }, () => Window.Handle,
+            _panel = new DevPanelSession(_runner, _input, () => { _exitConfirmed = true; Quit(); }, () => Window.Handle,
                 () => _mods?.WaitingForPlayer == true, () => _mods?.Continue());
     }
 
     protected override void Initialize()
     {
+        HiddenRun.BeforeShown(Window);   // a run nobody sees: never a window on the player's screen
         ConnectGameHost();
         GameStartup.FineTimer();
         var cfg = GameStartup.LoadSettings();
@@ -85,7 +95,9 @@ public sealed class TriforgeEngine : Game
         _display.ApplyMode();
         _display.UpdateTitle(_autoTest.Enabled);
         Window.AllowUserResizing = true;
+#if !ANDROID   // (a phone has no typed text for the game)
         Window.TextInput += (_, e) => Presentation.Ui.UiScreens.Typed(e.Character);   // typed text for the HD screens (the inspector's search)
+#endif
 
         base.Initialize();
     }
@@ -93,7 +105,7 @@ public sealed class TriforgeEngine : Game
     // What the original game asks of the program (its screens, its pictures) and of the mods.
     private void ConnectGameHost()
     {
-        GameHost.Services = new EngineServices(_runner, () => { _exitConfirmed = true; Exit(); }, ApplyLiveSettings);
+        GameHost.Services = new EngineServices(_runner, () => { _exitConfirmed = true; Quit(); }, ApplyLiveSettings);
         Modding.ModHost.Connect();
         GameHost.Events = new Engine.Settings.GameFileEvents(GameHost.Events);   // a game file's options follow it
         Engine.Settings.SettingsStore.Applied += _runner.ApplySettings;
@@ -157,7 +169,7 @@ public sealed class TriforgeEngine : Game
         GameSave.CanSave, GameSave.HasUnsavedProgress,
         save: () => { lock (_audio.Lock) { GameSave.Save(); } },
         reset: _runner.Reset,
-        quit: () => { _exitConfirmed = true; Exit(); }, ask));
+        quit: () => { _exitConfirmed = true; Quit(); }, ask));
 
     private void ToggleAutoTest()
     {
@@ -167,8 +179,11 @@ public sealed class TriforgeEngine : Game
 
     protected override void Update(GameTime gameTime)
     {
-        if (_titleClip != null)
+        if (_titleClip != null || _sceneMaker != null)
             TitleClip.Hide(Window);
+        if (_over)
+            return;
+        Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height);
         _panel?.Update();
         if (_mods.Loading)
         {
@@ -179,7 +194,7 @@ public sealed class TriforgeEngine : Game
                 _clock.Hold();
             }
             else if (_mods.QuitRequested)
-                Exit();
+                Quit();
             base.Update(gameTime);
             return;
         }
@@ -251,8 +266,10 @@ public sealed class TriforgeEngine : Game
         if (_testRun.Active)
         {
             scripted = _testRun.HeldButtons(_runner.FrameCount);
+            _testRun.InjectPresses(_runner.FrameCount);
             _runner.CountPausedFrame();
         }
+        _scenes?.MakeMissing();   // (the previews' scenes made in the background the first time a menu opens)
         Presentation.Ui.UiScreens.Update(gameTime.ElapsedGameTime.TotalSeconds, IsActive, scripted);
         // the inspector's Run: the game goes on under it (no button of the player's); its Step: one frame
         if (Presentation.Ui.UiScreens.RunsGame)
@@ -293,7 +310,7 @@ public sealed class TriforgeEngine : Game
         }
 
         // the autotest's and TF_HOLD's buttons on top of the player's
-        int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount);
+        int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount) | (_sceneMaker?.Buttons(_runner.FrameCount) ?? 0);
         int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(scripted));   // (the HD map's view takes its buttons)
 
         var cfg = Config.Instance;
@@ -313,7 +330,7 @@ public sealed class TriforgeEngine : Game
             _clock.GameFrames = maxFrames = 600;
         // the editor's test getting ready (a loading screen over it): the game's start and the way there run at once
         bool covered = Host.TestCover.Hiding && !_testRun.Active;
-        if (covered)
+        if (covered || _sceneMaker != null)
             _clock.GameFrames = maxFrames = 120;
         _testCover.Update();
         while (_clock.GameFrames >= 1 && ran < maxFrames && (underScreen || !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen)   // a screen opened: paused at once
@@ -324,7 +341,18 @@ public sealed class TriforgeEngine : Game
             // frames run at once (TF_REC, TF_FAST): TF_HOLD's buttons read at each of them, not once for the whole run
             if (ran > 1 && _testRun.Active && !underScreen)
                 inputs = Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount)));
-            RunGameFrame(inputs, speed, covered);
+            if (_sceneMaker != null)
+                inputs = _input.GameButtons(_sceneMaker.Buttons(_runner.FrameCount));
+            RunGameFrame(inputs, speed, covered || _sceneMaker != null);
+        }
+        if (_sceneMaker != null)
+        {
+            _sceneMaker.AfterFrames(_runner.FrameCount, _display.SnesWidth, _display.SnesHeight);
+            if (_sceneMaker.Done)
+            {
+                _exitConfirmed = true;
+                Exit();
+            }
         }
         if (ran == maxFrames && _clock.GameFrames > 1)
             _clock.GameFrames = 1;   // too slow to keep up: drop the backlog instead of running in bursts
@@ -347,15 +375,21 @@ public sealed class TriforgeEngine : Game
 
     protected override void Draw(GameTime gameTime)
     {
+        if (_over)
+            return;
         if (_mods.Loading)
         {
             _mods.Draw(_spriteBatch);
+            _overlays.DrawTouchPad();
             base.Draw(gameTime);
             return;
         }
         try
         {
             int w = _display.SnesWidth, h = _display.SnesHeight;
+            // an effect's scene the options show, drawn first (the game's picture after it: the HD state is shared)
+            if (_scenes != null && Presentation.Ui.UiScreens.IsOpen && _scenes.Draw(GraphicsDevice, Content, _spriteBatch, _runner.RenderFlags))
+                _renderer.Invalidate();
             _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
 
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
@@ -384,6 +418,7 @@ public sealed class TriforgeEngine : Game
             _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);
             _autoTest.DrawIndicator(_spriteBatch, _pixel, picture, scale);
             if (_testCover.Shown) _testCover.Draw(_spriteBatch, view);
+            _overlays.DrawTouchPad();
         }
         catch (Exception ex)
         {
@@ -401,7 +436,9 @@ public sealed class TriforgeEngine : Game
                 _panel.ShotSaved(shot);
             }
         }
-        if (_testRun.SaveShot(GraphicsDevice, _runner.FrameCount))
+        // (--TF_SHOTPICTURES=1: the shots' numbers count the pictures drawn, the game's paused frames too: a screen over it)
+        _pictures++;
+        if (_testRun.SaveShot(GraphicsDevice, LaunchArgs.Has("TF_SHOTPICTURES") ? _pictures : _runner.FrameCount))
         {
             Recorder.Finish();
             Exit();
@@ -427,6 +464,45 @@ public sealed class TriforgeEngine : Game
             OpenPauseMenu("Quit");
             return;
         }
+        End();
+        base.OnExiting(sender, args);
+    }
+
+    private bool _over;
+
+    // The game left for good: by the platform, or where it has no window to close (Ended).
+    private void Quit()
+    {
+        if (Ended == null)
+        {
+            Exit();
+            return;
+        }
+        if (_over)
+            return;
+        End();
+        Ended();
+    }
+
+    /// <summary>
+    /// The player left the game for another app (Android, which may stop it there without a word): what quitting saves
+    /// is saved now. Call it from the game's own thread.
+    /// </summary>
+    public void SaveNow()
+    {
+        if (_over || _mods == null || _mods.Loading)
+            return;
+        lock (_audio.Lock)
+            _saves.SaveOnExit();
+        Engine.Achievements.AchievementBook.Flush();
+    }
+
+    // What is saved and stopped when the game ends, once.
+    private void End()
+    {
+        if (_over)
+            return;
+        _over = true;
         if (Modding.ModHooks.Started)
             Modding.ModHooks.Quitting();
         _saves.SaveOnExit();
@@ -437,7 +513,5 @@ public sealed class TriforgeEngine : Game
 
         _audio.Dispose();
         _pixel?.Dispose();
-
-        base.OnExiting(sender, args);
     }
 }

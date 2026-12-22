@@ -7,6 +7,8 @@
 public sealed class PickupType : SpriteType
 ```
 
+A sprite type of the game whose sprites are things Link picks up ([ActorKind.Pickup](ActorKind)).
+
 **Reached with** `Game.Pickups[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

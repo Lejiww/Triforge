@@ -23,6 +23,6 @@ The game's palettes: every block of its data that holds colors.
 | Member | What it does |
 |---|---|
 | `GamePalette Find(string name)` | A palette by its name as a data file writes it ([PaletteId](PaletteId)'s), or null. |
-| `IEnumerator<GamePalette> GetEnumerator()` |  |
+| `IEnumerator<GamePalette> GetEnumerator()` | Walks the game's palettes in [PaletteId](PaletteId)'s order. |
 
 **Types used here:** [GamePalette](GamePalette), [PaletteId](PaletteId)

@@ -13,22 +13,22 @@ Every command an event can run (RPG Maker's event commands, in the game's terms)
 
 | Member | What it does |
 |---|---|
-| `public static readonly CommandKind[] All` |  |
-| `public static readonly string[] BlockParts` |  |
-| `public static readonly string[] ButtonNames` |  |
-| `public static readonly string[] Compare` |  |
-| `public static readonly string[] Counts` |  |
-| `public static readonly string[] DungeonItems` |  |
-| `public static readonly string[] Equipment` |  |
-| `public static readonly string[] Facings` |  |
-| `public static readonly string[] Groups` |  |
-| `public static readonly string[] IfKinds` |  |
-| `public static readonly string[] Operands` |  |
-| `public static readonly string[] Pendants` |  |
-| `public static readonly string[] StorySteps` |  |
-| `public static readonly string[] SwitchValues` |  |
-| `public static readonly string[] VarOps` |  |
-| `public static readonly string[] Ways` |  |
+| `public static readonly CommandKind[] All` | Every kind of command: its op, its name and help in words, its group, what each of its numbers is, and its text's label when it has one. |
+| `public static readonly string[] BlockParts` | The ops that are parts of a block and not kinds of their own (not in [EventCommands.All](EventCommands)): "else" of an "if", "when" of "choices", and the "end" closing any block. |
+| `public static readonly string[] ButtonNames` | The buttons a command can name, by their number in the command (0: any button). |
+| `public static readonly string[] Compare` | The comparisons of an "if" on a variable, by their number in the command (0 "=" ... 5 "!="). |
+| `public static readonly string[] Counts` | What the "Link has at least" test of an "if" counts, by its number. |
+| `public static readonly string[] DungeonItems` | A dungeon's own items, by their number in a command (0 map, 1 compass, 2 big key). |
+| `public static readonly string[] Equipment` | The equipment the "Link's equipment at least" test of an "if" names, by its number (0 sword, 1 shield, 2 mail). |
+| `public static readonly string[] Facings` | The four ways Link or an event can face, in [Facing](Facing)'s order (0 up, 1 down, 2 left, 3 right). |
+| `public static readonly string[] Groups` | The groups the commands are shown in, in the editor's order (each [CommandKind](CommandKind)'s Group is one of them). |
+| `public static readonly string[] IfKinds` | What an "if" command can test, in words, by its first number (N[0]). |
+| `public static readonly string[] Operands` | Where the "variable" command takes its value from, in words, by its number in the command. |
+| `public static readonly string[] Pendants` | The three pendants' names by number (1 to 3; 0 is empty). |
+| `public static readonly string[] StorySteps` | The story's steps a command can name, by number: 0 the start, 1 the uncle's sword, 2 Zelda rescued, 3 Agahnim beaten. |
+| `public static readonly string[] SwitchValues` | What the "switch" command sets, by its number in the command: 0 off, 1 on, 2 the other way. |
+| `public static readonly string[] VarOps` | What the "variable" command does to a variable, by its number in the command (0 Set ... 5 Remainder). |
+| `public static readonly string[] Ways` | The four ways a command's number can name, in [Facing](Facing)'s order (0 up, 1 down, 2 left, 3 right). |
 
 **Methods**
 
@@ -36,11 +36,11 @@ Every command an event can run (RPG Maker's event commands, in the game's terms)
 |---|---|
 | `static int BlockLength(IReadOnlyList<EventCommand> list, int i)` | The commands of a block starting at `i` (its end included): how many. |
 | `static string Describe(EventCommand c, EventBook book, Func<int, string> words = null)` | A command in words, one line (the list's). |
-| `static string DungeonName(int d)` |  |
-| `static int Indent(IReadOnlyList<EventCommand> list, int upTo)` |  |
-| `static CommandKind Kind(string op)` |  |
+| `static string DungeonName(int d)` | A dungeon's name by its number, as a command's line shows it. Below 0: "the dungeon Link is in"; a number the game has no dungeon for: "dungeon" and the number. |
+| `static int Indent(IReadOnlyList<EventCommand> list, int upTo)` | How deep in blocks the command at `upTo` is: 0 outside any block, one more inside each "if", "choices" or "loop". An "else", "when" or "end" stands at its block's own depth. `list`: An event page's or a common event's commands. `upTo`: The command's place in the list (0 the first). |
+| `static CommandKind Kind(string op)` | The kind of command with that op, or null (an unknown op, or a block's part: "else", "when", "end"). |
 | `static List<EventCommand> Make(string op)` | A new command of a kind, with its numbers' defaults; a block with its parts. |
-| `static string Prize(int kind, int n)` |  |
+| `static string Prize(int kind, int n)` | A pendant's or a crystal's name in words, as a command's line shows it. `kind`: 0: a pendant; anything else: a crystal. `n`: Its number (pendants 1-3, crystals from 1); 0: the prize of the dungeon in question. |
 | `static string Spaced(string s)` | A name in words ("OldMan": "Old Man"). |
 
 **Types used here:** [CommandKind](CommandKind), [EventBook](EventBook), [EventCommand](EventCommand)

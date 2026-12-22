@@ -25,9 +25,9 @@ sheet.Reset();
 | `int Height { get; }` | The picture's height: 32, or 64 for a sheet of 2 bits a pixel. |
 | `int Index { get; }` | Its number among the game's sheets of its kind. |
 | `byte[] Indexes { get; }` | Its pixels' color numbers (0-7, or 0-3 in 2 bits; 0 transparent), 128 x [GraphicsSheet.Height](GraphicsSheet), row by row. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | A mod replaced its pixels and it was not reset since. |
 | `SheetKind Kind { get; }` | A sprites' sheet or a scenery's sheet. |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Its kind and its name among the game's sheets ("sprite sheet ..." or "background sheet ..."). |
 | `byte[] OriginalIndexes { get; }` | The game's own pixels' color numbers. |
 | `byte[] OriginalRaw { get; }` | The game's own bytes. |
 | `byte[] Raw { get; }` | Its bytes as the game has them decompressed (3 bits a pixel: 24 bytes a tile), a change included. |
@@ -41,7 +41,7 @@ sheet.Reset();
 | `void Replace(byte[] indexes)` | New pixels: color numbers (0-7, or 0-3 in 2 bits), 128 x [GraphicsSheet.Height](GraphicsSheet), row by row. |
 | `void Replace(ModImage picture, uint[] colors)` | New pixels from a picture of 128 x [GraphicsSheet.Height](GraphicsSheet): each pixel to the nearest of `colors` (8, or 4 in 2 bits; [0] unused), a transparent one (alpha under half) to 0. |
 | `void ReplaceRaw(byte[] raw)` | New bytes as the game has them (the same size as [GraphicsSheet.Raw](GraphicsSheet)). |
-| `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `void Reset()` | The game's own pixels back. |
+| `override string ToString()` | Its [GraphicsSheet.Name](GraphicsSheet). |
 
 **Types used here:** [ModImage](ModImage), [SheetKind](SheetKind)

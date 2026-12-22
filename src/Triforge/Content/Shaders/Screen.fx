@@ -731,6 +731,8 @@ float DarkRoom;
 float GlowStrength;
 
 float TorchLight;   // the Lights pass: the flames' light in a lit room (0 none)
+float StormNight;   // the Lights pass: a house during the stormy night (cold light: the moon, the lightning)
+float Lightning;    // the lightning's light there now (0 .. about 1.5)
 
 float4 LightsPSFull(VertexShaderOutput input)
 {
@@ -743,7 +745,16 @@ float4 LightsPSFull(VertexShaderOutput input)
     {
         float light = L.g * 1.5;   // (HdPrep's LightMap: light / 1.5, above 1 by a flame)
         float3 tint = lerp(float3(0.50, 0.56, 0.85), float3(1.06, 0.98, 0.88), saturate(light * 1.3));
-        tint = lerp(tint, float3(1.12, 0.96, 0.78), saturate(light - 1.0) * 2.0);   // a flame's light: warm
+        if (StormNight > 0.5)
+        {
+            // the stormy night: a deep blue dark, the moonlight at the windows grey-blue, the lightning blue-white
+            tint = lerp(float3(0.42, 0.50, 0.82), float3(0.80, 0.88, 1.08), saturate(light * 1.2));
+            tint = lerp(tint, float3(0.92, 0.97, 1.12), saturate(Lightning));
+            // above 1: the lightning pouring in by the windows (no flame burns there), a harsh blue-white
+            tint = lerp(tint, float3(0.98, 1.04, 1.22), saturate(light - 1.0) * 2.0);
+        }
+        else
+            tint = lerp(tint, float3(1.12, 0.96, 0.78), saturate(light - 1.0) * 2.0);   // a flame's light: warm
         c = c * light * tint;
     }
     else

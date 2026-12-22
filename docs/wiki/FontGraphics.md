@@ -16,7 +16,7 @@ The text box's letters (the game's font): a text drawn as a picture in them, one
 | Member | What it does |
 |---|---|
 | `bool IsChanged { get; }` | A game letter was redrawn ([FontGraphics.Redraw](FontGraphics)). |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Always "Font". |
 
 **Methods**
 
@@ -28,6 +28,6 @@ The text box's letters (the game's font): a text drawn as a picture in them, one
 | `ModImage Picture(string text, uint rgba = 0xFFF8F8F8)` | A line of text in the text box's letters (accented and mods' letters too), as a picture 16 high. |
 | `void Redraw(char c, byte[] pixels8x16, int width = 0)` | Redraws one of the game's letters, everywhere the text box shows it (the game's messages and the mods'): 8 x 16 pixels of values 0-3; `width` its advance (0: as it was). |
 | `void Reset()` | The game's letters back (the added ones stay). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [FontGraphics.Name](FontGraphics). |
 
 **Types used here:** [ModImage](ModImage)

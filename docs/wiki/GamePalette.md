@@ -16,7 +16,7 @@ One of the game's palettes as it stores them ([PaletteId](PaletteId): the sprite
 | `uint[] All { get; }` | All its colors. |
 | `int Count { get; }` | How many colors it holds. |
 | `PaletteId Id { get; }` | Which palette it is. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | A mod changed a color and the palette was not reset since. |
 | `uint this[int i] { get; set; }` | A color as RGBA; set: the nearest the game can show (5 bits a channel). |
 | `string Name { get; }` | Its name ([GamePalette.Id](GamePalette)'s). |
 | `uint[] Original { get; }` | The game's own colors. |
@@ -25,10 +25,10 @@ One of the game's palettes as it stores them ([PaletteId](PaletteId): the sprite
 
 | Member | What it does |
 |---|---|
-| `IEnumerator<uint> GetEnumerator()` |  |
-| `void Reset()` | The game's own back. |
+| `IEnumerator<uint> GetEnumerator()` | Walks its colors (RGBA, 0xAABBGGRR), first to last. |
+| `void Reset()` | The game's own colors back; like any change, shown from the next place loaded. |
 | `void Set(int first, params uint[] colors)` | Changes colors from color `first` on (RGBA, 0xAABBGGRR). |
 | `uint[] SpriteRow(int first)` | Several colors at once, from color `first`. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and how many colors it holds, for logs. |
 
 **Types used here:** [PaletteId](PaletteId)

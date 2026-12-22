@@ -7,6 +7,8 @@
 public sealed class PropType : SpriteType
 ```
 
+A sprite type of the game whose sprites are things of the world that act ([ActorKind.Prop](ActorKind)).
+
 **Reached with** `Game.Props[...]`
 
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)

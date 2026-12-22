@@ -175,9 +175,9 @@ internal static class EngineTexts
     // ---- the texts written in the screens' code ----
 
     // the keys' help at the foot of the screens
-    public static readonly EngineText HintChoose = Add("hints.choose", "Choose", "the keys' help");
-    public static readonly EngineText HintChange = Add("hints.change", "Change", "the keys' help");
-    public static readonly EngineText HintSelect = Add("hints.select", "Select", "the keys' help");
+    public static readonly EngineText HintChoose = Add("hints.choose", "Navigate", "the keys' help");
+    public static readonly EngineText HintChange = Add("hints.change", "Adjust", "the keys' help");
+    public static readonly EngineText HintSelect = Add("hints.select", "Confirm", "the keys' help");
     public static readonly EngineText HintOpen = Add("hints.open", "Open", "the keys' help");
     public static readonly EngineText HintTab = Add("hints.tab", "Tab", "the keys' help");
     public static readonly EngineText HintBack = Add("hints.back", "Back", "the keys' help");
@@ -187,6 +187,10 @@ internal static class EngineTexts
     public static readonly EngineText KeysBack = Add("keys.back", "Esc / B", "the keys' help");
     public static readonly EngineText KeysTab = Add("keys.tab", "Q E / L R", "the keys' help");
     public static readonly EngineText KeysArrows = Add("keys.arrows", "← → ↑ ↓", "the keys' help");
+    public static readonly EngineText KeysClear = Add("keys.clear", "Del / Y", "the keys' help");
+    public static readonly EngineText HintClear = Add("hints.clear", "Clear", "the keys' help");
+    public static readonly EngineText HintFilter = Add("hints.filter", "Filter", "the keys' help");
+    public static readonly EngineText HintPage = Add("hints.page", "Page", "the keys' help");
     public static readonly EngineText KeysPages = Add("keys.pages", "Page / X Y", "the keys' help");
 
     // the achievements (the pause menu's Achievements, the card of one unlocked)
@@ -202,7 +206,13 @@ internal static class EngineTexts
     public static readonly EngineText AchLocked = Add("ach.locked", "Locked", "the achievements: one not unlocked yet");
     public static readonly EngineText AchNoFile = Add("ach.nofile", "Start or load a game file to earn achievements.", "the achievements: no game file played");
     public static readonly EngineText AchOff = Add("ach.off", "Achievements are off for this game file (Options, Game file).", "the achievements: turned off");
-    public static readonly EngineText AchCleanNote = Add("ach.clean", "Earned with no state loaded, turbo or debug mode", "the achievements: what the small Triforce means");
+    public static readonly EngineText AchCleanNote = Add("ach.clean", "Earned clean: no state loaded, no faster game, no debug mode", "the achievements: what the small Triforce means");
+    public static readonly EngineText AchFilterAll = Add("ach.filter.all", "All", "the achievements' filter");
+    public static readonly EngineText AchFilterEarned = Add("ach.filter.earned", "Earned", "the achievements' filter");
+    public static readonly EngineText AchFilterLocked = Add("ach.filter.locked", "Locked", "the achievements' filter");
+    public static readonly EngineText AchNone = Add("ach.none", "None here.", "the achievements: a filter with nothing in it");
+    public static readonly EngineText AchEarned = Add("ach.earned", "Earned", "the achievements: one unlocked");
+    public static readonly EngineText AchEarnedOn = Add("ach.earnedon", "Earned {0}", "the achievements: one unlocked ({0}: the day)");
 
     // the color picker (the options' Hair color)
     public static readonly EngineText HintShade = Add("hints.shade", "Shade", "the color picker's keys");
@@ -219,19 +229,23 @@ internal static class EngineTexts
     public static readonly EngineText PauseContinue = Add("pause.continue", "Continue", "the pause menu");
     public static readonly EngineText PauseOptions = Add("pause.options", "Options", "the pause menu");
     public static readonly EngineText PauseSave = Add("pause.save", "Save", "the pause menu");
-    public static readonly EngineText PauseReset = Add("pause.reset", "Reset", "the pause menu");
-    public static readonly EngineText PauseQuit = Add("pause.quit", "Quit game", "the pause menu");
+    public static readonly EngineText PauseReset = Add("pause.reset", "Return to title screen", "the pause menu");
+    public static readonly EngineText PauseQuit = Add("pause.quit", OperatingSystem.IsAndroid() ? "Quit to the launcher" : "Quit to desktop", "the pause menu");
     public static readonly EngineText PauseSaved = Add("pause.saved", "Saved", "the pause menu, once saved");
-    public static readonly EngineText PauseSaveAndReset = Add("pause.saveandreset", "Save and reset", "the pause menu's question");
+    public static readonly EngineText PauseSaveAndReset = Add("pause.saveandreset", "Save and return to title", "the pause menu's question");
     public static readonly EngineText PauseSaveAndQuit = Add("pause.saveandquit", "Save and quit", "the pause menu's question");
-    public static readonly EngineText PauseResetNoSave = Add("pause.resetnosave", "Reset without saving", "the pause menu's question");
+    public static readonly EngineText PauseResetNoSave = Add("pause.resetnosave", "Return without saving", "the pause menu's question");
     public static readonly EngineText PauseQuitNoSave = Add("pause.quitnosave", "Quit without saving", "the pause menu's question");
-    public static readonly EngineText PauseYesReset = Add("pause.yesreset", "Yes, reset", "the pause menu's question");
+    public static readonly EngineText PauseYesReset = Add("pause.yesreset", "Yes, return to title", "the pause menu's question");
     public static readonly EngineText PauseYesQuit = Add("pause.yesquit", "Yes, quit", "the pause menu's question");
     public static readonly EngineText PauseBack = Add("pause.back", "Back", "the pause menu's question");
     public static readonly EngineText PauseUnsaved = Add("pause.unsaved", "Your progress since the last save will be lost.", "the pause menu's question");
-    public static readonly EngineText PauseAskReset = Add("pause.askreset", "Reset the game?", "the pause menu's question");
-    public static readonly EngineText PauseAskQuit = Add("pause.askquit", "Quit the game?", "the pause menu's question");
+    public static readonly EngineText PauseAskReset = Add("pause.askreset", "Return to the title screen?", "the pause menu's question");
+    public static readonly EngineText PauseAskQuit = Add("pause.askquit", OperatingSystem.IsAndroid() ? "Quit to the launcher?" : "Quit to desktop?", "the pause menu's question");
+    public static readonly EngineText PauseTitle = Add("pause.title", "Paused", "the pause menu: its title");
+    public static readonly EngineText PauseFile = Add("pause.file", "Game file {0}", "the pause menu: the game file played ({0}: 1, 2 or 3)");
+    public static readonly EngineText PauseNoFile = Add("pause.nofile", "No game file is played", "the pause menu: on the title and the file select");
+    public static readonly EngineText PauseNotSaved = Add("pause.notsaved", "Progress not saved yet", "the pause menu: the game file changed since it was saved");
     public static readonly EngineText PauseBand = Add("pause.band", "PAUSE", "the band over the game while a screen pauses it");
 
     // the options
@@ -242,13 +256,73 @@ internal static class EngineTexts
     public static readonly EngineText OptionsAtOnce = Add("options.atonce", "Applies at once.", "the options' help");
     public static readonly EngineText OptionsNextStart = Add("options.nextstart", "Applies the next time the game starts.", "the options' help");
     public static readonly EngineText OptionsOriginal = Add("options.original", "Original game: {0}", "the options' help ({0}: the choice)");
-    public static readonly EngineText OptionsResetLine = Add("options.reset", "Reset to original", "the options: each tab's last line");
-    public static readonly EngineText OptionsResetOk = Add("options.reset.ok", "OK", "the options: each tab's last line");
+    public static readonly EngineText OptionsResetLine = Add("options.reset", "Original game settings", "the options: each tab's last line");
+    public static readonly EngineText OptionsResetOk = Add("options.reset.ok", "Restore…", "the options: each tab's last line");
     public static readonly EngineText OptionsResetHelp = Add("options.reset.help", "Puts every setting of this tab back as in the original Super Nintendo game.", "the options: each tab's last line");
     public static readonly EngineText OptionsResetHelpVideo = Add("options.reset.help.video", "Puts every setting of this tab back as in the original Super Nintendo game. No filter no effect and a four by three picture. The window and screen settings are kept.", "the options: the VIDEO tab's last line");
+    public static readonly EngineText OptionsResetCount = Add("options.reset.count", "Restore {0}…", "the options: each tab's last line ({0}: how many settings differ)");
+    public static readonly EngineText OptionsResetNone = Add("options.reset.none", "As the original", "the options: each tab's last line, nothing to restore");
+    public static readonly EngineText OptionsResetTitle = Add("options.reset.title", "Restore the original game?", "the options: the reset line's question");
+    public static readonly EngineText OptionsResetAskOne = Add("options.reset.ask.one", "This setting of the tab goes back as in the original Super Nintendo game:", "the options: the reset line's question");
+    public static readonly EngineText OptionsResetAskMany = Add("options.reset.ask.many", "These {0} settings of the tab go back as in the original Super Nintendo game:", "the options: the reset line's question ({0}: how many)");
+    public static readonly EngineText OptionsResetYes = Add("options.reset.yes", "Restore", "the options: the reset line's question");
+    public static readonly EngineText OptionsResetNo = Add("options.reset.no", "Cancel", "the options: the reset line's question");
+    public static readonly EngineText OptionsNeedsLine = Add("options.needs.line", "Works only with {0} on.", "the options' help: a line that works with another ({0}: its name)");
+    public static readonly EngineText OptionsNeedsFps = Add("options.needs.fps", "Works only with an FPS limit above 60.", "the options' help: Motion smoothing");
+    public static readonly EngineText OptionsNeedsMap = Add("options.needs.map", "Works only with the Real world or the Parchment map.", "the options' help: Place names");
+    public static readonly EngineText OptionsNeedsWide = Add("options.needs.wide", "Works only with a wide or taller screen.", "the options' help: Wide camera");
+    public static readonly EngineText OptionsChangedNote = Add("options.changed", "Changed: the original game has {0}", "the options' help: a setting not as in the original game ({0}: its choice)");
+    public static readonly EngineText OptionsPendingOne = Add("options.pending.one", "1 change waits for the next start", "the options: settings taken at the next start");
+    public static readonly EngineText OptionsPendingMany = Add("options.pending.many", "{0} changes wait for the next start", "the options: settings taken at the next start ({0}: how many)");
+    public static readonly EngineText DisplayKeepTitle = Add("display.keep.title", "Keep this display?", "the options: after a change of the window or the screen");
+    public static readonly EngineText DisplayKeepText = Add("display.keep.text", "The previous display comes back by itself in {0} s.", "the options: after a change of the window or the screen ({0}: seconds left)");
+    public static readonly EngineText DisplayKeepYes = Add("display.keep.yes", "Keep", "the options: after a change of the window or the screen");
+    public static readonly EngineText DisplayKeepNo = Add("display.keep.no", "Go back", "the options: after a change of the window or the screen");
     public static readonly EngineText OptionsWhoseFile = Add("options.whose.file", "These options belong to game file {0}.", "the options: GAME FILE's help ({0}: the file)");
     public static readonly EngineText OptionsModsLauncher = Add("options.mods.launcher", "To add, update, turn off or remove mods: the launcher (My mods, and each profile's page).", "the options: a mod's line in MODS, its help");
     public static readonly EngineText OptionsWhoseNone = Add("options.whose.none", "No game file is played: these are the options a new game file starts with.", "the options: GAME FILE's help");
+
+    public static readonly EngineText ButtonsTitle = Add("buttons.title", "Buttons", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsNoPad = Add("buttons.nopad", "No controller connected", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsPads = Add("buttons.pads", "Connected: {0}", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsKeyboard = Add("buttons.keyboard", "Keyboard", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsController = Add("buttons.controller", "Controller", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestore = Add("buttons.restore", "Restore every button…", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreTitle = Add("buttons.restore.title", "Restore every button?", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreText = Add("buttons.restore.text", "Every Super Nintendo button and the pause menu get back the keys and controller buttons the game came with.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreYes = Add("buttons.restore.yes", "Restore", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreNo = Add("buttons.restore.no", "Cancel", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestored = Add("buttons.restored", "Every button has its first key and controller button back.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreHelp = Add("buttons.restore.help", "Puts back the keys and controller buttons the game came with, for every button.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsPressKey = Add("buttons.presskey", "Press the new key. Escape cancels.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsPressPad = Add("buttons.presspad", "Press the new controller button. Escape cancels.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsWaitKey = Add("buttons.waitkey", "Press a key…  {0}", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsWaitPad = Add("buttons.waitpad", "Press a button…  {0}", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsCleared = Add("buttons.cleared", "{0}: nothing bound now.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsCancelled = Add("buttons.cancelled", "Nothing changed.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsTaken = Add("buttons.taken", "{0} is the Super Nintendo {1}: choose another input.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsReserved = Add("buttons.reserved", "{0} is kept for {1}: choose another input.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsSet = Add("buttons.set", "{0}: {1}.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsSwapped = Add("buttons.swapped", "{0}: {1}. {2} gets {3} instead.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsUp = Add("buttons.up", "Up", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsDown = Add("buttons.down", "Down", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsLeft = Add("buttons.left", "Left", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRight = Add("buttons.right", "Right", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMenu = Add("buttons.menu", "Pause menu", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsNone = Add("buttons.none", "-", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMoveWhat = Add("buttons.what.move", "Move", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsAWhat = Add("buttons.what.a", "Lift, talk, read, dash", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsBWhat = Add("buttons.what.b", "Sword", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsXWhat = Add("buttons.what.x", "Map", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsYWhat = Add("buttons.what.y", "Use the item", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsLRWhat = Add("buttons.what.lr", "Switch items (Game file option)", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsStartWhat = Add("buttons.what.start", "Item menu", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsSelectWhat = Add("buttons.what.select", "Options", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMenuWhat = Add("buttons.what.menu", "Opens this menu", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsHelp = Add("buttons.help", "Confirm, then press the new input. An input another button had moves to it.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMenuHelp = Add("buttons.menu.help", "The input that opens the pause menu. Escape always opens it too.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText HintColumn = Add("hints.column", "Keyboard / controller", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText HintRebind = Add("hints.rebind", "Change", "the buttons (options, Controls, Change buttons)");
 
     // the debug mode, asked before it is turned on
     public static readonly EngineText DebugTitle = Add("debug.title", "Debug mode", "the options: turning the debug mode on");
@@ -314,6 +388,8 @@ internal static class EngineTexts
 
     // the mods' pages and menus
     public static readonly EngineText OptionsPreview = Add("options.preview", "PREVIEW", "the options' help: the badge on an effect's picture");
+    public static readonly EngineText OptionsPreviewLive = Add("options.preview.live", "LIVE", "the options' help: the badge on an effect's scene drawn live with the settings");
+    public static readonly EngineText OptionsPreviewMaking = Add("options.preview.making", "Getting the preview ready...", "the options' help: an effect's scene being made");
     public static readonly EngineText ModsTitle = Add("mods.title", "Mods", "a mod's page: the title");
     public static readonly EngineText ModsMeta = Add("mods.meta", "Version {0}   •   by {1}   •   id {2}", "a mod's page ({0} version, {1} author, {2} id)");
     public static readonly EngineText ModsRunning = Add("mods.running", "Running", "a mod's page");

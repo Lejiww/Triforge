@@ -31,19 +31,19 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool DiesLikeBoss { get; set; }` | It dies as a boss: it explodes and every other sprite of the room dies with it. |
 | `int DrawPriority { get; set; }` | How far in front it is drawn (0-3, as the game's sprites: 3 in front of everything). |
 | `SpriteDrop Drop { get; set; }` | What it leaves when it dies. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `override bool Exists { get; }` | Its slot still holds this sprite, alive or dying (false once the slot is free or taken by another). |
 | `override Facing Facing { get; set; }` | The way it faces (the game's sprite direction). |
 | `bool FallsInPits { get; set; }` | It falls into pits and holes. |
 | `bool FlipX { get; set; }` | Its picture is mirrored left to right. |
 | `bool FlipY { get; set; }` | Its picture is upside down. |
-| `override int Floor { get; set; }` | Floor (0 lower, 1 upper) in rooms with two levels. |
+| `override int Floor { get; set; }` | The floor it is on in rooms with two levels: 0 the upper, 1 the lower (as Link's). |
 | `int Frame { get; set; }` | The picture of its animation shown now. |
 | `SpriteId GameType { get; }` | The game's sprite type it runs as (a mod's sprite: the type it borrows its rules from). |
 | `bool Harmless { get; set; }` | Its touch does not hurt Link (people, the friendly ones): the touch is only noticed. |
 | `bool HasShadow { get; set; }` | It draws a shadow under it. |
 | `int HeadDirection { get; set; }` | The way its head faces, for the sprites that turn it apart from the body (soldiers); scratch for others. |
-| `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
-| `override Box HitBox { get; }` | Its body, in world pixels. |
+| `override int Health { get; set; }` | Its health in hit points, 0-255. Setting 0 does not kill it by itself: see [Sprite.Kill](Sprite) and [Sprite.Damage](Sprite). |
+| `override Box HitBox { get; }` | Its body in world pixels, as the game checks it against Link and his weapons. An empty box at 0, 0 when the game gives it none (off screen). |
 | `HitBoxShape HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (the first with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](Actor) is the box now. |
 | `int HitFlash { get; set; }` | Its hurt flash: frames left (0-127); while it runs, Link's sword does not hit it again. |
 | `int Home { get; set; }` | The room (indoors) or the overworld area it belongs to; outdoors it goes when Link leaves that area. |
@@ -52,7 +52,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool ImmuneToPowder { get; set; }` | Magic powder does nothing to it. |
 | `bool Invincible { get; set; }` | It takes no damage at all (sword, arrows, bombs, powder, thrown things). |
 | `bool IsActive { get; }` | It runs its normal behavior (not dying, stunned, carried, falling...). |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | There and acting: active, carried by Link or stunned (not dying, falling, burning, nor being set up). |
 | `bool IsBossPart { get; set; }` | Part of a boss of several bodies, or a boss: a boss dying does not kill it with the others, the arrows do not stick in it, the boomerang and hookshot are given to it. |
 | `bool IsFrozen { get; set; }` | It is frozen in ice (stunned by the ice rod): the hammer shatters it. |
 | `bool IsHit { get; }` | It was just hit and flashes. |
@@ -123,7 +123,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool BounceOffWalls()` | The walls around it, its velocity turned back off the one it touches. True when it touched one. |
 | `bool CheckContactWithLink()` | The game's contact rules, to call each frame while active: Link's sword and other weapons hurt it (recoil, flash, death and drop like the game's enemies), and touching Link hurts him. True when Link was hit. |
 | `void CheckHitByLink()` | Only the first half of [Sprite.CheckContactWithLink](Sprite): Link's sword and other weapons hurt it, its touch does not hurt Link (e.g. a monster lying down). |
-| `override void Damage(int amount)` | Hurt by this much (hit points; eighths of a heart for Link). |
+| `override void Damage(int amount)` | Takes health away, with no flash and no recoil; at 0 it dies as [Sprite.Kill](Sprite) does. Nothing when `amount` is 0 or less, or when it is not alive. `amount`: Hit points to take away. |
 | `T Data<T>()` | A mod's sprite's own data (made on first use, freed with the sprite, kept in save states: plain classes, their fields saved with System.Text.Json). |
 | `void Draw(ModImage image, int frame = 0, bool flipX = false, int offsetX = 0, int offsetY = 0)` | Draws a frame of a picture at its place (its feet at the bottom center of the frame, raised by [Sprite.Z](Sprite)), behind or in front of the scenery like the game's sprites, flashing while hit. Call it every frame: what is drawn only lasts one frame. |
 | `void DrawShadow()` | Draws the game's small round shadow under it. |
@@ -134,9 +134,9 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `ModImage Picture(int reach = 20)` | Its picture as the game draws it now (its pieces of the sprite layer within `reach` pixels of it), to show it elsewhere: a trophy, a portrait. Null when nothing is drawn. |
 | `void PlaySound(SoundEffect effect)` | Plays one of the game's sound effects, panned to the sprite's side of the screen, as the game's sprites do. |
 | `void Remove()` | Gone at once, with no death (no animation, no drop). |
-| `override bool Step()` | Moves by its speed and keeps out of walls; true when it ran into one. Sprites as the game's do (moved, then pushed back out of the wall ahead); others slide along it (each way on its own). |
+| `override bool Step()` | Moves by its x and y speed, then checks the walls as the game's sprites do (pushed back out of the one ahead). True when it ran into one. |
 | `void Stop()` | Stops moving on the ground. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind, name and slot, for logs. |
 | `override bool TouchesWall()` | The game's walls (and its floor's tiles that stop sprites) ahead of it, the way its speed goes; as in the game, it is pushed back out of one it ran into. |
 | `void Unload()` | Taken away as the game does when it goes far off screen: a sprite placed in the overworld area comes in again when its place nears the view ([SpriteEvents.Loading](EventHub.SpriteEvents) may keep it away); anything else is simply removed. |
 

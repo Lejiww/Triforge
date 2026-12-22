@@ -13,8 +13,8 @@ Who follows Link ([PlayerCharacter.Follower](PlayerCharacter)), as the game numb
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
-| `Zelda` | 1 |  |
+| `None` | 0 | Nobody follows Link. |
+| `Zelda` | 1 | Princess Zelda. |
 | `OldMan` | 4 | The lost old man of the mountain. |
 | `UncleMessage` | 5 | The uncle's call before the intro's walk (Zelda's telepathy, invisible). |
 | `BlindMaiden` | 6 | The blind maiden (the thief in her place). |

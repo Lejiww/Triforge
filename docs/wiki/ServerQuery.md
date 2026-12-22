@@ -34,7 +34,7 @@ if (q.Done)
 
 | Member | What it does |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | Closes the connection to the server (done by itself once [ServerQuery.Done](ServerQuery)). |
 | `void Pump()` | Reads what came (on the game's thread). |
 
 **Types used here:** [ServerStatus](ServerStatus)

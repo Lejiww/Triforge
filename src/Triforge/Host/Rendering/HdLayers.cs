@@ -19,7 +19,7 @@ public sealed class HdLayers
     private readonly GraphicsDevice _gd;
     private readonly HdPrep _prep;
     private Texture2D _noiseTexture;
-    private float _flash;
+    private float _flash, _stormFlash;
     private double _cloudTime;   // the clouds' clock (Presentation.Hd.SkyFx.Wind scales it), one step per game frame
     // the Grade shader's world lights (Api.WorldLights; Screen.fx MAX_LIGHTS): x, y, radius, strength; r, g, b, flicker
     private readonly Vector4[] _gradeLights = new Vector4[Api.LightRegistry.Instance.MaxShown], _gradeLightTints = new Vector4[Api.LightRegistry.Instance.MaxShown];
@@ -51,7 +51,7 @@ public sealed class HdLayers
         LightsOn = on && cfg.EnhLights;
         AtmosphereOn = on && (cfg.EnhAtmosphere || cfg.EnhShadows || cfg.EnhCloudShadows || cfg.EnhDarkMiasma);
         // A mod's color grade or sky (Presentation.Hd.ScreenGrade / Sky): its pass needs the HUD map too.
-        GradeOn = on && (Presentation.Hd.GradeFx.IsSet || Presentation.Hd.SkyFx.IsSet);
+        GradeOn = on && (Presentation.Hd.GradeFx.IsSet || Presentation.Hd.SkyFx.IsSet || HdScene.StormOutside());   // (the storm's night)
         var ppu = ZeldaRtl.Env.ppu;
         ppu.enhCapture = WaterOn || LightsOn || AtmosphereOn || GradeOn;
         ppu.enhNoMath = LightsOn && HdScene.InDarkRoom() || HdScene.GameRainHidden()
@@ -69,7 +69,13 @@ public sealed class HdLayers
                 cfg.EnhShadows, cfg.EnhReflections);
         }
         Profiler.End("HD scene (CPU)", pt);
-        if (firstPicture) _flash = Presentation.Hd.SkyFx.TakeFlash();
+        if (firstPicture)
+        {
+            _stormFlash = HdScene.StormLightning(_stormFlash);
+            // (the storm's own lightning lifts the night rather than whitening it: SetGradeParameters; a touch of
+            // cold light added only)
+            _flash = Math.Max(Presentation.Hd.SkyFx.TakeFlash(), _stormFlash * 0.22f);
+        }
         if (firstPicture) _cloudTime += Presentation.Hd.SkyFx.Wind / 60.0;   // (once a game frame, however many pictures)
     }
 
@@ -139,6 +145,8 @@ public sealed class HdLayers
                 fx.Parameters["DarkRoom"].SetValue(HdScene.Lit ? 1f : 0f);
                 fx.Parameters["GlowStrength"].SetValue(HdScene.DarkRoom ? 0.9f : HdScene.Ambience ? 0.8f : 0.45f);
                 fx.Parameters["TorchLight"]?.SetValue(1.3f);   // the flames' light around them in a lit room
+                fx.Parameters["StormNight"]?.SetValue(HdScene.StormNight ? 1f : 0f);
+                fx.Parameters["Lightning"]?.SetValue(HdScene.Lightning);
                 break;
             case "Water":
             {
@@ -169,8 +177,13 @@ public sealed class HdLayers
         float fade = Presentation.Hd.GradeFx.Fade;   // (a mod's fade over its grade)
         fx.Parameters["GradeTint"].SetValue(new Vector3(Presentation.Hd.GradeFx.Red, Presentation.Hd.GradeFx.Green, Presentation.Hd.GradeFx.Blue) * fade);
         fx.Parameters["GradeSaturation"].SetValue(Presentation.Hd.GradeFx.Saturation);
-        fx.Parameters["GradeDarkness"].SetValue(Math.Clamp(Presentation.Hd.GradeFx.Darkness, 0f, 5f));
-        fx.Parameters["GradeLightRadius"].SetValue(Math.Max(0f, Presentation.Hd.GradeFx.LightRadius));
+        // the story's stormy night outdoors (HdScene.StormOutside): a real night, Link's lamp lighting his way if he has it
+        bool storm = HdScene.StormOutside();
+        // a strike shows the world for an instant in its own colors, cold, before the night falls back
+        float darkness = Math.Max(Presentation.Hd.GradeFx.Darkness, storm ? HdScene.kStormDarkness * (1f - Math.Min(_stormFlash * 1.6f, 0.85f)) : 0f);
+        float lamp = storm && Ram.link_item_torch != 0 ? Math.Max(Presentation.Hd.GradeFx.LightRadius, 44f) : Presentation.Hd.GradeFx.LightRadius;
+        fx.Parameters["GradeDarkness"].SetValue(Math.Clamp(darkness, 0f, 5f));
+        fx.Parameters["GradeLightRadius"].SetValue(Math.Max(0f, lamp));
         fx.Parameters["GradeLightWarmth"].SetValue(Math.Clamp(Presentation.Hd.GradeFx.LightWarmth, 0f, 1f));
         fx.Parameters["GradeFog"].SetValue(Math.Clamp(Presentation.Hd.GradeFx.Fog, 0f, 1f));
         fx.Parameters["GradeFogColor"].SetValue(new Vector3(Presentation.Hd.GradeFx.FogRed, Presentation.Hd.GradeFx.FogGreen, Presentation.Hd.GradeFx.FogBlue));

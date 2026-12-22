@@ -2007,8 +2007,8 @@ The game's RAM, read and written directly: its 128 KB of WRAM and 8 KB of SRAM, 
 | `byte Get_weathervane_arr8(int i)` |  |
 | `byte Get_weathervane_arr9(int i)` |  |
 | `ushort Get_word_7EFA40(int i)` |  |
-| `void SetByte(int address, byte value)` |  |
-| `void SetWord(int address, ushort value)` |  |
+| `void SetByte(int address, byte value)` | Writes a byte at a WRAM address. |
+| `void SetWord(int address, ushort value)` | Writes a 16-bit word at a WRAM address (low byte first). |
 | `void Set_agahnim_pal_setting(int i, ushort v)` |  |
 | `void Set_alt_sprite_A(int i, byte v)` |  |
 | `void Set_alt_sprite_B(int i, byte v)` |  |

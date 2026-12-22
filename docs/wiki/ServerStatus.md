@@ -19,12 +19,12 @@ How a server is, as a server list shows it (Minecraft's: its message, its player
 
 | Member | What it does |
 |---|---|
-| `string Api { get; set; }` |  |
+| `string Api { get; set; }` | The modding API's version on the server, as text ("13.0"). |
 | `IReadOnlyList<string> Differences { get; }` | What keeps this game from joining it (another version of the game, mods differing), a line each. |
 | `string Game { get; set; }` | The server's game (version, game data, mods), to tell what differs from this one before joining. |
-| `int MaxPlayers { get; set; }` |  |
-| `string Motd { get; set; }` |  |
-| `List<string> Names { get; set; }` |  |
+| `int MaxPlayers { get; set; }` | The most players it takes; 0: no limit. |
+| `string Motd { get; set; }` | The server's message of the day (its server.json's; the session's Info when it has none). |
+| `List<string> Names { get; set; }` | The names of the players on it now. |
 | `bool Password { get; set; }` | It asks a password. |
 | `int Ping { get; set; }` | The round trip measured, milliseconds. |
-| `int Players { get; set; }` |  |
+| `int Players { get; set; }` | How many players are on it now (a dedicated server itself is not counted). |

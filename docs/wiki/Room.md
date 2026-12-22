@@ -18,15 +18,15 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `(RoomId, int, int)? BigRoom { get; }` | The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null. |
 | `IReadOnlyList<RoomChest> Chests { get; }` | Its chests and what they hold (a copy). |
 | `RoomDefinition Definition { get; }` | What the game loads for it now (a copy; [Room.Change](Room) or [Room.Set](Room) to change it). |
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: a room is never removed. |
 | `Exit Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (one of the game's, or one made with [ExitRegistry.Add](ExitRegistry)), instead of the overworld door he came in by; null: that door. |
 | `int Flags { get; set; }` | The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen). |
 | `RoomId Id { get; }` | Which room it is: one of the game's by its name, or a mod's ([RoomRegistry.NewId](RoomRegistry)). |
 | `bool IsChanged { get; }` | A mod set it ([Room.Set](Room), [Room.Change](Room)). |
 | `bool IsGame { get; }` | One of the game's rooms (else a mod's new id). |
-| `bool IsHere { get; }` | Link is there now. |
-| `PlaceKind Kind { get; }` | A room or an overworld area. |
-| `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `bool IsHere { get; }` | Link is in this room now. |
+| `PlaceKind Kind { get; }` | Always [PlaceKind.Room](PlaceKind). |
+| `string Name { get; }` | Its [RoomId](RoomId)'s name for a room that has one; else "room" and its number. |
 | `RoomDefinition Original { get; }` | The game's own room (a copy). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
 | `IReadOnlyList<RoomSprite> Sprites { get; }` | The sprites the room starts with (a copy). |
@@ -42,7 +42,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `void Set(RoomDefinition definition)` | The game loads this for it from now on. |
 | `void SetChestOpened(int chest, bool opened)` | Marks a chest of the room (0-5) opened or closed in the game file played. |
 | `void SetDrawnTile(int tileX, int tileY, int tile)` | A tile of the room's lower layer (BG2) just drawn, in [WorldEvents.RoomDrawn](EventHub.WorldEvents) (before the game works out where Link can walk from its tiles): 8-pixel tiles from the top left of the room's 64 x 64 tile map, the tile word as the game stores it (tile number, palette, flips). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Room.Name](Room). |
 | `int WorldX(int x)` | The world x of the room's pixel column `x` (what actors' X are indoors). |
 | `int WorldY(int y)` | The world y of the room's pixel row `y` (what actors' Y are indoors). |
 

@@ -21,6 +21,6 @@ The overworld's areas: `Game.World.Areas[AreaId.Kakariko]`.
 
 | Member | What it does |
 |---|---|
-| `IEnumerator<Area> GetEnumerator()` |  |
+| `IEnumerator<Area> GetEnumerator()` | Walks every area by its number: the Light World's, the Dark World's, then the special ones. |
 
 **Types used here:** [Area](Area), [AreaId](AreaId)

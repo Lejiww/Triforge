@@ -62,7 +62,7 @@ public sealed class ModStartup
         while (_mainThreadWork.TryDequeue(out var work))
             work();
         _loading.Update(gameTime.ElapsedGameTime.TotalSeconds, _task.IsCompleted,
-                        windowActive ? Keyboard.GetState() : default, windowActive ? GamePad.GetState(PlayerIndex.One) : default);
+                        windowActive ? Keyboard.GetState() : default, !windowActive ? default : Presentation.Input.TouchPad.Shown ? Presentation.Input.TouchPad.AsController() : GamePad.GetState(PlayerIndex.One));
         if (_loading.QuitRequested)
         {
             QuitRequested = true;

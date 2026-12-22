@@ -834,3 +834,8 @@ button.plc.new { border: 0; cursor: pointer; font: inherit; }
 }
 @media (max-width: 1100px) { .lgrid { grid-template-columns: 1fr; } }
 .dlg:focus, .onb-card:focus { outline: none; }
+
+/* Android: the whole screen, no window to move or resize; the menu uses the room the window's buttons leave */
+.android .nav { padding-right: 24px; }
+.android .grip { display: none; }
+.android body { -webkit-tap-highlight-color: transparent; }

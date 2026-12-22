@@ -58,6 +58,8 @@ public sealed class Display
         {
             var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
             aspect = (double)mode.Width / mode.Height;
+            if (OperatingSystem.IsAndroid() && aspect < 1)
+                aspect = 1 / aspect;   // (a phone's screen as it is held upright; the game is played lying down)
         }
         int h = cfg.ExtendY ? 240 : 224;
         int extra = (int)Math.Round((aspect * h - 256) / 2);
@@ -97,6 +99,14 @@ public sealed class Display
             (w, h) = (GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width, GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height);
         else
             (w, h) = (SnesWidth * windowScale, SnesHeight * windowScale);
+        if (OperatingSystem.IsAndroid())   // (the whole screen, lying down: no window, no video mode)
+        {
+            var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            (w, h) = (Math.Max(mode.Width, mode.Height), Math.Min(mode.Width, mode.Height));
+            _graphics.SupportedOrientations = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight;
+            fullscreen = true;
+            fixedSize = false;
+        }
         if (!fullscreen && MinWindow)
             (w, h) = (Math.Max(w, kMinWindowWidth), Math.Max(h, kMinWindowHeight));
         _graphics.HardwareModeSwitch = fullscreen && fixedSize;
@@ -108,7 +118,7 @@ public sealed class Display
         _graphics.SynchronizeWithVerticalRetrace = cfg.VSync && cfg.FpsLimit > 0;
         _appliedDisplay = DisplayKey();
         _graphics.ApplyChanges();
-        if (MinWindow)
+        if (MinWindow && !OperatingSystem.IsAndroid())
             try { SDL_SetWindowMinimumSize(_window.Handle, kMinWindowWidth, kMinWindowHeight); }
             catch (Exception ex) { GameLog.LogOnce("minsize", "window minimum size: " + ex.Message); }
     }

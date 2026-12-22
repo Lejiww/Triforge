@@ -11,75 +11,12 @@ using Triforge.Host;
 // it does not play: it says to start it from the launcher (LauncherGate).
 // --settings-export / --settings-set: no game; the profile's options read or stored (the launcher's Settings page).
 // --pack BUILD: no game; makes a mod's .tfmod from its build (the mod template's Publish; ModPackages.PackCommand).
-if (System.Array.IndexOf(args, "--pack") >= 0)
-{
-    Triforge.Host.ConsoleOutput.Attach();
-    System.Environment.Exit(Triforge.Modding.ModPackages.PackCommand(args));
-}
-// --check-files DIR: no game; warns about the original game's files in a mod's build (the mod template's build).
-if (System.Array.IndexOf(args, "--check-files") >= 0)
-{
-    Triforge.Host.ConsoleOutput.Attach();
-    System.Environment.Exit(Triforge.Modding.ModPackages.CheckFilesCommand(args));
-}
-bool debugProfile = false;
-for (int i = 0; i < args.Length; i++)
-{
-    if (args[i] == "--debug")
-        Triforge.Engine.Settings.DebugMode.FromLaunch = true;
-    else if (args[i] == "--debug-profile")
-        debugProfile = true;
-    else if (i + 1 >= args.Length)
-        break;
-    else if (args[i] == "--mods")
-    {
-        Triforge.Modding.ModLoader.FolderOverride = System.IO.Path.GetFullPath(args[++i]);
-        debugProfile = true;   // a mod being made
-    }
-    else if (args[i] == "--profile")
-        Triforge.ZeldaGame.GameFolders.PlayProfile(args[++i]);
-    else if (args[i] == "--assets")
-        Triforge.ZeldaGame.GameFolders.UseAssets(args[++i]);
-    else if (args[i] == "--build")
-        Triforge.Modding.ModLoader.BuildFirst = System.IO.Path.GetFullPath(args[++i]);
-    else if (args[i] == "--build-config")
-        Triforge.Modding.ModLoader.BuildConfiguration = args[++i];
-}
-
-// --settings-export FILE / --settings-set TAB/key=choice...: no game; the profile's options for the launcher (its
-// Settings page), read as JSON or stored (Presentation's SettingsExport, the options menu's own lines).
-// --install-mods: no game; the profile's .tfmod installed now (the launcher installing a mod into a profile).
-if (System.Array.IndexOf(args, "--install-mods") >= 0)
-{
-    Triforge.Host.ConsoleOutput.Attach();
-    if (!Triforge.ZeldaGame.GameFolders.Chosen)
-    {
-        System.Console.Error.WriteLine("--profile <folder> is needed.");
-        System.Environment.Exit(2);
-    }
-    System.Environment.Exit(Triforge.Modding.ModPackages.InstallCommand(Triforge.ZeldaGame.GameFolders.Mods));
-}
-int settingsExport = System.Array.IndexOf(args, "--settings-export"), settingsSet = System.Array.IndexOf(args, "--settings-set");
-if (settingsExport >= 0 || settingsSet >= 0)
-{
-    Triforge.Host.ConsoleOutput.Attach();
-    if (!Triforge.ZeldaGame.GameFolders.Chosen)
-    {
-        System.Console.Error.WriteLine("--profile <folder> is needed.");
-        System.Environment.Exit(2);
-    }
-    if (settingsExport >= 0 && settingsExport + 1 < args.Length)
-        Triforge.Presentation.Settings.SettingsExport.Export(args[settingsExport + 1]);
-    if (settingsSet >= 0)
-    {
-        var changes = new System.Collections.Generic.List<string>();
-        for (int i = settingsSet + 1; i < args.Length && !args[i].StartsWith("--"); i++)
-            changes.Add(args[i]);
-        foreach (string problem in Triforge.Presentation.Settings.SettingsExport.Set(changes))
-            System.Console.Error.WriteLine(problem);
-    }
-    System.Environment.Exit(0);
-}
+// A run nobody sees (a preview's scene, the launcher's title clip): on Windows made again on a hidden desktop.
+if (Triforge.Host.HiddenRun.Relay(args) is int hiddenExit)
+    System.Environment.Exit(hiddenExit);
+bool debugProfile = ProgramRun.Read(args);
+if (ProgramRun.Work(args) is int workExit)
+    System.Environment.Exit(workExit);
 
 if (!Triforge.ZeldaGame.GameFolders.Chosen)
 {
@@ -94,8 +31,9 @@ if (!Triforge.ZeldaGame.GameFolders.Chosen)
 if (!LauncherGate.GameDataThere(debugProfile))
     return;
 
-using var instance = SingleInstance.TryAcquire();
-if (instance == null)
+// (a run making a preview's scene, started by the game itself, plays beside it: --TF_PREVIEWSCENE)
+using var instance = SceneMaker.Active ? null : SingleInstance.TryAcquire();
+if (instance == null && !SceneMaker.Active)
     return;
 
 Triforge.Host.DevTools.DevPanelLink.Start(args);

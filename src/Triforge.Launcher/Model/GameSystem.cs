@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Threading.Tasks;
+
+namespace Triforge.Launcher.Model;
+
+/// <summary>A game the launcher started: running or over.</summary>
+public interface IGameRun
+{
+    bool HasExited { get; }
+
+    /// <summary>Calls that once the game is over (at once when it is already).</summary>
+    void WhenOver(Action then);
+}
+
+/// <summary>
+/// What the launcher asks of the system it runs on: the game's program (started to play, or with no window for a piece
+/// of work: --settings-export, --install-mods...), and the system's own programs (a folder, a web page, a text shown).
+/// This one is the computers' (Windows, macOS, Linux): the game is a program beside the launcher. Another system's
+/// launcher (src/Triforge.Android) gives its own at its start.
+/// </summary>
+public class GameSystem
+{
+    public static GameSystem Current { get; set; } = new();
+
+    /// <summary>The system's name for the page ("" for a computer: its window has a title bar and the GD Editor).</summary>
+    public virtual string Name => "";
+
+    /// <summary>The game is in that folder.</summary>
+    public virtual bool HasGame(string folder) => File.Exists(Path.Combine(folder, GameInstall.ExeName));
+
+    /// <summary>The game's modding API version, or null when it is not known.</summary>
+    public virtual Version ApiVersion(string folder)
+    {
+        string dll = Path.Combine(folder, "Triforge.Api.dll");
+        return File.Exists(dll) ? System.Reflection.AssemblyName.GetAssemblyName(dll).Version : null;
+    }
+
+    /// <summary>
+    /// The game does a piece of work with no window: its exit code and what it wrote; null when it did not end within
+    /// <paramref name="milliseconds"/> (it was stopped).
+    /// </summary>
+    public virtual (int Exit, string Output, string Errors)? Run(IReadOnlyList<string> args, int milliseconds)
+    {
+        var psi = Program(args);
+        psi.CreateNoWindow = psi.RedirectStandardOutput = psi.RedirectStandardError = true;
+        using var game = Process.Start(psi) ?? throw new InvalidOperationException("The game could not start.");
+        // (both read at once: one left unread would fill and hold the game)
+        Task<string> errors = game.StandardError.ReadToEndAsync(), output = game.StandardOutput.ReadToEndAsync();
+        if (!game.WaitForExit(milliseconds))
+        {
+            try { game.Kill(true); } catch (InvalidOperationException) { }
+            return null;
+        }
+        game.WaitForExit();
+        return (game.ExitCode, output.Result, errors.Result);
+    }
+
+    /// <summary>The game started to play.</summary>
+    public virtual IGameRun Play(IReadOnlyList<string> args) => new ProcessRun(Process.Start(Program(args)));
+
+    /// <summary>The title screen of a new game data can be filmed (the game run hidden: GameInstall.FilmTitle).</summary>
+    public virtual bool FilmsTitles => true;
+
+    /// <summary>A folder shown in the system's file manager.</summary>
+    public virtual void OpenFolder(string folder)
+    {
+        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
+            : OperatingSystem.IsMacOS() ? new ProcessStartInfo("open", $"\"{folder}\"")
+            : new ProcessStartInfo("xdg-open", $"\"{folder}\"");
+        psi.UseShellExecute = false;
+        try { Process.Start(psi); }
+        catch (Exception) { }
+    }
+
+    /// <summary>A web address opened in the system's browser.</summary>
+    public virtual void OpenWeb(string address) => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
+
+    /// <summary>A text file shown to the player.</summary>
+    public virtual void OpenText(string file) => Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+
+    private static ProcessStartInfo Program(IReadOnlyList<string> args)
+    {
+        var psi = new ProcessStartInfo(Path.Combine(GameInstall.Folder, GameInstall.ExeName)) { WorkingDirectory = GameInstall.Folder, UseShellExecute = false };
+        foreach (string a in args)
+            psi.ArgumentList.Add(a);
+        return psi;
+    }
+
+    private sealed class ProcessRun(Process process) : IGameRun
+    {
+        public bool HasExited => process.HasExited;
+
+        public void WhenOver(Action then)
+        {
+            process.EnableRaisingEvents = true;
+            process.Exited += (_, _) => then();
+        }
+    }
+}

@@ -31,6 +31,6 @@ One actor in a [StateBehavior](StateBehavior): its state, the time in it, its wa
 | Member | What it does |
 |---|---|
 | `void Go(string state)` | Goes to another state: at once from outside a frame's code; from within it, once that code is done (its Exit, then the other's Enter). Going to the state it is in starts it again. |
-| `override string ToString()` |  |
+| `override string ToString()` | The actor, its state and the frames spent in it, for logs. |
 
 **Types used here:** [Actor](Actor), [PropertyBag](PropertyBag), [Sprite](Sprite)

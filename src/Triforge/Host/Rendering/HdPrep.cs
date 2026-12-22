@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Content;
 using Microsoft.Xna.Framework.Graphics;
@@ -231,7 +231,9 @@ public sealed class HdPrep
             _windows[i] = new Vector4(HdScene.Windows[i].X, HdScene.Windows[i].Y, HdScene.Windows[i].Dx, HdScene.Windows[i].Dy);
         p["Windows"]?.SetValue(_windows);
         p["WindowCount"]?.SetValue((float)HdScene.Windows.Count);
-        p["SunLight"]?.SetValue(HdScene.SunLight);
+        p["SunLight"]?.SetValue(HdScene.WindowLight);
+        p["Storm"]?.SetValue(HdScene.StormNight ? 1f : 0f);
+        p["StormTime"]?.SetValue((float)(Environment.TickCount64 % 3_600_000 / 1000.0));
         p["Flicker"]?.SetValue(HdScene.Flicker);
         p["TorchGain"]?.SetValue(TorchGain);
         Array.Clear(_shadows);

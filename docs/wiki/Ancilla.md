@@ -18,12 +18,12 @@ An actor living in one of the game's ancilla slots: what Link's items and the sc
 | Member | What it does |
 |---|---|
 | `AncillaType AncillaType { get; }` | Its type. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
+| `override bool Exists { get; }` | Its slot still holds this ancilla (false once the game or a mod removed it, or the slot was taken by another). |
+| `override Facing Facing { get; set; }` | The way it flies (the game's ancilla direction). Read as one of the four ways even while the game holds a diagonal there. |
 | `override int Floor { get; set; }` | The floor (layer) it stands on: 0 the upper, 1 the lower. |
 | `override Box HitBox { get; }` | Its body as the game checks it against sprites (its own hitbox by the way it flies). |
 | `AncillaId Id { get; }` | Its type's number. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | The same as [Ancilla.Exists](Ancilla): an ancilla has no health and no dying state. |
 | `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
 | `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
 | `int Slot { get; }` | The ancilla slot (0-9 the game's, 10 and up when a mod raised the limit). |
@@ -35,15 +35,15 @@ An actor living in one of the game's ancilla slots: what Link's items and the sc
 | `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
 | `override int X { get; set; }` | Its place along x, world pixels. |
 | `override int Y { get; set; }` | Its place along y, world pixels. |
-| `override int Z { get; set; }` | Height above the ground, in pixels. |
+| `override int Z { get; set; }` | Height above the ground in pixels, -128..127 as the game keeps it. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
-| `override void Move()` | Moves by its speed this frame, as the game moves it. |
+| `override void Move()` | Moves by its x and y speed this frame, as the game moves ancillas (its height is not moved). |
 | `void Remove()` | Gone at once (the game frees its slot as it does when one ends). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind, name and slot, for logs. |
 | `override bool TouchesWall()` | The game's walls where it is now, as its own flight checks them. |
 
 **From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`

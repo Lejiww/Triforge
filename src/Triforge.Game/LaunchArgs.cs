@@ -29,6 +29,9 @@ public static class LaunchArgs
     public static IEnumerable<string> ArgumentsStartingWith(string prefix) =>
         Map.Where(kv => kv.Key.StartsWith(prefix, StringComparison.Ordinal)).Select(kv => $"--{kv.Key}={kv.Value}");
 
+    /// <summary>The settings of a run no command line starts (the Android app's): read from these arguments instead.</summary>
+    public static void Use(IEnumerable<string> args) => s_args = Parse(args);
+
     private static Dictionary<string, string> Map => s_args ??= Parse(Environment.GetCommandLineArgs().Skip(1));
 
     private static Dictionary<string, string> Parse(IEnumerable<string> args)

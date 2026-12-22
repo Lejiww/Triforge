@@ -40,15 +40,15 @@ Game.Enemies[EnemyId.Octorok].Behavior = new StateBehavior("watch")
 
 | Member | What it does |
 |---|---|
-| `override void Damaged(Actor actor, int amount)` | The actor lost health (a creature it runs). |
-| `override void Died(Actor actor)` | The actor began to die (a creature it runs). |
+| `override void Damaged(Actor actor, int amount)` | Calls what [StateBehavior.WhenDamaged](StateBehavior) was given, whatever the state; a state change it asks for is done at once. |
+| `override void Died(Actor actor)` | Calls what [StateBehavior.WhenDied](StateBehavior) was given, whatever the state. |
 | `void Go(Actor actor, string state)` | Sends an actor to a state (from outside: an event, another actor...). |
 | `StateBehavior On(string name, IState state)` | A state as an object. |
 | `StateBehavior On(string name, Action<StateContext> update, Action<StateContext> enter = null, Action<StateContext> exit = null)` | A state as functions: run each frame, on coming in, on leaving. |
-| `override void Start(Actor actor)` | The first frame it runs an actor (again after another behavior ran it). |
+| `override void Start(Actor actor)` | Forgets what it kept on the actor and sends it to the first state (its Enter runs at once). |
 | `string StateOf(Actor actor)` | An actor's state now (null when this behavior does not run it, alone or within another). |
-| `override void Stop(Actor actor)` | It no longer runs the actor: another behavior took its place, or the actor is gone. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Stop(Actor actor)` | Runs the Exit of the actor's state and forgets what it kept on the actor. |
+| `override void Update(Actor actor)` | One frame of the actor's state, then its time in the state goes up by one. With no state, or one that was never declared, the game's own behavior runs. |
 | `StateBehavior WhenDamaged(Action<StateContext, int> damaged)` | What an actor in any state does when hurt (its context, the amount). |
 | `StateBehavior WhenDied(Action<StateContext> died)` | What an actor in any state does when it begins to die. |
 

@@ -19,8 +19,8 @@ An ancilla type of the game (0x01-0x43): what Link's items and the scenes put in
 |---|---|
 | `bool CanLaunch { get; }` | Link can put one in the world as his item does ([AncillaType.LaunchFromLink](AncillaType)). |
 | `AncillaId Id { get; }` | Its number. |
-| `override ActorKind Kind { get; }` |  |
-| `override string Name { get; }` |  |
+| `override ActorKind Kind { get; }` | What kind of actor its actors are (an enemy, a boss, a person, a weapon...). |
+| `override string Name { get; }` | A name to show or to log; a mod's type gives its full id ("MyMod.Slime"). |
 
 **Methods**
 

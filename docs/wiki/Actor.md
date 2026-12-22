@@ -55,7 +55,7 @@ The base of every actor: what all share (place, speed, facing, body, the mods' d
 | `void SetVelocityToward(int x, int y, int speed)` | Speed set toward a place (its X, Y going there, as distances are counted), `speed` in 1/16 pixel per frame. |
 | `void SetVelocityToward(IPlaced target, int speed)` | Speed set toward another thing. |
 | `virtual bool Step()` | Moves by its speed and keeps out of walls; true when it ran into one. Sprites as the game's do (moved, then pushed back out of the wall ahead); others slide along it (each way on its own). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind and name, for logs. |
 | `bool Touches(IActor other)` | Its body touches the other's. |
 | `virtual bool TouchesWall()` | The game's walls where its body is now (false for Link: his own moves keep him out of them). |
 

@@ -13,7 +13,7 @@ A transport over UDP (LiteNetLib): frames sent whole and in order ([INetTranspor
 
 | Member | What it does |
 |---|---|
-| `UdpTransport(IPAddress listenOn = null)` |  |
+| `UdpTransport(IPAddress listenOn = null)` | A transport listening on `listenOn` (null: every address; 127.0.0.1: this PC only, never asked about by the firewall). |
 
 **Properties**
 
@@ -25,16 +25,16 @@ A transport over UDP (LiteNetLib): frames sent whole and in order ([INetTranspor
 
 | Member | What it does |
 |---|---|
-| `string AddressOf(int connection)` | A transport listening on `listenOn` (null: every address; 127.0.0.1: this PC only, never asked about by the firewall). |
-| `void Close(int connection)` | Closes a connection. |
-| `void Connect(string address, int port)` | Opens a connection to a host (the Connected event follows, or Disconnected with why). |
-| `void Dispose()` |  |
-| `void Listen(int port)` | Waits for connections on a port (0: any free one). |
+| `string AddressOf(int connection)` | The address of the other side of a connection (its IP), null when not known. |
+| `void Close(int connection)` | Closes a connection; its Disconnected event follows. |
+| `void Connect(string address, int port)` | Opens a connection to a host; the Connected event follows, or Disconnected with why (an address that cannot be reached, a host that does not answer). |
+| `void Dispose()` | Closes every connection (a Disconnected event each, reason "closed") and stops the transport. |
+| `void Listen(int port)` | Starts listening on a port (0: any free one). The port is taken. |
 | `float PacketLoss(int connection)` | The share of packets lost on a connection (0-100), as the transport measures it; -1: not measured. |
 | `bool Poll(out TransportEvent e)` | The next event, if any (called each frame on the game's thread until it gives false). |
 | `int RoundTrip(int connection)` | The round trip to the other side of a connection in milliseconds, as the transport measures it; -1: not measured. |
-| `void Send(int connection, byte[] frame)` | Sends a frame on a connection (whole, in order with the others). |
-| `void SendUnreliable(int connection, byte[] frame)` | Sends a frame that may be lost or come out of order (a state sent again and again: where an actor is). A transport without such a way sends it as [INetTransport.Send](INetTransport) does. |
+| `void Send(int connection, byte[] frame)` | Sends a frame whole and in order. An unknown connection: nothing. |
+| `void SendUnreliable(int connection, byte[] frame)` | Sends a frame that may be lost or come out of order. One too big for a single packet goes whole and in order instead. |
 | `void SimulateLag(int minMs, int maxMs, int lossPercent = 0)` | Simulated lag (milliseconds, from min to max) and loss (percent) on what this side receives, for tests: 0 turns them off. |
 
 **Types used here:** [TransportEvent](TransportEvent)

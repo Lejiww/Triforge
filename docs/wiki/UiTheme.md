@@ -13,42 +13,42 @@ The engine's HD look, the Triforge look (docs/dev/ui-style.md): flat warm browns
 
 | Member | What it does |
 |---|---|
-| `public static readonly Color ArrowInk` |  |
+| `public static readonly Color ArrowInk` | The small arrows beside a value, in a row that is not the chosen one. |
 | `public static readonly Color Bad` | An error, a danger. |
-| `public static readonly Color Bar` |  |
+| `public static readonly Color Bar` | The options' tab bar. |
 | `public static readonly Color BarBack` | A bar's empty part (a gauge, a slider). |
-| `public static readonly Color BarText` |  |
+| `public static readonly Color BarText` | The name of a tab that is not the open one, on the tab bar. |
 | `public static readonly Color Bottom` | The background's bottom color (the gradient's). |
-| `public static readonly Color CaseOn` |  |
-| `public static readonly Color CaseOnText` |  |
-| `public static readonly Color ChosenText` |  |
+| `public static readonly Color CaseOn` | The fill of the case that is on, in a row of cases (the chosen row's is gold). |
+| `public static readonly Color CaseOnText` | The text of the case that is on, in a row that is not the chosen one. |
+| `public static readonly Color ChosenText` | Text on the chosen thing's gold. |
 | `public static readonly Color Dim` | Dimmed text (help, what is off). |
 | `public static readonly Color Faint` | Faint text (what cannot be chosen). |
 | `public static readonly Color Gold` | The theme's gold: titles, the selection, what matters. |
 | `public static readonly Color GoldDark` | A darker gold (shadows, borders). |
 | `public static readonly Color GoldLight` | A selected line's text. |
-| `public static readonly Color HelpText` |  |
-| `public static readonly Color HelpTitle` |  |
-| `public static readonly Color KeyCap` | A key cap of the control hints, and its frame. |
-| `public static readonly Color KeyCapLine` |  |
-| `public static readonly Color NoteBar` |  |
+| `public static readonly Color HelpText` | The help panel's text. |
+| `public static readonly Color HelpTitle` | The help panel's title. |
+| `public static readonly Color KeyCap` | The fill of a key cap of the control hints. |
+| `public static readonly Color KeyCapLine` | The frame of a key cap of the control hints. |
+| `public static readonly Color NoteBar` | The small bar beside a note in the help panel. |
 | `public static readonly Color Ok` | Good, done, on. |
 | `public static readonly Color Panel` | A panel's see-through fill. |
 | `public static readonly Color PanelLine` | A panel's border. |
-| `public static readonly Color RingColor` |  |
-| `public static readonly Color RingGap` |  |
-| `public static readonly Color Row` |  |
-| `public static readonly Color RowSel` |  |
-| `public static readonly Color Scroll` |  |
-| `public static readonly Color ScrollTrack` |  |
-| `public static readonly Color Section` |  |
-| `public static readonly Color SectionLine` |  |
+| `public static readonly Color RingColor` | The outer ring around the chosen thing ([UiPainter.Ringed](UiPainter)). |
+| `public static readonly Color RingGap` | The dark ring just inside the outer one. |
+| `public static readonly Color Row` | A row's fill (the options' lines, the pause menu's, the loading screen's steps). |
+| `public static readonly Color RowSel` | The chosen row's fill. |
+| `public static readonly Color Scroll` | A scroll bar's thumb. |
+| `public static readonly Color ScrollTrack` | A scroll bar's track. |
+| `public static readonly Color Section` | A section's heading in a list, and the small badges' text. |
+| `public static readonly Color SectionLine` | The thin line beside a section's heading, and the separators of the help panel. |
 | `public static readonly Color Selection` | A selected line's see-through gold (premultiplied, as every color drawn). |
-| `public static readonly Color Switch` | A switch's track, on and off. |
-| `public static readonly Color SwitchOff` |  |
-| `public static readonly Color TabOn` |  |
+| `public static readonly Color Switch` | A switch's track when it is on. |
+| `public static readonly Color SwitchOff` | A switch's track when it is off. |
+| `public static readonly Color TabOn` | The open tab's fill on the tab bar. |
 | `public static readonly Color Teal` | The theme's teal (a second accent). |
 | `public static readonly Color Text` | The text's color. |
 | `public static readonly Color Top` | The background's top color (the gradient's). |
-| `public static readonly Color Value` |  |
+| `public static readonly Color Value` | The box of a row's value, and the empty part of the loading bar. |
 | `public static readonly Color Warn` | A warning. |

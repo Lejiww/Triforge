@@ -37,6 +37,8 @@ internal static class MotionSmoothing
     private static Snap s_prev = new(), s_cur = new();
     private static bool s_havePrev, s_haveCur;
     private static readonly ushort[] s_saveOam = new ushort[0x110];
+    private static readonly short[] s_saveTrueX = new short[128];
+    private static readonly int[] s_saveTrueXStamp = new int[128];
     private static readonly ushort[] s_saveH = new ushort[4], s_saveV = new ushort[4];
     private static bool s_applied;
     private static int s_ownerStamp;
@@ -188,6 +190,8 @@ internal static class MotionSmoothing
         // from every object stays where the world has it (a piece's own slot or tile is no guide: the game hands them
         // out anew each frame)
         Array.Copy(ppu.oam, s_saveOam, 0x110);
+        Array.Copy(ppu.oamTrueX, s_saveTrueX, 128);
+        Array.Copy(ppu.oamTrueXStamp, s_saveTrueXStamp, 128);
         int camX = s_cur.Bg2X, camY = s_cur.Bg2Y;
         int vcamX = camX + (int)Math.Round(dx2 * back), vcamY = camY + (int)Math.Round(dy2 * back);   // the picture's
         Span<int> odx = stackalloc int[Objects], ody = stackalloc int[Objects];
@@ -205,6 +209,7 @@ internal static class MotionSmoothing
         {
             var (x, y, _, size) = Read(ppu.oam, i);
             if (y >= 0xe0 && y < 0xf8) continue;   // hidden
+            x = Triforge.ZeldaGame.Oam.ShownX(i, x & 0x1ff);   // its whole x (a wide picture: past 256 on either side)
             int wx = x + camX, wy = y + camY;
             int cx = wx + (size != 0 ? 8 : 4), cy = wy + (size != 0 ? 8 : 4);   // the piece's middle
             int best = -1, bestD = 40, owner = s_cur.Owner[i] - 1;
@@ -219,6 +224,13 @@ internal static class MotionSmoothing
                 }
             int nwx = wx + (best >= 0 ? odx[best] : 0), nwy = wy + (best >= 0 ? ody[best] : 0);
             Write(ppu.oam, i, nwx - vcamX, nwy - vcamY);
+            if (ppu.spriteWrapCentered)
+            {
+                // the place it is moved to, whole, for the PPU (else it would wrap the 9 bits: on a picture wider than
+                // 512 pixels a piece near one edge would show at the other one in the pictures between two frames)
+                ppu.oamTrueX[i] = (short)(nwx - vcamX);
+                ppu.oamTrueXStamp[i] = ppu.oamStamp;
+            }
         }
         // the mods' pictures (a lamppost, a mod's monster, a bomb...): on the picture's camera, each moved as itself
         // between its two frames' places (the same picture nearest in the last frame's world, within 16 pixels; a still
@@ -260,6 +272,8 @@ internal static class MotionSmoothing
         ppu.interpOn = false;   // (CamDX... stay: the picture's HD passes, after, are drawn on its camera)
         for (int i = 0; i < 4; i++) { ppu.bgLayer[i].hScroll = s_saveH[i]; ppu.bgLayer[i].vScroll = s_saveV[i]; }
         Array.Copy(s_saveOam, ppu.oam, 0x110);
+        Array.Copy(s_saveTrueX, ppu.oamTrueX, 128);
+        Array.Copy(s_saveTrueXStamp, ppu.oamTrueXStamp, 128);
         var ext = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ppu.extObjs);
         for (int n = 0; n < ext.Length; n++)
             (ext[n].X, ext[n].Y) = s_saveExt[n];

@@ -21,7 +21,7 @@ An achievement unlocked ([GameAchievements.Unlocked](#gameachievements)).
 
 | | |
 |---|---|
-| `ModAchievement Achievement { get; }` |  |
+| `ModAchievement Achievement { get; }` | The achievement unlocked. |
 | `bool WasDone { get; }` | Found already done when the game file opened (no card of its own). |
 
 <a id="achievementsound"></a>
@@ -44,7 +44,7 @@ What plays when an achievement's card shows ([ModAchievement.Sound](#modachievem
 | | |
 |---|---|
 | `void Play()` | Plays it now (to hear it in a mod's options...). |
-| `override string ToString()` |  |
+| `override string ToString()` | The sound's file, else the game's sound it is ("game:" and its numbers), else "none". |
 | `static AchievementSound File(ModContext ctx, string file)` | A sound file of the mod (.wav, .ogg, .mp3), its path in the mod's folder ("Sounds/fanfare.ogg"). |
 | `static AchievementSound Game(SoundEffect effect)` | One of the game's own sound effects, as the game plays it ([SoundEffect.Secret](#soundeffect), [SoundEffect.HeartContainer](#soundeffect), [SoundEffect.Chime](#soundeffect), [SoundEffect.ItemGet](#soundeffect)...). |
 | `static AchievementSound Parse(ModContext ctx, string text)` | From a text, as Content/achievements.json gives it: "none", "game:Secret" (a [SoundEffect](#soundeffect) by name; also "game:0x1B", channel 2, and "game:1:0x2C"), or a sound file's path in the mod's folder. |
@@ -100,7 +100,7 @@ The base of every actor: what all share (place, speed, facing, body, the mods' d
 | `void SetVelocityToward(int x, int y, int speed)` | Speed set toward a place (its X, Y going there, as distances are counted), `speed` in 1/16 pixel per frame. |
 | `void SetVelocityToward(IPlaced target, int speed)` | Speed set toward another thing. |
 | `virtual bool Step()` | Moves by its speed and keeps out of walls; true when it ran into one. Sprites as the game's do (moved, then pushed back out of the wall ahead); others slide along it (each way on its own). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind and name, for logs. |
 | `bool Touches(IActor other)` | Its body touches the other's. |
 | `virtual bool TouchesWall()` | The game's walls where its body is now (false for Link: his own moves keep him out of them). |
 
@@ -228,8 +228,8 @@ Actors to filter, in any order: `Game.Actors.Enemies.Alive.Near(Game.Link, 64).N
 
 | | |
 |---|---|
-| `IEnumerator<T> GetEnumerator()` |  |
-| `ActorQuery<T> Near(int x, int y, int radius)` |  |
+| `IEnumerator<T> GetEnumerator()` | Walks the actors that match now (read anew from the game's slots at each call). |
+| `ActorQuery<T> Near(int x, int y, int radius)` | Within `radius` pixels of a point in world pixels. |
 | `ActorQuery<T> Near(IPlaced place, int radius)` | Within `radius` pixels of a place. |
 | `T NearestTo(IPlaced place)` | The nearest to a place, or null. |
 | `ActorQuery<U> Of<U>()` | Those of one class of actor (`Of<Enemy>()`, `Of<Creature>()`...). |
@@ -256,9 +256,9 @@ What a kind of actor is, the same for all of them (every Octorok, every arrow): 
 |---|---|
 | `IBehavior Behavior { get; set; }` | The behavior of every actor of this type, run each frame one is active instead of the game's own (an actor's own [Actor.Behavior](#actor) comes first); null: the game's own. |
 | `IEnumerable<Actor> Instances { get; }` | The actors of this type there now. |
-| `abstract ActorKind Kind { get; }` |  |
+| `abstract ActorKind Kind { get; }` | What kind of actor its actors are (an enemy, a boss, a person, a weapon...). |
 | `ILook Look { get; set; }` | The look of every actor of this type, drawn in the game's place (an actor's own comes first); null: the game's picture. |
-| `abstract string Name { get; }` |  |
+| `abstract string Name { get; }` | A name to show or to log; a mod's type gives its full id ("MyMod.Slime"). |
 | `PropertyBag Properties { get; }` | The mods' own data on this type. |
 | `GameEvent<ActorEventArgs> Removed { get; }` | One of this type is gone (its slot freed or taken by another). |
 | `double Scale { get; set; }` | The size of every actor of this type (an actor's own [Actor.Scale](#actor) comes first): 1.00 the game's, 0.25 to 4; its picture and its hit box follow. |
@@ -268,7 +268,7 @@ What a kind of actor is, the same for all of them (every Octorok, every arrow): 
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind and name, for logs. |
 
 <a id="ambientsound"></a>
 ## AmbientSound
@@ -309,12 +309,12 @@ An actor living in one of the game's ancilla slots: what Link's items and the sc
 | | |
 |---|---|
 | `AncillaType AncillaType { get; }` | Its type. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
+| `override bool Exists { get; }` | Its slot still holds this ancilla (false once the game or a mod removed it, or the slot was taken by another). |
+| `override Facing Facing { get; set; }` | The way it flies (the game's ancilla direction). Read as one of the four ways even while the game holds a diagonal there. |
 | `override int Floor { get; set; }` | The floor (layer) it stands on: 0 the upper, 1 the lower. |
 | `override Box HitBox { get; }` | Its body as the game checks it against sprites (its own hitbox by the way it flies). |
 | `AncillaId Id { get; }` | Its type's number. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | The same as [Ancilla.Exists](#ancilla): an ancilla has no health and no dying state. |
 | `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
 | `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
 | `int Slot { get; }` | The ancilla slot (0-9 the game's, 10 and up when a mod raised the limit). |
@@ -326,15 +326,15 @@ An actor living in one of the game's ancilla slots: what Link's items and the sc
 | `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
 | `override int X { get; set; }` | Its place along x, world pixels. |
 | `override int Y { get; set; }` | Its place along y, world pixels. |
-| `override int Z { get; set; }` | Height above the ground, in pixels. |
+| `override int Z { get; set; }` | Height above the ground in pixels, -128..127 as the game keeps it. |
 
 **Methods**
 
 | | |
 |---|---|
-| `override void Move()` | Moves by its speed this frame, as the game moves it. |
+| `override void Move()` | Moves by its x and y speed this frame, as the game moves ancillas (its height is not moved). |
 | `void Remove()` | Gone at once (the game frees its slot as it does when one ends). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind, name and slot, for logs. |
 | `override bool TouchesWall()` | The game's walls where it is now, as its own flight checks them. |
 
 <a id="ancillaid"></a>
@@ -431,8 +431,8 @@ An ancilla type of the game (0x01-0x43): what Link's items and the scenes put in
 |---|---|
 | `bool CanLaunch { get; }` | Link can put one in the world as his item does ([AncillaType.LaunchFromLink](#ancillatype)). |
 | `AncillaId Id { get; }` | Its number. |
-| `override ActorKind Kind { get; }` |  |
-| `override string Name { get; }` |  |
+| `override ActorKind Kind { get; }` | What kind of actor its actors are (an enemy, a boss, a person, a weapon...). |
+| `override string Name { get; }` | A name to show or to log; a mod's type gives its full id ("MyMod.Slime"). |
 
 **Methods**
 
@@ -456,15 +456,15 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `Biome Biome { get; set; }` | What kind of land it is (a forest, a lake, a village...): the game's, or the one a mod gave it (its own lands). A large area has the biome of its first, top left, area. |
 | `int Colours { get; set; }` | Its colours (the game's sets of overworld palettes). From the next time Link comes in. |
 | `IReadOnlyList<(int, int, int)> EventTiles { get; set; }` | The tiles the area shows once its event happened (a door opened, a moved rock, the castle's gate...): each (x, y, map16 tile), 16-pixel tiles from its top left, instead of the game's. Null: the game's. |
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: an area is never removed. |
 | `int Flags { get; set; }` | The area's flags in the game file played (8 bits: its secrets, its overlays: an opened door, a moved rock...). |
 | `int Graphics { get; set; }` | Its set of graphics (the game's tile themes: the sheets its map's tiles are drawn with; another area's look: that area's number). From the next time Link comes in. |
 | `AreaId Id { get; }` | Which area it is. |
 | `bool IsChanged { get; }` | Something here was changed through this object. |
 | `bool IsDarkWorld { get; }` | In the Dark World. |
-| `bool IsHere { get; }` | Link is there now. |
+| `bool IsHere { get; }` | Link is outdoors in this area now (false while no game is being played). |
 | `bool IsLarge { get; }` | Four screens (else one). |
-| `PlaceKind Kind { get; }` | A room or an overworld area. |
+| `PlaceKind Kind { get; }` | Always [PlaceKind.Area](#placekind). |
 | `string Name { get; }` | Its name in the API ("LinksHouse"; "area 0x83" for one with none). |
 | `Biome OriginalBiome { get; }` | The area's own biome in the game ([Area.Biome](#area) before a mod changed it). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](#propertykey-t)). |
@@ -495,7 +495,7 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `void ShowGameSprite(int x, int y)` | A game sprite hidden by [Area.HideGameSprite](#area) at tile (x, y) comes back. |
 | `(int, int) SpriteSetAt(int step)` | Its sprites' graphics set and palette at a step of the story (0-2, the game's sprite sets). |
 | `int Tile(int x, int y)` | The map16 tile at (x, y), a mod's included. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Area.Name](#area). |
 
 <a id="areaargs"></a>
 ## AreaArgs
@@ -691,7 +691,7 @@ The overworld's areas: `Game.World.Areas[AreaId.Kakariko]`.
 
 | | |
 |---|---|
-| `IEnumerator<Area> GetEnumerator()` |  |
+| `IEnumerator<Area> GetEnumerator()` | Walks every area by its number: the Light World's, the Dark World's, then the special ones. |
 
 <a id="areasprite"></a>
 ## AreaSprite
@@ -896,15 +896,15 @@ A behavior for one class of actor (`Behavior<Enemy>`, `Behavior<Ancilla>`...): t
 | | |
 |---|---|
 | `virtual void Damaged(T actor, int amount)` | Called when an actor it runs lost health (how much). |
-| `override void Damaged(Actor actor, int amount)` | The actor lost health (a creature it runs). |
+| `override void Damaged(Actor actor, int amount)` | Calls [Behavior.Damaged](#behavior-t) when the actor is a `T`; nothing otherwise. |
 | `virtual void Died(T actor)` | Called when an actor it runs began to die. |
-| `override void Died(Actor actor)` | The actor began to die (a creature it runs). |
+| `override void Died(Actor actor)` | Calls [Behavior.Died](#behavior-t) when the actor is a `T`; nothing otherwise. |
 | `virtual void Start(T actor)` | Called once when it starts running an actor. |
-| `override void Start(Actor actor)` | The first frame it runs an actor (again after another behavior ran it). |
+| `override void Start(Actor actor)` | Calls [Behavior.Start](#behavior-t) when the actor is a `T`; nothing otherwise. |
 | `virtual void Stop(T actor)` | Called once when it stops running an actor (taken away, the actor gone). |
-| `override void Stop(Actor actor)` | It no longer runs the actor: another behavior took its place, or the actor is gone. |
+| `override void Stop(Actor actor)` | Calls [Behavior.Stop](#behavior-t) when the actor is a `T`; nothing otherwise. |
 | `abstract void Update(T actor)` | One frame of an actor it runs. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Update(Actor actor)` | Calls [Behavior.Update](#behavior-t) when the actor is a `T`; any other actor runs the game's own behavior. |
 
 <a id="behaviors"></a>
 ## Behaviors
@@ -1059,6 +1059,8 @@ The game's boss fights as a mod moves the bosses (the randomizers' boss shuffle,
 public sealed class BossType : SpriteType
 ```
 
+A sprite type of the game whose sprites are bosses or parts of one ([ActorKind.Boss](#actorkind)).
+
 <a id="bottle"></a>
 ## Bottle
 
@@ -1082,7 +1084,7 @@ A bottle (1-4): what it holds.
 | | |
 |---|---|
 | `bool Equip()` | Puts it on Y (it must hold something), as [Item.Equip](#item); false when it cannot be. |
-| `override string ToString()` |  |
+| `override string ToString()` | The bottle's number and what it holds, for logs. |
 
 <a id="bottlecontent"></a>
 ## BottleContent
@@ -1189,8 +1191,8 @@ One button's picture: the engine's, or a mod's in its place everywhere it shows.
 | | |
 |---|---|
 | `Buttons Button { get; }` | The button it shows. |
-| `bool IsChanged { get; }` | A mod changed it. |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `bool IsChanged { get; }` | A mod's picture stands in for the engine's. |
+| `string Name { get; }` | "button " and the button's name ("button A"). |
 | `ModImage Original { get; }` | The engine's own picture. |
 | `ModImage Picture { get; set; }` | The picture shown; set: a mod's in its place (null: the engine's back). |
 
@@ -1198,8 +1200,8 @@ One button's picture: the engine's, or a mod's in its place everywhere it shows.
 
 | | |
 |---|---|
-| `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `void Reset()` | The engine's own picture back (the same as setting [ButtonPicture.Picture](#buttonpicture) to null). |
+| `override string ToString()` | Its [ButtonPicture.Name](#buttonpicture). |
 
 <a id="buttons"></a>
 ## Buttons
@@ -1212,7 +1214,7 @@ Controller buttons, as the game reads them.
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No button. |
 | `B` | 1 |  |
 | `Y` | 2 |  |
 | `Select` | 4 |  |
@@ -1262,12 +1264,12 @@ What a mod screen draws on: the size of the game picture in game pixels (256 or 
 
 | | |
 |---|---|
-| `public static readonly Color Black` |  |
-| `public static readonly Color Gold` |  |
-| `public static readonly Color Green` |  |
-| `public static readonly Color Grey` |  |
-| `public static readonly Color Red` |  |
-| `public static readonly Color White` |  |
+| `public static readonly Color Black` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Gold` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Green` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Grey` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Red` | Ready colors to draw on a canvas with. |
+| `public static readonly Color White` | Ready colors to draw on a canvas with. |
 
 **Methods**
 
@@ -1390,11 +1392,11 @@ A common event: called by a command, or run on its own (autorun, parallel) while
 
 | | |
 |---|---|
-| `List<EventCommand> Commands { get; set; }` |  |
-| `int Id { get; set; }` |  |
-| `string Name { get; set; }` |  |
+| `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
+| `int Id { get; set; }` | Its id, unique among the common events and never given again ([EventBook.NewCommonId](#eventbook)): the "common" command calls it by this number. |
+| `string Name { get; set; }` | A name for the maker; the game does not show it. |
 | `string Scene { get; set; }` | The game's scene that starts it ([EventTrigger.Scene](#eventtrigger): a StoryEvent's name). |
-| `int Switch { get; set; }` |  |
+| `int Switch { get; set; }` | The switch that must be on for it to run on its own (Autorun, Parallel); 0: it never runs on its own. Not used when only a command calls it. |
 | `EventTrigger Trigger { get; set; }` | Call: only when a command calls it; Autorun / Parallel: while [CommonEvent.Switch](#commonevent) is on. |
 
 <a id="controlinput"></a>
@@ -1418,10 +1420,10 @@ An input of the player's devices: a keyboard key, or a controller's button, trig
 
 | | |
 |---|---|
-| `bool Equals(ControlInput other)` |  |
-| `override bool Equals(object obj)` |  |
-| `override int GetHashCode()` |  |
-| `override string ToString()` |  |
+| `bool Equals(ControlInput other)` | The same key or the same controller input (false for null). |
+| `override bool Equals(object obj)` | True for another [ControlInput](#controlinput) of the same key or controller input. |
+| `override int GetHashCode()` | A hash that agrees with [ControlInput.Equals](#controlinput): equal inputs give the same. |
+| `override string ToString()` | Its [ControlInput.Name](#controlinput). |
 | `static ControlInput OfController(string name)` | A controller input by its zelda3.ini name ("A", "L3", "R3", "Lb", "Rb", "Back", "LsUp"...), to read with [GameControls.IsHeld](#gamecontrols); null when the name is unknown. |
 | `static ControlInput OfKey(Keys key)` | A keyboard key, to bind from code ([GameControls.Set](#gamecontrols)). |
 
@@ -1675,7 +1677,7 @@ One of the game's dungeons: its name, its prize, and what the game file holds of
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Dungeon.Name](#dungeon). |
 
 <a id="dungeonargs"></a>
 ## DungeonArgs
@@ -1809,6 +1811,8 @@ A scene's helper sprite.
 ```csharp
 public sealed class EffectType : SpriteType
 ```
+
+A sprite type of the game whose sprites have no body of their own ([ActorKind.Effect](#actorkind)), and every sprite type of no other kind.
 
 <a id="enemy"></a>
 ## Enemy
@@ -1949,6 +1953,8 @@ Game.Rules.Enemies[3, MailColor.Green] = 16;   // group 3 takes two hearts from 
 public sealed class EnemyType : SpriteType
 ```
 
+A sprite type of the game whose sprites are enemies ([ActorKind.Enemy](#actorkind)).
+
 <a id="enginetextregistry"></a>
 ## EngineTextRegistry
 
@@ -1978,7 +1984,7 @@ A text with {0}, {1}... has parts filled in when shown (a count, a name: keep th
 | | |
 |---|---|
 | `EngineText Find(string key)` | A text by key, or null. |
-| `IEnumerator<EngineText> GetEnumerator()` |  |
+| `IEnumerator<EngineText> GetEnumerator()` | Walks every engine text. |
 | `void ResetAll()` | Every change of every text away. |
 | `IEnumerable<EngineText> Search(string words)` | The texts whose shown text, original or key holds these words, any case. |
 
@@ -2010,7 +2016,7 @@ An entrance: a door of the overworld and the room it leads to (the game's kEntra
 | | |
 |---|---|
 | `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and the room it leads into, for logs. |
 
 <a id="entranceargs"></a>
 ## EntranceArgs
@@ -2211,7 +2217,7 @@ Entrances: how Link gets into a room from the overworld (door or hole), with the
 | `EntranceId AddLike(EntranceId existing, RoomId room, DungeonId? dungeon = null, MusicTrack? music = null)` | Adds an entrance made like an existing one (same position in its room, camera, starting quadrant, doorway, floor, music, dungeon) but leading into `room`; its dungeon (a mod's: [ModDungeon.DungeonId](#moddungeon); [DungeonId.None](#dungeonid): none) and music given replace the copied ones. Returns its id. |
 | `void AddOverworldDoor(AreaId area, int tileX, int tileY, EntranceId entrance)` | Adds an overworld door: the map16 tile at (tileX, tileY) of an area (16-pixel tiles from the area's top left) leads to `entrance`. The tile must look like a door to the game (its door tiles, e.g. placed with Game.World.Overworld). |
 | `EntranceId DoorEntrance(int door)` | The entrance an overworld door leads to now (its place in the game's door table). |
-| `IEnumerator<Entrance> GetEnumerator()` |  |
+| `IEnumerator<Entrance> GetEnumerator()` | Walks every entrance by its number, 0 to [EntranceRegistry.Count](#entranceregistry) - 1. |
 | `void Redirect(EntranceId from, EntranceId to)` | Makes every overworld door (and hole) that led to `from` lead to `to`. |
 | `EntranceId RedirectDoor(int door, EntranceId to, string label = null)` | Makes one overworld door lead to `to`: the door at place `door` of the game's door table (from 0; doors sharing its entrance, such as the fairies' caves, keep theirs). Returns the entrance it led to. `label` names the place in the menu shown when another mod uses the same door (Game.Events.World.EntranceEntering's warps; else the mod's name). Led back to its game entrance, the door is the game's again. |
 | `EntranceId RedirectHole(int hole, EntranceId to)` | Makes one overworld hole lead to `to`: the hole at place `hole` of the game's hole table (from 0; kFallHole_Entrances). Returns the entrance it led to. |
@@ -2257,15 +2263,15 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 
 | | |
 |---|---|
-| `List<CommonEvent> Common { get; set; }` |  |
-| `List<ScriptEvent> Events { get; set; }` |  |
+| `List<CommonEvent> Common { get; set; }` | The common events. |
+| `List<ScriptEvent> Events { get; set; }` | Every map's events, all maps together (each names its map in [ScriptEvent.Map](#scriptevent)). |
 | `List<StoryGate> Gates { get; set; }` | The story's gates the project sets (null or none: the game's own); `GameState.Gates`. |
-| `bool IsEmpty { get; }` |  |
-| `int NextCommonId { get; set; }` |  |
+| `bool IsEmpty { get; }` | Nothing in it: no event, no common event, no gate, no switch or variable named. An empty book is not written ([EventBook.WriteBeside](#eventbook)). |
+| `int NextCommonId { get; set; }` | The next common event's id: ids are never given twice (see [EventBook.NewCommonId](#eventbook)). |
 | `int NextEventId { get; set; }` | The next event's id: ids are never given twice (a deleted event's self switches, a call to a deleted common event, stay theirs). |
 | `List<string> Switches { get; set; }` | The switches' names (switch n is Switches[n - 1]). |
 | `List<string> Variables { get; set; }` | The variables' names (variable n is Variables[n - 1]). |
-| `int Version { get; set; }` |  |
+| `int Version { get; set; }` | The file format's version, written in the file (1). |
 
 **Fields**
 
@@ -2277,19 +2283,19 @@ The game data's events with commands (RPG Maker's events), kept beside its zelda
 
 | | |
 |---|---|
-| `EventBook Clone()` |  |
+| `EventBook Clone()` | A copy that shares nothing with this book (written to JSON and read back). |
 | `int NewCommonId()` | A new common event's id, never given before. |
 | `int NewEventId()` | A new event's id, never given before. |
-| `string SwitchName(int n)` |  |
-| `string ToJson()` |  |
-| `string VariableName(int n)` |  |
+| `string SwitchName(int n)` | A switch's name: the book's for its own switches (1 and up), the game's for the game's own (9001 and up). Empty when it has none. `n`: The switch's number. |
+| `string ToJson()` | The book as the JSON text its file holds (indented, default values left out, enums by name). |
+| `string VariableName(int n)` | A variable's name: the book's for its own variables (1 and up), the game's for the game's own (9001 and up). Empty when it has none. `n`: The variable's number. |
 | `void WriteBeside(string assetsFile)` | Written beside a game data (an empty book: the file taken away). |
 | `static EventBook Beside(string assetsFile)` | The book beside a game data (an empty one when it has none). |
 | `static string FieldKey(int id)` | The key of a map of the game data's own (`WorldBook`): "map:1A". |
-| `static EventBook FromJson(string json)` |  |
+| `static EventBook FromJson(string json)` | A book read from its JSON text. An event read without a page gets an empty one, a common event without commands an empty list. |
 | `static string MapKey(AreaId area)` | The key of an overworld area's map (its top left screen), for [ScriptEvent.Map](#scriptevent). |
 | `static string MapKey(RoomId room)` | The key of a room's map, for [ScriptEvent.Map](#scriptevent). |
-| `static string PathBeside(string assetsFile)` |  |
+| `static string PathBeside(string assetsFile)` | The path of the events' file beside a game data file (same folder, [EventBook.FileName](#eventbook)); null when `assetsFile` is null or empty. |
 
 <a id="eventcommand"></a>
 ## EventCommand
@@ -2345,22 +2351,22 @@ Every command an event can run (RPG Maker's event commands, in the game's terms)
 
 | | |
 |---|---|
-| `public static readonly CommandKind[] All` |  |
-| `public static readonly string[] BlockParts` |  |
-| `public static readonly string[] ButtonNames` |  |
-| `public static readonly string[] Compare` |  |
-| `public static readonly string[] Counts` |  |
-| `public static readonly string[] DungeonItems` |  |
-| `public static readonly string[] Equipment` |  |
-| `public static readonly string[] Facings` |  |
-| `public static readonly string[] Groups` |  |
-| `public static readonly string[] IfKinds` |  |
-| `public static readonly string[] Operands` |  |
-| `public static readonly string[] Pendants` |  |
-| `public static readonly string[] StorySteps` |  |
-| `public static readonly string[] SwitchValues` |  |
-| `public static readonly string[] VarOps` |  |
-| `public static readonly string[] Ways` |  |
+| `public static readonly CommandKind[] All` | Every kind of command: its op, its name and help in words, its group, what each of its numbers is, and its text's label when it has one. |
+| `public static readonly string[] BlockParts` | The ops that are parts of a block and not kinds of their own (not in [EventCommands.All](#eventcommands)): "else" of an "if", "when" of "choices", and the "end" closing any block. |
+| `public static readonly string[] ButtonNames` | The buttons a command can name, by their number in the command (0: any button). |
+| `public static readonly string[] Compare` | The comparisons of an "if" on a variable, by their number in the command (0 "=" ... 5 "!="). |
+| `public static readonly string[] Counts` | What the "Link has at least" test of an "if" counts, by its number. |
+| `public static readonly string[] DungeonItems` | A dungeon's own items, by their number in a command (0 map, 1 compass, 2 big key). |
+| `public static readonly string[] Equipment` | The equipment the "Link's equipment at least" test of an "if" names, by its number (0 sword, 1 shield, 2 mail). |
+| `public static readonly string[] Facings` | The four ways Link or an event can face, in [Facing](#facing)'s order (0 up, 1 down, 2 left, 3 right). |
+| `public static readonly string[] Groups` | The groups the commands are shown in, in the editor's order (each [CommandKind](#commandkind)'s Group is one of them). |
+| `public static readonly string[] IfKinds` | What an "if" command can test, in words, by its first number (N[0]). |
+| `public static readonly string[] Operands` | Where the "variable" command takes its value from, in words, by its number in the command. |
+| `public static readonly string[] Pendants` | The three pendants' names by number (1 to 3; 0 is empty). |
+| `public static readonly string[] StorySteps` | The story's steps a command can name, by number: 0 the start, 1 the uncle's sword, 2 Zelda rescued, 3 Agahnim beaten. |
+| `public static readonly string[] SwitchValues` | What the "switch" command sets, by its number in the command: 0 off, 1 on, 2 the other way. |
+| `public static readonly string[] VarOps` | What the "variable" command does to a variable, by its number in the command (0 Set ... 5 Remainder). |
+| `public static readonly string[] Ways` | The four ways a command's number can name, in [Facing](#facing)'s order (0 up, 1 down, 2 left, 3 right). |
 
 **Methods**
 
@@ -2368,11 +2374,11 @@ Every command an event can run (RPG Maker's event commands, in the game's terms)
 |---|---|
 | `static int BlockLength(IReadOnlyList<EventCommand> list, int i)` | The commands of a block starting at `i` (its end included): how many. |
 | `static string Describe(EventCommand c, EventBook book, Func<int, string> words = null)` | A command in words, one line (the list's). |
-| `static string DungeonName(int d)` |  |
-| `static int Indent(IReadOnlyList<EventCommand> list, int upTo)` |  |
-| `static CommandKind Kind(string op)` |  |
+| `static string DungeonName(int d)` | A dungeon's name by its number, as a command's line shows it. Below 0: "the dungeon Link is in"; a number the game has no dungeon for: "dungeon" and the number. |
+| `static int Indent(IReadOnlyList<EventCommand> list, int upTo)` | How deep in blocks the command at `upTo` is: 0 outside any block, one more inside each "if", "choices" or "loop". An "else", "when" or "end" stands at its block's own depth. `list`: An event page's or a common event's commands. `upTo`: The command's place in the list (0 the first). |
+| `static CommandKind Kind(string op)` | The kind of command with that op, or null (an unknown op, or a block's part: "else", "when", "end"). |
 | `static List<EventCommand> Make(string op)` | A new command of a kind, with its numbers' defaults; a block with its parts. |
-| `static string Prize(int kind, int n)` |  |
+| `static string Prize(int kind, int n)` | A pendant's or a crystal's name in words, as a command's line shows it. `kind`: 0: a pendant; anything else: a crystal. `n`: Its number (pendants 1-3, crystals from 1); 0: the prize of the dungeon in question. |
 | `static string Spaced(string s)` | A name in words ("OldMan": "Old Man"). |
 
 <a id="eventhub"></a>
@@ -2722,7 +2728,7 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 
 | | |
 |---|---|
-| `List<EventCommand> Commands { get; set; }` |  |
+| `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
 | `bool FixedFacing { get; set; }` | It keeps facing the same way as it moves (RPG Maker's "Direction fix"). |
 | `bool GameBehavior { get; set; }` | Its look plays the game's own behavior (the sprite's AI: it moves, animates, fights as in the game), or is the event's own figure moved by [EventPage.Move](#eventpage) (false, the default: a person, as in RPG Maker - a soldier chosen does not attack). Drawn with its own pictures where it is not loaded. |
 | `int Item { get; set; }` | Link has this item (an ItemId; -1: no condition). |
@@ -2735,11 +2741,11 @@ A page: when it is at work (its conditions), its look, what starts it, its comma
 | `int Sprite { get; set; }` | A game sprite shown at the event's place while the page is at work (a SpriteId; -1: nothing shown). |
 | `bool Stepping { get; set; }` | Its steps shown even while it stands (RPG Maker's stepping animation; true by default). |
 | `int Switch1 { get; set; }` | Switch on (0: no condition). |
-| `int Switch2 { get; set; }` |  |
+| `int Switch2 { get; set; }` | A second switch that must be on too (0: no condition). |
 | `bool Through { get; set; }` | It goes through walls and Link (RPG Maker's "Through"). |
-| `EventTrigger Trigger { get; set; }` |  |
+| `EventTrigger Trigger { get; set; }` | What starts the page's commands (by default Link facing it presses A). |
 | `int Variable { get; set; }` | Variable at least [EventPage.VariableAtLeast](#eventpage) (0: no condition). |
-| `int VariableAtLeast { get; set; }` |  |
+| `int VariableAtLeast { get; set; }` | The least value [EventPage.Variable](#eventpage) must have for the page to be at work. |
 
 <a id="eventpriority"></a>
 ## EventPriority
@@ -2799,7 +2805,7 @@ An exit ([WorldRegistry.Exits](#worldregistry)): where it puts Link on the overw
 |---|---|
 | `void Reset()` | The game's own values back. |
 | `void Set(IReadOnlyList<int> values)` | Makes it put Link elsewhere (its 12 values); the rooms leading to it stay the same. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its room (its number when it has no room) and its area, for logs. |
 
 <a id="exitregistry"></a>
 ## ExitRegistry
@@ -3001,8 +3007,8 @@ Who follows Link ([PlayerCharacter.Follower](#playercharacter)), as the game num
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
-| `Zelda` | 1 |  |
+| `None` | 0 | Nobody follows Link. |
+| `Zelda` | 1 | Princess Zelda. |
 | `OldMan` | 4 | The lost old man of the mountain. |
 | `UncleMessage` | 5 | The uncle's call before the intro's walk (Zelda's telepathy, invisible). |
 | `BlindMaiden` | 6 | The blind maiden (the thief in her place). |
@@ -3028,7 +3034,7 @@ The text box's letters (the game's font): a text drawn as a picture in them, one
 | | |
 |---|---|
 | `bool IsChanged { get; }` | A game letter was redrawn ([FontGraphics.Redraw](#fontgraphics)). |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Always "Font". |
 
 **Methods**
 
@@ -3040,7 +3046,7 @@ The text box's letters (the game's font): a text drawn as a picture in them, one
 | `ModImage Picture(string text, uint rgba = 0xFFF8F8F8)` | A line of text in the text box's letters (accented and mods' letters too), as a picture 16 high. |
 | `void Redraw(char c, byte[] pixels8x16, int width = 0)` | Redraws one of the game's letters, everywhere the text box shows it (the game's messages and the mods'): 8 x 16 pixels of values 0-3; `width` its advance (0: as it was). |
 | `void Reset()` | The game's letters back (the added ones stay). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [FontGraphics.Name](#fontgraphics). |
 
 <a id="frameargs"></a>
 ## FrameArgs
@@ -3306,24 +3312,24 @@ A game data file (zelda3_assets.dat) to change outside the game (a tool, the GD 
 
 | | |
 |---|---|
-| `GameDataFile(string path)` |  |
+| `GameDataFile(string path)` | Reads a game data file whole into memory; the file itself is not kept open nor changed. The file is not a game data file. `path`: The file to read (a zelda3_assets.dat). |
 
 **Properties**
 
 | | |
 |---|---|
 | `IReadOnlyList<string> Names { get; }` | The assets' names in the file's order (the engine's order). |
-| `string Path { get; }` |  |
+| `string Path { get; }` | The file's path, as given to the constructor. |
 
 **Methods**
 
 | | |
 |---|---|
 | `byte[] Bytes()` | The file's bytes (as AssetFile.Write makes them). |
-| `byte[] Get(string name)` | A block's bytes (a copy, or the file's own array: change it through [IGameTables.Set](#igametables)). |
+| `byte[] Get(string name)` | An asset's bytes: the file's own array, not a copy (change an asset through [GameDataFile.Set](#gamedatafile)). Throws when the file has no asset of that name. |
 | `bool Has(string name)` | It has a block of that name. |
 | `void Save(string path)` | Writes the file to `path`, whole or not at all (a new file, then moved over the old). |
-| `void Set(string name, byte[] data)` | Replaces a block. |
+| `void Set(string name, byte[] data)` | Replaces an asset's bytes in memory (any size); nothing is written to disk. Throws when the file has no asset of that name: none can be added. |
 | `static byte[] Pack(IReadOnlyList<byte[]> arr)` | Packs arrays as Triforge.RomData's AssetFile.PackArrays does (the index size chosen by the total). |
 | `static List<byte[]> Unpack(byte[] a)` | The arrays of a packed asset: the offsets of the 2nd.. (16 or 32 bits), the arrays, the count - 1 last (+ 8192 for 32-bit offsets). |
 
@@ -5536,8 +5542,8 @@ The game's RAM, read and written directly: its 128 KB of WRAM and 8 KB of SRAM, 
 | `byte Get_weathervane_arr8(int i)` |  |
 | `byte Get_weathervane_arr9(int i)` |  |
 | `ushort Get_word_7EFA40(int i)` |  |
-| `void SetByte(int address, byte value)` |  |
-| `void SetWord(int address, ushort value)` |  |
+| `void SetByte(int address, byte value)` | Writes a byte at a WRAM address. |
+| `void SetWord(int address, ushort value)` | Writes a 16-bit word at a WRAM address (low byte first). |
 | `void Set_agahnim_pal_setting(int i, ushort v)` |  |
 | `void Set_alt_sprite_A(int i, byte v)` |  |
 | `void Set_alt_sprite_B(int i, byte v)` |  |
@@ -5893,7 +5899,7 @@ The game's RAM, read and written directly: its 128 KB of WRAM and 8 KB of SRAM, 
 public enum GameModule
 ```
 
-The game's main modules (main_module_index).
+The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading; Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's story and demo; SpawnSelect asks where to start after loading a game file.
 
 | Value | | |
 |---|---|---|
@@ -6006,7 +6012,7 @@ One of the game's palettes as it stores them ([PaletteId](#paletteid): the sprit
 | `uint[] All { get; }` | All its colors. |
 | `int Count { get; }` | How many colors it holds. |
 | `PaletteId Id { get; }` | Which palette it is. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | A mod changed a color and the palette was not reset since. |
 | `uint this[int i] { get; set; }` | A color as RGBA; set: the nearest the game can show (5 bits a channel). |
 | `string Name { get; }` | Its name ([GamePalette.Id](#gamepalette)'s). |
 | `uint[] Original { get; }` | The game's own colors. |
@@ -6015,11 +6021,11 @@ One of the game's palettes as it stores them ([PaletteId](#paletteid): the sprit
 
 | | |
 |---|---|
-| `IEnumerator<uint> GetEnumerator()` |  |
-| `void Reset()` | The game's own back. |
+| `IEnumerator<uint> GetEnumerator()` | Walks its colors (RGBA, 0xAABBGGRR), first to last. |
+| `void Reset()` | The game's own colors back; like any change, shown from the next place loaded. |
 | `void Set(int first, params uint[] colors)` | Changes colors from color `first` on (RGBA, 0xAABBGGRR). |
 | `uint[] SpriteRow(int first)` | Several colors at once, from color `first`. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and how many colors it holds, for logs. |
 
 <a id="gameplayers"></a>
 ## GamePlayers
@@ -6435,7 +6441,7 @@ Game.Events.Weather.Changed.Subscribe(e => Game.Log.Write("Example", e.Previous 
 public enum GateKind
 ```
 
-How a story gate opens ([StoryGate](#storygate)).
+How a story gate opens ([StoryGate](#storygate)): Game, by the game's own rule (the gate is left alone); Always; Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A.
 
 | Value | | |
 |---|---|---|
@@ -6570,9 +6576,9 @@ sheet.Reset();
 | `int Height { get; }` | The picture's height: 32, or 64 for a sheet of 2 bits a pixel. |
 | `int Index { get; }` | Its number among the game's sheets of its kind. |
 | `byte[] Indexes { get; }` | Its pixels' color numbers (0-7, or 0-3 in 2 bits; 0 transparent), 128 x [GraphicsSheet.Height](#graphicssheet), row by row. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | A mod replaced its pixels and it was not reset since. |
 | `SheetKind Kind { get; }` | A sprites' sheet or a scenery's sheet. |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Its kind and its name among the game's sheets ("sprite sheet ..." or "background sheet ..."). |
 | `byte[] OriginalIndexes { get; }` | The game's own pixels' color numbers. |
 | `byte[] OriginalRaw { get; }` | The game's own bytes. |
 | `byte[] Raw { get; }` | Its bytes as the game has them decompressed (3 bits a pixel: 24 bytes a tile), a change included. |
@@ -6586,8 +6592,8 @@ sheet.Reset();
 | `void Replace(byte[] indexes)` | New pixels: color numbers (0-7, or 0-3 in 2 bits), 128 x [GraphicsSheet.Height](#graphicssheet), row by row. |
 | `void Replace(ModImage picture, uint[] colors)` | New pixels from a picture of 128 x [GraphicsSheet.Height](#graphicssheet): each pixel to the nearest of `colors` (8, or 4 in 2 bits; [0] unused), a transparent one (alpha under half) to 0. |
 | `void ReplaceRaw(byte[] raw)` | New bytes as the game has them (the same size as [GraphicsSheet.Raw](#graphicssheet)). |
-| `void Reset()` | The game's own back. |
-| `override string ToString()` |  |
+| `void Reset()` | The game's own pixels back. |
+| `override string ToString()` | Its [GraphicsSheet.Name](#graphicssheet). |
 
 <a id="grave"></a>
 ## Grave
@@ -6707,6 +6713,8 @@ The game's sprite types of kind Hazard (the same values as [SpriteId](#spriteid)
 ```csharp
 public sealed class HazardType : SpriteType
 ```
+
+A sprite type of the game whose sprites are traps ([ActorKind.Hazard](#actorkind)).
 
 <a id="healthargs"></a>
 ## HealthArgs
@@ -7180,7 +7188,7 @@ Game.Items[Equipment.Sword].Level = 3;   // the tempered sword, seen at once
 | `void Give(int level = -1)` | Link gets it (at that level: the next one by default), at once. |
 | `ModImage IconAt(int level, bool fromGameData = false)` | Its picture at a level, whether Link has it or not (the Book of Mudora on a table, a shop's wares...), 16 x 16. `fromGameData`: drawn from the game's own data (its HUD graphics and colors as the game loads them) whatever the screen shows now, for a screen where the HUD's graphics are not loaded (the file select, a mod's screen before play). |
 | `void Take()` | Link loses it. |
-| `override string ToString()` |  |
+| `override string ToString()` | The item's or the equipment's name and its level, for logs. |
 
 <a id="itemargs"></a>
 ## ItemArgs
@@ -7522,7 +7530,7 @@ The games hosted on the local network, found as their hosts announce themselves 
 
 | | |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | The same as [LanBrowser.Stop](#lanbrowser). |
 | `void Start(int port = 47630)` | Starts listening for the games announced on the local network. |
 | `void Stop()` | Stops listening. |
 
@@ -7580,12 +7588,12 @@ A light's color: the lit picture's colors multiplied by it (1, 1, 1: white light
 | | |
 |---|---|
 | `public static readonly LightColor Candle` | Ready light colors. |
-| `public static readonly LightColor Crystal` |  |
-| `public static readonly LightColor Fire` |  |
+| `public static readonly LightColor Crystal` | A crystal's light: cyan, with little red. |
+| `public static readonly LightColor Fire` | A fire's orange light, redder than [LightColor.Candle](#lightcolor). |
 | `public static readonly LightColor Lantern` | A lantern's warm light (the default; Link's own at full warmth is about this). |
-| `public static readonly LightColor Magic` |  |
-| `public static readonly LightColor Moon` |  |
-| `public static readonly LightColor White` |  |
+| `public static readonly LightColor Magic` | A violet light (less green, more blue). |
+| `public static readonly LightColor Moon` | Moonlight: a cool light, a little blue. |
+| `public static readonly LightColor White` | White light: the lit picture keeps its own colors. |
 
 <a id="lightregistry"></a>
 ## LightRegistry
@@ -7639,10 +7647,10 @@ Link's look: the game's, a .zspr file's, a mod's sheet and palettes ([LinkSprite
 | `LinkSprite Current { get; set; }` | The look in use; set: Link has it at once. |
 | `Func<int, LinkSprite> FileLook { get; set; }` | The look of game file 1-3 on the file select, where the game shows each file's Link (null: the look in use). Set by a mod whose looks belong to a game file; called each frame of the file select, keep it quick. |
 | `(uint, uint) GloveColors { get; }` | The colors of Link's gloves now (power glove, titan's mitt), 0xRRGGBB. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | Link wears a look other than the game's own. |
 | `int ItemSheetHeight { get; }` | The height of the sheets of [LinkGraphics.ApplyItemColors](#linkgraphics) (their width: 128). |
 | `int ItemSheetWidth { get; }` | Width and height of a true color sheet of Link's sword, shield and items (16 tiles a row). |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Always "Link". |
 | `LinkSprite Original { get; }` | The game's own Link (as loaded at start). |
 
 **Methods**
@@ -7658,10 +7666,10 @@ Link's look: the game's, a .zspr file's, a mod's sheet and palettes ([LinkSprite
 | `ModImage ItemColorSheet(int palette)` | The sword, shield and items as the game has them now, as a true color sheet in the colors of sprite palette `palette` (0-7; the sword and the shield use 5, the items the palette their pose gives them: make sheets with several and keep each part from the one that fits), to repaint and give to [LinkGraphics.ApplyItemColors](#linkgraphics). |
 | `ModImage ItemColorSheet(int palette, bool pending)` | `pending` true takes the colors the game has put in its palette buffer but not shown yet (a piece just put on while the game is paused, e.g. in a menu). |
 | `void Load(string zsprPath)` | Link takes the look of a .zspr file. |
-| `void Reset()` | The game's own back. |
+| `void Reset()` | Link takes the game's own look back at once. |
 | `void SetGloveColors(uint? powerGlove, uint? titansMitt)` | The colors of Link's gloves (the power glove's, then the titan's mitt's), as 0xRRGGBB; for every game file. Null: the game's. |
 | `ModImage Standing(MailColor? mail = null, int gloves = -1)` | Link standing, facing the player (the file select's pose), 16 x 24, in his look now (or the one applied) and the colors of a mail (null: the one worn) and gloves (-1: his; 0 none, 1 the power glove, 2 the titan's mitt) - for a mod's menus (an equipment screen). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [LinkGraphics.Name](#linkgraphics). |
 
 <a id="linklimits"></a>
 ## LinkLimits
@@ -7828,7 +7836,7 @@ Game.Enemies[EnemyId.Octorok].Look = new Look(slime) { FrameTime = 10, MirrorWhe
 
 | | |
 |---|---|
-| `virtual void Draw(Actor actor, int priority)` | Draws the actor this frame; `priority` is the one the game drew it with (0-3). |
+| `virtual void Draw(Actor actor, int priority)` | Draws the picture's frame for this game frame at the actor's place (moved by the offsets, raised by its height), with the small shadow and the mirroring when asked. Nothing when [Look.Image](#look) is null. |
 
 <a id="mailcolor"></a>
 ## MailColor
@@ -8039,12 +8047,12 @@ What shows is, from the first: this showing's text ([Message.Showing](#message))
 
 | | |
 |---|---|
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: a message is never removed. |
 | `bool HasChoice { get; }` | It asks something: [Choose], [Choose2], [Choose3], an [Item] choice. |
 | `MessageId Id { get; }` | Which message of the game it is (a mod's own message has none of these names: keep the [Message](#message) itself). |
 | `bool IsChanged { get; }` | A mod changed it ([Message.Text](#message) or [Message.SetText](#message)). |
 | `bool IsGame { get; }` | One of the game's own messages (else a mod's). |
-| `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `string Name { get; }` | Its [MessageId](#messageid)'s name for one of the game's that has one; else "message" (the game's) or "text" (a mod's) and its number. |
 | `string Original { get; }` | The text as made: the game's in its files (its language), a mod's as first given. |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](#propertykey-t)). |
 | `GameEvent<MessageShowingArgs> Showing { get; }` | It is about to show (in play): change [MessageShowingArgs.Text](#messageshowingargs) for this showing only, or skip it. |
@@ -8058,7 +8066,7 @@ What shows is, from the first: this showing's text ([Message.Showing](#message))
 | `void Reset()` | A mod's changes away: the original back. |
 | `void SetText(Func<string> make)` | A text made each time it shows (a count, a name...). |
 | `void Show()` | Opens the text box with it as the game's people do (as soon as Link walks around). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its name and the text it shows now, for logs. |
 
 <a id="messageclosedargs"></a>
 ## MessageClosedArgs
@@ -8571,14 +8579,14 @@ An achievement (the game's own, or a mod's) and where the game file being played
 | | |
 |---|---|
 | `bool Clean { get; }` | Unlocked with no state loaded, no turbo and no debug mode since the game file was opened. |
-| `string Description { get; set; }` |  |
+| `string Description { get; set; }` | What to do for it, as the player reads it. Set null: empty. |
 | `int Goal { get; }` | 0: unlocked by [ModAchievement.Unlock](#modachievement); else unlocked when [ModAchievement.Progress](#modachievement) reaches it (a progress bar). |
 | `bool Hidden { get; set; }` | Shown as "???" until unlocked. |
 | `ModImage Icon { get; set; }` | Its icon: a frame of a picture (null: the engine's Triforce). |
-| `int IconFrame { get; set; }` |  |
+| `int IconFrame { get; set; }` | Which frame of [ModAchievement.Icon](#modachievement) is its icon (0: the first). |
 | `string Id { get; }` | "game.sword", or "<mod id>.<its id>". |
 | `bool IsUnlocked { get; }` | Unlocked in the game file being played. |
-| `string Name { get; set; }` |  |
+| `string Name { get; set; }` | Its name as the player reads it. Set null: empty. |
 | `int Progress { get; set; }` | Where the game file stands (0 to [ModAchievement.Goal](#modachievement)); set it as the player goes on: reaching the goal unlocks it. The game's own set measures itself. |
 | `AchievementSound Sound { get; set; }` | What plays when its card shows; null: its mod's ([ModAchievementSet.Sound](#modachievementset)), else the default ([GameAchievements.DefaultSound](#gameachievements)). |
 | `string Source { get; }` | "game" for the original game's set, else the mod's id. |
@@ -8588,7 +8596,7 @@ An achievement (the game's own, or a mod's) and where the game file being played
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its id and where it stands ("unlocked", "locked", or its progress over its goal), for logs. |
 | `bool Unlock()` | Unlocks it in the game file being played (the card shows); false when it already was or achievements are off. |
 
 <a id="modachievementset"></a>
@@ -8627,7 +8635,7 @@ A mod's sprite type ([ModSpriteType](#modspritetype)) as an actor type: its spri
 
 | | |
 |---|---|
-| `override ActorKind Kind { get; }` |  |
+| `override ActorKind Kind { get; }` | [ActorKind.Npc](#actorkind) for the game's people put by a mod, [ActorKind.Enemy](#actorkind) for every other mod's sprite. |
 | `ModSpriteType ModType { get; }` | The mod's own sprite type object. |
 | `override string Name { get; }` | The type's full id: the mod's id, a dot, the type's ("MyMod.Slime"). |
 
@@ -8635,7 +8643,7 @@ A mod's sprite type ([ModSpriteType](#modspritetype)) as an actor type: its spri
 
 | | |
 |---|---|
-| `override Sprite Spawn(int x, int y, Action<Sprite> onReady = null)` | Puts one in the world at a place (world pixels), set up as the game sets up its own; null when every sprite slot is taken. `onReady` runs once the game has set it up (its own set-up would undo what is changed before: its speed, its facing...), before its type's Spawned. |
+| `override Sprite Spawn(int x, int y, Action<Sprite> onReady = null)` | Puts one in the world at a place (world pixels); null when it could not be put. A mod's sprite is set up at once: `onReady` has run when Spawn returns. |
 
 <a id="modapi"></a>
 ## ModApi
@@ -8787,7 +8795,7 @@ sealed class MyScreen : ModHdScreen
 
 | | |
 |---|---|
-| `override bool ShowsGame { get; }` | The game shows through, dimmed (pause menus), or the theme's background covers it. |
+| `override bool ShowsGame { get; }` | Always false: the theme's background covers the game (it does not show through as under a pause menu). |
 
 <a id="modimage"></a>
 ## ModImage
@@ -8929,8 +8937,8 @@ ctx.AddMenu("Settings", () => new ModMenu("My mod")
 |---|---|
 | `ModMenu Button(string label, Action press, string help = null, Func<bool> enabled = null)` | A button: A / Enter / a click runs the action. |
 | `ModMenu Choice(string label, string[] choices, Func<int> get, Action<int> set, string help = null, Func<bool> enabled = null)` | One of several choices (left / right go through them). |
-| `ModMenu Choice<T>(string label, (T, string)[] choices, Func<T> get, Action<T> set, string help = null, Func<bool> enabled = null)` |  |
-| `ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null)` | One of several values, each shown by its name (an enum's members, a season or none...): left / right go through them; a value that is none of them shows as the first. As `.Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)`. |
+| `ModMenu Choice<T>(string label, (T, string)[] choices, Func<T> get, Action<T> set, string help = null, Func<bool> enabled = null)` | One of several values, each shown by its name (an enum's members, a season or none...): left / right go through them; a value that is none of them shows as the first. As `.Choice("Clock", new[] { (ClockKind.H24, "24 hours"), (ClockKind.H12, "12 hours") }, () => Clock, v => Clock = v)`. |
+| `ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null)` | A line to read, chosen like the others to show its `help` beside it, that does nothing (a list of things: a journal's pages, a collection): its label, and at its right `value` when given (read each time: "x3", "Day 4"). |
 | `ModMenu Header(string text)` | A section title. |
 | `ModMenu Image(ModImage image, int frame = 0, int height = 128)` | A frame of a picture of the mod, enlarged to fit (sharp pixels), up to `height` design pixels high. |
 | `ModMenu Slider(string label, int min, int max, Func<int> get, Action<int> set, int step = 1, string help = null, Func<int, string> format = null, Func<bool> enabled = null)` | A number from min to max (left / right: step; a bar shows where it is). Format: how the value reads ("50 %"). |
@@ -9285,7 +9293,7 @@ A behavior that moves the actor its own way: each frame the game's own runs for 
 | | |
 |---|---|
 | `protected abstract void Steer(Actor actor, MoveBehavior.MoveData data, bool blocked)` | Sets the actor's speed this frame; `blocked`: a wall stopped it last frame. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Update(Actor actor)` | One frame: the game's own behavior with the actor kept in place when [MoveBehavior.GameLook](#movebehavior) is on, then [MoveBehavior.Steer](#movebehavior), a step that keeps out of walls, and the turn to face the way it goes. |
 
 <a id="movebehavior-movedata"></a>
 ## MoveBehavior.MoveData
@@ -9450,7 +9458,7 @@ A message is any class System.Text.Json can write (public properties); its name 
 
 | | |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | Leaves the session (the same as [NetSession.Leave](#netsession)). |
 | `void Host(string name, int port, INetTransport transport, bool announce, bool dedicated)` | Hosts a session; `dedicated`: a dedicated server (no player of its own, not counted). |
 | `void Host(string name, int port = 47631, INetTransport transport = null, bool announce = true)` | Hosts a session: players join this side's address and port; it is announced on the local network. |
 | `void Join(LanGame game, string name = "Player", INetTransport transport = null)` | Joins a game found on the local network. |
@@ -9459,7 +9467,7 @@ A message is any class System.Text.Json can write (public properties); its name 
 | `void Kick(Peer peer, string reason = "kicked")` | Sends a player away (the host): they are told why. |
 | `void Leave(string reason = "left")` | Leaves the session (a host's ends it for everyone). |
 | `void On<T>(Action<Peer, T> handler)` | Calls `handler` for each message of this type received (who sent it, the message). |
-| `void Pump()` |  |
+| `void Pump()` | Reads what arrived, sends what waits (the shared actors, the pings, the announces). [GameNet](#gamenet) does it for its sessions at the end of each frame; a session made by a mod and not given to [GameNet.Add](#gamenet) calls it itself. |
 | `void Register<T>(string name = null)` | Names a message type on the network (both sides give the same name; by default its full type name). |
 | `void Send<T>(T message)` | Sends a message to every other player. |
 | `void Send<T>(Peer to, T message)` | Sends a message to one player. |
@@ -9514,7 +9522,7 @@ What a new game file begins with (`Game.Story.NewFile`): its hearts, magic, rupe
 | `int? Arrows { get; set; }` | Arrows (0-70). |
 | `int? Bombs { get; set; }` | Bombs (0-50). |
 | `IReadOnlyList<BottleContent> Bottles { get; }` | The four bottles set. |
-| `IReadOnlyDictionary<Equipment, int> EquipmentLevels { get; }` |  |
+| `IReadOnlyDictionary<Equipment, int> EquipmentLevels { get; }` | The equipment set with [NewGameFile.SetEquipment](#newgamefile) and its levels (to read them back); a piece never set is not in it. |
 | `int? Hearts { get; set; }` | Heart containers (1-20; null: the game's three). |
 | `IReadOnlyDictionary<ItemId, int> Items { get; }` | The items and equipment set (to read them back). |
 | `int? Magic { get; set; }` | Magic (0-128, 128 the full meter; null: the game's none). |
@@ -9696,6 +9704,8 @@ The game's sprite types of kind Npc (the same values as [SpriteId](#spriteid)).
 public sealed class NpcType : SpriteType
 ```
 
+A sprite type of the game whose sprites are people or animals ([ActorKind.Npc](#actorkind)).
+
 <a id="overworlddoor"></a>
 ## OverworldDoor
 
@@ -9868,7 +9878,7 @@ A few of the game's overworld map16 tiles by name (the ones mods use most; the g
 
 | Value | | |
 |---|---|---|
-| `Grass` | 52 |  |
+| `Grass` | 52 | Plain grass. |
 | `Bush` | 54 | A bush Link can lift or cut. |
 | `Path` | 970 | Kakariko's light stone path. |
 | `WoodenFence` | 824 | Kakariko's wooden fence (posts and rails), a piece of a line. |
@@ -9967,7 +9977,7 @@ The game's palettes: every block of its data that holds colors.
 | | |
 |---|---|
 | `GamePalette Find(string name)` | A palette by its name as a data file writes it ([PaletteId](#paletteid)'s), or null. |
-| `IEnumerator<GamePalette> GetEnumerator()` |  |
+| `IEnumerator<GamePalette> GetEnumerator()` | Walks the game's palettes in [PaletteId](#paletteid)'s order. |
 
 <a id="paramkind"></a>
 ## ParamKind
@@ -9976,7 +9986,7 @@ The game's palettes: every block of its data that holds colors.
 public enum ParamKind
 ```
 
-What a command's number is: how the editor offers it, how a line shows it.
+What a command's number is: how the editor offers it, how a line shows it. Most name a thing of the game by its number (Item, Sprite, Sound, Area, Room, Message...). The others: Number, a plain number; SwitchValue, off, on or the other way (0-2); SelfSwitch, A to D (0-3); Receipt, an item as Link receives it; Common, a common event's id; Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id); YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own.
 
 | Value | | |
 |---|---|---|
@@ -10032,7 +10042,7 @@ A player of a session: its number (1 the host), its name.
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The player's name and number in the session, for logs. |
 
 <a id="peerleftargs"></a>
 ## PeerLeftArgs
@@ -10249,6 +10259,8 @@ The game's sprite types of kind Pickup (the same values as [SpriteId](#spriteid)
 public sealed class PickupType : SpriteType
 ```
 
+A sprite type of the game whose sprites are things Link picks up ([ActorKind.Pickup](#actorkind)).
+
 <a id="placekind"></a>
 ## PlaceKind
 
@@ -10310,7 +10322,7 @@ One player of the game played together ([GamePlayers](#gameplayers)): who, the c
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The player's name and color, for logs. |
 
 <a id="playercharacter"></a>
 ## PlayerCharacter
@@ -10334,14 +10346,14 @@ Link, the player's character ([Game.Link](#game)): where he is (world pixels, on
 | `int BonusHealth { get; }` | All the hearts lent by mods now (eighths). |
 | `bool CanOpenMenu { get; }` | Start would open the item menu now: he walks around and is free (no medallion spell, not held still, the menu not blocked, outdoors no special entrance opening). Where he is: [Game.World](#game). |
 | `int DashCharge { get; set; }` | The Pegasus dash's charge, the frames left before he runs (29 as it starts, while [PlayerCharacter.State](#playercharacter) is StartDash). Lower it to make the dash charge faster. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
-| `override int Floor { get; set; }` | Floor in rooms with two levels (0 lower, 1 upper), as sprites use it. |
+| `override bool Exists { get; }` | Always true: Link is never removed. |
+| `override Facing Facing { get; set; }` | The way Link faces. Set: he turns at once. |
+| `override int Floor { get; set; }` | The floor Link is on in rooms with two levels: 0 the upper, 1 the lower (sprites count it the same way). |
 | `Follower Follower { get; set; }` | Who follows him (kept with the game file). Set: the game takes the new one as it loads the next place (its look and its place behind Link). |
-| `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
+| `override int Health { get; set; }` | His health in eighths of a heart (8: one heart), from 0 to [PlayerCharacter.MaxHealth](#playercharacter). |
 | `int HeartPieces { get; set; }` | Heart pieces toward the next container (0-3). |
 | `override Box HitBox { get; }` | His body, 16 x 16 at his feet. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | His health is above 0. |
 | `bool IsBunny { get; }` | He is a bunny (the Dark World without the Moon Pearl). |
 | `bool IsCapeOn { get; }` | He wears the magic cape now (invisible, his magic running down). |
 | `bool IsCarrying { get; }` | He holds something over his head (a pot, a bush, a bomb...). |
@@ -10351,13 +10363,13 @@ Link, the player's character ([Game.Link](#game)): where he is (world pixels, on
 | `bool IsWalking { get; }` | He is walking (a direction held and moving). |
 | `ItemId ItemInUse { get; }` | The item Link is using now ([ItemId.None](#itemid): none; the shovel is the flute's place). |
 | `int Keys { get; }` | Small keys of the dungeon he is in. |
-| `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
+| `override ActorKind Kind { get; }` | Always [ActorKind.Player](#actorkind). |
 | `LinkLimits Limits { get; }` | His counters past the game's limits: more hearts, magic, rupees, bombs, arrows (set them in Load). |
 | `int Magic { get; set; }` | Magic units (a full meter: 128, or Game.Link.Limits.MaxMagic). |
 | `int MagicUse { get; set; }` | Magic use: 0 normal, 1 half, 2 quarter. |
 | `int MaxHealth { get; set; }` | Heart containers, eighths of a heart (8 to 160, or to Game.Link.Limits.MaxHearts * 8). |
-| `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
-| `(int, int) PictureCenter { get; }` |  |
+| `override string Name { get; }` | Always "Link". |
+| `(int, int) PictureCenter { get; }` | His middle where the picture shows him: [PlayerCharacter.ScreenCenter](#playercharacter) moved as the wide camera moves the world. For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter. |
 | `int Rupees { get; set; }` | Rupees (the counter counts up or down to this). |
 | `(int, int) ScreenCenter { get; }` | His middle on the game's view (his body, raised by his height): to draw around him. |
 | `int ScreenX { get; }` | His position on the game's 256-wide view (the wide sides are negative / past 256), his body's top left. |
@@ -10367,12 +10379,12 @@ Link, the player's character ([Game.Link](#game)): where he is (world pixels, on
 | `LinkState State { get; }` | What he is doing, as the game's player states. |
 | `int StunFrames { get; set; }` | The frames he stays stunned after a blow (16 for most). |
 | `int SwordFrames { get; }` | The frames of his sword's swing or charge so far (0 when he is not swinging or charging). |
-| `override ActorType Type { get; }` | What the actor is (its type: the same for every Octorok, every arrow), null for Link. |
+| `override ActorType Type { get; }` | Always null: Link has no type. |
 | `override int VelocityX { get; set; }` | Speed in 1/16 pixel per frame (16 = one pixel each frame), -128..127. |
 | `override int VelocityY { get; set; }` | Speed along y, 1/16 pixel per frame, -128..127. |
 | `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
-| `override int X { get; set; }` | Its place along x, world pixels. |
-| `override int Y { get; set; }` | Its place along y, world pixels. |
+| `override int X { get; set; }` | His place along x in world pixels: the left of his 16 x 16 body. |
+| `override int Y { get; set; }` | His place along y in world pixels: the top of his 16 x 16 body. |
 | `override int Z { get; set; }` | Height above the ground (jumping, falling from a ledge...). |
 
 **Methods**
@@ -10386,7 +10398,7 @@ Link, the player's character ([Game.Link](#game)): where he is (world pixels, on
 | `void Heal(int amount)` | Heals him (eighths of a heart), with the game's heart refill. |
 | `override void Kill()` | Falls as when hurt past his last heart: the game over. |
 | `override void Move()` | Moves him by his speed (whole pixels: 16 = one pixel); the game's own moves keep him out of walls. |
-| `ActorPicture Picture()` | His middle where the picture shows him: [PlayerCharacter.ScreenCenter](#playercharacter) moved as the wide camera moves the world. For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter. |
+| `ActorPicture Picture()` | Link as the game drew him this frame (his body, his sword and shield; not the items he holds out), its top left from his place ([Actor.X](#actor), [Actor.Y](#actor)): to show him elsewhere (another player's screen, a replay's ghost). Null when he is not drawn, and on the first call (the game starts noting his pieces then). |
 | `bool Receive(ModItemType item)` | He holds up a mod's item (its icon) with the item fanfare and gets it ([ModItemRegistry.Give](#moditemregistry)). Only while he walks around ([WorldRegistry.IsPlaying](#worldregistry)); false otherwise (call it again later). |
 | `bool Receive(ReceiptId receipt)` | He holds up a game item (as in Game.Events.Player.ItemGiving) and gets it with its text, as from a chest. Only while he walks around ([WorldRegistry.IsPlaying](#worldregistry)); false otherwise (call it again later). Game.Events.Player.ItemGiving is raised with an [ItemSourceKind.Other](#itemsourcekind) source. |
 | `bool ReceivePicture(ModImage image, int frame = 0)` | He holds up a mod's picture (a 16 x 16 frame) as a chest's item, with the item fanfare; nothing of the game's is given (the mod gives what it stands for). A text shown then (Game.Texts.Show) comes once he has put it down. Only while he walks around ([WorldRegistry.IsPlaying](#worldregistry)); false otherwise (call it again later). The game's item events are not raised. |
@@ -10481,6 +10493,8 @@ The game's sprite types of kind Projectile (the same values as [SpriteId](#sprit
 public sealed class ProjectileType : SpriteType
 ```
 
+A sprite type of the game whose sprites are thrown or shot by other sprites ([ActorKind.Projectile](#actorkind)).
+
 <a id="prop"></a>
 ## Prop
 
@@ -10553,7 +10567,7 @@ foreach (var enemy in Game.Actors.Enemies)
 
 | | |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The key's [PropertyKey.Name](#propertykey-t). |
 
 <a id="propid"></a>
 ## PropId
@@ -10604,6 +10618,8 @@ The game's sprite types of kind Prop (the same values as [SpriteId](#spriteid)).
 ```csharp
 public sealed class PropType : SpriteType
 ```
+
+A sprite type of the game whose sprites are things of the world that act ([ActorKind.Prop](#actorkind)).
 
 <a id="pushbackargs"></a>
 ## PushBackArgs
@@ -10741,7 +10757,7 @@ Game.Ancillas[AncillaId.Arrow].Look = new Recolor(c => Recolor.Blue(c) > Recolor
 
 | | |
 |---|---|
-| `void Draw(Actor actor, int priority)` | Draws the actor this frame; `priority` is the one the game drew it with (0-3). |
+| `void Draw(Actor actor, int priority)` | Draws the pieces the game drew for the actor this frame, each color passed through [Recolor.Color](#recolor). |
 | `static int Blue(uint c)` | A color's blue, 0-255. |
 | `static int Green(uint c)` | A color's green, 0-255. |
 | `static int Red(uint c)` | A color's red, 0-255. |
@@ -10785,34 +10801,34 @@ Another player's shared actor ([NetSession.Share](#netsession)), as this side se
 
 | | |
 |---|---|
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `override bool Exists { get; }` | False once its player stopped sharing it or left. |
 | `IReadOnlyDictionary<string, string> Extra { get; }` | The mod's extra values sent with its state ([SyncState.Extra](#netsession-syncstate)). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
-| `override int Floor { get; set; }` | The floor (layer) it stands on: 0 the upper, 1 the lower. |
+| `override Facing Facing { get; set; }` | The way it faces in the last state received (down before the first). Read only: setting it throws. |
+| `override int Floor { get; set; }` | Always 0: the floor is not sent. Setting it throws. |
 | `int Frame { get; }` | The frame its player sent (a sprite's picture, Link's animation step). |
-| `override Box HitBox { get; }` | Its body, in world pixels. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override Box HitBox { get; }` | A 16 x 16 box, 8 pixels below its place (where Link's body is under his head). |
+| `override bool IsAlive { get; }` | The same as [RemoteActor.Exists](#remoteactor). |
 | `bool IsHere { get; }` | In the place Link is in now. |
 | `string Key { get; }` | The name its player shares it under ("link"...). |
-| `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
+| `override ActorKind Kind { get; }` | Always [ActorKind.Player](#actorkind), whatever its player shares. |
 | `string LookName { get; }` | The look it asks to be drawn with (a name of [GameNet.Looks](#gamenet)). |
-| `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `override string Name { get; }` | Its player's name and its key ("Anna's link"). |
 | `Peer Peer { get; }` | The player it belongs to. |
 | `IPlace Place { get; }` | The place it is in (null: none, its player is on the title, a menu...). |
-| `override ActorType Type { get; }` | What the actor is (its type: the same for every Octorok, every arrow), null for Link. |
-| `override int VelocityX { get; set; }` | Speed in 1/16 pixel per frame (16 = one pixel each frame), -128..127. |
-| `override int VelocityY { get; set; }` | Speed along y, 1/16 pixel per frame, -128..127. |
-| `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
-| `override int X { get; set; }` | Its place along x, world pixels. |
-| `override int Y { get; set; }` | Its place along y, world pixels. |
-| `override int Z { get; set; }` | Height above the ground, in pixels. |
+| `override ActorType Type { get; }` | Always null: a remote actor has no type on this side. |
+| `override int VelocityX { get; set; }` | Always 0: speeds are not sent, its moves come from its player's states. Setting it throws. |
+| `override int VelocityY { get; set; }` | Always 0: speeds are not sent. Setting it throws. |
+| `override int VelocityZ { get; set; }` | Always 0: speeds are not sent. Setting it throws. |
+| `override int X { get; set; }` | Its place along x in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws. |
+| `override int Y { get; set; }` | Its place along y in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws. |
+| `override int Z { get; set; }` | Its height above the ground in pixels, slid between the last two states received. Read only: setting it throws. |
 
 **Methods**
 
 | | |
 |---|---|
-| `override void Move()` | Moves by its speed this frame, as the game moves it. |
-| `override string ToString()` |  |
+| `override void Move()` | Does nothing: it moves on its player's side. |
+| `override string ToString()` | Its name, place in pixels and the room or area it is in, for logs. |
 
 <a id="replayrecord"></a>
 ## ReplayRecord
@@ -10856,15 +10872,15 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `(RoomId, int, int)? BigRoom { get; }` | The big room (several rooms seen as one) it is part of: its top left room and size in rooms, or null. |
 | `IReadOnlyList<RoomChest> Chests { get; }` | Its chests and what they hold (a copy). |
 | `RoomDefinition Definition { get; }` | What the game loads for it now (a copy; [Room.Change](#room) or [Room.Set](#room) to change it). |
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: a room is never removed. |
 | `Exit Exit { get; set; }` | Where leaving this new room outdoors puts Link: an exit (one of the game's, or one made with [ExitRegistry.Add](#exitregistry)), instead of the overworld door he came in by; null: that door. |
 | `int Flags { get; set; }` | The room's flags in the game file played (16 bits: chests, doors, keys, the boss, the quadrants seen). |
 | `RoomId Id { get; }` | Which room it is: one of the game's by its name, or a mod's ([RoomRegistry.NewId](#roomregistry)). |
 | `bool IsChanged { get; }` | A mod set it ([Room.Set](#room), [Room.Change](#room)). |
 | `bool IsGame { get; }` | One of the game's rooms (else a mod's new id). |
-| `bool IsHere { get; }` | Link is there now. |
-| `PlaceKind Kind { get; }` | A room or an overworld area. |
-| `string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `bool IsHere { get; }` | Link is in this room now. |
+| `PlaceKind Kind { get; }` | Always [PlaceKind.Room](#placekind). |
+| `string Name { get; }` | Its [RoomId](#roomid)'s name for a room that has one; else "room" and its number. |
 | `RoomDefinition Original { get; }` | The game's own room (a copy). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](#propertykey-t)). |
 | `IReadOnlyList<RoomSprite> Sprites { get; }` | The sprites the room starts with (a copy). |
@@ -10880,7 +10896,7 @@ A room of a building, a cave or a dungeon: what the game loads for it (its [Room
 | `void Set(RoomDefinition definition)` | The game loads this for it from now on. |
 | `void SetChestOpened(int chest, bool opened)` | Marks a chest of the room (0-5) opened or closed in the game file played. |
 | `void SetDrawnTile(int tileX, int tileY, int tile)` | A tile of the room's lower layer (BG2) just drawn, in [WorldEvents.RoomDrawn](#eventhub-worldevents) (before the game works out where Link can walk from its tiles): 8-pixel tiles from the top left of the room's 64 x 64 tile map, the tile word as the game stores it (tile number, palette, flips). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Room.Name](#room). |
 | `int WorldX(int x)` | The world x of the room's pixel column `x` (what actors' X are indoors). |
 | `int WorldY(int y)` | The world y of the room's pixel row `y` (what actors' Y are indoors). |
 
@@ -11211,7 +11227,7 @@ A room's effect: its header's ([RoomDefinition.Effect](#roomdefinition)).
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No effect. |
 | `Effect1` | 1 |  |
 | `MovingFloor` | 2 |  |
 | `MovingWater` | 3 |  |
@@ -12124,11 +12140,11 @@ A sprite placed in a room: game sprite type, position in 16-pixel cells (0-31), 
 public enum RoomTag
 ```
 
-A room's tag (its header's two routines, [RoomDefinition.Tag1](#roomdefinition) and [RoomDefinition.Tag2](#roomdefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches.
+A room's tag (its header's two routines, [RoomDefinition.Tag1](#roomdefinition) and [RoomDefinition.Tag2](#roomdefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches. Holes0 to Holes8: a floor switch pressed swaps the room's floor for another of its overlays (holes open or close).
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No tag. |
 | `KillToOpenNW` | 1 |  |
 | `KillToOpenNE` | 2 |  |
 | `KillToOpenSW` | 3 |  |
@@ -12152,9 +12168,9 @@ A room's tag (its header's two routines, [RoomDefinition.Tag1](#roomdefinition) 
 | `ClearLevelToOpen` | 21 | The dungeon's boss beaten: the door opens. |
 | `SwitchHoldToOpen` | 22 | A floor switch held down opens the door. |
 | `SwitchToggleToOpen` | 23 | A floor switch opens and closes the door. |
-| `TurnOffWater` | 24 |  |
-| `TurnOnWater` | 25 |  |
-| `WaterGate` | 26 |  |
+| `TurnOffWater` | 24 | The room's water drains away once its water puzzle is worked. |
+| `TurnOnWater` | 25 | The room fills with water once its water puzzle is worked. |
+| `WaterGate` | 26 | The floodgate: once worked its water flows, and the game file keeps it (indoors and on the overworld). |
 | `WaterTwin` | 27 |  |
 | `SecretWallRight` | 28 |  |
 | `SecretWallLeft` | 29 |  |
@@ -12237,7 +12253,7 @@ Safe zones: places where no fight should start - mods' monsters do not spawn the
 | | |
 |---|---|
 | `IReadOnlyCollection<AreaId> Areas { get; }` | The areas, rooms and rectangles safe now (to show them, or to list them in a mod's menu). |
-| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` |  |
+| `IReadOnlyList<(AreaId, int, int, int, int)> Rects { get; }` | The safe rectangles: each with its area, its top left (X, Y) in world pixels and its size (W x H pixels). |
 | `IReadOnlyCollection<RoomId> Rooms { get; }` | The safe rooms. |
 
 **Methods**
@@ -12302,7 +12318,7 @@ The 256 colors on the screen now (the game's palette buffer: 0-127 the scenery's
 
 | | |
 |---|---|
-| `IEnumerator<uint> GetEnumerator()` |  |
+| `IEnumerator<uint> GetEnumerator()` | Walks the 256 colors on the screen now (RGBA, 0xAABBGGRR). |
 
 <a id="screengrade"></a>
 ## ScreenGrade
@@ -12382,12 +12398,12 @@ An event of a map: its place (16-pixel tiles from the map's top left), its pages
 
 | | |
 |---|---|
-| `int Id { get; set; }` |  |
-| `string Map { get; set; }` |  |
-| `string Name { get; set; }` |  |
-| `List<EventPage> Pages { get; set; }` |  |
-| `int X { get; set; }` |  |
-| `int Y { get; set; }` |  |
+| `int Id { get; set; }` | Its id, unique in the book and never given again ([EventBook.NewEventId](#eventbook)): commands name an event by it, and its self switches are kept under it. |
+| `string Map { get; set; }` | The map it is on, as a key: [EventBook.MapKey](#eventbook), [EventBook.MapKey](#eventbook) or [EventBook.FieldKey](#eventbook). |
+| `string Name { get; set; }` | A name for the maker; the game does not show it. |
+| `List<EventPage> Pages { get; set; }` | Its pages, at least one. The last one whose conditions hold is at work; when none holds the event is not there. |
+| `int X { get; set; }` | Its place along x, in 16-pixel tiles from the map's left. |
+| `int Y { get; set; }` | Its place along y, in 16-pixel tiles from the map's top. |
 
 <a id="season"></a>
 ## Season
@@ -12567,7 +12583,7 @@ if (q.Done)
 
 | | |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | Closes the connection to the server (done by itself once [ServerQuery.Done](#serverquery)). |
 | `void Pump()` | Reads what came (on the game's thread). |
 
 <a id="serverstatus"></a>
@@ -12589,15 +12605,15 @@ How a server is, as a server list shows it (Minecraft's: its message, its player
 
 | | |
 |---|---|
-| `string Api { get; set; }` |  |
+| `string Api { get; set; }` | The modding API's version on the server, as text ("13.0"). |
 | `IReadOnlyList<string> Differences { get; }` | What keeps this game from joining it (another version of the game, mods differing), a line each. |
 | `string Game { get; set; }` | The server's game (version, game data, mods), to tell what differs from this one before joining. |
-| `int MaxPlayers { get; set; }` |  |
-| `string Motd { get; set; }` |  |
-| `List<string> Names { get; set; }` |  |
+| `int MaxPlayers { get; set; }` | The most players it takes; 0: no limit. |
+| `string Motd { get; set; }` | The server's message of the day (its server.json's; the session's Info when it has none). |
+| `List<string> Names { get; set; }` | The names of the players on it now. |
 | `bool Password { get; set; }` | It asks a password. |
 | `int Ping { get; set; }` | The round trip measured, milliseconds. |
-| `int Players { get; set; }` |  |
+| `int Players { get; set; }` | How many players are on it now (a dedicated server itself is not counted). |
 
 <a id="sheetkind"></a>
 ## SheetKind
@@ -12634,7 +12650,7 @@ The game's sheets of one kind, each by its name ([GraphicsRegistry.SpriteSheets]
 | | |
 |---|---|
 | `GraphicsSheet Find(string name)` | A sheet by the name a data file writes (`TId`'s), or null. |
-| `IEnumerator<GraphicsSheet> GetEnumerator()` |  |
+| `IEnumerator<GraphicsSheet> GetEnumerator()` | Walks the sheets in the game's order. |
 
 <a id="shieldargs"></a>
 ## ShieldArgs
@@ -12789,7 +12805,7 @@ The side quests done in the game file ([GameStory.SideQuests](#gamestory)).
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No side quest done. |
 | `HoboGaveBottle` | 1 | The man under the bridge gave his bottle. |
 | `BottleBought` | 2 | The bottle seller's bottle was bought. |
 | `ShovelGiven` | 8 | The flute boy gave the shovel. |
@@ -13075,19 +13091,19 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool DiesLikeBoss { get; set; }` | It dies as a boss: it explodes and every other sprite of the room dies with it. |
 | `int DrawPriority { get; set; }` | How far in front it is drawn (0-3, as the game's sprites: 3 in front of everything). |
 | `SpriteDrop Drop { get; set; }` | What it leaves when it dies. |
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `override bool Exists { get; }` | Its slot still holds this sprite, alive or dying (false once the slot is free or taken by another). |
 | `override Facing Facing { get; set; }` | The way it faces (the game's sprite direction). |
 | `bool FallsInPits { get; set; }` | It falls into pits and holes. |
 | `bool FlipX { get; set; }` | Its picture is mirrored left to right. |
 | `bool FlipY { get; set; }` | Its picture is upside down. |
-| `override int Floor { get; set; }` | Floor (0 lower, 1 upper) in rooms with two levels. |
+| `override int Floor { get; set; }` | The floor it is on in rooms with two levels: 0 the upper, 1 the lower (as Link's). |
 | `int Frame { get; set; }` | The picture of its animation shown now. |
 | `SpriteId GameType { get; }` | The game's sprite type it runs as (a mod's sprite: the type it borrows its rules from). |
 | `bool Harmless { get; set; }` | Its touch does not hurt Link (people, the friendly ones): the touch is only noticed. |
 | `bool HasShadow { get; set; }` | It draws a shadow under it. |
 | `int HeadDirection { get; set; }` | The way its head faces, for the sprites that turn it apart from the body (soldiers); scratch for others. |
-| `override int Health { get; set; }` | Health: Link's in eighths of a heart, a sprite's in hit points. |
-| `override Box HitBox { get; }` | Its body, in world pixels. |
+| `override int Health { get; set; }` | Its health in hit points, 0-255. Setting 0 does not kill it by itself: see [Sprite.Kill](#sprite) and [Sprite.Damage](#sprite). |
+| `override Box HitBox { get; }` | Its body in world pixels, as the game checks it against Link and his weapons. An empty box at 0, 0 when the game gives it none (off screen). |
 | `HitBoxShape HitBoxShape { get; set; }` | The shape of its body for touching: one of the game's 32 hit boxes (the first with no other flag: the game's fixed small box for Link's touch). [Actor.HitBox](#actor) is the box now. |
 | `int HitFlash { get; set; }` | Its hurt flash: frames left (0-127); while it runs, Link's sword does not hit it again. |
 | `int Home { get; set; }` | The room (indoors) or the overworld area it belongs to; outdoors it goes when Link leaves that area. |
@@ -13096,7 +13112,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool ImmuneToPowder { get; set; }` | Magic powder does nothing to it. |
 | `bool Invincible { get; set; }` | It takes no damage at all (sword, arrows, bombs, powder, thrown things). |
 | `bool IsActive { get; }` | It runs its normal behavior (not dying, stunned, carried, falling...). |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override bool IsAlive { get; }` | There and acting: active, carried by Link or stunned (not dying, falling, burning, nor being set up). |
 | `bool IsBossPart { get; set; }` | Part of a boss of several bodies, or a boss: a boss dying does not kill it with the others, the arrows do not stick in it, the boomerang and hookshot are given to it. |
 | `bool IsFrozen { get; set; }` | It is frozen in ice (stunned by the ice rod): the hammer shatters it. |
 | `bool IsHit { get; }` | It was just hit and flashes. |
@@ -13167,7 +13183,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool BounceOffWalls()` | The walls around it, its velocity turned back off the one it touches. True when it touched one. |
 | `bool CheckContactWithLink()` | The game's contact rules, to call each frame while active: Link's sword and other weapons hurt it (recoil, flash, death and drop like the game's enemies), and touching Link hurts him. True when Link was hit. |
 | `void CheckHitByLink()` | Only the first half of [Sprite.CheckContactWithLink](#sprite): Link's sword and other weapons hurt it, its touch does not hurt Link (e.g. a monster lying down). |
-| `override void Damage(int amount)` | Hurt by this much (hit points; eighths of a heart for Link). |
+| `override void Damage(int amount)` | Takes health away, with no flash and no recoil; at 0 it dies as [Sprite.Kill](#sprite) does. Nothing when `amount` is 0 or less, or when it is not alive. `amount`: Hit points to take away. |
 | `T Data<T>()` | A mod's sprite's own data (made on first use, freed with the sprite, kept in save states: plain classes, their fields saved with System.Text.Json). |
 | `void Draw(ModImage image, int frame = 0, bool flipX = false, int offsetX = 0, int offsetY = 0)` | Draws a frame of a picture at its place (its feet at the bottom center of the frame, raised by [Sprite.Z](#sprite)), behind or in front of the scenery like the game's sprites, flashing while hit. Call it every frame: what is drawn only lasts one frame. |
 | `void DrawShadow()` | Draws the game's small round shadow under it. |
@@ -13178,9 +13194,9 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `ModImage Picture(int reach = 20)` | Its picture as the game draws it now (its pieces of the sprite layer within `reach` pixels of it), to show it elsewhere: a trophy, a portrait. Null when nothing is drawn. |
 | `void PlaySound(SoundEffect effect)` | Plays one of the game's sound effects, panned to the sprite's side of the screen, as the game's sprites do. |
 | `void Remove()` | Gone at once, with no death (no animation, no drop). |
-| `override bool Step()` | Moves by its speed and keeps out of walls; true when it ran into one. Sprites as the game's do (moved, then pushed back out of the wall ahead); others slide along it (each way on its own). |
+| `override bool Step()` | Moves by its x and y speed, then checks the walls as the game's sprites do (pushed back out of the one ahead). True when it ran into one. |
 | `void Stop()` | Stops moving on the ground. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind, name and slot, for logs. |
 | `override bool TouchesWall()` | The game's walls (and its floor's tiles that stop sprites) ahead of it, the way its speed goes; as in the game, it is pushed back out of one it ran into. |
 | `void Unload()` | Taken away as the game does when it goes far off screen: a sprite placed in the overworld area comes in again when its place nears the view ([SpriteEvents.Loading](#eventhub-spriteevents) may keep it away); anything else is simply removed. |
 
@@ -13926,15 +13942,15 @@ Game.Enemies[EnemyId.Octorok].Behavior = new StateBehavior("watch")
 
 | | |
 |---|---|
-| `override void Damaged(Actor actor, int amount)` | The actor lost health (a creature it runs). |
-| `override void Died(Actor actor)` | The actor began to die (a creature it runs). |
+| `override void Damaged(Actor actor, int amount)` | Calls what [StateBehavior.WhenDamaged](#statebehavior) was given, whatever the state; a state change it asks for is done at once. |
+| `override void Died(Actor actor)` | Calls what [StateBehavior.WhenDied](#statebehavior) was given, whatever the state. |
 | `void Go(Actor actor, string state)` | Sends an actor to a state (from outside: an event, another actor...). |
 | `StateBehavior On(string name, IState state)` | A state as an object. |
 | `StateBehavior On(string name, Action<StateContext> update, Action<StateContext> enter = null, Action<StateContext> exit = null)` | A state as functions: run each frame, on coming in, on leaving. |
-| `override void Start(Actor actor)` | The first frame it runs an actor (again after another behavior ran it). |
+| `override void Start(Actor actor)` | Forgets what it kept on the actor and sends it to the first state (its Enter runs at once). |
 | `string StateOf(Actor actor)` | An actor's state now (null when this behavior does not run it, alone or within another). |
-| `override void Stop(Actor actor)` | It no longer runs the actor: another behavior took its place, or the actor is gone. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Stop(Actor actor)` | Runs the Exit of the actor's state and forgets what it kept on the actor. |
+| `override void Update(Actor actor)` | One frame of the actor's state, then its time in the state goes up by one. With no state, or one that was never declared, the game's own behavior runs. |
 | `StateBehavior WhenDamaged(Action<StateContext, int> damaged)` | What an actor in any state does when hurt (its context, the amount). |
 | `StateBehavior WhenDied(Action<StateContext> died)` | What an actor in any state does when it begins to die. |
 
@@ -13969,7 +13985,7 @@ One actor in a [StateBehavior](#statebehavior): its state, the time in it, its w
 | | |
 |---|---|
 | `void Go(string state)` | Goes to another state: at once from outside a frame's code; from within it, once that code is done (its Exit, then the other's Enter). Going to the state it is in starts it again. |
-| `override string ToString()` |  |
+| `override string ToString()` | The actor, its state and the frames spent in it, for logs. |
 
 <a id="storycredits"></a>
 ## StoryCredits
@@ -14071,7 +14087,7 @@ The main story's marks in the game file ([GameStory.Flags](#gamestory)), besides
 
 | Value | | |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No mark set. |
 | `UncleGiftTaken` | 1 | Link took his uncle's sword and shield in the castle's passage. |
 | `PriestDied` | 2 | The sanctuary's priest spoke his last words. |
 | `ZeldaAtSanctuary` | 4 | Zelda is at the sanctuary. |
@@ -14099,7 +14115,7 @@ One of the story's gates set by a project (the Master Sword's pedestal, the cast
 |---|---|
 | `int A { get; set; }` | The switch, the variable or the item (an ItemId). |
 | `int B { get; set; }` | The variable's value at least. |
-| `GateKind Kind { get; set; }` |  |
+| `GateKind Kind { get; set; }` | How the gate opens ([GateKind.Game](#gatekind): left to the game's own rule). |
 | `string Rule { get; set; }` | The gate: a StoryRule's name (MasterSword, CastleBarrier, GanonsTower, MoonPearl). |
 
 <a id="storynpc"></a>
@@ -14227,12 +14243,12 @@ A transport over TCP: a host listens on a port, players connect to its address (
 | | |
 |---|---|
 | `string AddressOf(int connection)` | The address of the other side of a connection (its IP), null when not known. |
-| `void Close(int connection)` | Closes a connection. |
-| `void Connect(string address, int port)` | Opens a connection to a host (the Connected event follows, or Disconnected with why). |
-| `void Dispose()` |  |
+| `void Close(int connection)` | Closes a connection; its Disconnected event follows with the reason "closed". |
+| `void Connect(string address, int port)` | Connects on a thread of its own; the Connected event follows, or Disconnected with the error's words. `address`: The host's name or IP address. `port`: The port the host listens on. |
+| `void Dispose()` | Stops listening and closes every connection. |
 | `void Listen(int port)` | Waits for connections on a port (0: any free one). |
 | `bool Poll(out TransportEvent e)` | The next event, if any (called each frame on the game's thread until it gives false). |
-| `void Send(int connection, byte[] frame)` | Sends a frame on a connection (whole, in order with the others). |
+| `void Send(int connection, byte[] frame)` | Sends a frame whole and in order (its length, then its bytes). An unknown connection: nothing; an error closes the connection (the Disconnected event follows). |
 
 <a id="terrain"></a>
 ## Terrain
@@ -14329,15 +14345,15 @@ How the game treats a tile (its tile attribute): Link, enemies and shots all fol
 
 | Value | | |
 |---|---|---|
-| `Floor` | 0 |  |
-| `Solid` | 1 |  |
-| `ThickGrass` | 4 |  |
-| `DeepWater` | 8 |  |
-| `ShallowWater` | 9 |  |
-| `MovingFloor` | 12 |  |
-| `Spikes` | 13 |  |
-| `Ice` | 14 |  |
-| `Pit` | 32 |  |
+| `Floor` | 0 | Plain ground: nothing special. |
+| `Solid` | 1 | A wall: nothing walks or flies through. |
+| `ThickGrass` | 4 | Tall grass, walked through. |
+| `DeepWater` | 8 | Deep water: Link swims in it once he has the flippers. |
+| `ShallowWater` | 9 | Shallow water, walked through. |
+| `MovingFloor` | 12 | A floor that moves and carries Link along. |
+| `Spikes` | 13 | Spikes: they hurt Link. |
+| `Ice` | 14 | Ice: Link slides on it. |
+| `Pit` | 32 | A pit: Link falls into it. |
 
 <a id="tilelayer"></a>
 ## TileLayer
@@ -14483,7 +14499,7 @@ A transport over UDP (LiteNetLib): frames sent whole and in order ([INetTranspor
 
 | | |
 |---|---|
-| `UdpTransport(IPAddress listenOn = null)` |  |
+| `UdpTransport(IPAddress listenOn = null)` | A transport listening on `listenOn` (null: every address; 127.0.0.1: this PC only, never asked about by the firewall). |
 
 **Properties**
 
@@ -14495,16 +14511,16 @@ A transport over UDP (LiteNetLib): frames sent whole and in order ([INetTranspor
 
 | | |
 |---|---|
-| `string AddressOf(int connection)` | A transport listening on `listenOn` (null: every address; 127.0.0.1: this PC only, never asked about by the firewall). |
-| `void Close(int connection)` | Closes a connection. |
-| `void Connect(string address, int port)` | Opens a connection to a host (the Connected event follows, or Disconnected with why). |
-| `void Dispose()` |  |
-| `void Listen(int port)` | Waits for connections on a port (0: any free one). |
+| `string AddressOf(int connection)` | The address of the other side of a connection (its IP), null when not known. |
+| `void Close(int connection)` | Closes a connection; its Disconnected event follows. |
+| `void Connect(string address, int port)` | Opens a connection to a host; the Connected event follows, or Disconnected with why (an address that cannot be reached, a host that does not answer). |
+| `void Dispose()` | Closes every connection (a Disconnected event each, reason "closed") and stops the transport. |
+| `void Listen(int port)` | Starts listening on a port (0: any free one). The port is taken. |
 | `float PacketLoss(int connection)` | The share of packets lost on a connection (0-100), as the transport measures it; -1: not measured. |
 | `bool Poll(out TransportEvent e)` | The next event, if any (called each frame on the game's thread until it gives false). |
 | `int RoundTrip(int connection)` | The round trip to the other side of a connection in milliseconds, as the transport measures it; -1: not measured. |
-| `void Send(int connection, byte[] frame)` | Sends a frame on a connection (whole, in order with the others). |
-| `void SendUnreliable(int connection, byte[] frame)` | Sends a frame that may be lost or come out of order (a state sent again and again: where an actor is). A transport without such a way sends it as [INetTransport.Send](#inettransport) does. |
+| `void Send(int connection, byte[] frame)` | Sends a frame whole and in order. An unknown connection: nothing. |
+| `void SendUnreliable(int connection, byte[] frame)` | Sends a frame that may be lost or come out of order. One too big for a single packet goes whole and in order instead. |
 | `void SimulateLag(int minMs, int maxMs, int lossPercent = 0)` | Simulated lag (milliseconds, from min to max) and loss (percent) on what this side receives, for tests: 0 turns them off. |
 
 <a id="uilayer"></a>

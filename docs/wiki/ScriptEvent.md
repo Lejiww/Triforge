@@ -19,11 +19,11 @@ An event of a map: its place (16-pixel tiles from the map's top left), its pages
 
 | Member | What it does |
 |---|---|
-| `int Id { get; set; }` |  |
-| `string Map { get; set; }` |  |
-| `string Name { get; set; }` |  |
-| `List<EventPage> Pages { get; set; }` |  |
-| `int X { get; set; }` |  |
-| `int Y { get; set; }` |  |
+| `int Id { get; set; }` | Its id, unique in the book and never given again ([EventBook.NewEventId](EventBook)): commands name an event by it, and its self switches are kept under it. |
+| `string Map { get; set; }` | The map it is on, as a key: [EventBook.MapKey](EventBook), [EventBook.MapKey](EventBook) or [EventBook.FieldKey](EventBook). |
+| `string Name { get; set; }` | A name for the maker; the game does not show it. |
+| `List<EventPage> Pages { get; set; }` | Its pages, at least one. The last one whose conditions hold is at work; when none holds the event is not there. |
+| `int X { get; set; }` | Its place along x, in 16-pixel tiles from the map's left. |
+| `int Y { get; set; }` | Its place along y, in 16-pixel tiles from the map's top. |
 
 **Types used here:** [EventPage](EventPage)

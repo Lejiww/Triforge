@@ -26,10 +26,10 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [Facing](Facing) | 4 | Four ways to face, as the game counts them. |
 | [FileField](FileField) | 51 | The fields of the game file that have a name ([GameFile](GameFile): `Game.File[FileField.Bombs]`, `Game.File.Words[FileField.Rupees]`). The API's objects cover them (`Game.Link`, `Game.Items`, `Game.Story`): these are for reading or writing the file itself. |
 | [Follower](Follower) | 12 | Who follows Link ([PlayerCharacter.Follower](PlayerCharacter)), as the game numbers them. |
-| [GameModule](GameModule) | 26 | The game's main modules (main_module_index). |
+| [GameModule](GameModule) | 26 | The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading; Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's story and demo; SpawnSelect asks where to start after loading a game file. |
 | [GameOverChoice](GameOverChoice) | 3 | What Link chooses on the game over screen. |
 | [GameRegion](GameRegion) | 6 | The region a version of the game was sold in. |
-| [GateKind](GateKind) | 6 | How a story gate opens ([StoryGate](StoryGate)). |
+| [GateKind](GateKind) | 6 | How a story gate opens ([StoryGate](StoryGate)): Game, by the game's own rule (the gate is left alone); Always; Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A. |
 | [GraveKind](GraveKind) | 3 | What a gravestone does when Link moves it. |
 | [HazardId](HazardId) | 28 | The game's sprite types of kind Hazard (the same values as [SpriteId](SpriteId)). |
 | [HitBoxShape](HitBoxShape) | 32 | The body shapes the game has for its sprites ([Sprite.HitBoxShape](Sprite), [ModSpriteType.HitBoxShape](ModSpriteType)): a box by its width and height in pixels, placed from the sprite's position (each member says where). |
@@ -46,7 +46,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [NpcId](NpcId) | 51 | The game's sprite types of kind Npc (the same values as [SpriteId](SpriteId)). |
 | [OverworldTile](OverworldTile) | 4 | A few of the game's overworld map16 tiles by name (the ones mods use most; the game has thousands with no names: give the number for the others). With [OverworldMap.SetTile](OverworldMap), or cast to int. |
 | [PaletteId](PaletteId) | 15 | The game's palettes ([PaletteRegistry](PaletteRegistry): `Game.Graphics.Palettes[PaletteId.MainSprites]`). |
-| [ParamKind](ParamKind) | 26 | What a command's number is: how the editor offers it, how a line shows it. |
+| [ParamKind](ParamKind) | 26 | What a command's number is: how the editor offers it, how a line shows it. Most name a thing of the game by its number (Item, Sprite, Sound, Area, Room, Message...). The others: Number, a plain number; SwitchValue, off, on or the other way (0-2); SelfSwitch, A to D (0-3); Receipt, an item as Link receives it; Common, a common event's id; Frames, a time in frames (60 a second); Target, whom it is about (below 0 this event, 0 Link, else an event's id); YesNo, 0 or 1; Event, an event's id; Field, a map of the game data's own; OwnItem, an item of the project's own. |
 | [PersonId](PersonId) | 11 | The game's people a mod can put anywhere ([ActorQuery.Spawn](ActorQuery)), with their own looks and steps. |
 | [PersonMove](PersonMove) | 3 | What a person does by himself. |
 | [PickupId](PickupId) | 20 | The game's sprite types of kind Pickup (the same values as [SpriteId](SpriteId)). |
@@ -68,7 +68,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [RoomSecretKind](RoomSecretKind) | 27 | What hides under a pot (or a bush-like object) of a room. The items are the game's for each code: a game data or a mod may change what a code gives ([ItemFunctions](ItemFunctions)). |
 | [RoomSingleObject](RoomSingleObject) | 48 | The game's room objects by name: single pieces. Made with `new RoomObject(id, x, y)`. Names that occur more than once are numbered in the order of their ids. |
 | [RoomSpecialObject](RoomSpecialObject) | 63 | The game's room objects by name: special objects (chests, pots, stairs, switches...). Made with `new RoomObject(id, x, y)`. Names that occur more than once are numbered in the order of their ids. |
-| [RoomTag](RoomTag) | 64 | A room's tag (its header's two routines, [RoomDefinition.Tag1](RoomDefinition) and [RoomDefinition.Tag2](RoomDefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches. |
+| [RoomTag](RoomTag) | 64 | A room's tag (its header's two routines, [RoomDefinition.Tag1](RoomDefinition) and [RoomDefinition.Tag2](RoomDefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches. Holes0 to Holes8: a floor switch pressed swaps the room's floor for another of its overlays (holes open or close). |
 | [Season](Season) | 4 | The four seasons, in their order. |
 | [SecretKind](SecretKind) | 5 | What an overworld secret is: one of the specials named here (the game's codes 0x80 on), or an item drop (the game's codes 0x01-0x7F, as `(SecretKind)code`). |
 | [SheetKind](SheetKind) | 2 | What a graphics sheet holds. |

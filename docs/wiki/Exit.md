@@ -26,6 +26,6 @@ An exit ([WorldRegistry.Exits](WorldRegistry)): where it puts Link on the overwo
 |---|---|
 | `void Reset()` | The game's own values back. |
 | `void Set(IReadOnlyList<int> values)` | Makes it put Link elsewhere (its 12 values); the rooms leading to it stay the same. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its room (its number when it has no room) and its area, for logs. |
 
 **Types used here:** [AreaId](AreaId), [RoomId](RoomId)

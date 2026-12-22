@@ -30,6 +30,6 @@ One of the game's dungeons: its name, its prize, and what the game file holds of
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Dungeon.Name](Dungeon). |
 
 **Types used here:** [DungeonId](DungeonId), [DungeonPrize](DungeonPrize)

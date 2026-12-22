@@ -243,10 +243,16 @@ public sealed class UiPainter
     public SpriteFont Font(UiTextSize size) => size >= UiTextSize.Large ? UiTheme.TitleFont : UiTheme.TextFont;
 
     /// <summary>How much a size's font is scaled when drawn (the design's scale times the size's own factor).</summary>
-    public float Scale(UiTextSize size) => S * size switch
+    public float Scale(UiTextSize size) => S * TextZoom * size switch
     {
-        UiTextSize.Small => 0.78f, UiTextSize.Normal => 0.95f, UiTextSize.Large => 0.68f, _ => 0.9f,
+        UiTextSize.Small => 0.82f, UiTextSize.Normal => 0.95f, UiTextSize.Large => 0.68f, _ => 0.9f,
     };
+
+    /// <summary>
+    /// How much bigger the text is drawn than the design's (the options' Menu text size: 1, 1.15 or 1.3 on the screens,
+    /// 1 over the playing game). Lines and boxes sized from <see cref="LineHeight"/> grow with it.
+    /// </summary>
+    public float TextZoom { get; internal set; } = 1;
 
     /// <summary>The height of a line of text of that size, window pixels.</summary>
     public float LineHeight(UiTextSize size) => Font(size).LineSpacing * Scale(size);
@@ -362,8 +368,10 @@ public sealed class UiPainter
     }
 
     /// <summary>
-    /// Control hints along a line: pairs of a key and what it does, each key shown as the Super Nintendo pad's own
-    /// button(s) (A, B, X, Y, L, R, the cross; any other as a key cap); returns the width used.
+    /// Control hints along a line: pairs of a key and what it does. The engine's keys (<c>EngineTexts.Keys...</c>:
+    /// confirm, back, the directions, the tabs, the pages) are drawn as the device the player used last presses them:
+    /// the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's
+    /// bindings); any other key as a key cap. Returns the width used.
     /// </summary>
     public float Hints(float x, float y, params (string key, string what)[] hints) => Hints(x, y, true, hints);
 
@@ -375,30 +383,231 @@ public sealed class UiPainter
         float x0 = x, cy = y + LineHeight(UiTextSize.Small) / 2;
         foreach (var (key, what) in hints)
         {
-            var pad = PadOf(key);
-            if (pad == null)
-                x += (draw ? Key(key, x, y) : Measure(key, UiTextSize.Small).X + 16 * S) + 6 * S;
-            else
-                foreach (var b in pad)
-                    x += PadButton(b, x, cy, draw) + 4 * S;
-            x += 4 * S;
-            x += (draw ? Text(what, x, y, UiTheme.Dim, UiTextSize.Small) : Measure(what, UiTextSize.Small).X) + 18 * S;
+            x += HintKey(key, x, y, cy, draw) + 6 * S;
+            x += (draw ? Text(what, x, y, UiTheme.Dim, UiTextSize.Small) : Measure(what, UiTextSize.Small).X) + 20 * S;
         }
         return x - x0;
     }
 
-    // The pad's buttons of a key's help (null: not one of them, a key cap).
-    private static string[] PadOf(string key)
+    // One hint's key or buttons, its left at x; returns its width.
+    private float HintKey(string key, float x, float y, float cy, bool draw)
     {
-        if (key == EngineTexts.KeysConfirm.Text) return new[] { "A" };
-        if (key == EngineTexts.KeysBack.Text) return new[] { "B" };
+        var style = Input.InputDevice.Style;
+        var action = ActionOf(key);
+        if (action == null)
+            return draw ? Key(key, x, y) : Measure(key, UiTextSize.Small).X + 16 * S;
+        float w = 0;
+        foreach (var part in action)
+        {
+            if (w > 0) w += 4 * S;
+            w += style == Input.GlyphStyle.Keyboard ? KeyboardPart(part, x + w, y, draw) : ControllerPart(part, style, x + w, cy, draw);
+        }
+        return w;
+    }
+
+    /// <summary>
+    /// One menu action's key or button as the player's device shows it ("Confirm", "Back", "PrevTab", "NextTab",
+    /// "PageUp", "PageDown", "Clear", "UpDown", "LeftRight"), its left at x and its text's top at y; returns its width.
+    /// </summary>
+    internal float Glyph(string action, float x, float y, bool draw = true) =>
+        Input.InputDevice.Style == Input.GlyphStyle.Keyboard ? KeyboardPart(action, x, y, draw)
+        : ControllerPart(action, Input.InputDevice.Style, x, y + LineHeight(UiTextSize.Small) / 2, draw);
+
+    // The menu actions of an engine key text (null: not one of them).
+    private static string[] ActionOf(string key)
+    {
+        if (key == EngineTexts.KeysConfirm.Text) return new[] { "Confirm" };
+        if (key == EngineTexts.KeysBack.Text) return new[] { "Back" };
         if (key == EngineTexts.KeysUpDown.Text) return new[] { "UpDown" };
         if (key == EngineTexts.KeysLeftRight.Text) return new[] { "LeftRight" };
         if (key == EngineTexts.KeysArrows.Text) return new[] { "Cross" };
-        if (key == EngineTexts.KeysTab.Text) return new[] { "L", "R" };
-        if (key == EngineTexts.KeysPages.Text) return new[] { "X", "Y" };
+        if (key == EngineTexts.KeysTab.Text) return new[] { "PrevTab", "NextTab" };
+        if (key == EngineTexts.KeysPages.Text) return new[] { "PageUp", "PageDown" };
+        if (key == EngineTexts.KeysClear.Text) return new[] { "Clear" };
         return null;
     }
+
+    // The keys that always do it in the menus, whatever the bindings.
+    private float KeyboardPart(string part, float x, float y, bool draw)
+    {
+        string cap = part switch
+        {
+            "Confirm" => "Enter", "Back" => "Esc", "UpDown" => "↑ ↓", "LeftRight" => "← →", "Cross" => "← → ↑ ↓",
+            "PrevTab" => "Q", "NextTab" => "E", "PageUp" => "PgUp", "PageDown" => "PgDn", "Clear" => "Del", _ => part,
+        };
+        return draw ? Key(cap, x, y) : Measure(cap, UiTextSize.Small).X + 16 * S;
+    }
+
+    // The controller's button bound to the SNES button that does it (the cross for the directions).
+    private float ControllerPart(string part, Input.GlyphStyle style, float x, float cy, bool draw)
+    {
+        Input.SnesButton? snes = part switch
+        {
+            "Confirm" => Input.SnesButton.A, "Back" => Input.SnesButton.B, "PrevTab" => Input.SnesButton.L,
+            "NextTab" => Input.SnesButton.R, "PageUp" => Input.SnesButton.Y, "PageDown" => Input.SnesButton.X,
+            "Clear" => Input.SnesButton.Y, _ => null,
+        };
+        if (snes == null)
+            return PadButton(part, x, cy, draw);   // the cross, its ways lit
+        if (Input.TouchPad.Shown)
+            return TouchGlyph(snes.Value, x, cy, draw);
+        return ControllerGlyph(Input.InputBindings.Controller[(int)snes], style, x, cy, draw);
+    }
+
+    // A button of the touch screen's pad (Input.TouchPad), in its color, by its own name: no controller's is meant.
+    private float TouchGlyph(Input.SnesButton b, float x, float cy, bool draw)
+    {
+        string name = b.ToString();
+        if (Input.TouchPad.ColorOf(b) is not { } color)
+        {
+            float kw = Measure(name, UiTextSize.Small).X + 16 * S;
+            if (draw) Key(name, x, cy - LineHeight(UiTextSize.Small) / 2);
+            return kw;
+        }
+        float d = 24 * S * TextZoom, r = d / 2;
+        if (!draw) return d;
+        var c = new Vector2(x + r, cy);
+        Circle(c, r, new Color(14, 10, 6));
+        Circle(c, r - 1.5f * S, color);
+        var m = Measure(name, UiTextSize.Small);
+        Text(name, c.X - m.X / 2, c.Y - m.Y / 2, Color.White, UiTextSize.Small);
+        return d;
+    }
+
+    /// <summary>
+    /// A controller input drawn as that controller shows it (its face buttons in their colors or shapes, its shoulders
+    /// and triggers by their names, the cross); an input of another controller as a key cap with its name. Returns its width.
+    /// </summary>
+    internal float ControllerGlyph(Input.InputBinding b, Input.GlyphStyle style, float x, float cy, bool draw = true)
+    {
+        if (b.Kind != Input.BindingKind.Pad)
+        {
+            string name = b.DisplayName;
+            float kw = Measure(name, UiTextSize.Small).X + 16 * S;
+            if (draw) Key(name, x, cy - LineHeight(UiTextSize.Small) / 2);
+            return kw;
+        }
+        var p = (Input.PadInput)b.Code;
+        float d = 24 * S * TextZoom, r = d / 2;
+        switch (p)
+        {
+            case Input.PadInput.A or Input.PadInput.B or Input.PadInput.X or Input.PadInput.Y:
+            {
+                if (!draw) return d;
+                var c = new Vector2(x + r, cy);
+                Circle(c, r, new Color(14, 10, 6));
+                if (style == Input.GlyphStyle.PlayStation)
+                {
+                    Circle(c, r - 1.5f * S, new Color(46, 42, 50));
+                    FaceShape(p, c, r * 0.5f);
+                    return d;
+                }
+                // Xbox: each its color; Nintendo: all alike, the letter as the system names the button
+                var fill = style == Input.GlyphStyle.Nintendo ? new Color(64, 62, 70) : p switch
+                {
+                    Input.PadInput.A => new Color(80, 166, 58), Input.PadInput.B => new Color(214, 62, 52),
+                    Input.PadInput.X => new Color(52, 112, 214), _ => new Color(236, 186, 34),
+                };
+                Circle(c, r - 1.5f * S, fill);
+                string letter = p.ToString();
+                var m = Measure(letter, UiTextSize.Small);
+                Text(letter, c.X - m.X / 2, c.Y - m.Y / 2, style != Input.GlyphStyle.Nintendo && p == Input.PadInput.Y ? new Color(48, 34, 0) : Color.White, UiTextSize.Small);
+                return d;
+            }
+            case Input.PadInput.DPadUp or Input.PadInput.DPadDown:
+                return PadButton("UpDown", x, cy, draw);
+            case Input.PadInput.DPadLeft or Input.PadInput.DPadRight:
+                return PadButton("LeftRight", x, cy, draw);
+            default:
+            {
+                string name = PadName(p, style);
+                var m = Measure(name, UiTextSize.Small);
+                float w = Math.Max(30 * S, m.X + 14 * S), h = Math.Max(20 * S, m.Y + 2 * S);
+                if (!draw) return w;
+                var rr = new Rectangle((int)x, (int)(cy - h / 2), (int)w, (int)h);
+                Fill(rr, new Color(14, 10, 6));
+                Fill(new Rectangle(rr.X + (int)(1.5f * S), rr.Y + (int)(1.5f * S), rr.Width - (int)(3 * S), rr.Height - (int)(3 * S)), new Color(186, 180, 170));
+                Text(name, rr.Center.X - m.X / 2, cy - m.Y / 2, new Color(30, 24, 18), UiTextSize.Small);
+                return w;
+            }
+        }
+    }
+
+    // A PlayStation face button's shape: cross, circle, square, triangle, in their colors.
+    private void FaceShape(Input.PadInput p, Vector2 c, float h)
+    {
+        float t = Math.Max(2f, 2.8f * S * TextZoom);
+        switch (p)
+        {
+            case Input.PadInput.A:
+            {
+                var col = new Color(124, 178, 232);
+                Line(c + new Vector2(-h, -h), c + new Vector2(h, h), t, col);
+                Line(c + new Vector2(-h, h), c + new Vector2(h, -h), t, col);
+                break;
+            }
+            case Input.PadInput.B:
+            {
+                // a ring as thick as the other shapes' lines: the color, the disc's inside over it
+                Circle(c, h + t / 2, new Color(255, 104, 104));
+                Circle(c, Math.Max(1, h - t / 2), new Color(46, 42, 50));
+                break;
+            }
+            case Input.PadInput.X:
+                Frame(new Rectangle((int)(c.X - h * 0.85f), (int)(c.Y - h * 0.85f), (int)(1.7f * h), (int)(1.7f * h)), new Color(220, 146, 210), (int)MathF.Ceiling(t * 0.8f));
+                break;
+            default:
+            {
+                var col = new Color(70, 222, 164);
+                var top = c + new Vector2(0, -h);
+                var left = c + new Vector2(-h, h * 0.75f);
+                var right = c + new Vector2(h, h * 0.75f);
+                Line(top, left, t, col);
+                Line(left, right, t, col);
+                Line(right, top, t, col);
+                break;
+            }
+        }
+    }
+
+    // A controller input's name as that kind of controller prints it.
+    private static string PadName(Input.PadInput p, Input.GlyphStyle style) => (style, p) switch
+    {
+        (Input.GlyphStyle.PlayStation, Input.PadInput.LeftShoulder) => "L1",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.RightShoulder) => "R1",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.LeftTrigger) => "L2",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.RightTrigger) => "R2",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.Back) => "Create",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.Start) => "Options",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.LeftStick) => "L3",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.RightStick) => "R3",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.Guide) => "PS",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.LeftShoulder) => "L",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.RightShoulder) => "R",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.LeftTrigger) => "ZL",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.RightTrigger) => "ZR",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.Back) => "-",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.Start) => "+",
+        (Input.GlyphStyle.Nintendo, Input.PadInput.Guide) => "Home",
+        (_, Input.PadInput.LeftShoulder) => "LB",
+        (_, Input.PadInput.RightShoulder) => "RB",
+        (_, Input.PadInput.LeftTrigger) => "LT",
+        (_, Input.PadInput.RightTrigger) => "RT",
+        (_, Input.PadInput.Back) => "View",
+        (_, Input.PadInput.Start) => "Menu",
+        (_, Input.PadInput.Guide) => "Guide",
+        (_, Input.PadInput.LeftStick) => "LS",
+        (_, Input.PadInput.RightStick) => "RS",
+        (_, Input.PadInput.LeftStickUp) => "LS ↑",
+        (_, Input.PadInput.LeftStickDown) => "LS ↓",
+        (_, Input.PadInput.LeftStickLeft) => "LS ←",
+        (_, Input.PadInput.LeftStickRight) => "LS →",
+        (_, Input.PadInput.RightStickUp) => "RS ↑",
+        (_, Input.PadInput.RightStickDown) => "RS ↓",
+        (_, Input.PadInput.RightStickLeft) => "RS ←",
+        (_, Input.PadInput.RightStickRight) => "RS →",
+        _ => p.ToString(),
+    };
 
     /// <summary>
     /// One of the Super Nintendo pad's buttons, its left at x, centred on cy: A (red), B (yellow), X (blue), Y (green)
@@ -407,7 +616,7 @@ public sealed class UiPainter
     /// </summary>
     public float PadButton(string b, float x, float cy, bool draw = true)
     {
-        float d = 22 * S, r = d / 2;
+        float d = 22 * S * TextZoom, r = d / 2;
         switch (b)
         {
             case "A" or "B" or "X" or "Y":
@@ -535,6 +744,20 @@ public sealed class UiPainter
         _sb.End();
         Begin();
         return new Point(tex.Width, tex.Height);
+    }
+
+    /// <summary>A picture made while the game runs (a live preview), smoothed, cut to fill <paramref name="dest"/> (its middle kept).</summary>
+    internal void Picture(Texture2D tex, Rectangle dest, float topCut = 0f)
+    {
+        int top = (int)(tex.Height * topCut), th = tex.Height - top;
+        float k = Math.Max(dest.Width / (float)tex.Width, dest.Height / (float)th);
+        int sw = (int)(dest.Width / k), sh = (int)(dest.Height / k);
+        var src = new Rectangle((tex.Width - sw) / 2, top + (th - sh) / 2, sw, sh);
+        _sb.End();
+        _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, null, Raster);
+        _sb.Draw(tex, dest, src, Color.White * Alpha);
+        _sb.End();
+        Begin();
     }
 
     private static readonly Dictionary<string, (DateTime At, Texture2D Tex)> s_fresh = new();

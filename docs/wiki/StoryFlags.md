@@ -13,7 +13,7 @@ The main story's marks in the game file ([GameStory.Flags](GameStory)), besides 
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No mark set. |
 | `UncleGiftTaken` | 1 | Link took his uncle's sword and shield in the castle's passage. |
 | `PriestDied` | 2 | The sanctuary's priest spoke his last words. |
 | `ZeldaAtSanctuary` | 4 | Zelda is at the sanctuary. |

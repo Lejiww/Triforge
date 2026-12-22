@@ -11,7 +11,7 @@ A few of the game's overworld map16 tiles by name (the ones mods use most; the g
 
 | Value | Number | What it is |
 |---|---|---|
-| `Grass` | 52 |  |
+| `Grass` | 52 | Plain grass. |
 | `Bush` | 54 | A bush Link can lift or cut. |
 | `Path` | 970 | Kakariko's light stone path. |
 | `WoodenFence` | 824 | Kakariko's wooden fence (posts and rails), a piece of a line. |

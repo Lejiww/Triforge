@@ -20,12 +20,12 @@ What a mod screen draws on: the size of the game picture in game pixels (256 or 
 
 | Member | What it does |
 |---|---|
-| `public static readonly Color Black` |  |
-| `public static readonly Color Gold` |  |
-| `public static readonly Color Green` |  |
-| `public static readonly Color Grey` |  |
-| `public static readonly Color Red` |  |
-| `public static readonly Color White` |  |
+| `public static readonly Color Black` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Gold` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Green` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Grey` | Ready colors to draw on a canvas with. |
+| `public static readonly Color Red` | Ready colors to draw on a canvas with. |
+| `public static readonly Color White` | Ready colors to draw on a canvas with. |
 
 **Methods**
 

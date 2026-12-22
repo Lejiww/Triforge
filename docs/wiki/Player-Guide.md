@@ -1,7 +1,7 @@
 # Player guide
 
-Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux and macOS.
-It is a port of the game's code, not an emulator. Around the game it adds a launcher with profiles, mods, online
+Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux, macOS and
+Android. It is a port of the game's code, not an emulator. Around the game it adds a launcher with profiles, mods, online
 play and the GD Editor, a tool for making games of your own. With no mod, the game stays the original, frame for frame.
 
 Triforge ships nothing of the original game. You give your own ROM, and the launcher builds the game data from it on
@@ -9,8 +9,8 @@ your computer. Triforge is not affiliated with Nintendo.
 
 ## From download to playing
 
-1. **Install.** Download the archive for your system, unpack it into a folder you can write to, and start the
-   launcher. See [Installing](Installing).
+1. **Install.** Download the file for your system, install it (or unpack it into a folder you can write to), and start
+   the launcher. See [Installing](Installing).
 2. **Give your ROM.** At its first start the launcher asks for your ROM of the game and builds the game data from it.
    See [First start and your ROM](First-Start-and-Your-ROM); the versions that can be played are listed in
    [Supported game versions](Supported-Game-Versions).
@@ -25,7 +25,7 @@ your computer. Triforge is not affiliated with Nintendo.
 
 | Page | What it covers |
 |---|---|
-| [Installing](Installing) | The archive for each system, what each system needs, starting Triforge, the warnings about unsigned programs, checking the download, moving and removing Triforge. |
+| [Installing](Installing) | The file for each system, what each system needs, Android, starting Triforge, the warnings about unsigned programs, checking the download, moving and removing Triforge. |
 | [First start and your ROM](First-Start-and-Your-ROM) | What the launcher asks for at its first start, which files it accepts, what it does with your ROM, what it says when it refuses one. |
 | [Supported game versions](Supported-Game-Versions) | The versions of the game that can be played, with their language and SHA-1, and the versions that are only recognised. |
 | [Profiles](Profiles) | Creating, renaming, duplicating, sharing and deleting profiles; a profile's page, its picture, its game data. |

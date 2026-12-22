@@ -13,7 +13,7 @@ The side quests done in the game file ([GameStory.SideQuests](GameStory)).
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No side quest done. |
 | `HoboGaveBottle` | 1 | The man under the bridge gave his bottle. |
 | `BottleBought` | 2 | The bottle seller's bottle was bought. |
 | `ShovelGiven` | 8 | The flute boy gave the shovel. |

@@ -37,6 +37,6 @@ Game.Enemies[EnemyId.Octorok].Look = new Look(slime) { FrameTime = 10, MirrorWhe
 
 | Member | What it does |
 |---|---|
-| `virtual void Draw(Actor actor, int priority)` | Draws the actor this frame; `priority` is the one the game drew it with (0-3). |
+| `virtual void Draw(Actor actor, int priority)` | Draws the picture's frame for this game frame at the actor's place (moved by the offsets, raised by its height), with the small shadow and the mirroring when asked. Nothing when [Look.Image](Look) is null. |
 
 **Types used here:** [Actor](Actor), [ModImage](ModImage)

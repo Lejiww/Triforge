@@ -18,15 +18,15 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `Biome Biome { get; set; }` | What kind of land it is (a forest, a lake, a village...): the game's, or the one a mod gave it (its own lands). A large area has the biome of its first, top left, area. |
 | `int Colours { get; set; }` | Its colours (the game's sets of overworld palettes). From the next time Link comes in. |
 | `IReadOnlyList<(int, int, int)> EventTiles { get; set; }` | The tiles the area shows once its event happened (a door opened, a moved rock, the castle's gate...): each (x, y, map16 tile), 16-pixel tiles from its top left, instead of the game's. Null: the game's. |
-| `bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `bool Exists { get; }` | Always true: an area is never removed. |
 | `int Flags { get; set; }` | The area's flags in the game file played (8 bits: its secrets, its overlays: an opened door, a moved rock...). |
 | `int Graphics { get; set; }` | Its set of graphics (the game's tile themes: the sheets its map's tiles are drawn with; another area's look: that area's number). From the next time Link comes in. |
 | `AreaId Id { get; }` | Which area it is. |
 | `bool IsChanged { get; }` | Something here was changed through this object. |
 | `bool IsDarkWorld { get; }` | In the Dark World. |
-| `bool IsHere { get; }` | Link is there now. |
+| `bool IsHere { get; }` | Link is outdoors in this area now (false while no game is being played). |
 | `bool IsLarge { get; }` | Four screens (else one). |
-| `PlaceKind Kind { get; }` | A room or an overworld area. |
+| `PlaceKind Kind { get; }` | Always [PlaceKind.Area](PlaceKind). |
 | `string Name { get; }` | Its name in the API ("LinksHouse"; "area 0x83" for one with none). |
 | `Biome OriginalBiome { get; }` | The area's own biome in the game ([Area.Biome](Area) before a mod changed it). |
 | `PropertyBag Properties { get; }` | The mods' own data on this object, by key (see [PropertyKey](PropertyKey-T)). |
@@ -57,6 +57,6 @@ An overworld area (its top left one when it is large: four screens): its map16 t
 | `void ShowGameSprite(int x, int y)` | A game sprite hidden by [Area.HideGameSprite](Area) at tile (x, y) comes back. |
 | `(int, int) SpriteSetAt(int step)` | Its sprites' graphics set and palette at a step of the story (0-2, the game's sprite sets). |
 | `int Tile(int x, int y)` | The map16 tile at (x, y), a mod's included. |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [Area.Name](Area). |
 
 **Types used here:** [AreaId](AreaId), [Biome](Biome), [Message](Message), [ModImage](ModImage), [ModSpriteType](ModSpriteType), [MusicTrack](MusicTrack), [OverworldTile](OverworldTile), [PlaceKind](PlaceKind), [PropertyBag](PropertyBag), [SpriteId](SpriteId), [TileBehavior](TileBehavior), [TileLayer](TileLayer)

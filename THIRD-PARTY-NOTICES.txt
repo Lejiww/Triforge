@@ -114,6 +114,25 @@ HQ2x / HQ3x / HQ4x (Maxim Stepin 2003, Cameron Zemek 2010, Jules Blok 2014) - GN
 Avalonia 12.1 (the GD Editor's windows) - MIT License - https://github.com/AvaloniaUI/Avalonia
 Photino.NET 4.0 (the launcher's window) - Apache License 2.0 - https://github.com/tryphotino/photino.NET
 LiteNetLib 2.1 (network play) - MIT License - https://github.com/RevenantX/LiteNetLib
+SDL 2 (the game's window and controllers) - zlib License - https://github.com/libsdl-org/SDL
+OpenAL Soft (the sound) - GNU LGPL 2 or later - a library of its own beside the programs (openal.dll, libopenal),
+  which may be replaced by another build of it - its source: https://github.com/kcat/openal-soft
+WebView2 Loader (the launcher's window on Windows) - Copyright (C) Microsoft Corporation, BSD 3-Clause style license -
+  https://www.nuget.org/packages/Microsoft.Web.WebView2 (its LICENSE.txt)
+Windows Implementation Library (in Photino's library for 32-bit Windows) - MIT License - https://github.com/microsoft/wil
+.NET 11 runtime and .NET for Android (in the Android app) - MIT License - https://github.com/dotnet/android
 .NET 9 runtime (in the self-contained packages) - MIT License - https://github.com/dotnet/runtime
 Fraunces, Nunito, Inter (fonts) - SIL Open Font License 1.1 - their licence files are beside the fonts
   (OFL-Fraunces.txt, OFL-Nunito.txt, Inter-OFL.txt)
+
+
+Thunder recordings - Content/Sounds/thunder1-4.ogg
+---------------------------------------------------
+The distant thunder heard in the houses during the stormy night (HD effects) is made from these recordings,
+shortened, filtered and levelled. Each is marked with CC0 1.0 (public domain dedication,
+https://creativecommons.org/publicdomain/zero/1.0/); their authors are credited here all the same.
+
+thunder1.ogg: "Distant Thunder Clap_Gentle.wav" by mikala_oidua - https://freesound.org/people/mikala_oidua/sounds/347562
+thunder2.ogg: "thunder rumble 1.wav" by FenrirFangs - https://freesound.org/people/FenrirFangs/sounds/234736
+thunder3.ogg: "Distant Thunder 3" by Fission9 - https://freesound.org/people/Fission9/sounds/581124
+thunder4.ogg: "thunder growling" by bastipictures - https://freesound.org/people/bastipictures/sounds/243780

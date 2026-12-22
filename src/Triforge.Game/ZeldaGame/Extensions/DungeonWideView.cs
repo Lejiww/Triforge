@@ -46,6 +46,7 @@ public static class DungeonWideView
     private const int ExtNone = 0xffff;   // Ppu's entry with nothing: drawn as the backdrop
     private static readonly int[] s_coreX = new int[2], s_coreY = new int[2];
     private static bool s_source;
+    private static bool s_cone;                   // BG1 is the light cone (a dark room lit by the lamp), not the room
     private static readonly Snes.Ppu.RoomTileSource s_tileSource = TileAt;
 
     private static Area CurrentArea()
@@ -144,7 +145,7 @@ public static class DungeonWideView
         }
     }
 
-    /// <summary>No room picture this frame (another module, the light cone): the next transition starts afresh.</summary>
+    /// <summary>No room picture this frame (another module): the next transition starts afresh.</summary>
     public static void Reset(bool commit)
     {
         if (!commit) return;
@@ -197,6 +198,7 @@ public static class DungeonWideView
         if (!s_source || ppu.roomTileSource != null)
             return;   // (a mod's big room draws its own)
         ppu.roomTileSource = s_tileSource;
+        s_cone = hdr_dungeon_dark_with_lantern != 0 && TS_copy != 0;
         ppu.roomWorldX[0] = s_coreX[0] = BG1HOFS_copy2;
         ppu.roomWorldY[0] = s_coreY[0] = BG1VOFS_copy2;
         ppu.roomWorldX[1] = s_coreX[1] = BG2HOFS_copy2;
@@ -211,6 +213,8 @@ public static class DungeonWideView
     {
         if (wx >= s_coreX[layer] && wx < s_coreX[layer] + 256 && wy >= s_coreY[layer] && wy < s_coreY[layer] + 224)
             return -1;
+        if (layer == 0 && s_cone)
+            return -1;   // the light cone's map (its own scroll, not the room's): VRAM's, as in the room
         if (s_old.Contains(wx, wy))
         {
             if (s_kind != 2) return -1;

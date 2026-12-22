@@ -19,11 +19,11 @@ A common event: called by a command, or run on its own (autorun, parallel) while
 
 | Member | What it does |
 |---|---|
-| `List<EventCommand> Commands { get; set; }` |  |
-| `int Id { get; set; }` |  |
-| `string Name { get; set; }` |  |
+| `List<EventCommand> Commands { get; set; }` | Its commands, run first to last. |
+| `int Id { get; set; }` | Its id, unique among the common events and never given again ([EventBook.NewCommonId](EventBook)): the "common" command calls it by this number. |
+| `string Name { get; set; }` | A name for the maker; the game does not show it. |
 | `string Scene { get; set; }` | The game's scene that starts it ([EventTrigger.Scene](EventTrigger): a StoryEvent's name). |
-| `int Switch { get; set; }` |  |
+| `int Switch { get; set; }` | The switch that must be on for it to run on its own (Autorun, Parallel); 0: it never runs on its own. Not used when only a command calls it. |
 | `EventTrigger Trigger { get; set; }` | Call: only when a command calls it; Autorun / Parallel: while [CommonEvent.Switch](CommonEvent) is on. |
 
 **Types used here:** [EventCommand](EventCommand), [EventTrigger](EventTrigger)

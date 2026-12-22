@@ -5,12 +5,25 @@
 
 | File | For |
 |---|---|
-| `Triforge-<version>-win-x64.zip` | Windows 10/11 (x64): the launcher's window is WebView2, in the system |
-| `Triforge-<version>-linux-x64.tar.gz` | Linux (x64): the launcher's window needs WebKitGTK (`libwebkit2gtk-4.1`) |
+| `Triforge-<version>-win-x64-setup.exe`, `-win-x86-setup.exe` | Windows 10/11, 64 and 32 bits: the setup (Inno Setup, `tools/release/setup.iss`) |
+| `Triforge-<version>-win-x64.zip`, `-win-x86.zip` | The same, portable: the launcher's window is WebView2, in the system |
+| `Triforge-<version>-linux-x64.tar.gz` | Linux (x64, glibc 2.38 or later: Photino's library): the launcher's window needs WebKitGTK (`libwebkit2gtk-4.1`) and libnotify |
 | `Triforge-<version>-osx-x64.tar.gz`, `-osx-arm64.tar.gz` | macOS (Intel, Apple silicon) |
-| `SHA256SUMS.txt` | each archive's SHA-256 |
+| `Triforge-<version>-android.apk` | Android 8 and later (arm64, x64), signed: [android.md](android.md) |
+| `Triforge.Templates.<version>.nupkg` | the mod template |
+| `SHA256SUMS.txt` | each file's SHA-256 |
 
-Each archive is one `Triforge` folder: the game (`Triforge`, self-contained: no .NET to install), `Launcher/`,
+What it needs on the computer making them (Windows): Inno Setup 6 (`winget install JRSoftware.InnoSetup`); Visual Studio
+with the C++ tools, for the 32-bit Windows (`tools/release/win-x86-natives.sh` fetches SDL2 and OpenAL and builds
+Photino's library, which their authors do not ship for it: each source checked by its SHA-256, kept in
+`local/release-natives`); .NET's Android workload and the Android SDK; the Android signing key (below).
+
+**The Android key**: `local/android-key/` (never in git) holds `triforge.keystore` (alias `triforge`) and `password.txt`
+(the password, twice: a line for the store, one for the key). Android installs an update only if it is signed with the
+same key: **lost, no player could update any more** without removing the app and its saves. Keep a copy of that folder
+elsewhere. `--android-key=FOLDER` names another place.
+
+Each computer archive is one `Triforge` folder: the game (`Triforge`, self-contained: no .NET to install), `Launcher/`,
 `Editor/` (the GD Editor), `Triforge.Server` (the dedicated server), `DevPanel/` (Windows only: the mod makers'
 window, WPF), `README.txt` (`docs/release/README.txt`: starting it on each system, in English and French),
 `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt`. No mod comes with it (decided 2026-12-12): the mods are published
@@ -18,6 +31,14 @@ apart, the player adds their .tfmod in the launcher. (The launcher still takes t
 folder beside the game into its library, `Library.AddIncluded`: a package has none.)
 The version is the programs' (`-p:Version`: `Game.Version`, the launcher's, the editor's); a suffix
 (`1.0.0-rc1`) stays in the archives' names and `InformationalVersion`.
+
+## Releasing with each push
+
+`bash tools/release-push.sh "Message"` sends the repository to GitHub: the public tree exported and committed in
+`local/public/Triforge`, built (`-c Release`), packaged for every system from that tree, pushed, then published as a
+GitHub release of that commit. The version is `docs/release/VERSION`; an ordinary push makes the prerelease
+`v<version>-build.<n>` (`<n>`: the public history's commit count; the last 5 are kept), `--final` the release
+`v<version>` marked latest. `--no-push` does everything but sending.
 
 ## What a package never holds
 
@@ -30,7 +51,9 @@ The player's game data is made on their computer by the launcher from their own 
 ## Where the player's files go
 
 In the folder itself (profiles, saves, mods, settings, `LauncherData`): a portable copy, the same on every system.
-It must stay where the player can write (not `Program Files`, `/opt`, `/Applications`).
+It must stay where the player can write (not `Program Files`, `/opt`, `/Applications`). The setup installs for the
+user alone (`%LOCALAPPDATA%\Programs\Triforge`); an update replaces the program's folders only, and uninstalling leaves
+the player's files. On Android they are in the app's own folder.
 
 ## Before publishing (the owner's decisions)
 
@@ -46,8 +69,13 @@ It must stay where the player can write (not `Program Files`, `/opt`, `/Applicat
 
 ## Checking a package
 
-On Windows: unpack the zip anywhere, start `Launcher\TriforgeLauncher.exe`, give a ROM, play. The other systems' archives are built here but can only be tried on those systems: the game, the
-launcher (Photino: its native library for each system), the editor (Avalonia) and the server are all made for them.
+- **Windows**, x64 and x86: install the setup silently in a folder of its own (`/VERYSILENT /SUPPRESSMSGBOXES /NOICONS
+  /DIR=...`), run the launcher's `--TF_SELFTEST` there (hidden), uninstall: the profiles are still there.
+- **Linux**: a recent system in WSL or a container, with Xvfb: the launcher's `--TF_SELFTEST`, a picture of its window,
+  the game played for some seconds. (Under WSLg a window would show on the computer's screen: Xvfb.)
+- **Android**: the emulator without a window (`emulator -avd NAME -no-window -no-audio -gpu host`): [android.md](android.md).
+- **macOS**: only a Mac can tell. Here: the programs are Mach-O of the right processor, executable and signed ad hoc
+  (an Apple silicon Mac refuses a program with no signature at all).
 
 ## The mod authors' wiki
 

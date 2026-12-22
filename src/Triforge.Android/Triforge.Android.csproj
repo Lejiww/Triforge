@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Triforge on Android: one app holding the game (src/Triforge's own sources, drawn by MonoGame for Android) and the
+    launcher (src/Triforge.Launcher's page and model, in the system's web view). No GD Editor, dedicated server nor dev
+    panel there. Not in Triforge.sln: it needs .NET's Android workload and the Android SDK (docs/dev/android.md).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>26</SupportedOSPlatformVersion>
+    <OutputType>Exe</OutputType>
+    <!-- the game's own name: its libraries open their internals to it, and the mods built against it find it -->
+    <AssemblyName>Triforge</AssemblyName>
+    <RootNamespace>Triforge.Droid</RootNamespace>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationId>io.github.lejiww.triforge</ApplicationId>
+    <ApplicationTitle>Triforge</ApplicationTitle>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <AndroidPackageFormats>apk</AndroidPackageFormats>
+    <!-- nothing taken out of the libraries: the mods, unknown here, may use any of them -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <AndroidLinkMode>None</AndroidLinkMode>
+    <!-- one file: the libraries in it, whatever the configuration -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+    <TieredCompilation>true</TieredCompilation>
+    <MonoGamePlatform>Android</MonoGamePlatform>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <NoWarn>$(NoWarn);CA1416;CA1422;XA4301</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\Triforge\**\*.cs" Exclude="..\Triforge\bin\**;..\Triforge\obj\**;..\Triforge\Content\**;..\Triforge\Program.cs" LinkBase="Game" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Triforge.Api\Triforge.Api.csproj" />
+    <ProjectReference Include="LauncherCore\Triforge.Launcher.Core.csproj" />
+    <PackageReference Include="MonoGame.Framework.Android" Version="3.8.*" />
+    <PackageReference Include="MonoGame.Content.Builder.Task" Version="3.8.*" />
+    <!-- the computers' MonoGame, which the game's libraries are built with: Android's takes its place (the same names) -->
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.*" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- (built once, by the outer build: the builds of each processor run side by side and would write the same files) -->
+    <MonoGameContentReference Condition="'$(_OuterIntermediateOutputPath)' == ''" Include="..\Triforge\Content\Content.mgcb" Link="Content\Content.mgcb" />
+    <!-- files the game opens as files: put in the app's folder at its first start (AppFiles) -->
+    <AndroidAsset Include="..\Triforge\Content\Shaders\Hqx\**\*" Link="Assets\files\Content\Shaders\Hqx\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\Triforge\Content\Map\**\*" Link="Assets\files\Content\Map\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\Triforge\Content\Sounds\**\*" Link="Assets\files\Content\Sounds\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\Triforge\Branding\**\*" Link="Assets\files\Branding\%(RecursiveDir)%(Filename)%(Extension)" />
+    <AndroidAsset Include="..\..\LICENSE" Link="Assets\files\LICENSE.txt" />
+    <AndroidAsset Include="..\..\THIRD-PARTY-NOTICES.txt" Link="Assets\files\THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup>
+</Project>

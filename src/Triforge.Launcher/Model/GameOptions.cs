@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Text.Json.Nodes;
 
@@ -44,24 +43,10 @@ public static class GameOptions
     {
         if (GameInstall.Folder == null)
             throw new InvalidOperationException("The game was not found beside the launcher.");
-        var psi = new ProcessStartInfo(Path.Combine(GameInstall.Folder, GameInstall.ExeName))
-        {
-            WorkingDirectory = GameInstall.Folder, UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardError = true, RedirectStandardOutput = true,
-        };
-        psi.ArgumentList.Add("--profile");
-        psi.ArgumentList.Add(p.Folder);
-        foreach (string a in args)
-            psi.ArgumentList.Add(a);
-        using var game = Process.Start(psi) ?? throw new InvalidOperationException("The game could not start.");
-        string errors = game.StandardError.ReadToEnd();
-        game.StandardOutput.ReadToEnd();
-        if (!game.WaitForExit(30000))
-        {
-            try { game.Kill(); } catch (InvalidOperationException) { }
-            throw new InvalidOperationException("The game did not answer about its options.");
-        }
-        if (game.ExitCode != 0)
+        var call = new List<string> { "--profile", p.Folder };
+        call.AddRange(args);
+        var (exit, _, errors) = GameSystem.Current.Run(call, 30000) ?? throw new InvalidOperationException("The game did not answer about its options.");
+        if (exit != 0)
             throw new InvalidOperationException("The game could not read its options: " + errors.Trim());
     }
 }

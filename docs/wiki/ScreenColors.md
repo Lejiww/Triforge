@@ -22,4 +22,4 @@ The 256 colors on the screen now (the game's palette buffer: 0-127 the scenery's
 
 | Member | What it does |
 |---|---|
-| `IEnumerator<uint> GetEnumerator()` |  |
+| `IEnumerator<uint> GetEnumerator()` | Walks the 256 colors on the screen now (RGBA, 0xAABBGGRR). |

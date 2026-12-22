@@ -30,7 +30,7 @@ Game.Ancillas[AncillaId.Arrow].Look = new Recolor(c => Recolor.Blue(c) > Recolor
 
 | Member | What it does |
 |---|---|
-| `void Draw(Actor actor, int priority)` | Draws the actor this frame; `priority` is the one the game drew it with (0-3). |
+| `void Draw(Actor actor, int priority)` | Draws the pieces the game drew for the actor this frame, each color passed through [Recolor.Color](Recolor). |
 | `static int Blue(uint c)` | A color's blue, 0-255. |
 | `static int Green(uint c)` | A color's green, 0-255. |
 | `static int Red(uint c)` | A color's red, 0-255. |

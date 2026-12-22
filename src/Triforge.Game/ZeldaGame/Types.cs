@@ -558,7 +558,12 @@ public static class ExtSpriteSlots
 
     /// <summary>OAM entries of this frame: the 4 bytes of an entry and its 2 high bits (x bit 8, size).</summary>
     public static readonly System.Collections.Generic.List<(uint entry, byte high)> Oam = new();
+    /// <summary>Each <see cref="Oam"/> entry's whole x on the screen (wide view, Oam.RecordTrueX), short.MinValue when not known.</summary>
+    public static readonly System.Collections.Generic.List<short> OamTrueX = new();
     private static readonly byte[] s_oamSave = new byte[0x80], s_oamExtSave = new byte[0x20];
+    // the whole x the game's own entries had noted, put back with them (the slot's entries are written over them)
+    private static readonly short[] s_trueXSave = new short[0x20];
+    private static readonly int[] s_trueXStampSave = new int[0x20];
     private static int s_oamBytes;
 
     /// <summary>Sprite_TimersAndOam for an extra slot: its entries go to the start of the buffer, kept aside.</summary>
@@ -567,6 +572,11 @@ public static class ExtSpriteSlots
         s_oamBytes = System.Math.Min(bytes, 0x80);
         System.Array.Copy(Ram.g_ram, 0x800, s_oamSave, 0, s_oamBytes);
         System.Array.Copy(Ram.g_ram, 0xa20, s_oamExtSave, 0, s_oamBytes >> 2);
+        if (ZeldaRtl.Env.ppu is { } ppu)
+        {
+            System.Array.Copy(ppu.oamTrueX, s_trueXSave, s_oamBytes >> 2);
+            System.Array.Copy(ppu.oamTrueXStamp, s_trueXStampSave, s_oamBytes >> 2);
+        }
         for (int i = 0; i < s_oamBytes; i += 4)
             Ram.g_ram[0x800 + i + 1] = 0xf0;   // unused entries stay hidden
         Ram.oam_cur_ptr = 0x800;
@@ -578,14 +588,23 @@ public static class ExtSpriteSlots
     {
         if (s_oamBytes == 0)
             return;
+        var ppu = ZeldaRtl.Env.ppu;
         for (int i = 0; i < s_oamBytes; i += 4)
             if (Ram.g_ram[0x800 + i + 1] != 0xf0)
             {
-                Oam.Add((System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + i), (byte)(Ram.g_ram[0xa20 + (i >> 2)] & 3)));
+                byte high = (byte)(Ram.g_ram[0xa20 + (i >> 2)] & 3);
+                Oam.Add((System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + i), high));
                 OamBank.Add(CurrentBank);
+                int e = i >> 2, x9 = Ram.g_ram[0x800 + i] | (high & 1) << 8;
+                OamTrueX.Add(ppu != null && ppu.oamTrueXStamp[e] == ppu.oamStamp && (ppu.oamTrueX[e] & 0x1ff) == x9 ? ppu.oamTrueX[e] : short.MinValue);
             }
         System.Array.Copy(s_oamSave, 0, Ram.g_ram, 0x800, s_oamBytes);
         System.Array.Copy(s_oamExtSave, 0, Ram.g_ram, 0xa20, s_oamBytes >> 2);
+        if (ppu != null)
+        {
+            System.Array.Copy(s_trueXSave, ppu.oamTrueX, s_oamBytes >> 2);
+            System.Array.Copy(s_trueXStampSave, ppu.oamTrueXStamp, s_oamBytes >> 2);
+        }
         s_oamBytes = 0;
     }
 

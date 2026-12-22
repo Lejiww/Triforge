@@ -7,7 +7,7 @@
 public enum GateKind
 ```
 
-How a story gate opens ([StoryGate](StoryGate)).
+How a story gate opens ([StoryGate](StoryGate)): Game, by the game's own rule (the gate is left alone); Always; Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A.
 
 | Value | Number | What it is |
 |---|---|---|

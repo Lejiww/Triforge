@@ -20,10 +20,10 @@ Link's look: the game's, a .zspr file's, a mod's sheet and palettes ([LinkSprite
 | `LinkSprite Current { get; set; }` | The look in use; set: Link has it at once. |
 | `Func<int, LinkSprite> FileLook { get; set; }` | The look of game file 1-3 on the file select, where the game shows each file's Link (null: the look in use). Set by a mod whose looks belong to a game file; called each frame of the file select, keep it quick. |
 | `(uint, uint) GloveColors { get; }` | The colors of Link's gloves now (power glove, titan's mitt), 0xRRGGBB. |
-| `bool IsChanged { get; }` | A mod changed it. |
+| `bool IsChanged { get; }` | Link wears a look other than the game's own. |
 | `int ItemSheetHeight { get; }` | The height of the sheets of [LinkGraphics.ApplyItemColors](LinkGraphics) (their width: 128). |
 | `int ItemSheetWidth { get; }` | Width and height of a true color sheet of Link's sword, shield and items (16 tiles a row). |
-| `string Name { get; }` | A name to show or to log ("sprite sheet 0x5E", "kPalette_MainSpr", "Link"). |
+| `string Name { get; }` | Always "Link". |
 | `LinkSprite Original { get; }` | The game's own Link (as loaded at start). |
 
 **Methods**
@@ -39,9 +39,9 @@ Link's look: the game's, a .zspr file's, a mod's sheet and palettes ([LinkSprite
 | `ModImage ItemColorSheet(int palette)` | The sword, shield and items as the game has them now, as a true color sheet in the colors of sprite palette `palette` (0-7; the sword and the shield use 5, the items the palette their pose gives them: make sheets with several and keep each part from the one that fits), to repaint and give to [LinkGraphics.ApplyItemColors](LinkGraphics). |
 | `ModImage ItemColorSheet(int palette, bool pending)` | `pending` true takes the colors the game has put in its palette buffer but not shown yet (a piece just put on while the game is paused, e.g. in a menu). |
 | `void Load(string zsprPath)` | Link takes the look of a .zspr file. |
-| `void Reset()` | The game's own back. |
+| `void Reset()` | Link takes the game's own look back at once. |
 | `void SetGloveColors(uint? powerGlove, uint? titansMitt)` | The colors of Link's gloves (the power glove's, then the titan's mitt's), as 0xRRGGBB; for every game file. Null: the game's. |
 | `ModImage Standing(MailColor? mail = null, int gloves = -1)` | Link standing, facing the player (the file select's pose), 16 x 24, in his look now (or the one applied) and the colors of a mail (null: the one worn) and gloves (-1: his; 0 none, 1 the power glove, 2 the titan's mitt) - for a mod's menus (an equipment screen). |
-| `override string ToString()` |  |
+| `override string ToString()` | Its [LinkGraphics.Name](LinkGraphics). |
 
 **Types used here:** [LinkSprite](LinkSprite), [MailColor](MailColor), [ModImage](ModImage)

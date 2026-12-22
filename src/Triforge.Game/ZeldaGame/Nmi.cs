@@ -308,6 +308,8 @@ public static partial class Nmi
         Env.ppu.extOamBank.Clear();
         Env.ppu.extOamBank.AddRange(ExtSpriteSlots.OamBank);
         Env.ppu.extOam.AddRange(ExtSpriteSlots.Oam);
+        Env.ppu.extOamTrueX.Clear();
+        Env.ppu.extOamTrueX.AddRange(ExtSpriteSlots.OamTrueX);
 
         // C: if (nmi_load_bg_from_vram) { ... }
         if (Ram.nmi_load_bg_from_vram != 0)

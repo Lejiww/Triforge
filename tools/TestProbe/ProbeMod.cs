@@ -1,4 +1,4 @@
-using Triforge.Api;
+﻿using Triforge.Api;
 using A = Triforge.Api;
 
 namespace Probe;
@@ -46,6 +46,108 @@ public sealed class ProbeMod : Mod
             ctx.LogWarning("PFAIL is set: this mod will now fail on purpose");
             ctx.Log("about to throw");
             BrokenStep();
+        }
+        // PPOP=1: an enemy that appears inside the picture instead of coming in at an edge. Each frame, the game's 16
+        // sprite slots drawn (the OAM entries' owners); one drawn now and not the frame before whose place is more than
+        // 12 pixels inside the visible picture (its wide bands too) is logged "pop: ..." with the frames since the last
+        // transition (sub != 0) and its slot's state.
+        if (Game.Launch.Get("PPOP") == "1")
+        {
+            Triforge.ZeldaGame.OamOwners.Track = true;
+            int n = 16 + Triforge.ZeldaGame.ExtSpriteSlots.Count;
+            // PPROGRESS=N: the story's progress set when play starts (2: Zelda rescued - the world's enemies change)
+            if (int.TryParse(Game.Launch.Get("PPROGRESS"), out int progress))
+            {
+                bool set = false;
+                Game.Events.Frame.Ended.Subscribe(_ =>
+                {
+                    if (set || !Game.World.IsPlaying) return;
+                    set = true;
+                    Triforge.ZeldaGame.Ram.sram_progress_indicator = (byte)progress;
+                });
+            }
+            var liveBefore = new int[256];
+            var lastType = Enumerable.Repeat(-1, 256).ToArray();
+            var lastState = new int[256]; var lastX = new int[256]; var lastY = new int[256]; var lastHp = new int[256];
+            var lastInside = new bool[256];
+            var drawnAt = new int[256];
+            var oamPos = new List<(int x, int y)>();
+            int sinceTransition = 0, pops = 0, frame = 0, lastStep = -1, lastArea = -1;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                frame++;
+                var mem = Game.Memory;
+                n = 16 + Triforge.ZeldaGame.ExtSpriteSlots.Count;
+                if (mem.main_module_index == 0x0e) { Array.Fill(liveBefore, frame); Array.Fill(drawnAt, frame); return; }   // (a text box, a menu: nothing moves)
+                if (!Game.World.IsPlaying && mem.main_module_index is not (7 or 9)) { Array.Clear(liveBefore); return; }   // (a transition is watched too)
+                sinceTransition = mem.submodule_index != 0 ? 0 : sinceTransition + 1;
+                int stateNow = mem.main_module_index << 8 | mem.submodule_index;
+                if (stateNow != lastStep || mem.overworld_area_index != lastArea)
+                    ctx.Log($"step: f{frame} mod {mem.main_module_index:x}.{mem.submodule_index:x} area {mem.overworld_area_index:x2} cam {mem.BG2HOFS_copy2:x},{mem.BG2VOFS_copy2:x} link {Game.Link.X:x},{Game.Link.Y:x}");
+                lastStep = stateNow; lastArea = mem.overworld_area_index;
+                Triforge.ZeldaGame.ViewReach.Refresh();
+                int l = Triforge.ZeldaGame.ViewReach.Left, r = Triforge.ZeldaGame.ViewReach.Right;
+                int t = Triforge.ZeldaGame.ViewReach.Top, b = Triforge.ZeldaGame.ViewReach.Bottom;
+                int live = 0, inView = 0, drawnNow = 0;
+                oamPos.Clear();
+                var ram = Triforge.ZeldaGame.Ram.g_ram;
+                for (int e = 0; e < 128; e++)
+                {
+                    int oy = ram[0x801 + e * 4];
+                    if (oy == 0xf0) continue;
+                    oamPos.Add(((ram[0x800 + e * 4] | (ram[0xA20 + e] & 1) << 8), oy));
+                }
+                foreach (var (entry, high) in Triforge.ZeldaGame.ExtSpriteSlots.Oam)
+                {
+                    int oy = (int)(entry >> 8 & 0xff);
+                    if (oy == 0xf0) continue;
+                    oamPos.Add(((int)(entry & 0xff) | (high & 1) << 8, oy));
+                }
+                for (int k = 0; k < Math.Min(n, 256); k++)
+                {
+                    int slot = k;
+                    int state = Triforge.ZeldaGame.Ram.sprite_state[slot];
+                    // only the sprites placed on the map (another sprite's spawn - a soldier's probe, a note - appears by design)
+                    bool placed = Game.World.IsIndoors ? Triforge.ZeldaGame.Ram.sprite_N[slot] != 0xff : Triforge.ZeldaGame.Ram.sprite_N_word[slot] != 0xffff;
+                    if (state == 0 || !placed)
+                    {
+                        if (lastType[k] >= 0 && liveBefore[k] == frame - 1 && lastInside[k])
+                            ctx.Log($"gone: f{frame} slot {k} type {lastType[k]:x2} was state {lastState[k]:x} at {lastX[k]},{lastY[k]} hp {lastHp[k]} mod {mem.main_module_index:x}.{mem.submodule_index:x}");
+                        lastType[k] = -1;
+                        continue;
+                    }
+                    live++;
+                    int sx = Triforge.ZeldaGame.Sprite.Sprite_GetX(slot) - mem.BG2HOFS_copy2;
+                    int sy = Triforge.ZeldaGame.Sprite.Sprite_GetY(slot) - mem.BG2VOFS_copy2;
+                    bool inside = sx > -l + 12 && sx < 256 + r - 28 && sy > -t + 12 && sy < 224 + b - 28;
+                    if (inside) inView++;
+                    bool drawn = false;
+                    foreach (var (ox, oy) in oamPos)
+                    {
+                        int dx = (ox - sx) & 0x1ff, dy = oy - (sy & 0xff);
+                        if ((dx < 24 || dx > 512 - 24) && ((dy & 0xff) < 24 || (dy & 0xff) > 256 - 32)) { drawn = true; break; }
+                    }
+                    if (!drawn && inside && liveBefore[k] >= frame - 30 && frame - drawnAt[k] == 30)
+                        ctx.Log($"unseen: f{frame} slot {k} type {Triforge.ZeldaGame.Ram.sprite_type[slot]:x2} state {state:x} at {sx},{sy} view {-l}..{256 + r},{-t}..{224 + b} mod {mem.main_module_index:x}.{mem.submodule_index:x} pause {Triforge.ZeldaGame.Ram.sprite_pause[slot]} flags2 {Triforge.ZeldaGame.Ram.sprite_flags2[slot]:x2} world {Triforge.ZeldaGame.Sprite.Sprite_GetX(slot):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(slot):x}");
+                    if (drawn)
+                    {
+                        if (drawnAt[k] < frame - 8 && liveBefore[k] >= frame - 8 && inside)
+                            ctx.Log($"show: f{frame} slot {k} type {Triforge.ZeldaGame.Ram.sprite_type[slot]:x2} state {state:x} at {sx},{sy} view {-l}..{256 + r},{-t}..{224 + b} not drawn {frame - drawnAt[k]} frames mod {mem.main_module_index:x}.{mem.submodule_index:x} pause {Triforge.ZeldaGame.Ram.sprite_pause[slot]}");
+                        drawnAt[k] = frame;
+                        drawnNow++;
+                    }
+                    if (liveBefore[k] < frame - 8 && inside)   // (empty for 8 frames at least: a new sprite there)
+                    {
+                        pops++;
+                        ctx.Log($"pop: f{frame} {(Game.World.IsIndoors ? $"room {RoomNumbers.Now:x}" : $"area {mem.overworld_area_index:x2}")} slot {k} type {Triforge.ZeldaGame.Ram.sprite_type[slot]:x2} state {state:x} at {sx},{sy} view {-l}..{256 + r},{-t}..{224 + b} link {Game.Link.X - mem.BG2HOFS_copy2},{Game.Link.Y - mem.BG2VOFS_copy2} mod {mem.main_module_index:x}.{mem.submodule_index:x} since {sinceTransition} world {Triforge.ZeldaGame.Sprite.Sprite_GetX(slot):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(slot):x} cam {mem.BG2HOFS_copy2:x},{mem.BG2VOFS_copy2:x}");
+                    }
+                    liveBefore[k] = frame;
+                    lastType[k] = Triforge.ZeldaGame.Ram.sprite_type[slot]; lastState[k] = state; lastX[k] = sx; lastY[k] = sy;
+                    lastHp[k] = Triforge.ZeldaGame.Ram.sprite_health[slot]; lastInside[k] = inside;
+                }
+                if (frame % 100 == 0)
+                    ctx.Log($"pop: {pops} so far at f{frame}, {live} live, {inView} in view, {drawnNow} drawn, {oamPos.Count} oam, {(Game.World.IsIndoors ? "in" : $"area {mem.overworld_area_index:x2}")}");
+            });
         }
         // No enemies while testing (PENEMIES=1 keeps them): every game sprite is removed each frame.
         if (Game.Launch.Get("PENEMIES") != "1")
@@ -1325,6 +1427,113 @@ public sealed class ProbeMod : Mod
                 ct++;
             });
             Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {RoomNumbers.Now:x}"));
+        }
+        // PMENU=KEY: at frame 300 the options opened on the line KEY (e.g. WorldMap: its live preview), kept open.
+        if (Game.Launch.Get("PMENU") is { Length: > 0 } menuKey)
+        {
+            int mf = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (++mf != 300) return;
+                // PMAPSTYLE=N: the world map's style first (0 original .. 3 parchment)
+                if (int.TryParse(Game.Launch.Get("PMAPSTYLE"), out int style))
+                {
+                    Triforge.ZeldaGame.Config.Instance.WorldMap = style;
+                    ctx.Log($"menu: world map style {style}");
+                }
+                var asm = Type.GetType("Triforge.Presentation.Ui.UiScreens, Triforge.Presentation").Assembly;
+                var gs = asm.GetType("Triforge.Presentation.Settings.GameSettings") ?? asm.GetType("Triforge.Presentation.GameSettings");
+                const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic
+                    | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Instance;
+                int tabs = ((string[])gs.GetProperty("Tabs", any).GetValue(null)).Length;
+                for (int t = 0; t < tabs; t++)
+                {
+                    var list = (System.Collections.IList)gs.GetMethod("Grouped", any).Invoke(null, new object[] { t });
+                    for (int r = 0; r < list.Count; r++)
+                    {
+                        var setting = list[r].GetType().GetField("Item2").GetValue(list[r]);
+                        if ((string)setting.GetType().GetField("Key").GetValue(setting) != menuKey) continue;
+                        var screen = Activator.CreateInstance(asm.GetType("Triforge.Presentation.Ui.OptionsScreen"), any, null, new object[] { t }, null);
+                        screen.GetType().GetField("_row", any).SetValue(screen, r);
+                        asm.GetType("Triforge.Presentation.Ui.UiScreens").GetMethod("Open", any).Invoke(null, new[] { screen });
+                        ctx.Log($"menu: options opened on {menuKey} (tab {t}, row {r})");
+                        return;
+                    }
+                }
+                ctx.Log($"menu: no line {menuKey}");
+            });
+        }
+        // PSTORM=1: the houses' stormy night (HD): every 60 frames, and each frame a strike lights the room.
+        if (Game.Launch.Get("PSTORM") == "1")
+        {
+            // PSTORMPROGRESS=N: the story's progress set (0: the game's start, the stormy night) once in a room
+            bool storySet = !int.TryParse(Game.Launch.Get("PSTORMPROGRESS"), out int stormProgress);
+            var hd = Type.GetType("Triforge.Presentation.Hd.HdScene, Triforge.Presentation");
+            int sf = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                sf++;
+                if (!storySet && Game.Memory.main_module_index == 7) { Game.File[0x3c5] = (byte)stormProgress; storySet = true; }
+                float l = (float)(hd?.GetField("Lightning")?.GetValue(null) ?? 0f);
+                if (sf % 60 == 0 || l > 0.05f)
+                    ctx.Log($"storm {sf}: night {hd?.GetField("StormNight")?.GetValue(null)} lightning {l:0.00} windows {hd?.GetField("WindowLight")?.GetValue(null)} "
+                        + $"amb {hd?.GetField("Ambient")?.GetValue(null)} room {RoomNumbers.Now:x} mod {Game.Memory.main_module_index} "
+                        + $"progress {Game.File[0x3c5]} ow70 {Game.File[0x2f0]:x2} amb-on {hd?.GetField("Ambience")?.GetValue(null)}");
+            });
+        }
+        // PDARKLIST=1: the game's dark rooms (header lights out) and their torches, logged at the start.
+        if (Game.Launch.Get("PDARKLIST") == "1")
+            for (int r = 0; r < 0x128; r++)
+            {
+                var d = Game.World.Rooms[(RoomId)r].Original;
+                if (d.LightsOut)
+                    ctx.Log($"dark room {r:x3}: torches {d.Torches.Count} " + string.Join(" ", d.Torches.Select(t => $"({t.X},{t.Y}{(t.IsLit ? " lit" : "")})"))
+                        + " doors " + string.Join(" ", d.Doors.SelectMany(l => l).Select(o => $"{o.Side}:{o.Position}:{o.Type:x}")));
+            }
+        // PLIGHT=1 (with room:RRRR, a dark room, and the lamp: PSAVESET=34a=1): once Link stands in it, he faces PLDIR
+        // (up, down, left, right: the light cone's four pictures) and at 100 frames the room's torch PTORCH (0: the
+        // first one the game loaded) is lit by the game's own Dungeon_LightTorch (what the lamp's flame calls); the
+        // wide camera's shift and side space are logged each 4 frames (`light`), so a jump shows.
+        if (p.StartsWith("room:") && Game.Launch.Get("PLIGHT") == "1")
+        {
+            int room = Convert.ToInt32(p[5..], 16), lt = -1;
+            int face = Game.Launch.Get("PLDIR") switch { "down" => 2, "left" => 4, "right" => 6, _ => 0 };
+            int ti = int.TryParse(Game.Launch.Get("PTORCH"), out int ptorch) ? ptorch : 0;   // -1: none lit
+            // PLWALK=N: from frame 120, Link walks PLDIR for N frames (out of the room: the transition logged)
+            int walk = int.TryParse(Game.Launch.Get("PLWALK"), out int pw) ? pw : 0;
+            // the HD scene's light (internal to the program: read by reflection)
+            var hdType = Type.GetType("Triforge.Presentation.Hd.HdScene, Triforge.Presentation");
+            object Hd(string f) => hdType?.GetField(f)?.GetValue(null) ?? "?";
+            var walkDir = Game.Launch.Get("PLDIR") switch { "down" => Buttons.Down, "left" => Buttons.Left, "right" => Buttons.Right, _ => Buttons.Up };
+            // PLPATH="up:180,left:400": from frame 120, those directions for those frames, one after the other
+            var path = (Game.Launch.Get("PLPATH") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(x => x.Split(':'))
+                .Select(x => (Dir: x[0] switch { "down" => Buttons.Down, "left" => Buttons.Left, "right" => Buttons.Right, _ => Buttons.Up }, N: int.Parse(x[1]))).ToList();
+            if (path.Count > 0) walk = path.Sum(x => x.N);
+            Game.Events.Input.Read.Subscribe(e =>
+            {
+                if (lt < 120 || lt >= 120 + walk) return;
+                if (path.Count == 0) { e.Held |= walkDir; return; }
+                int at = lt - 120;
+                foreach (var (d, n) in path) { if (at < n) { e.Held |= d; return; } at -= n; }
+            });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (lt < 0 && Game.World.IsPlaying && Game.World.IsIndoors && RoomNumbers.Now == room && Game.Memory.main_module_index == 7 && Game.Memory.submodule_index == 0) lt = 0;
+                if (lt < 0 || lt > 900) return;
+                if (lt == 0 && int.TryParse(Game.Launch.Get("PLDY"), out int dy)) Game.Link.Y += dy;   // PLDY: pixels down
+                if (lt < 100) Game.Memory.link_direction_facing = (byte)face;
+                if (lt == 100 && ti >= 0)
+                {
+                    int n = (Game.Memory.dung_index_of_torches - Triforge.ZeldaGame.Ram.dung_index_of_torches_start) >> 1;
+                    ctx.Log($"light: {n} torches, lighting {ti}");
+                    Triforge.ZeldaGame.Ram.g_ram[0x333] = (byte)(0xc0 | ti);
+                    Triforge.ZeldaGame.Misc.Dungeon_LightTorch();
+                }
+                var ppu = Triforge.ZeldaGame.ZeldaRtl.Env.ppu;
+                if ((lt % 4 == 0 || Game.Memory.submodule_index != 0) && lt >= 60 && lt <= (walk > 0 ? 120 + walk + 60 : 200))
+                    ctx.Log($"light {lt}: dark {Triforge.ZeldaGame.Ram.hdr_dungeon_dark_with_lantern} TS {Triforge.ZeldaGame.Ram.TS_copy} lit {Game.Memory.dung_num_lit_torches} face {Game.Memory.link_direction_facing} mod {Game.Memory.main_module_index:x}.{Game.Memory.submodule_index:x} shift {ppu.viewShiftX},{ppu.viewShiftY} side {ppu.extraLeftCur},{ppu.extraRightCur} link {Game.Link.X:x},{Game.Link.Y:x} cam {Triforge.ZeldaGame.Ram.BG2HOFS_copy2:x},{Triforge.ZeldaGame.Ram.BG2VOFS_copy2:x} room {RoomNumbers.Now:x} fade {ppu.enhFade:0.00} ss {Game.Memory.subsubmodule_index} hd dark {Hd("DarkRoom")} amb {Hd("Ambient")} want {Triforge.ZeldaGame.Ram.dung_want_lights_out},{Triforge.ZeldaGame.Ram.dung_want_lights_out_copy}");
+                lt++;
+            });
         }
         // PROBE=receive:XX: 60 frames after Link first walks around, Game.Link.Receive((ReceiptId)0xXX); what he gets is logged.
         if (p.StartsWith("receive:"))

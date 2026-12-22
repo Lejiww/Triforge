@@ -6,14 +6,43 @@
 # published: the archives and their SHA256SUMS.txt are left in local/release/<version>/.
 # Never in a package: the ROM nor anything made from it (the game's data is made by the launcher from the player's
 # own ROM); the script stops if such a file is found.
-# Usage: tools/package-release.sh <version> [rid...]   (default rids: win-x64 linux-x64 osx-x64 osx-arm64)
+# What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64,
+# osx-x64 and osx-arm64, a tar.gz; android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
+# Usage: tools/package-release.sh <version> [rid...]
+#   default rids: win-x64 win-x86 linux-x64 osx-x64 osx-arm64 android
+#   --android-key=FOLDER  the folder of the apk's signing key (default local/android-key: docs/dev/release.md)
 set -o pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
 cd "$R"
 V=$1
 [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "Usage: tools/package-release.sh <version, e.g. 1.0.0> [rid...]"; exit 1; }
 shift
-RIDS=${*:-win-x64 linux-x64 osx-x64 osx-arm64}
+KEYS=$R/local/android-key
+RIDS=""
+for a in "$@"; do
+  case "$a" in --android-key=*) KEYS=${a#*=} ;; *) RIDS="$RIDS $a" ;; esac
+done
+RIDS=${RIDS:-win-x64 win-x86 linux-x64 osx-x64 osx-arm64 android}
+ANDROID=0
+[[ " $RIDS " == *" android "* ]] && { ANDROID=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^android$' | tr '\n' ' '); }
+# what the Windows packages need, looked for before the long work
+if [[ " $RIDS" == *" win-"* ]]; then
+  for d in "$(cygpath -F 0x1c)/Programs" "$(cygpath -F 0x2a)" "$(cygpath -F 0x26)"; do   # (the user's programs, Program Files (x86), Program Files)
+    [ -f "$d/Inno Setup 6/ISCC.exe" ] && ISCC="$d/Inno Setup 6/ISCC.exe" && break
+  done
+  [ -n "$ISCC" ] || { echo "Inno Setup 6 was not found (winget install JRSoftware.InnoSetup)"; exit 1; }
+fi
+if [[ " $RIDS " == *" win-x86 "* ]]; then
+  X86=$(bash tools/release/win-x86-natives.sh "$R/local/release-natives" | tail -1)
+  [ -f "$X86/Photino.Native.dll" ] || { echo "$X86"; echo "win-x86: its native libraries could not be made"; exit 1; }
+fi
+if [ $ANDROID = 1 ]; then
+  for d in "$(cygpath -F 0x2a)/Android/android-sdk" "$(cygpath -F 0x1c)/Android/Sdk"; do
+    [ -d "$d/platforms" ] && SDK=$d && break
+  done
+  [ -n "$SDK" ] || { echo "The Android SDK was not found (Visual Studio's .NET mobile workload brings it)"; exit 1; }
+  [ -f "$KEYS/triforge.keystore" ] && [ -f "$KEYS/password.txt" ] || { echo "The apk's signing key is not in $KEYS (docs/dev/release.md, Android)"; exit 1; }
+fi
 OUT=$R/local/release/$V
 rm -rf "${OUT:?}"
 mkdir -p "$OUT"
@@ -33,9 +62,11 @@ for rid in $RIDS; do
   pub Triforge.Server "$S"
   pub Triforge.Launcher "$S/Launcher"
   pub Triforge.Editor "$S/Editor"
-  [[ $rid == win-* ]] && { dotnet publish src/Triforge.DevPanel -c Release -o "$S/DevPanel" -v q -p:Version="$NUM" > "$OUT/publish.log" 2>&1 || { echo "dev panel: publish failed"; exit 1; }; }
+  [[ $rid == win-* ]] && { dotnet publish src/Triforge.DevPanel -c Release -r "$rid" --self-contained false -o "$S/DevPanel" -v q -p:Version="$NUM" > "$OUT/publish.log" 2>&1 || { echo "dev panel: publish failed"; exit 1; }; }
   [[ $rid == win-* ]] && { mkdir -p "$S/ModKit"; cp "$KIT" "$S/ModKit/Triforge.Templates.nupkg"; cp "$R/docs/release/MODKIT.txt" "$S/ModKit/README.txt"; }
   rm -f "$OUT/publish.log"
+  # x86: the libraries MonoGame and Photino do not ship for it, beside each program that uses them
+  [[ $rid == win-x86 ]] && { cp "$X86"/{SDL2,openal}.dll "$S/" && cp "$X86"/{SDL2,openal}.dll "$S/Editor/" && cp "$X86"/{Photino.Native,WebView2Loader}.dll "$S/Launcher/" || exit 1; }
   # what a build leaves that a player's copy must not have: the game's data, saves, profiles, debugging files
   rm -rf "${S:?}/Assets" "${S:?}/Profiles" "${S:?}/saves" "${S:?}/Mods" "${S:?}/IncludedMods" "${S:?}/LauncherData" "${S:?}/Editor/Assets"
   find "$S" -name "*.pdb" -delete
@@ -43,6 +74,23 @@ for rid in $RIDS; do
   cp "$R/LICENSE" "$S/LICENSE.txt"
   cp "$R/THIRD-PARTY-NOTICES.txt" "$S/THIRD-PARTY-NOTICES.txt"
 done
+
+# the Android app. Its version code must grow with each release: 1.2.3 is 1020399, its betas 10203<their number>.
+if [ $ANDROID = 1 ]; then
+  IFS=. read -r a b c <<< "$NUM"
+  n=99; [[ "$V" == *-* ]] && { n=$(grep -o '[0-9]*$' <<< "$V"); n=$((10#${n:-0} % 99)); }
+  A=$OUT/stage/android
+  mkdir -p "$A"
+  dotnet publish src/Triforge.Android -c Release -o "$(cygpath -w "$A")" -v q -p:Version="$NUM" -p:InformationalVersion="$V" \
+    -p:ApplicationDisplayVersion="$V" -p:ApplicationVersion=$((a * 1000000 + b * 10000 + c * 100 + n)) "-p:AndroidSdkDirectory=$(cygpath -w "$SDK")" \
+    -p:AndroidKeyStore=true "-p:AndroidSigningKeyStore=$(cygpath -w "$KEYS/triforge.keystore")" -p:AndroidSigningKeyAlias=triforge \
+    "-p:AndroidSigningStorePass=file:$(cygpath -w "$KEYS/password.txt")" "-p:AndroidSigningKeyPass=file:$(cygpath -w "$KEYS/password.txt")" \
+    > "$OUT/publish.log" 2>&1 || { grep -E "error" "$OUT/publish.log" | sort -u | head; echo "Android: publish failed"; exit 1; }
+  rm -f "$OUT/publish.log"
+  mv "$A"/*-Signed.apk "$OUT/Triforge-$V-android.apk" || exit 1
+  "$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)/apksigner.bat" verify "$(cygpath -w "$OUT/Triforge-$V-android.apk")" || { echo "Android: the apk's signature is not right"; exit 1; }
+  rm -rf "${A:?}"
+fi
 
 # the check: nothing from the game's ROM (by name, by what a file holds, inside a .tfmod too)
 python - "$OUT" <<'PY' || exit 1
@@ -63,7 +111,7 @@ for root, _, files in os.walk(sys.argv[1]):
         with open(p, 'rb') as fh:
             data = fh.read()
         check(p, data)
-        if f.endswith('.tfmod'):
+        if f.endswith(('.tfmod', '.apk')):
             with zipfile.ZipFile(p) as z:
                 for n in z.namelist():
                     check(p + '!' + n, z.read(n))
@@ -72,6 +120,13 @@ if found:
     print('\n'.join('  ' + x for x in found[:30]))
     sys.exit(1)
 PY
+
+# Windows' setups
+for rid in $RIDS; do
+  [[ $rid == win-* ]] || continue
+  MSYS2_ARG_CONV_EXCL='*' "$ISCC" /Qp "/DVersion=$V" "/DNumber=$NUM" "/DArch=${rid#win-}" "/DSource=$(cygpath -w "$OUT/stage/$rid/Triforge")" \
+    "/DOut=$(cygpath -w "$OUT")" "$(cygpath -w "$R/tools/release/setup.iss")" || { echo "$rid: setup failed"; exit 1; }
+done
 
 # the archives: a zip for Windows, a tar.gz for Linux and macOS (the programs marked executable)
 python - "$OUT" "$V" $RIDS <<'PY' || exit 1
@@ -104,7 +159,7 @@ for rid in rids:
     sums.append(f'{h}  {os.path.basename(arc)}')
     print(f'{os.path.basename(arc)}: {os.path.getsize(arc) // (1 << 20)} MB')
 for f in sorted(os.listdir(out)):
-    if f.endswith('.nupkg'):
+    if f.endswith(('.nupkg', '.apk', '-setup.exe')):
         sums.append(f"{hashlib.sha256(open(os.path.join(out, f), 'rb').read()).hexdigest()}  {f}")
         print(f'{f}: {os.path.getsize(os.path.join(out, f)) // 1024} KB')
 open(os.path.join(out, 'SHA256SUMS.txt'), 'w', newline='\n').write('\n'.join(sums) + '\n')

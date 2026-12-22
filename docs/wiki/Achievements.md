@@ -56,7 +56,7 @@ Clean is only a mark: the achievement is earned either way. Once one of these ha
 
 ### In the game
 
-Press `Esc` and choose **Achievements** in the pause menu. The screen has one tab per set (the original game's, then each mod's) with its count, and for each achievement its name, what to do, and its progress, **Locked**, or the day it was earned. `Q` / `E` (L / R) or left / right change the set.
+Press `Esc` and choose **Achievements** in the pause menu. The screen has one tab per set (the original game's, then each mod's) with its count, and for each achievement its name, what to do, and its progress, **Locked**, or the day it was earned. `Q` / `E` (L / R) change the set; left / right show all of them, the earned ones or the locked ones.
 
 It shows the game file being played. With none, it says "Start or load a game file to earn achievements."; with the option off, "Achievements are off for this game file (Options, Game file)."
 

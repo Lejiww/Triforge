@@ -16,14 +16,14 @@ An achievement (the game's own, or a mod's) and where the game file being played
 | Member | What it does |
 |---|---|
 | `bool Clean { get; }` | Unlocked with no state loaded, no turbo and no debug mode since the game file was opened. |
-| `string Description { get; set; }` |  |
+| `string Description { get; set; }` | What to do for it, as the player reads it. Set null: empty. |
 | `int Goal { get; }` | 0: unlocked by [ModAchievement.Unlock](ModAchievement); else unlocked when [ModAchievement.Progress](ModAchievement) reaches it (a progress bar). |
 | `bool Hidden { get; set; }` | Shown as "???" until unlocked. |
 | `ModImage Icon { get; set; }` | Its icon: a frame of a picture (null: the engine's Triforce). |
-| `int IconFrame { get; set; }` |  |
+| `int IconFrame { get; set; }` | Which frame of [ModAchievement.Icon](ModAchievement) is its icon (0: the first). |
 | `string Id { get; }` | "game.sword", or "<mod id>.<its id>". |
 | `bool IsUnlocked { get; }` | Unlocked in the game file being played. |
-| `string Name { get; set; }` |  |
+| `string Name { get; set; }` | Its name as the player reads it. Set null: empty. |
 | `int Progress { get; set; }` | Where the game file stands (0 to [ModAchievement.Goal](ModAchievement)); set it as the player goes on: reaching the goal unlocks it. The game's own set measures itself. |
 | `AchievementSound Sound { get; set; }` | What plays when its card shows; null: its mod's ([ModAchievementSet.Sound](ModAchievementSet)), else the default ([GameAchievements.DefaultSound](GameAchievements)). |
 | `string Source { get; }` | "game" for the original game's set, else the mod's id. |
@@ -33,7 +33,7 @@ An achievement (the game's own, or a mod's) and where the game file being played
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its id and where it stands ("unlocked", "locked", or its progress over its goal), for logs. |
 | `bool Unlock()` | Unlocks it in the game file being played (the card shows); false when it already was or achievements are off. |
 
 **Types used here:** [AchievementSound](AchievementSound), [ModImage](ModImage)

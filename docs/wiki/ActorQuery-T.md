@@ -33,8 +33,8 @@ Actors to filter, in any order: `Game.Actors.Enemies.Alive.Near(Game.Link, 64).N
 
 | Member | What it does |
 |---|---|
-| `IEnumerator<T> GetEnumerator()` |  |
-| `ActorQuery<T> Near(int x, int y, int radius)` |  |
+| `IEnumerator<T> GetEnumerator()` | Walks the actors that match now (read anew from the game's slots at each call). |
+| `ActorQuery<T> Near(int x, int y, int radius)` | Within `radius` pixels of a point in world pixels. |
 | `ActorQuery<T> Near(IPlaced place, int radius)` | Within `radius` pixels of a place. |
 | `T NearestTo(IPlaced place)` | The nearest to a place, or null. |
 | `ActorQuery<U> Of<U>()` | Those of one class of actor (`Of<Enemy>()`, `Of<Creature>()`...). |

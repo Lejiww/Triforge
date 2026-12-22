@@ -17,34 +17,34 @@ Another player's shared actor ([NetSession.Share](NetSession)), as this side see
 
 | Member | What it does |
 |---|---|
-| `override bool Exists { get; }` | The object is still there (an actor alive or dying; false once its slot is free or reused). |
+| `override bool Exists { get; }` | False once its player stopped sharing it or left. |
 | `IReadOnlyDictionary<string, string> Extra { get; }` | The mod's extra values sent with its state ([SyncState.Extra](NetSession.SyncState)). |
-| `override Facing Facing { get; set; }` | The way it faces or flies. |
-| `override int Floor { get; set; }` | The floor (layer) it stands on: 0 the upper, 1 the lower. |
+| `override Facing Facing { get; set; }` | The way it faces in the last state received (down before the first). Read only: setting it throws. |
+| `override int Floor { get; set; }` | Always 0: the floor is not sent. Setting it throws. |
 | `int Frame { get; }` | The frame its player sent (a sprite's picture, Link's animation step). |
-| `override Box HitBox { get; }` | Its body, in world pixels. |
-| `override bool IsAlive { get; }` | There and acting (not dying, not gone). |
+| `override Box HitBox { get; }` | A 16 x 16 box, 8 pixels below its place (where Link's body is under his head). |
+| `override bool IsAlive { get; }` | The same as [RemoteActor.Exists](RemoteActor). |
 | `bool IsHere { get; }` | In the place Link is in now. |
 | `string Key { get; }` | The name its player shares it under ("link"...). |
-| `override ActorKind Kind { get; }` | What it is: an enemy, a boss, a person, a projectile, an ancilla... |
+| `override ActorKind Kind { get; }` | Always [ActorKind.Player](ActorKind), whatever its player shares. |
 | `string LookName { get; }` | The look it asks to be drawn with (a name of [GameNet.Looks](GameNet)). |
-| `override string Name { get; }` | A name to show or to log ("Octorok", "Link", "Kakariko Village"). |
+| `override string Name { get; }` | Its player's name and its key ("Anna's link"). |
 | `Peer Peer { get; }` | The player it belongs to. |
 | `IPlace Place { get; }` | The place it is in (null: none, its player is on the title, a menu...). |
-| `override ActorType Type { get; }` | What the actor is (its type: the same for every Octorok, every arrow), null for Link. |
-| `override int VelocityX { get; set; }` | Speed in 1/16 pixel per frame (16 = one pixel each frame), -128..127. |
-| `override int VelocityY { get; set; }` | Speed along y, 1/16 pixel per frame, -128..127. |
-| `override int VelocityZ { get; set; }` | Speed up (z), 1/16 pixel per frame, -128..127. |
-| `override int X { get; set; }` | Its place along x, world pixels. |
-| `override int Y { get; set; }` | Its place along y, world pixels. |
-| `override int Z { get; set; }` | Height above the ground, in pixels. |
+| `override ActorType Type { get; }` | Always null: a remote actor has no type on this side. |
+| `override int VelocityX { get; set; }` | Always 0: speeds are not sent, its moves come from its player's states. Setting it throws. |
+| `override int VelocityY { get; set; }` | Always 0: speeds are not sent. Setting it throws. |
+| `override int VelocityZ { get; set; }` | Always 0: speeds are not sent. Setting it throws. |
+| `override int X { get; set; }` | Its place along x in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws. |
+| `override int Y { get; set; }` | Its place along y in world pixels, slid between the last two states received (a jump of more than 128 pixels is not slid). Read only: setting it throws. |
+| `override int Z { get; set; }` | Its height above the ground in pixels, slid between the last two states received. Read only: setting it throws. |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
-| `override void Move()` | Moves by its speed this frame, as the game moves it. |
-| `override string ToString()` |  |
+| `override void Move()` | Does nothing: it moves on its player's side. |
+| `override string ToString()` | Its name, place in pixels and the room or area it is in, for logs. |
 
 **From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 

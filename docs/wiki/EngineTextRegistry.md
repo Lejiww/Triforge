@@ -31,7 +31,7 @@ A text with {0}, {1}... has parts filled in when shown (a count, a name: keep th
 | Member | What it does |
 |---|---|
 | `EngineText Find(string key)` | A text by key, or null. |
-| `IEnumerator<EngineText> GetEnumerator()` |  |
+| `IEnumerator<EngineText> GetEnumerator()` | Walks every engine text. |
 | `void ResetAll()` | Every change of every text away. |
 | `IEnumerable<EngineText> Search(string words)` | The texts whose shown text, original or key holds these words, any case. |
 

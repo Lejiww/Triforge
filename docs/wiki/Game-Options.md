@@ -17,10 +17,13 @@ Every option of the game, tab by tab, as the options menu shows them: what each 
 | `Enter` or A | Next choice, or run the line's action |
 | `Q` `E`, or L R | Previous / next tab |
 | `Page Up` `Page Down`, or Y X | A page up / down |
+| `Delete` or Y | Clear (on the buttons screen) |
 | `Esc`, `Backspace` or B | Back (the options are written when the screen closes) |
 | Mouse | Click a tab, a line or its arrows; the wheel scrolls |
 
-The right side of the screen shows the help of the chosen option, **Original game: …** (the choice the Super Nintendo game has) and when the change applies. Every option **applies at once**, except **Sound quality**, which is taken at the next start of the game (marked ◆).
+The hints at the bottom show the keys of the keyboard, or the buttons of the controller used last (Xbox, PlayStation or Nintendo).
+
+The left side lists the options: a small gold square marks an option whose choice is not the original game's, an option that only works with another one is indented under it and greyed out while that one is off, and a line that only shows something (**Play time**) has no arrows. The right side shows the help of the chosen option, above it for an HD effect a live picture of the game showing it (Lake Hylia for the water, a palace hall for the lights, Kakariko Village outdoors, the Village of Outcasts for the Dark World, the world map for the map) that changes as soon as the option changes, **Original game: …** or **Changed: the original game has …**, what it needs when it is greyed out, and when the change applies. The first time the options open, these pictures take a few seconds to get ready: the game makes them once from its own data, in the background, and keeps them until the game data change. A count at the bottom right says how many changes wait for the next start. Every option **applies at once**, except **Sound quality**, which is taken at the next start of the game (marked ◆).
 
 **In the launcher**, open a profile and choose its **Game options** tab. It has the same options, read from the game itself, under the tabs **Video**, **HD effects**, **Audio**, **Controls**, **System** and **New games** (the game's GAME FILE tab). A dot beside an option means its choice is not the original game's. The lines that only show something or open a screen of their own (**Play time**, **Hair color**) and the MODS tab are in the game only. A profile that is being played is changed in the game, not in the launcher.
 
@@ -28,7 +31,7 @@ The right side of the screen shows the help of the chosen option, **Original gam
 
 Triforge starts as the Super Nintendo game plays: every option that changes how the game plays is off. Each option has an *original game's choice*: the one that matches the Super Nintendo game.
 
-- In the game, the last line of each tab, **Reset to original**, puts every option of that tab back to the original game's choice.
+- In the game, the last line of each tab, **Original game settings**, shows **Restore n…** (n: the options of the tab that differ). It lists them and asks first, then puts them back to the original game's choice; it shows **As the original** when nothing differs.
 - In the launcher, **Back to the original game's** does the same for the tab shown.
 
 Display preferences have no original choice and are kept by a reset: **Resolution**, **Window size**, **Fullscreen**, **Fill screen**, **VSync** and **Achievements**.
@@ -103,6 +106,8 @@ How the game plays. Each game file has its own choices.
 | Resolution | Auto, then each display mode of the main screen (640x480 and above) | Auto | Auto uses **Window size** in a window and the desktop resolution in fullscreen. A resolution sizes the window exactly, or switches the screen to it in fullscreen. |
 | Window size | x1, x2, x3, x4, x5, x6 | x3 | Size of the window as a multiple of the Super Nintendo picture. Choosing one sets **Resolution** back to Auto. |
 | Fullscreen | Off, On | Off | Shows the game on the whole screen. |
+
+A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 | Fill screen | Off, On | Off | Scales the picture to fill the window or the screen. Off keeps every pixel the same size, which can leave black borders. |
 | Aspect ratio | Auto, 4x3, 16x9, 16x10, 18x9, 21x9 | 4x3 | Shows more of the world on the sides. Auto matches the shape of the screen or of the chosen resolution. Rooms stay dark past their walls. |
 | Taller screen | Off, On | Off | Shows sixteen more lines at the bottom of the picture. |
@@ -133,7 +138,13 @@ How the game plays. Each game file has its own choices.
 | Show UPS | Off, Title, Screen | Off | Game frames run per second. Sixty is the normal Super Nintendo speed. |
 | Show play time | Off, Title, Screen | Off | The time played on the game file. A plus after it: the game file was begun before its time was counted. |
 
-The VIDEO tab's **Reset to original** gives no filter, no effect and a four by three picture; the window and screen settings are kept.
+### Menus
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Menu text size | Normal, Large, Larger | Normal | The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. The game's own text and its HUD keep their size. |
+
+The VIDEO tab's restore gives no filter, no effect and a four by three picture; the window and screen settings are kept.
 
 ## HD EFFECTS
 
@@ -199,6 +210,12 @@ All but **HD water** act only when **HD water** is on.
 
 The keys and buttons themselves are described in [Controls](Controls).
 
+### Buttons
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Change buttons | Open | - | Opens the buttons screen: the key and the controller input of each Super Nintendo button and of the pause menu. See [Controls](Controls#in-the-options). |
+
 ### Speed
 
 | Option | Choices | Default | What it does |
@@ -220,7 +237,7 @@ The keys and buttons themselves are described in [Controls](Controls).
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Autosave | Off, On | Off | Saves the current game when you quit and resumes it right where you were the next time the game starts. See [Saves and Backups](Saves-and-Backups#autosave). |
+| Autosave | Off, On | Off | Keeps the exact moment you quit apart from the game files (a save state) and resumes it the next time the game starts. The game files themselves are written only when you save in the game. Achievements earned after such a resume are not clean until the game file is opened again from the file select. See [Saves and Backups](Saves-and-Backups#autosave). |
 | Skip the intro | Off, On | Off | A button pressed during the opening story and the title sequence jumps straight to the file select screen. |
 
 ### Comfort

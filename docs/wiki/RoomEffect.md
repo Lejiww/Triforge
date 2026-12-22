@@ -11,7 +11,7 @@ A room's effect: its header's ([RoomDefinition.Effect](RoomDefinition)).
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No effect. |
 | `Effect1` | 1 |  |
 | `MovingFloor` | 2 |  |
 | `MovingWater` | 3 |  |

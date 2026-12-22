@@ -125,6 +125,8 @@ public static class ProfileStore
     public static void PutAway(string path, string name)
     {
         string to = Path.Combine(LauncherFolder, "deleted", $"{DateTime.Now:yyyyMMdd-HHmmss}-{name}");
+        for (int n = 2; File.Exists(to) || Directory.Exists(to); n++)   // (the same thing removed twice in a second)
+            to = Path.Combine(LauncherFolder, "deleted", $"{DateTime.Now:yyyyMMdd-HHmmss}-{n}-{name}");
         Directory.CreateDirectory(Path.GetDirectoryName(to));
         if (File.Exists(path))
             File.Move(path, to);

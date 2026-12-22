@@ -15,7 +15,7 @@ One text of the engine's own screens (the options, the pause menu, the mods' pag
 |---|---|
 | `bool IsChanged { get; }` | A mod changed it. |
 | `string Key { get; }` | Its name, by screen and use ("pause.continue", "options.VIDEO.Filter.label", "hints.back"). |
-| `string Name { get; }` | Its name: a message's number, an engine text's key. |
+| `string Name { get; }` | Its [EngineText.Key](EngineText). |
 | `string Original { get; }` | The text it was made with. |
 | `string Text { get; set; }` | The text shown now; set it to show another (null: the original back). |
 | `string Where { get; }` | Where it shows, in words. |
@@ -26,4 +26,4 @@ One text of the engine's own screens (the options, the pause menu, the mods' pag
 |---|---|
 | `string Format(params object[] parts)` | The text with its {0}, {1}... filled in (a changed text that does not fit them: the original's). |
 | `void Reset()` | The original back. |
-| `override string ToString()` |  |
+| `override string ToString()` | The text shown now ([EngineText.Text](EngineText)). |

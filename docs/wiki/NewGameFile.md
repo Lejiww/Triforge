@@ -18,7 +18,7 @@ What a new game file begins with (`Game.Story.NewFile`): its hearts, magic, rupe
 | `int? Arrows { get; set; }` | Arrows (0-70). |
 | `int? Bombs { get; set; }` | Bombs (0-50). |
 | `IReadOnlyList<BottleContent> Bottles { get; }` | The four bottles set. |
-| `IReadOnlyDictionary<Equipment, int> EquipmentLevels { get; }` |  |
+| `IReadOnlyDictionary<Equipment, int> EquipmentLevels { get; }` | The equipment set with [NewGameFile.SetEquipment](NewGameFile) and its levels (to read them back); a piece never set is not in it. |
 | `int? Hearts { get; set; }` | Heart containers (1-20; null: the game's three). |
 | `IReadOnlyDictionary<ItemId, int> Items { get; }` | The items and equipment set (to read them back). |
 | `int? Magic { get; set; }` | Magic (0-128, 128 the full meter; null: the game's none). |

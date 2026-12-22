@@ -29,6 +29,6 @@ sealed class MyScreen : ModHdScreen
 
 | Member | What it does |
 |---|---|
-| `override bool ShowsGame { get; }` | The game shows through, dimmed (pause menus), or the theme's background covers it. |
+| `override bool ShowsGame { get; }` | Always false: the theme's background covers the game (it does not show through as under a pause menu). |
 
 **From [UiScreen](UiScreen):** `Age`, `Close()`, `DimsGame`, `Draw()`, `IsClosed`, `KeepsSound`, `OnClose()`, `ReserveRight()`, `RunsGame`, `ShowsGame`, `TakesKeyboard`, `Update()`

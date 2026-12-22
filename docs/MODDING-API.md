@@ -1501,7 +1501,7 @@ work too) and the mods' retro screens, and keeps them in settings.json (`control
 C's format; `Joy Button N`, `Joy Axis N+`, `Joy Hat N Up`, `LsUp`... for what the C has no name for). Every
 connected controller counts: the recognised ones (SDL game controllers: Xbox, PlayStation, Switch...) by layout,
 the others by raw button / axis / hat; a recognised controller's left stick also moves like the d-pad. Changes apply
-at once and are saved. The mod `mods/KeyConfig` is the screen for them (a picture of the controller it draws).
+at once and are saved. The game's own screen for them is Options › Controls › Change buttons.
 ```csharp
 Game.Controls
 {

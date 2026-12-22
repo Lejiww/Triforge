@@ -11,12 +11,12 @@ How the game treats a tile (its tile attribute): Link, enemies and shots all fol
 
 | Value | Number | What it is |
 |---|---|---|
-| `Floor` | 0 |  |
-| `Solid` | 1 |  |
-| `ThickGrass` | 4 |  |
-| `DeepWater` | 8 |  |
-| `ShallowWater` | 9 |  |
-| `MovingFloor` | 12 |  |
-| `Spikes` | 13 |  |
-| `Ice` | 14 |  |
-| `Pit` | 32 |  |
+| `Floor` | 0 | Plain ground: nothing special. |
+| `Solid` | 1 | A wall: nothing walks or flies through. |
+| `ThickGrass` | 4 | Tall grass, walked through. |
+| `DeepWater` | 8 | Deep water: Link swims in it once he has the flippers. |
+| `ShallowWater` | 9 | Shallow water, walked through. |
+| `MovingFloor` | 12 | A floor that moves and carries Link along. |
+| `Spikes` | 13 | Spikes: they hurt Link. |
+| `Ice` | 14 | Ice: Link slides on it. |
+| `Pit` | 32 | A pit: Link falls into it. |

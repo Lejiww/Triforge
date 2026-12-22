@@ -224,6 +224,7 @@ internal static class UiScreens
         var top = Top;
         if (top == null)
             return;
+        Input.InputDevice.Poll(active, scripted);
         var input = Read(active, scripted, seconds);
         try { top.Update(input); }
         catch (Exception ex)
@@ -254,11 +255,11 @@ internal static class UiScreens
         WindowSize = new Point(gd.Viewport.Width, gd.Viewport.Height);
         if (s_stack.Count == 0)
             return;
-        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
+        var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight, TextZoom = TextZoom };
         p.Begin();
         var bottom = s_stack[0];
         if (bottom.ShowsGame && bottom.DimsGame)
-            p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0, 120));
+            p.Fill(new Rectangle(0, 0, p.Width, p.Height), new Color(0, 0, 0, 160));
         foreach (var s in s_stack.ToArray())
         {
             p.Alpha = (float)Math.Min(1, s.Age / 0.18);   // a quick fade in
@@ -271,6 +272,9 @@ internal static class UiScreens
         }
         p.End();
     }
+
+    /// <summary>The screens' text size (the options' Menu text size): 1, 1.15 or 1.3.</summary>
+    internal static float TextZoom => Math.Clamp(Engine.Settings.SettingsStore.General.Display.MenuTextSize, 100, 130) / 100f;
 
     private static readonly List<Action<UiPainter>> s_hud = new();
 
@@ -305,18 +309,19 @@ internal static class UiScreens
         p.End();
     }
 
-    /// <summary>The P key's pause: a dark band across the game's picture with "PAUSE".</summary>
     /// <summary>Something drawn in the HD look over the game's picture by the engine itself (the HD map's control hints).</summary>
     internal static void Paint(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight, Action<UiPainter> draw)
     {
         if (!UiTheme.Ready)
             return;
+        Input.InputDevice.Poll(Input.InputBindings.WindowActive, 0);
         var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
         p.Begin();
         draw(p);
         p.End();
     }
 
+    /// <summary>The P key's pause: a dark band across the game's picture with "PAUSE".</summary>
     public static void DrawPaused(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
     {
         if (!UiTheme.Ready)

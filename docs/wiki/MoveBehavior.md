@@ -22,7 +22,7 @@ A behavior that moves the actor its own way: each frame the game's own runs for 
 | Member | What it does |
 |---|---|
 | `protected abstract void Steer(Actor actor, MoveBehavior.MoveData data, bool blocked)` | Sets the actor's speed this frame; `blocked`: a wall stopped it last frame. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Update(Actor actor)` | One frame: the game's own behavior with the actor kept in place when [MoveBehavior.GameLook](MoveBehavior) is on, then [MoveBehavior.Steer](MoveBehavior), a step that keeps out of walls, and the turn to face the way it goes. |
 
 **From [Behavior](Behavior):** `Damaged()`, `Data()`, `Died()`, `From()`, `Start()`, `Stop()`, `Update()`
 

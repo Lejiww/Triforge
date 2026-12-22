@@ -7,11 +7,11 @@
 public enum RoomTag
 ```
 
-A room's tag (its header's two routines, [RoomDefinition.Tag1](RoomDefinition) and [RoomDefinition.Tag2](RoomDefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches.
+A room's tag (its header's two routines, [RoomDefinition.Tag1](RoomDefinition) and [RoomDefinition.Tag2](RoomDefinition)): what opens its shutters, gives its chest, moves its water... NW, NE, SW, SE, W, E, N, S: the room's quarter or half the condition watches. Holes0 to Holes8: a floor switch pressed swaps the room's floor for another of its overlays (holes open or close).
 
 | Value | Number | What it is |
 |---|---|---|
-| `None` | 0 |  |
+| `None` | 0 | No tag. |
 | `KillToOpenNW` | 1 |  |
 | `KillToOpenNE` | 2 |  |
 | `KillToOpenSW` | 3 |  |
@@ -35,9 +35,9 @@ A room's tag (its header's two routines, [RoomDefinition.Tag1](RoomDefinition) a
 | `ClearLevelToOpen` | 21 | The dungeon's boss beaten: the door opens. |
 | `SwitchHoldToOpen` | 22 | A floor switch held down opens the door. |
 | `SwitchToggleToOpen` | 23 | A floor switch opens and closes the door. |
-| `TurnOffWater` | 24 |  |
-| `TurnOnWater` | 25 |  |
-| `WaterGate` | 26 |  |
+| `TurnOffWater` | 24 | The room's water drains away once its water puzzle is worked. |
+| `TurnOnWater` | 25 | The room fills with water once its water puzzle is worked. |
+| `WaterGate` | 26 | The floodgate: once worked its water flows, and the game file keeps it (indoors and on the overworld). |
 | `WaterTwin` | 27 |  |
 | `SecretWallRight` | 28 |  |
 | `SecretWallLeft` | 29 |  |

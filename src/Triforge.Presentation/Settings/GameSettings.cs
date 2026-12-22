@@ -34,6 +34,11 @@ internal sealed class Setting
     public Func<int> Swatch;      // optional: a color shown on the line (BGR555, -1: none)
     public Func<string> Value;    // optional: a line that only shows something (no choice, no action)
     public string IconFile;       // optional: a picture shown before the label (a mod's icon; "" : the engine's Triforce)
+    public Func<bool> Applies;    // optional: false while the line has no effect (another line it works with is off)
+    public Func<string> Needs;    // what it works with (the help's note while it does not apply)
+    public bool IsDependent;      // drawn under the line it works with
+    public bool Changed => Run == null && Value == null && Original >= 0 && Original < (Choices?.Length ?? 0) && Current != Original;
+    public bool Available => Applies?.Invoke() != false;
 
     public int Current => Get();
 }
@@ -96,6 +101,7 @@ internal static class GameSettings
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
         ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
         ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
+        ("VIDEO", "Menus", new[] { "MenuTextSize" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
@@ -103,6 +109,7 @@ internal static class GameSettings
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
         ("AUDIO", "Sound", new[] { "Volume", "Music", "SoundEffects" }),
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
+        ("CONTROLS", "Buttons", new[] { "Buttons" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
         ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone" }),
         ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress" }),
@@ -152,7 +159,7 @@ internal static class GameSettings
             {
                 Key = "Reset", Label = EngineTexts.OptionsResetLine.Original, Choices = new[] { EngineTexts.OptionsResetOk.Original },
                 Tab = t, Get = () => 0, Set = v => { },
-                Run = () => ResetTab(Array.IndexOf(Tabs, t)),
+                Run = () => AskReset(Array.IndexOf(Tabs, t)),
                 Help = t == "VIDEO" ? EngineTexts.OptionsResetHelpVideo.Original : EngineTexts.OptionsResetHelp.Original,
             };
         return r;
@@ -165,7 +172,24 @@ internal static class GameSettings
         s_modLines.AddRange(lines);
     }
 
-    /// <summary>Reset line chosen: every setting of the tab back to its original game choice.</summary>
+    /// <summary>The settings of a tab not as in the original game (those the reset line puts back).</summary>
+    public static List<Setting> ChangedIn(int tab) => Tabs[tab] == "MODS" ? new List<Setting>() : InTab(tab).FindAll(s => s.Key != "Reset" && s.Changed);
+
+    // The reset line: asked first, with what it puts back (nothing to put back: it does nothing).
+    private static void AskReset(int tab)
+    {
+        var changed = ChangedIn(tab);
+        if (changed.Count == 0)
+            return;
+        var names = changed.Take(6).Select(EngineTexts.Label).ToList();
+        string list = string.Join(", ", names) + (changed.Count > names.Count ? ", …" : "");
+        var q = new Question(EngineTexts.OptionsResetTitle,
+            (changed.Count == 1 ? EngineTexts.OptionsResetAskOne.Text : EngineTexts.OptionsResetAskMany.Format(changed.Count)) + "\n" + list,
+            Array.Empty<(string, string)>(), EngineTexts.OptionsResetYes, EngineTexts.OptionsResetNo);
+        UiScreens.Open(new ConfirmScreen(q, () => ResetTab(tab)));
+    }
+
+    /// <summary>Reset line chosen (and confirmed): every setting of the tab back to its original game choice.</summary>
     public static void ResetTab(int tab)
     {
         foreach (var s in InTab(tab))
@@ -300,6 +324,10 @@ internal static class GameSettings
         Pick("VIDEO", "ShowPlayTime", "Show play time", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
             () => G.Display.ShowPlayTime, v => G.Display.ShowPlayTime = v,
             "The time played on the game file, as the FPS are shown. It stops while the game is paused. Title puts it in the window title and Screen in the top right corner. A plus after it: the game file was begun before its time was counted.", original: 0),
+        Pick("VIDEO", "MenuTextSize", "Menu text size", new[] { "Normal", "Large", "Larger" }, new[] { 100, 115, 130 },
+            () => G.Display.MenuTextSize >= 130 ? 130 : G.Display.MenuTextSize >= 115 ? 115 : 100, v => G.Display.MenuTextSize = v,
+            "The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. Larger reads better from a sofa or on a handheld. The game's own text and its HUD keep their size."),
+        ButtonsLine(),
         Pick("VIDEO", "ShowUps", "Show UPS", new[] { "Off", "Title", "Screen" }, new[] { CounterPlace.Off, CounterPlace.Title, CounterPlace.Screen },
             () => G.Display.ShowUps, v => G.Display.ShowUps = v,
             "Updates per second of the game. How many game frames run each second. Sixty is the normal Super Nintendo speed. Title puts it in the window title and Screen in the top right corner.", original: 0),
@@ -360,9 +388,9 @@ internal static class GameSettings
         // ---- CONTROLS ----
         Pick("CONTROLS", "GameSpeed", "Game speed", new[] { "Normal", "x2" }, new[] { 1, 2 }, () => G.Controls.GameSpeed >= 2 ? 2 : 1,
             v => G.Controls.GameSpeed = v,
-            "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. The turbo key still goes faster.", original: 0),
+            "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. The turbo key still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again.", original: 0),
         Toggle("CONTROLS", "TurboKey", "Turbo key", () => G.Controls.TurboKey, v => G.Controls.TurboKey = v,
-            "While the key left of the one key is held the game runs faster as set by Turbo speed. On a French keyboard it is the square key under Escape."),
+            "While the key left of the one key is held the game runs faster as set by Turbo speed. On a French keyboard it is the square key under Escape. Holding it while a game file is played means the achievements earned after it are not marked clean until the game file is opened again."),
         Pick("CONTROLS", "TurboSpeed", "Turbo speed", new[] { "x2", "x4", "x8" }, new[] { 2, 4, 8 }, () => G.Controls.TurboSpeed, v => G.Controls.TurboSpeed = v,
             "How much faster the game runs while the turbo key is held. Two four or eight times the normal speed. The sound plays faster too like a fast forward.", original: 1),
         Toggle("CONTROLS", "StickAsDpad", "Stick moves Link", () => G.Controls.StickAsDpad,
@@ -375,19 +403,63 @@ internal static class GameSettings
 
         // ---- SYSTEM ----
         Toggle("SYSTEM", "Autosave", "Autosave", () => G.System.Autosave, v => G.System.Autosave = v,
-            "Saves the current game when you quit and resumes it right where you were the next time the game starts."),
+            "When you quit, the exact moment you are at is kept apart from your game files (a save state), and the next start resumes right there. Your game files themselves are only written when you save in the game. Resuming this way counts as a loaded state: the achievements earned after it are not marked clean until the game file is opened again from the file select."),
         Toggle("SYSTEM", "SkipIntroOnKeypress", "Skip the intro", () => G.System.SkipIntro, v => G.System.SkipIntro = v,
             "Pressing a button during the opening story and the title sequence jumps straight to the file select screen instead of waiting."),
         Toggle("SYSTEM", "DimFlashes", "Dim flashes", () => G.System.DimFlashes, v => G.System.DimFlashes = v,
             "Softens the bright full screen flashes such as lightning like in the Virtual Console releases. Easier on the eyes."),
         DebugLine(),
-    }.Select(WithChoiceHelp).Select(WithStartChoice).ToList();
+    }.Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
+
+    // The keyboard key and the controller input of each SNES button: a screen of its own.
+    private static Setting ButtonsLine() => new Setting
+    {
+        Tab = "CONTROLS", Key = "Buttons", Label = "Change buttons", Choices = new[] { "Open" },
+        Get = () => 0, Set = v => { },
+        Run = () => UiScreens.Open(new ButtonsScreen()),
+        Help = "The keyboard key and the controller button of each Super Nintendo button, and the inputs that open the pause menu. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
+    };
+
+    // The lines that only work with another one (or a choice of another): their parent's key, or a test of their own.
+    private static Setting WithNeeds(Setting s)
+    {
+        Setting Line(string key) => All?.Find(x => x.Key == key);
+        bool On(string key) => Line(key) is { } l && l.Current != 0;
+        void Parent(params string[] keys)
+        {
+            s.IsDependent = true;
+            s.Applies = () => keys.All(On);
+            s.Needs = () => EngineTexts.OptionsNeedsLine.Format(EngineTexts.Label(Line(keys[^1])));
+        }
+        switch (s.Key)
+        {
+            case "ItemSwitchLRLimit": Parent("ItemSwitchLR"); break;
+            case "EnhWaterSurface" or "EnhWaterMist" or "EnhReflections" or "EnhSkyReflection" or "EnhWaterGlints" or "EnhCaustics":
+                Parent("EnhWater"); break;
+            case "EnhWaterFoam": Parent("EnhWater", "EnhWaterSurface"); break;
+            case "EnhAmbience": Parent("EnhLights"); break;
+            case "TurboSpeed": Parent("TurboKey"); break;
+            case "MotionSmoothing":
+                s.Applies = () => G.Display.FpsLimit == 0 || G.Display.FpsLimit > 60;
+                s.Needs = () => EngineTexts.OptionsNeedsFps.Text;
+                break;
+            case "MapNames":
+                s.Applies = () => G.Effects.WorldMap is WorldMapStyle.RealWorld or WorldMapStyle.Parchment;
+                s.Needs = () => EngineTexts.OptionsNeedsMap.Text;
+                break;
+            case "WideCamera":
+                s.Applies = () => G.Display.TallerScreen || !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
+                s.Needs = () => EngineTexts.OptionsNeedsWide.Text;
+                break;
+        }
+        return s;
+    }
 
     // The debug mode: the mod makers' tools. Turning it on is asked first: what it is for, its keys.
     private static Setting DebugLine()
     {
         var s = Toggle("SYSTEM", "DebugMode", "Debug mode", () => G.System.DebugMode, v => G.System.DebugMode = v,
-            "The tools of the mod makers: the inspector over the game, live. Always on when the game is started from a mod's project in Visual Studio.");
+            "The tools of the mod makers: the inspector over the game, live. Always on when the game is started from a mod's project in Visual Studio. While it is on, the achievements earned are not marked clean.");
         s.AskBefore = v => v != 1 ? null : DebugQuestion();
         return s;
     }

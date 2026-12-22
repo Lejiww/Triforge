@@ -29,7 +29,7 @@ These keys belong to Triforge itself, not to a Super Nintendo button.
 
 | Key | Does |
 |---|---|
-| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, **Reset**, **Quit game**. On a controller: a click of the right stick (R3). |
+| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first, with **Back** chosen). On a controller: a click of the right stick (R3). |
 | `P` | Pauses the game, and resumes it. |
 | Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo key** is on. |
 | `F1` … `F10` | Loads save state 1 … 10. |
@@ -78,15 +78,17 @@ Every connected controller is read: up to four recognised controllers, and up to
 
 The bindings are general settings of the profile, kept in its `settings.json` under `controls`. There are two ways to change them.
 
-### With the Controls mod
+### In the options
 
-The game's options have no rebinding screen of their own. The **Controls** mod (id `KeyConfig`, published apart from the game) adds one: Options, tab MODS, **Controls**. It shows the controller, and for each button its key and its controller input.
+Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, plus the pause menu, and two columns: the keyboard key and the controller input.
 
-1. Choose a button's card and confirm.
-2. Press the new key, or the new input on any controller. A key sets the button's key; anything on a controller sets its controller input.
-3. If another button had that input, the two are swapped.
+1. Choose a line and a column (`←` `→`), then confirm.
+2. Press the new key, or the new input on any controller. `Esc` cancels, and so does waiting six seconds.
+3. If another button had that input, the two are swapped and the screen says so.
 
-The same screen sets the pause menu's input (one input, or two held together), resets one button or all of them.
+`Delete` or Y clears the chosen cell. The last line, **Restore every button…**, asks first, then gives every button and the pause menu their first keys and controller inputs back. A key the game keeps for itself is refused with the reason: `Esc`, `F1` to `F12` (save states, screenshots), `P` (pause), the turbo key and `Ctrl`.
+
+When the screen is wide enough, the Super Nintendo controller is drawn beside the lines: the chosen button glows on it, and a button held lights up, so a press shows which button it is.
 
 ### By hand, in settings.json
 

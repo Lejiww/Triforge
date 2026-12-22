@@ -6,7 +6,6 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
-using Photino.NET;
 using Triforge.Launcher.Model;
 
 namespace Triforge.Launcher.Shell;
@@ -18,11 +17,11 @@ namespace Triforge.Launcher.Shell;
 /// </summary>
 internal sealed class Bridge
 {
-    private readonly PhotinoWindow _window;
-    private Process _game;
+    private readonly ILauncherWindow _window;
+    private IGameRun _game;
     private Profile _playing;
 
-    public Bridge(PhotinoWindow window) => _window = window;
+    public Bridge(ILauncherWindow window) => _window = window;
 
     /// <summary>What happens with the page's first message (the tests' --TF_BRIDGETEST): its text, once.</summary>
     public Action<string> OnReady { get; set; }
@@ -90,13 +89,13 @@ internal sealed class Bridge
             Note("answer", ex);
             json = JsonSerializer.Serialize(new { id, ok = false, data = (object)null, error = "Something went wrong." }, State.Json);
         }
-        _window.Invoke(() => _window.SendWebMessage(json));
+        _window.Send(json);
     }
 
     private void Tell(string evt, object data)
     {
         string json = JsonSerializer.Serialize(new { @event = evt, data }, State.Json);
-        _window.Invoke(() => _window.SendWebMessage(json));
+        _window.Send(json);
     }
 
     private static string Str(JsonObject a, string key) => a[key]?.GetValue<string>();
@@ -164,7 +163,7 @@ internal sealed class Bridge
             // ------------------------------------------------------------ a profile's ROM (GameData)
             case "rom.pick":
             {
-                return Chosen(Ui(() => _window.ShowOpenFile("Your A Link to the Past ROM", Documents, false, new[] { ("SNES ROM", new[] { "*.sfc", "*.smc" }) })));
+                return Chosen(_window.OpenFiles("Your A Link to the Past ROM", false, ("SNES ROM", new[] { "*.sfc", "*.smc" })));
             }
             case "rom.add":
             {
@@ -218,19 +217,19 @@ internal sealed class Bridge
 
             // ------------------------------------------------------------ the window (its own title bar)
             case "window.drag":
-                _window.Invoke(() => _window.Offset(a["dx"]!.GetValue<int>(), a["dy"]!.GetValue<int>()));
+                _window.Move(a["dx"]!.GetValue<int>(), a["dy"]!.GetValue<int>());
                 return null;
             case "window.resize":
-                _window.Invoke(() => _window.SetSize(Math.Max(1024, _window.Width + a["dw"]!.GetValue<int>()), Math.Max(700, _window.Height + a["dh"]!.GetValue<int>())));
+                _window.Grow(a["dw"]!.GetValue<int>(), a["dh"]!.GetValue<int>());
                 return null;
             case "window.minimize":
-                _window.Invoke(() => _window.SetMinimized(true));
+                _window.Minimize();
                 return null;
             case "window.maximize":
-                _window.Invoke(() => _window.SetMaximized(!_window.Maximized));
+                _window.ToggleMaximized();
                 return null;
             case "window.close":
-                _window.Invoke(() => _window.Close());
+                _window.Close();
                 return null;
 
             // ------------------------------------------------------------ the tools (each works on a whole game data)
@@ -241,7 +240,7 @@ internal sealed class Bridge
             }
             case "data.pickShared":
             {
-                return Chosen(Ui(() => _window.ShowOpenFile("A game shared with the GD Editor", Documents, false, new[] { ("Triforge game", new[] { "*" + SharedGame.Extension }) })));
+                return Chosen(_window.OpenFiles("A game shared with the GD Editor", false, ("Triforge game", new[] { "*" + SharedGame.Extension })));
             }
             case "data.addShared":
             {
@@ -380,17 +379,18 @@ internal sealed class Bridge
             case "share":
             {
                 var p = ProfileOf(a);
-                string to = Ui(() => _window.ShowSaveFile("Share the profile (its mods and settings, no game file)", Path.Combine(Documents, p.Name + ".zip"), Zip("Triforge profile")));
+                string to = _window.SaveFile("Share the profile (its mods and settings, no game file)", p.Name + ".zip", Zip("Triforge profile"));
                 if (string.IsNullOrEmpty(to))
                     return null;
                 using (var fs = File.Create(to))
                     ProfileStore.Export(p, fs);
+                _window.Saved(to);
                 return Path.GetFileName(to);
             }
             case "importProfile":
             {
                 // the file is only read here: its name and the mods it brings, shown to the player before anything is made
-                var files = Ui(() => _window.ShowOpenFile("Import a profile", Documents, false, Zip("Triforge profile")));
+                var files = _window.OpenFiles("Import a profile", false, Zip("Triforge profile"));
                 if (files == null || files.Length == 0)
                     return null;
                 ProfileStore.Shared shared;
@@ -442,7 +442,7 @@ internal sealed class Bridge
                 return ModsBridge.Details(Str(a, "id"));
             case "library.addFile":
             {
-                var files = Ui(() => _window.ShowOpenFile("Add mods to the library", Documents, true, new[] { ("Triforge mod", new[] { "*.tfmod" }) }));
+                var files = _window.OpenFiles("Add mods to the library", true, ("Triforge mod", new[] { "*.tfmod" }));
                 return files == null || files.Length == 0 ? null : ModsBridge.Offer(files, temp: false);
             }
             case "library.drop":
@@ -462,7 +462,7 @@ internal sealed class Bridge
             case "open.license":
             {
                 string file = LicenseFile(Str(a, "which")) ?? throw new InvalidOperationException("This file is not there.");
-                Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
+                GameSystem.Current.OpenText(file);
                 return null;
             }
             case "library.remove":
@@ -540,18 +540,19 @@ internal sealed class Bridge
             case "saves.export":
             {
                 var p = ProfileOf(a);
-                string to = Ui(() => _window.ShowSaveFile("Export the game files", Path.Combine(Documents, p.Name + " - game files.zip"), Zip("Game files")));
+                string to = _window.SaveFile("Export the game files", p.Name + " - game files.zip", Zip("Game files"));
                 if (string.IsNullOrEmpty(to))
                     return null;
                 using (var fs = File.Create(to))
                     Backups.Write(p, fs);
+                _window.Saved(to);
                 return Path.GetFileName(to);
             }
             case "saves.import":
             {
                 NotWhilePlaying();
                 var p = ProfileOf(a);
-                var files = Ui(() => _window.ShowOpenFile("Import game files", Documents, false, Zip("Game files")));
+                var files = _window.OpenFiles("Import game files", false, Zip("Game files"));
                 if (files == null || files.Length == 0)
                     return null;
                 using (var fs = File.OpenRead(files[0]))
@@ -563,22 +564,6 @@ internal sealed class Bridge
     }
 
     private static (string, string[])[] Zip(string name) => new[] { (name, new[] { "*.zip" }) };
-
-    private static string Documents => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
-
-    // A dialog of the system, shown from the window's thread; its answer.
-    private T Ui<T>(Func<T> show)
-    {
-        T result = default;
-        var done = new TaskCompletionSource();
-        _window.Invoke(() =>
-        {
-            try { result = show(); }
-            finally { done.SetResult(); }
-        });
-        done.Task.Wait();
-        return result;
-    }
 
     private void NotWhilePlayingProfile(Profile p)
     {
@@ -694,36 +679,27 @@ internal sealed class Bridge
             throw new InvalidOperationException(problem);
         _game = game;
         _playing = p;
-        string mode = LauncherSettings.Current.WhilePlaying;
+        string mode = GameSystem.Current.Name == "" ? LauncherSettings.Current.WhilePlaying : "stay";   // (elsewhere the game covers it)
         bool comeBack = mode == "minimize";
         if (mode == "close")
         {
-            _window.Invoke(() => _window.Close());   // the game goes on alone
+            _window.Close();   // the game goes on alone
             return State.Of(_playing, true);
         }
         if (comeBack)
-            _window.Invoke(() => _window.SetMinimized(true));
-        game.EnableRaisingEvents = true;
-        game.Exited += (_, _) =>
+            _window.Minimize();
+        game.WhenOver(() =>
         {
             _game = null;
             _playing = null;
             ProfileStore.Reload();
             if (comeBack)
-                _window.Invoke(() => _window.SetMinimized(false));
+                _window.Restore();
             Tell("state", State.Of(null, true));
-        };
+        });
         ProfileStore.Reload();
         return State.Of(_playing, true);
     }
 
-    private static void OpenFolder(string folder)
-    {
-        var psi = OperatingSystem.IsWindows() ? new ProcessStartInfo("explorer.exe", $"\"{folder}\"")
-            : OperatingSystem.IsMacOS() ? new ProcessStartInfo("open", $"\"{folder}\"")
-            : new ProcessStartInfo("xdg-open", $"\"{folder}\"");
-        psi.UseShellExecute = false;
-        try { Process.Start(psi); }
-        catch (Exception) { }
-    }
+    private static void OpenFolder(string folder) => GameSystem.Current.OpenFolder(folder);
 }

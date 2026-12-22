@@ -22,7 +22,7 @@ What plays when an achievement's card shows ([ModAchievement.Sound](ModAchieveme
 | Member | What it does |
 |---|---|
 | `void Play()` | Plays it now (to hear it in a mod's options...). |
-| `override string ToString()` |  |
+| `override string ToString()` | The sound's file, else the game's sound it is ("game:" and its numbers), else "none". |
 | `static AchievementSound File(ModContext ctx, string file)` | A sound file of the mod (.wav, .ogg, .mp3), its path in the mod's folder ("Sounds/fanfare.ogg"). |
 | `static AchievementSound Game(SoundEffect effect)` | One of the game's own sound effects, as the game plays it ([SoundEffect.Secret](SoundEffect), [SoundEffect.HeartContainer](SoundEffect), [SoundEffect.Chime](SoundEffect), [SoundEffect.ItemGet](SoundEffect)...). |
 | `static AchievementSound Parse(ModContext ctx, string text)` | From a text, as Content/achievements.json gives it: "none", "game:Secret" (a [SoundEffect](SoundEffect) by name; also "game:0x1B", channel 2, and "game:1:0x2C"), or a sound file's path in the mod's folder. |

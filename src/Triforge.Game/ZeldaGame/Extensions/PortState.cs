@@ -86,6 +86,31 @@ public static class PortState
         }
     }
 
+    /// <summary>The fields of one object (its own, not statics), written as <see cref="Capture"/> writes the statics:
+    /// a scene's PPU and DMA kept for its picture (<see cref="ScenePicture"/>).</summary>
+    internal static byte[] CaptureObject(object o)
+    {
+        var ms = new MemoryStream();
+        var w = new Writer(new BinaryWriter(ms), Roots());
+        foreach (var f in InstanceFields(o.GetType()))
+            w.Value(f.GetValue(o), f.FieldType);
+        w.Out.Flush();
+        return ms.ToArray();
+    }
+
+    /// <summary>Puts back in <paramref name="o"/> the fields <see cref="CaptureObject"/> wrote (its arrays filled in place).</summary>
+    internal static void RestoreObject(object o, byte[] data)
+    {
+        var r = new Reader(new BinaryReader(new MemoryStream(data)), Roots());
+        foreach (var f in InstanceFields(o.GetType()))
+        {
+            object now = f.GetValue(o);
+            object v = r.Value(f.FieldType, now);
+            if (!ReferenceEquals(v, now) || f.FieldType.IsValueType)
+                f.SetValue(o, v);
+        }
+    }
+
     // ---- the values: null, a value, an object (new, or one already written), an array, a list, a dictionary ----
 
     private const byte kNull = 0, kNew = 1, kSeen = 2, kRoot = 3;

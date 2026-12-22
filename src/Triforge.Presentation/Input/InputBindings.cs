@@ -160,7 +160,7 @@ internal static class InputBindings
     public static readonly InputBinding[] MenuController = (InputBinding[])DefaultMenuController.Clone();
 
     /// <summary>The pause menu's inputs held now: all of the keyboard's (one or two), or all of a controller's.</summary>
-    public static bool MenuHeld(KeyboardState kb) => AllHeld(MenuKeyboard, kb) || AllHeld(MenuController, kb);
+    public static bool MenuHeld(KeyboardState kb) => AllHeld(MenuKeyboard, kb) || AllHeld(MenuController, kb) || TouchPad.MenuHeld;
 
     private static bool AllHeld(InputBinding[] combo, KeyboardState kb)
     {
@@ -257,7 +257,7 @@ internal static class InputBindings
     /// <summary>The SNES buttons (game joypad bits) held on any controller.</summary>
     public static int ControllerBits()
     {
-        int bits = 0;
+        int bits = TouchPad.Bits;
         if (!WindowActive)
             return 0;
         for (int p = 0; p < kPads; p++)
@@ -366,6 +366,14 @@ internal static class InputBindings
     // ---------------------------------------------------------------- detecting a press (rebinding)
 
     private static HashSet<Keys> s_prevKeys = new();
+    private static readonly Queue<InputBinding> s_injected = new();
+
+    /// <summary>A test run's press (TF_PRESS): <see cref="DetectPress"/> reports it next, as if it had just been pressed.</summary>
+    public static void InjectPress(InputBinding b)
+    {
+        lock (s_injected)
+            s_injected.Enqueue(b);
+    }
     private static readonly HashSet<InputBinding> s_prevController = new();
 
     /// <summary>
@@ -386,6 +394,9 @@ internal static class InputBindings
     /// </summary>
     public static InputBinding DetectPress()
     {
+        lock (s_injected)
+            if (s_injected.Count != 0)
+                return s_injected.Dequeue();
         var found = InputBinding.None;
         var keys = new HashSet<Keys>(Microsoft.Xna.Framework.Input.Keyboard.GetState().GetPressedKeys());
         foreach (var k in keys)

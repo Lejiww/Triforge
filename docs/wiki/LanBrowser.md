@@ -25,7 +25,7 @@ The games hosted on the local network, found as their hosts announce themselves 
 
 | Member | What it does |
 |---|---|
-| `void Dispose()` |  |
+| `void Dispose()` | The same as [LanBrowser.Stop](LanBrowser). |
 | `void Start(int port = 47630)` | Starts listening for the games announced on the local network. |
 | `void Stop()` | Stops listening. |
 

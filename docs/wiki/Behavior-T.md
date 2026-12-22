@@ -16,15 +16,15 @@ A behavior for one class of actor (`Behavior<Enemy>`, `Behavior<Ancilla>`...): t
 | Member | What it does |
 |---|---|
 | `virtual void Damaged(T actor, int amount)` | Called when an actor it runs lost health (how much). |
-| `override void Damaged(Actor actor, int amount)` | The actor lost health (a creature it runs). |
+| `override void Damaged(Actor actor, int amount)` | Calls [Behavior.Damaged](Behavior-T) when the actor is a `T`; nothing otherwise. |
 | `virtual void Died(T actor)` | Called when an actor it runs began to die. |
-| `override void Died(Actor actor)` | The actor began to die (a creature it runs). |
+| `override void Died(Actor actor)` | Calls [Behavior.Died](Behavior-T) when the actor is a `T`; nothing otherwise. |
 | `virtual void Start(T actor)` | Called once when it starts running an actor. |
-| `override void Start(Actor actor)` | The first frame it runs an actor (again after another behavior ran it). |
+| `override void Start(Actor actor)` | Calls [Behavior.Start](Behavior-T) when the actor is a `T`; nothing otherwise. |
 | `virtual void Stop(T actor)` | Called once when it stops running an actor (taken away, the actor gone). |
-| `override void Stop(Actor actor)` | It no longer runs the actor: another behavior took its place, or the actor is gone. |
+| `override void Stop(Actor actor)` | Calls [Behavior.Stop](Behavior-T) when the actor is a `T`; nothing otherwise. |
 | `abstract void Update(T actor)` | One frame of an actor it runs. |
-| `override void Update(Actor actor)` | Every frame the actor is active. |
+| `override void Update(Actor actor)` | Calls [Behavior.Update](Behavior-T) when the actor is a `T`; any other actor runs the game's own behavior. |
 
 **From [Behavior](Behavior):** `Damaged()`, `Data()`, `Died()`, `From()`, `Start()`, `Stop()`, `Update()`
 

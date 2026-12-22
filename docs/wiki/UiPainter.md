@@ -13,13 +13,14 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 
 | Member | What it does |
 |---|---|
-| `float Alpha { get; set; }` |  |
+| `float Alpha { get; set; }` | The opacity everything is drawn with, 0 to 1 (1: opaque); the screens' fades set it. |
 | `float GameScale { get; }` | Window pixels per game pixel. |
 | `Rectangle GameView { get; }` | Where the game's picture is in the window (window pixels). |
-| `int Height { get; }` |  |
-| `float S { get; }` |  |
-| `double Time { get; }` |  |
-| `int Width { get; }` | The window's size, the design's scale, the screen's opacity (fades), the time in seconds. |
+| `int Height { get; }` | The window's height, pixels. |
+| `float S { get; }` | The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it. |
+| `float TextZoom { get; }` | How much bigger the text is drawn than the design's (the options' Menu text size: 1, 1.15 or 1.3 on the screens, 1 over the playing game). Lines and boxes sized from [UiPainter.LineHeight](UiPainter) grow with it. |
+| `double Time { get; }` | The screens' clock in seconds, to animate with. |
+| `int Width { get; }` | The window's width, pixels. |
 
 **Methods**
 
@@ -30,36 +31,36 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `void Check(Vector2 c, float r, Color disc, bool cross = false)` | A check mark in a disc (done), or a cross (failed). |
 | `void Circle(Vector2 c, float r, Color color)` | A crisp disc. |
 | `void Clip(Rectangle? r)` | From now on only what falls inside `r` is drawn (a scrolled panel); null: everywhere again. |
-| `void Disc(Vector2 c, float r, Color color)` |  |
+| `void Disc(Vector2 c, float r, Color color)` | A filled disc. `c`: Its center, window pixels. `r`: Its radius, pixels. `color`: Its color. |
 | `string Ellipsis(string text, float width, UiTextSize size)` | The text cut with "…" to fit a width. |
-| `void Fill(Rectangle r, Color c)` |  |
-| `SpriteFont Font(UiTextSize size)` |  |
-| `void Frame(Rectangle r, Color c, int thickness)` |  |
+| `void Fill(Rectangle r, Color c)` | A rectangle filled with a color. |
+| `SpriteFont Font(UiTextSize size)` | The font a size of text is drawn with: the title font for Large and Title, the text font for Small and Normal. |
+| `void Frame(Rectangle r, Color c, int thickness)` | A rectangle's outline, drawn inside it. `r`: The rectangle, window pixels. `c`: Its color. `thickness`: The outline's width, pixels. |
 | `bool FreshPhoto(string path, Rectangle dest)` | A picture file that may change while the game runs (a preview taken during play): loaded again when its file is newer, smoothed, cut to fill `dest` (its middle kept). False: no file there. |
 | `Vector2 GamePoint(float x, float y)` | A point of the game's 256-wide view (game pixels: the wide sides are negative / past 256, as Game.Link.ScreenX) in window pixels, e.g. to draw around Link. |
 | `void Glow(Vector2 c, float rx, float ry, Color color)` | A soft glow (an ellipse fading out) centerd at c. |
-| `float Hints(float x, float y, params (string, string)[] hints)` | Control hints along a line: pairs of a key and what it does, each key shown as the Super Nintendo pad's own button(s) (A, B, X, Y, L, R, the cross; any other as a key cap); returns the width used. |
+| `float Hints(float x, float y, params (string, string)[] hints)` | Control hints along a line: pairs of a key and what it does. The engine's keys (`EngineTexts.Keys...`: confirm, back, the directions, the tabs, the pages) are drawn as the device the player used last presses them: the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's bindings); any other key as a key cap. Returns the width used. |
 | `float HintsWidth(params (string, string)[] hints)` | The width `Hints` takes. |
 | `float Key(string key, float x, float y)` | A key or button name in a little box (control hints); returns its width. |
-| `void Line(Vector2 a, Vector2 b, float width, Color c)` |  |
-| `float LineHeight(UiTextSize size)` |  |
+| `void Line(Vector2 a, Vector2 b, float width, Color c)` | A straight line from `a` to `b`, `width` pixels wide. |
+| `float LineHeight(UiTextSize size)` | The height of a line of text of that size, window pixels. |
 | `float Logo(float x, float y, float height)` | The logo with its height `height`, its top left at (x, y); returns its width. |
-| `Vector2 Measure(string text, UiTextSize size)` |  |
+| `Vector2 Measure(string text, UiTextSize size)` | The width and height of a text of that size as drawn, window pixels (null: an empty text). |
 | `float PadButton(string b, float x, float cy, bool draw = true)` | One of the Super Nintendo pad's buttons, its left at x, centred on cy: A (red), B (yellow), X (blue), Y (green) as round buttons with their letter, L and R as grey shoulder buttons, the cross (Cross, UpDown, LeftRight: the ways lit in gold), Start and Select. Returns its width. |
 | `void Panel(Rectangle r, Color? accent = null)` | A panel: dark rounded inside, a thin golden frame (brighter with an accent). |
 | `float Paragraph(string text, float x, float y, float width, Color color, UiTextSize size = UiTextSize.Normal, int maxLines = 2147483647)` | Wrapped text in a column of the given width, at most maxLines lines; returns the height used. |
 | `Point Photo(string path, Rectangle dest, Rectangle? source = null, float alpha = 1f)` | A picture file (PNG / JPG) drawn in its true colors and smoothed (an illustration, a photo), not as pixel art: `source` is the part of the picture to show (null: all of it), stretched into `dest`. Loaded once per path. Returns the picture's size (0 x 0: none at that path). |
-| `void Pixels(int w, int h, uint[] rgba, Rectangle dest)` |  |
+| `void Pixels(int w, int h, uint[] rgba, Rectangle dest)` | Pixels (RGBA 0xAABBGGRR, alpha under 128 not drawn) of w x h, drawn enlarged into a rectangle (sharp pixels: as big as fits by a whole number, centered; the whole rectangle when it is smaller than the picture). The textures are reused from frame to frame. |
 | `void Ringed(Rectangle r)` | The chosen thing's ring: white outside, dark inside (the Triforge look). |
 | `void Round(Rectangle r, Color c, float radius)` | A rounded rectangle filled with `c` (corners of radius `radius`). |
 | `void RoundFrame(Rectangle r, Color c, float radius)` | A rounded rectangle's frame (about 1.5 pixels at the UI's scale). |
-| `float Scale(UiTextSize size)` |  |
+| `float Scale(UiTextSize size)` | How much a size's font is scaled when drawn (the design's scale times the size's own factor). |
 | `float Text(string text, float x, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text with its top left at (x, y); returns its width. |
 | `float TextCentered(string text, float cx, float y, Color color, UiTextSize size, float zoom)` | Text centerd on x, `zoom` times its size's letters (a big title); returns its height. |
 | `void TextCentered(string text, float cx, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text centerd on x. |
 | `void TextRight(string text, float right, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text with its top right at (right, y). |
 | `Rectangle Toggle(float right, float y, bool on, bool focused)` | An on / off switch with its knob, its right edge at x, centerd on y. |
 | `void Triangle(Vector2 c, int dir, float size, Color color)` | A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows). |
-| `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` |  |
+| `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that stays whole on its own line); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
 
 **Types used here:** [UiTextSize](UiTextSize)

@@ -39,6 +39,24 @@ public sealed class Overlays
             Presentation.Ui.UiScreens.DrawPaused(_spriteBatch, _gd, picture, snesWidth, snesHeight);
     }
 
+    /// <summary>The touch screen's controller (Android), over everything; its letters in the UI's font.</summary>
+    public void DrawTouchPad()
+    {
+        if (!Presentation.Input.TouchPad.Shown)
+            return;
+        Presentation.Input.TouchPad.Draw(_spriteBatch, _pixel);
+        var font = Presentation.Ui.UiTheme.TitleFont;
+        if (font == null)
+            return;
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp);
+        foreach (var (text, center, height) in Presentation.Input.TouchPad.Labels())
+        {
+            var size = font.MeasureString(text);
+            _spriteBatch.DrawString(font, text, center, Color.White * 0.8f, 0, size / 2, height / size.Y, SpriteEffects.None, 0);
+        }
+        _spriteBatch.End();
+    }
+
     // The HD map's controls, with the player's own buttons, along the bottom of the picture while its view is free.
     private void DrawMapHints(Rectangle picture, int snesWidth, int snesHeight)
     {

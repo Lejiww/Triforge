@@ -32,4 +32,4 @@ foreach (var enemy in Game.Actors.Enemies)
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | The key's [PropertyKey.Name](PropertyKey-T). |

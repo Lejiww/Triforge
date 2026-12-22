@@ -30,6 +30,22 @@ Colours measured on that picture.
 Everything square (no rounded corner) and flat (no soft shadow, no gradient). Rows 50 px high, 4 px apart, the label
 part about half the width. Hover: the row lighter (`#5C4629`); focus and the chosen thing: the white ring.
 
+## Engine menus: rules
+- Hints and key signs follow the device used last (`Input/InputDevice.cs`: keyboard, Xbox, PlayStation, Nintendo,
+  from the controller's name); `UiPainter.Hints` draws key caps or the bound controller button of each action
+  (`ControllerGlyph`, `Glyph`). `--TF_GLYPHS=keyboard|xbox|playstation|nintendo` forces one in tests.
+- Menu text size (Video, Menus: 100/115/130 %) is `UiPainter.TextZoom`, for screens only (never the HUD); every
+  layout measures text (`LineHeight`, `Measure`, `Wrap`) instead of fixed heights. Check at 1280x800 and 130 %.
+- Questions (`ConfirmScreen`): panel, section-colour title, rows; No/Back chosen first, the first 0.25 s of input
+  ignored; a timed one (Keep this display?) answers No by itself. The pause menu's two exits ask the same way.
+- Options rows: a gold square for a choice that is not the original game's, dependent lines indented and greyed
+  while their parent is off, read-only lines without arrows, the active case of two underlined in gold. The help
+  never cuts its text: the preview shrinks, then the text goes small, then the preview goes. An HD effect's preview is
+  live (marked LIVE): a moment of the game (Game/ScenePicture) drawn with the current settings by the program's own
+  renderer (Host/PreviewScenes), made once by a hidden run of the game (--TF_PREVIEWSCENE, SceneMaker) and kept in
+  saves/previews until the build or the game data change.
+- Every sub-screen says where it is (`Options › Mods › name`, `Options › Buttons`) and Back keeps the focus.
+
 ## Fonts
 Titles and tabs: a bold serif (Fraunces without its soft and wonky axes). Text: a rounded sans (Nunito).
 

@@ -23,6 +23,6 @@ The game's sheets of one kind, each by its name ([GraphicsRegistry.SpriteSheets]
 | Member | What it does |
 |---|---|
 | `GraphicsSheet Find(string name)` | A sheet by the name a data file writes (`TId`'s), or null. |
-| `IEnumerator<GraphicsSheet> GetEnumerator()` |  |
+| `IEnumerator<GraphicsSheet> GetEnumerator()` | Walks the sheets in the game's order. |
 
 **Types used here:** [GraphicsSheet](GraphicsSheet)

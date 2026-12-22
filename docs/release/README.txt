@@ -10,14 +10,15 @@ on your computer.
 
 Starting
 --------
-Windows   Launcher\TriforgeLauncher.exe (Triforge.exe opens it too).
-Linux     Launcher/TriforgeLauncher. Needs WebKitGTK (libwebkit2gtk-4.1) for the launcher's window, as most
+Windows   Launcher\TriforgeLauncher.exe (Triforge.exe opens it too), or the shortcut the setup made.
+Linux     Launcher/TriforgeLauncher. For a recent system: Ubuntu 24.04, Debian 13, Fedora 39 or later. The
+          launcher's window needs WebKitGTK and libnotify (packages libwebkit2gtk-4.1-0 and libnotify4), as most
           desktops have.
 macOS     Launcher/TriforgeLauncher. The programs are not signed: the first time, macOS asks you to allow them in
           System Settings > Privacy & Security ("Open Anyway"), or in a terminal:
           xattr -dr com.apple.quarantine <the Triforge folder>
 
-Everything stays in this folder: your profiles, saves, mods and settings. Keep it where you can write (not in
+Everything stays in this folder: your profiles, saves, mods and settings (uninstalling leaves them there). Keep it where you can write (not in
 Program Files, /opt or the Applications folder). To move Triforge, move the whole folder.
 
 No mod comes with Triforge: add the mods you download (.tfmod files) in the launcher (My mods), then install those
@@ -39,14 +40,15 @@ officielle : USA, Europe, France, Allemagne, Canada ou Japon 1.0, 1.1, 1.2) et e
 votre ordinateur.
 
 Lancer
-Windows   Launcher\TriforgeLauncher.exe (Triforge.exe l'ouvre aussi).
-Linux     Launcher/TriforgeLauncher. Demande WebKitGTK (libwebkit2gtk-4.1) pour la fenêtre du launcher, présent sur
-          la plupart des bureaux.
+Windows   Launcher\TriforgeLauncher.exe (Triforge.exe l'ouvre aussi), ou le raccourci créé par l'installation.
+Linux     Launcher/TriforgeLauncher. Pour un système récent : Ubuntu 24.04, Debian 13, Fedora 39 ou plus récent. La
+          fenêtre du launcher demande WebKitGTK et libnotify (paquets libwebkit2gtk-4.1-0 et libnotify4), présents
+          sur la plupart des bureaux.
 macOS     Launcher/TriforgeLauncher. Les programmes ne sont pas signés : la première fois, macOS demande de les
           autoriser dans Réglages Système > Confidentialité et sécurité (« Ouvrir quand même »), ou dans un
           terminal : xattr -dr com.apple.quarantine <le dossier Triforge>
 
-Tout reste dans ce dossier : profils, sauvegardes, mods et réglages. Le garder là où l'on peut écrire (pas dans
+Tout reste dans ce dossier : profils, sauvegardes, mods et réglages (la désinstallation les y laisse). Le garder là où l'on peut écrire (pas dans
 Program Files, /opt ni le dossier Applications). Pour déplacer Triforge, déplacer tout le dossier.
 
 Aucun mod n'est livré avec Triforge : ajouter les mods téléchargés (fichiers .tfmod) dans le launcher (Mes mods),

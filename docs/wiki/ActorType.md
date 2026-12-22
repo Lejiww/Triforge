@@ -19,9 +19,9 @@ What a kind of actor is, the same for all of them (every Octorok, every arrow): 
 |---|---|
 | `IBehavior Behavior { get; set; }` | The behavior of every actor of this type, run each frame one is active instead of the game's own (an actor's own [Actor.Behavior](Actor) comes first); null: the game's own. |
 | `IEnumerable<Actor> Instances { get; }` | The actors of this type there now. |
-| `abstract ActorKind Kind { get; }` |  |
+| `abstract ActorKind Kind { get; }` | What kind of actor its actors are (an enemy, a boss, a person, a weapon...). |
 | `ILook Look { get; set; }` | The look of every actor of this type, drawn in the game's place (an actor's own comes first); null: the game's picture. |
-| `abstract string Name { get; }` |  |
+| `abstract string Name { get; }` | A name to show or to log; a mod's type gives its full id ("MyMod.Slime"). |
 | `PropertyBag Properties { get; }` | The mods' own data on this type. |
 | `GameEvent<ActorEventArgs> Removed { get; }` | One of this type is gone (its slot freed or taken by another). |
 | `double Scale { get; set; }` | The size of every actor of this type (an actor's own [Actor.Scale](Actor) comes first): 1.00 the game's, 0.25 to 4; its picture and its hit box follow. |
@@ -31,6 +31,6 @@ What a kind of actor is, the same for all of them (every Octorok, every arrow): 
 
 | Member | What it does |
 |---|---|
-| `override string ToString()` |  |
+| `override string ToString()` | Its kind and name, for logs. |
 
 **Types used here:** [Actor](Actor), [ActorEventArgs](ActorEventArgs), [ActorKind](ActorKind), [GameEvent&lt;T&gt;](GameEvent-T), [IBehavior](IBehavior), [ILook](ILook), [PropertyBag](PropertyBag)
