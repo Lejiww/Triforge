@@ -39,13 +39,14 @@
     <Content Include="..\..\THIRD-PARTY-NOTICES.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The dev panel (Windows, WPF), opened by the game for a mod maker: built with the game and put beside it in
-       DevPanel\. The game does not reference it. Not in a build for another system (a release for macOS or Linux). -->
+       DevPanel\. The game does not reference it. Not in a build for another system (a release for macOS or Linux).
+       No property given with it: the solution builds it too, and would then build it twice at once, over the same files. -->
   <PropertyGroup>
     <_TfWithDevPanel Condition="'$(RuntimeIdentifier)' == '' or $(RuntimeIdentifier.StartsWith('win'))">true</_TfWithDevPanel>
   </PropertyGroup>
   <ItemGroup Condition="'$(_TfWithDevPanel)' == 'true'">
     <ProjectReference Include="..\Triforge.DevPanel\Triforge.DevPanel.csproj" ReferenceOutputAssembly="false" Private="false"
-                      SkipGetTargetFrameworkProperties="true" SetTargetFramework="TargetFramework=net9.0-windows" />
+                      SkipGetTargetFrameworkProperties="true" />
   </ItemGroup>
   <!-- The launcher (Avalonia: Windows, macOS, Linux), where the player picks a profile and manages the mods: built with
        the game and put beside it in Launcher\. The game does not reference it. -->
