@@ -72,7 +72,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
             Window!.NavigationBarContrastEnforced = false;
         BackPress.Listen(this, Back);
         const string bridge = "<script>Object.defineProperty(window,'external',{value:{sendMessage:m=>{prompt('" + kMessage + "'+m)},receiveMessage:f=>{window.__receive=f}}})</script>";
-        string page = Triforge.Launcher.Shell.Assets.Page().Replace("<html lang=\"en\">", "<html lang=\"en\" class=\"android\">")
+        string page = Triforge.Launcher.Shell.Assets.Page(phone: true)
             .Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" + bridge);
         _web.LoadDataWithBaseURL("https://launcher.triforge.invalid/", page, "text/html", "utf-8", null);
     }

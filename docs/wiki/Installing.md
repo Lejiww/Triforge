@@ -80,6 +80,10 @@ xattr -dr com.apple.quarantine /Applications/Triforge.app
    install apps: allow it, then install.
 2. Open Triforge. It is the same launcher as on a computer: give it your ROM, choose a profile, press **Play**.
 
+The launcher's pages are in the bar at the foot of the screen: **Home** (your profiles and the news), **Mods**, **Game
+data** and **Settings**. Touch a profile to open it: its mods, its options, its game files and its backups each have
+their own page. The arrow at the top, or the phone's Back gesture, goes back.
+
 The game shows a controller on the screen: the cross, A B X Y, L and R, Select and Start. The button with three bars,
 or the phone's Back gesture, opens the game's menu, whose last line goes back to the launcher. Connect a controller
 (Bluetooth or USB) and the buttons leave the screen.
@@ -103,7 +107,7 @@ What differs from a computer:
 - The GD Editor, the dedicated server and the tools for making mods are on computers only. A game made with the GD
   Editor and shared as a file is played on Android as well.
 - Your profiles are in the phone's Files app, under **Triforge** in its menu. A profile's page opens its folder there
-  (**More > Show in Files**): copy into a mod's folder the files it asks for, or copy your saves out.
+  (the three dots at the top, then **Show in Files**): copy into a mod's folder the files it asks for, or copy your saves out.
 - The HD effects ask much of a phone. If the game slows down, turn some off in the profile's options.
 - **Removing the app removes your profiles and saves**: export them first. Installing a newer `.apk` over it keeps them.
 

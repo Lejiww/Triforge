@@ -1444,7 +1444,7 @@ namespace Triforge.Snes
         public bool enhNoMath;   // dark room with HD lights: no color math (the game's darkness), the shader darkens
         /// <summary>
         /// The main screen pixel's layer (bits 0-3) and priority level (bits 8-11, 0-15, see DrawBackgrounds: sprites of
-        /// OAM priority p are 4p+2): the bytes R and G of a texel.
+        /// OAM priority p are 4p+2), its color's place in CGRAM (bits 16-23): the bytes R, G and B of a texel.
         /// </summary>
         public readonly uint[] enhInfo = new uint[kPpuXPixels * 240];
         public int EnhLayer(int i) => (int)(enhInfo[i] & 0xf);
@@ -1463,7 +1463,7 @@ namespace Triforge.Snes
                 uint layer = (uint)((main[i] >> 8) & 0xf);
                 if ((layer == 4 || layer == 6) && (main[i] & 0x8f) == 0x80 && extObjLine)
                     layer = 7;   // a mod's picture (GraphicsRegistry): told apart for the HD effects (no flame there)
-                enhInfo[o + i] = layer | (uint)(main[i] >> 12) << 8;
+                enhInfo[o + i] = layer | (uint)(main[i] >> 12) << 8 | (uint)(main[i] & 0xff) << 16;
                 int p = objBuffer[i] & 0xff;
                 if (p == 0)
                 {

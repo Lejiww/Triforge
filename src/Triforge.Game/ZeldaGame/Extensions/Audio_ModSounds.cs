@@ -121,7 +121,7 @@ public static partial class Audio
     {
         if (channels != 2)
             return;
-        float vol = Config.Instance.MsuVolume / 100f;
+        float vol = AudioMix.EffectsLevel;
         for (int v = s_voices.Count - 1; v >= 0; v--)
         {
             var (task, pos, l, r, key, bus, send) = s_voices[v];

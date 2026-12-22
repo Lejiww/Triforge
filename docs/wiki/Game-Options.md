@@ -171,7 +171,7 @@ Every option here is an enhancement drawn over the game: the game itself is not 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | World map | Original, Original HD, Real world, Parchment | Real world `*` | The map of the Light and the Dark World. **Original**: as the Super Nintendo shows it. **Original HD**: the same picture at a much higher resolution. **Real world**: the world drawn with the game's own tiles, every screen as Link sees it, slightly tilted, with clouds and their shadows. **Parchment**: the real world inked on an old parchment with a compass rose. Link, the dungeons and every mark stay where they are. |
-| Place names | Off, On the parchment, Always | On the parchment `*` | The names of the places written on the world map: in ink on the Parchment map, and with **Always** also as small labels on the Real world map. With **Map fog**, only the places Link has seen. |
+| Place names | Off, On parchment, Always | On parchment `*` | The names of the places written on the world map: in ink on the Parchment map, and with **Always** also as small labels on the Real world map. With **Map fog**, only the places Link has seen. |
 | HD zoom effects | Off, On | Off | Draws the game's other zoom and rotation effects (the title's Triforce, the ending) at a much higher resolution. |
 
 ### Water
@@ -194,7 +194,7 @@ All but **HD water** act only when **HD water** is on.
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Torches and lamps light | Off, On | Off | Torches, flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link instead of the hard cone. |
-| Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. |
+| Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. On the story's stormy night the houses are dark, the rain runs down their windows and the lightning comes in by them. |
 | Cloud shadows | Off, On | Off | The shadows of big soft clouds drift over the whole overworld. More clouds in the rain and in the Dark World. |
 | Atmosphere | Off, On | Off | Mist floats in the Lost Woods, fine rain falls during the storm, the Dark World looks colder. |
 | Soft shadows | Off, On | Off | Enemies and people that have no shadow of their own get a soft shadow under their feet. |

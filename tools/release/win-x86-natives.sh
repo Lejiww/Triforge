@@ -41,6 +41,8 @@ unzip -qo "$W/webview2.zip" -d "$W/photino/packages/Microsoft.Web.WebView2.$WV2"
 unzip -qo "$W/wil.zip" -d "$W/photino/packages/Microsoft.Windows.ImplementationLibrary.$WIL" || exit 1
 # (Photino's own Release|Win32 settings are an old leftover, a program: its x64 ones are used, a library)
 sed -i "s/=='Release|Win32'/=='Old|Win32'/; s/=='Release|x64'/=='Release|Win32'/" "$W/photino/Photino.Native/Photino.Native.vcxproj"
+# (the source files' names it keeps for its error messages: from the project's folder, not this PC's)
+sed -i 's#</ClCompile>#<AdditionalOptions>/d1trimfile:$(SolutionDir) %(AdditionalOptions)</AdditionalOptions></ClCompile>#' "$W/photino/Photino.Native/Photino.Native.vcxproj"
 VSWHERE="/c/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe"
 VS=$("$VSWHERE" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | tr -d '\r')
 [ -n "$VS" ] || { echo "Visual Studio's C++ tools were not found: Photino.Native x86 cannot be built"; exit 1; }
@@ -52,14 +54,16 @@ MSYS2_ARG_CONV_EXCL='*' "$(cygpath -u "$VS")/MSBuild/Current/Bin/MSBuild.exe" "$
 cp "$(find "$W/photino/Photino.Native/Win32" -name Photino.Native.dll | head -1)" "$OUT/" || exit 1
 cp "$W/photino/packages/Microsoft.Web.WebView2.$WV2/build/native/x86/WebView2Loader.dll" "$OUT/" || exit 1
 
-# x86 all of them (the PE header's machine: 0x14c)
-python -I - "$(cygpath -w "$OUT")" <<'PY' || exit 1
+# x86 all of them (the PE header's machine: 0x14c), and none names a folder of this PC
+python -I - "$(cygpath -w "$OUT")" "$(cygpath -w "$W")" <<'PY' || exit 1
 import glob, os, struct, sys
 for f in glob.glob(os.path.join(sys.argv[1], '*.dll')):
     b = open(f, 'rb').read(4096)
     pe = struct.unpack_from('<I', b, 0x3c)[0]
     if struct.unpack_from('<H', b, pe + 4)[0] != 0x14c:
         sys.exit(f + ': not an x86 library')
+    if sys.argv[2].lower().encode() in open(f, 'rb').read().lower():
+        sys.exit(f + ': names the folder it was built in')
 PY
 have || { echo "a library is missing in $OUT"; exit 1; }
 rm -rf "${W:?}"

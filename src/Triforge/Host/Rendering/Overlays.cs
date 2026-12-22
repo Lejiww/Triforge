@@ -27,10 +27,13 @@ public sealed class Overlays
     public void Draw(Rectangle picture, int snesWidth, int snesHeight, int speed, bool paused)
     {
         PerfCounter.OnDraw();
-        PerfCounter.Draw(_spriteBatch, _gd, picture, snesWidth, AudioIcons.Margin);
+        // (the signs of the corner, about 56 x 30 game pixels, beside the touch screen's buttons)
+        float px = (float)picture.Width / snesWidth;
+        var corner = Presentation.Input.TouchPad.ClearCorner(picture, (int)(56 * px), (int)(30 * px));
+        PerfCounter.Draw(_spriteBatch, _gd, corner, snesWidth, AudioIcons.Margin);
         int perfH = PerfCounter.ScreenHeight;
         if (!Recorder.Active)   // a trailer's rush is recorded with the music off: no crossed-out note on it
-            AudioIcons.Draw(_spriteBatch, _gd, picture, snesWidth, perfH != 0 ? perfH + 2 : 0, speed);
+            AudioIcons.Draw(_spriteBatch, _gd, corner, snesWidth, perfH != 0 ? perfH + 2 : 0, speed);
         Presentation.Ui.UiScreens.DrawHud(_spriteBatch, _gd, picture, snesWidth, snesHeight);
         DrawMapHints(picture, snesWidth, snesHeight);
         Presentation.Ui.UiScreens.Draw(_spriteBatch, _gd, picture, snesWidth, snesHeight);

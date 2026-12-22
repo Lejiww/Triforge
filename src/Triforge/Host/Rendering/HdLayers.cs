@@ -122,6 +122,7 @@ public sealed class HdLayers
     /// <summary>The HD pass's own parameters (nothing for the filters and screen effects).</summary>
     public void SetParameters(Effect fx, string technique, uint frame, int snesWidth, int snesHeight)
     {
+        fx.Parameters["Spotlight"]?.SetValue(HdScene.Spotlight ? 1f : 0f);
         switch (technique)
         {
             case "Grade":
@@ -147,6 +148,8 @@ public sealed class HdLayers
                 fx.Parameters["TorchLight"]?.SetValue(1.3f);   // the flames' light around them in a lit room
                 fx.Parameters["StormNight"]?.SetValue(HdScene.StormNight ? 1f : 0f);
                 fx.Parameters["Lightning"]?.SetValue(HdScene.Lightning);
+                fx.Parameters["StormTime"]?.SetValue((float)(HdScene.Frame % 216_000 / 60.0));   // the water on the panes
+                fx.Parameters["WorldOrigin"]?.SetValue(new Vector2(HdScene.WorldLeft % 4096, HdScene.WorldTop % 4096));
                 break;
             case "Water":
             {
@@ -179,7 +182,8 @@ public sealed class HdLayers
         fx.Parameters["GradeSaturation"].SetValue(Presentation.Hd.GradeFx.Saturation);
         // the story's stormy night outdoors (HdScene.StormOutside): a real night, Link's lamp lighting his way if he has it
         bool storm = HdScene.StormOutside();
-        // a strike shows the world for an instant in its own colors, cold, before the night falls back
+        fx.Parameters["StormCold"]?.SetValue(storm ? 0.75f : 0f);
+        // a strike shows the world for an instant, cold and white, before the night falls back
         float darkness = Math.Max(Presentation.Hd.GradeFx.Darkness, storm ? HdScene.kStormDarkness * (1f - Math.Min(_stormFlash * 1.6f, 0.85f)) : 0f);
         float lamp = storm && Ram.link_item_torch != 0 ? Math.Max(Presentation.Hd.GradeFx.LightRadius, 44f) : Presentation.Hd.GradeFx.LightRadius;
         fx.Parameters["GradeDarkness"].SetValue(Math.Clamp(darkness, 0f, 5f));

@@ -38,8 +38,11 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) was made for keys and a pointer: it is
   drawn between two columns of buttons (`TouchPad.Column`), and a tap or a drag in it is a click or the wheel. The retro
   screens keep the pad over them, as the game.
-- **The launcher's page on a phone**: `ui/app.css`, "A PHONE OR A TABLET" (`html.android`), portrait and landscape;
-  `onPhone()` in `app.js` for the words and the menu at the foot. The app gives the page the system bar's height (`--sb`).
+- **The launcher's page on a phone**: `ui/phone.js` (its pages) and `ui/phone.css` (`html.android`), put in the page by
+  `Assets.Page(phone: true)` and in no other system's. The state, the words and what the buttons do stay `app.js`'s. One
+  column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a
+  page opened from another has its way back at the top (`phOpen`, `phBack`: the phone's Back too), a choice comes up from the
+  bottom (`phSheet`). The app gives the page the system bar's height (`--sb`).
 - **The files, for the player**: `FilesProvider` shows the profiles, and nothing else, in the phone's Files app.
 - **The icon**: `python tools/scripts/make_android_icon.py` (an adaptive icon: background, foreground, monochrome).
 - **Leaving**: a game has no window to close there. `TriforgeEngine.Ended` closes the screen once everything is saved.

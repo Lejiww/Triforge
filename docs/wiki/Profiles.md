@@ -44,7 +44,7 @@ Under it, one bar:
 | In the bar | What it does |
 |---|---|
 | **Game data** | The game data this profile plays. The list chooses another one, and ends with **+ Add game data…** and **Add a shared game…**. See [Game data](Game-Data). |
-| **Play** | Starts the game with this profile. The line beside it says what Play continues, for example "Continue LINK, File 1", or "No game file yet: a new adventure starts." |
+| **Play** | Starts the game with this profile. The line beside it says which game file was played last, for example "Last game: file 1 “LINK”", or "No game file yet: a new adventure starts." |
 | **Back up** | Makes a copy of the profile's game files now. |
 | **More** | **Duplicate**, **Share…**, **Export the game files…**, **Import game files…**, **Open the folder** (**Show in Finder** on macOS, **Show in Files** on Android), **Delete this profile…**. |
 
@@ -56,6 +56,9 @@ Then four tabs:
 | **Mods** | The profile's mods: turning them on and off, updating, removing. See [Installing and updating mods](Installing-Mods#a-profiles-mods). |
 | **Achievements** | See [Achievements](Achievements). |
 | **Game options** | The game's options for this profile. See [Game options](Game-Options). |
+
+On Android the page has no tabs: under **Play**, one line opens each of these parts, and the three dots at the top hold
+what **More** holds here.
 
 Backups, exporting and importing game files are described in [Saves and backups](Saves-and-Backups).
 

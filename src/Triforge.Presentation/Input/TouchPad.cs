@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -213,6 +214,25 @@ internal static class TouchPad
             yield return (Part.Fast, Around(s_fast, s_fastRadius));
     }
 
+    /// <summary>
+    /// The room left at the top right of the picture for signs of that size (window pixels): the picture itself, or the
+    /// picture moved left past the buttons that stand there.
+    /// </summary>
+    public static Rectangle ClearCorner(Rectangle picture, int width, int height)
+    {
+        if (!Shown)
+            return picture;
+        int right = picture.Right;
+        for (bool again = true; again;)
+        {
+            again = false;
+            foreach (var (_, box) in Parts())
+                if (box.Intersects(new Rectangle(right - width, picture.Y, width, height)))
+                    (right, again) = (box.X, true);
+        }
+        return right - width > picture.Center.X ? new Rectangle(picture.X - (picture.Right - right), picture.Y, picture.Width, picture.Height) : picture;
+    }
+
     /// <summary>Moves a part (the player's finger, window pixels) and keeps it so.</summary>
     public static void Move(Part part, Vector2 by)
     {
@@ -245,6 +265,24 @@ internal static class TouchPad
     private static int s_free = -1;
     private static bool s_wasShown;
 
+    // A finger down and up between two updates is gone before the fingers are read: the system tells of each one ended
+    // (Ended), and those never seen here count as a touch of one update.
+    private static readonly ConcurrentQueue<(Vector2 At, long Down)> s_ended = new();
+    private static readonly List<(Vector2 At, long When)> s_seen = new();
+    private static bool s_letGo;   // (the free finger was one of them: let go at the next update)
+
+    /// <summary>A finger just lifted: where it came down (0 to 1 across the window and down it), when it did (Environment.TickCount64).</summary>
+    public static void Ended(Vector2 at, long down)
+    {
+        if (Environment.TickCount64 - down < 1000)
+            s_ended.Enqueue((at, down));
+    }
+
+    // What was pressed stays held until the game has read it: its frames follow its own clock, not each update has one.
+    private const int kBriefMs = 34;
+    private static int s_brief, s_briefUpdates;
+    private static long s_briefFrom;
+
     /// <summary>Reads the fingers (once an update); the window's size in pixels. Needed: the pad shows whatever the player chose (the mods' loading asks something).</summary>
     public static void Update(int width, int height, bool needed = false)
     {
@@ -276,6 +314,36 @@ internal static class TouchPad
         bool pad = Shown && !Editing;
         var finger = Finger with { Pressed = false, Released = false };
         bool sawFree = false, sawCross = false;
+        if (s_letGo)
+            finger = finger with { Down = false, Released = true };
+        s_letGo = false;
+        var ended = new List<(Vector2 At, long Down)>();
+        while (s_ended.TryDequeue(out var e))
+            ended.Add((e.At * new Vector2(width, height), e.Down));
+
+        void Tapped(Vector2 p)   // (a button's own doing when a finger comes down on it)
+        {
+            if (s_fastRadius > 0 && Vector2.Distance(p, s_fast) < s_fastRadius * 1.35f)
+            {
+                FastForward = !FastForward;
+                Pressed?.Invoke();
+            }
+        }
+        void Hold(Vector2 p)
+        {
+            menu |= Grown(s_menu, 1.2f).Contains(p);
+            // the nearest button: a finger between two presses only one
+            int best = 0;
+            float bestFar = float.MaxValue;
+            foreach (var b in s_buttons)
+            {
+                float f = Vector2.Distance(p, b.Center) / b.Radius;
+                if (f < 1.35f && f < bestFar)
+                    (best, bestFar) = (b.Bit, f);
+            }
+            bits |= best;
+        }
+
         var touches = TouchPanel.GetState();
         foreach (var t in touches)
         {
@@ -285,16 +353,16 @@ internal static class TouchPad
             {
                 if (up)
                     continue;
+                s_seen.Add((p, Environment.TickCount64));
+                if (s_seen.Count > 32)
+                    s_seen.RemoveAt(0);
                 role = !pad ? Role.Free : OnCross(p) ? Role.Cross : OnPad(p) ? Role.Pad : Role.Free;
                 if (role == Role.Cross && s_fingers.ContainsValue(Role.Cross))
                     role = Role.Pad;
                 if (role == Role.Cross && Set.FollowThumb && Column == 0)
                     s_dpad = Vector2.Clamp(p, new Vector2(s_dpadRadius * 0.6f), new Vector2(width, height) - new Vector2(s_dpadRadius * 0.6f));
-                if (role == Role.Pad && s_fastRadius > 0 && Vector2.Distance(p, s_fast) < s_fastRadius * 1.35f)
-                {
-                    FastForward = !FastForward;
-                    Pressed?.Invoke();
-                }
+                if (role == Role.Pad)
+                    Tapped(p);
                 if (role == Role.Free && s_free < 0)
                 {
                     s_free = t.Id;
@@ -318,18 +386,24 @@ internal static class TouchPad
                 bits |= Ways(p);
             }
             else if (role == Role.Pad)
+                Hold(p);
+        }
+        foreach (var (p, down) in ended)
+        {
+            int seen = s_seen.FindIndex(s => s.When >= down && Vector2.Distance(s.At, p) < 60 * Density);
+            if (seen >= 0)
+                s_seen.RemoveAt(seen);
+            else if (pad && OnCross(p))
+                bits |= Ways(p);
+            else if (pad && OnPad(p))
             {
-                menu |= Grown(s_menu, 1.2f).Contains(p);
-                // the nearest button: a finger between two presses only one
-                int best = 0;
-                float bestFar = float.MaxValue;
-                foreach (var b in s_buttons)
-                {
-                    float f = Vector2.Distance(p, b.Center) / b.Radius;
-                    if (f < 1.35f && f < bestFar)
-                        (best, bestFar) = (b.Bit, f);
-                }
-                bits |= best;
+                Tapped(p);
+                Hold(p);
+            }
+            else if (s_free < 0)
+            {
+                finger = new FingerState(true, true, false, p, p, false);
+                s_letGo = true;
             }
         }
         if (touches.Count == 0)
@@ -343,11 +417,20 @@ internal static class TouchPad
         if (!sawCross)
             s_dpad = s_dpadHome;
         Finger = finger;
-        if ((bits & ~Bits) != 0 || menu && !MenuHeld && pad)
+        int fresh = bits & ~Bits;
+        if (fresh != 0 || menu && !MenuHeld && pad)
             Pressed?.Invoke();
-        Bits = bits;
+        if (!pad || ++s_briefUpdates >= 2 && Environment.TickCount64 - s_briefFrom >= kBriefMs)
+            s_brief = 0;
+        if (sawCross)
+            s_brief &= bits | ~kCross;   // (a thumb sliding on the cross: only where it is now)
+        if (fresh != 0)
+            (s_brief, s_briefUpdates, s_briefFrom) = (s_brief | fresh, 0, Environment.TickCount64);
+        Bits = bits | s_brief;
         MenuHeld = menu;
     }
+
+    private static readonly int kCross = BitOf(SnesButton.Up) | BitOf(SnesButton.Down) | BitOf(SnesButton.Left) | BitOf(SnesButton.Right);
 
     // The cross: eight ways, from its centre. A finger that began on it goes on, however far it slides; under the thumb,
     // the cross comes along.

@@ -1,0 +1,163 @@
+/* =====================================================================================================================
+   THE PHONE AND THE TABLET (Android; <html class="android">, the pages of phone.js): the Triforge look of app.css on one
+   column, for fingers. The four pages are at the bottom, where the thumb is (at the left when the screen is wider than
+   high). A page's title and its way back stay at the top; choices come up from the bottom. Nothing scrolls sideways.
+   --sb: the room the system keeps at the bottom (its gesture bar), given by the app. No rule with :hover applies there
+   (app.js takes them out).
+   ===================================================================================================================== */
+.android { --sb: 0px; --edge: 16px; --press: #6a5231; }
+.android .grip, .android .titlebar { display: none; }
+.android body { -webkit-tap-highlight-color: transparent; touch-action: manipulation; overscroll-behavior: none; font-size: 15.5px; }
+.android:not(.keys) :focus-visible:not(input, textarea) { outline: none; }   /* (the ring: only while a controller or a keyboard moves the focus) */
+.android:not(.keys) :is(input, textarea):focus { outline: none; }            /* (a field touched: its gold edge says it) */
+.android input[type=text], .android textarea { font-size: 16px; }
+.android input[type=text] { width: 100%; min-height: 48px; padding: 10px 14px; }
+.android .btn { min-height: 48px; padding: 10px 18px; font-size: 15.5px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.android .btn svg { width: 20px; height: 20px; flex: none; }
+.android .btn.wide { display: flex; width: 100%; margin-top: 12px; }
+.m-body > .btn.wide + .m-lines, .m-lines + .m-lines { margin-top: 12px; }
+.android .btn:active, .android .tgl:active, .android .seg2 button:active { filter: brightness(1.25); }
+.android .play:active, .android .btn.gold:active, .android .m-ib.gold:active { filter: brightness(.86); }
+.android .chip { font-size: 12px; padding: 2px 8px; white-space: normal; }
+.android .flag { width: 27px; height: 18px; border-radius: 0; }
+
+/* the frame: the page over the bar */
+.android .body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.android .main { grid-row: 1; padding: 0; overscroll-behavior: contain; scrollbar-width: none; } .android .main::-webkit-scrollbar { display: none; }
+.android .nav { grid-row: 2; flex-direction: row; padding: 0 0 var(--sb); box-shadow: none; overflow: hidden; }
+.android .nav button { flex: 1 1 0; min-width: 0; height: 60px; padding: 0 2px; flex-direction: column; justify-content: center; gap: 3px; font: 700 12px/1.1 Nunito, sans-serif; }
+.android .nav button svg { display: block; width: 24px; height: 24px; }
+.android .nav button:active { background: #00000022; } .android .nav button.on:active { background: var(--tabon); }
+.android.typing .nav { display: none; }                      /* (the keyboard is up: its room is for the page) */
+.android .main.fwd > * { animation: m-fwd .18s ease-out; } .android .main.back > * { animation: m-back .18s ease-out; }
+@keyframes m-fwd { from { transform: translateX(28px); opacity: 0; } } @keyframes m-back { from { transform: translateX(-28px); opacity: 0; } }
+
+/* a page */
+.m-page { min-height: 100%; }
+.m-top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 4px; min-height: 60px; padding: 6px 8px 6px 4px; background: var(--bg); border-bottom: 2px solid var(--frame); }
+.m-top.root { padding-left: var(--edge); }
+.m-top .tt { flex: 1; min-width: 0; } .m-top h1 { font-size: 21px; line-height: 1.2; overflow-wrap: anywhere; } .m-top.root h1 { font-size: 24px; }
+.m-top small { display: block; font-size: 13px; line-height: 1.3; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.m-top .saved { font-size: 13px; padding-right: 8px; }
+.m-ib { width: 48px; height: 48px; flex: none; display: grid; place-items: center; color: var(--txt); } .m-ib svg { width: 24px; height: 24px; }
+.m-ib:active { background: var(--row); } .m-ib:disabled { opacity: .45; }
+.m-ib.gold { background: var(--gold); color: var(--goldtxt); }
+.m-body { padding: 14px var(--edge) 28px; }
+.m-body > * + .sec, .m-lines + .sec, .m-sets + .sec { margin-top: 26px; }
+.m-sec { font-size: 18px; margin: 0 0 10px; }
+.m-say { font-size: 14px; line-height: 1.5; margin: 12px 2px; }
+.m-page .loading { padding: 34px 2px; }
+.m-none { display: grid; gap: 12px; justify-items: stretch; text-align: center; max-width: 420px; margin: 0 auto; padding: 34px 0; }
+.m-none h1, .m-none h2 { font-size: 21px; } .m-none .logo { width: min(260px, 80%); margin: 0 auto 10px; }
+.m-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; } .m-duo .btn { padding: 10px 8px; }
+.m-home .m-two > div + div, .m-two > div + div { margin-top: 26px; }
+
+/* lines: each opens something */
+.m-lines { display: grid; gap: 4px; }
+.m-line { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 9px 12px 9px 14px; background: var(--row); color: var(--txt); text-align: left; }
+.m-line:active { background: var(--press); }
+.m-line .ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; color: var(--sec); } .m-line .ic svg { width: 25px; height: 25px; }
+.m-line .tx { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; } .m-line b { font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.m-line small { max-width: 100%; font-size: 13.5px; line-height: 1.35; color: var(--mut); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.m-line small .bar { width: 130px; }
+.m-line .nx, .m-line > svg { width: 20px; height: 20px; flex: none; color: var(--mut); } .m-line > .flag, .m-line .ic .flag { width: 27px; height: 18px; }
+.m-line .mr { width: 24px; color: var(--mut); } .m-line .mr svg { width: 22px; height: 22px; }
+.m-line.quiet { min-height: 48px; background: none; color: var(--sec); } .m-line.quiet:active { background: var(--row); }
+.m-line.red, .m-line.red .ic { color: var(--danger); }
+.m-line.on { background: var(--rowsel); box-shadow: inset 4px 0 0 var(--gold); } .m-line.on small { color: #d9d1be; } .m-line .ck { width: 24px; height: 24px; flex: none; color: var(--gold); }
+.m-line .fl, .m-ver .fl { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; } .m-line .tx > .chip { margin-top: 5px; } .m-line .chip, .m-ver .chip { background: var(--val); }
+.m-line.prof { padding: 0 10px 0 0; } .m-line.prof .m-pic { width: 92px; align-self: stretch; min-height: 64px; flex: none; }
+.m-line.mod .ic { width: 46px; height: 46px; } .m-line .noic { background: #f2c17d22; }
+.m-line.mod.off .ic, .m-line.mod.off .tx { opacity: .55; }
+.m-line .d { margin-top: 3px; font-size: 13.5px; line-height: 1.4; color: #dcd5c4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.m-line .tgl { width: 52px; height: 30px; border-radius: 0; background: var(--val); box-shadow: inset 0 0 0 2px #6b5636; } .m-line .tgl::after { top: 5px; left: 5px; width: 20px; height: 20px; border-radius: 0; background: var(--mut); }
+.m-line .tgl::before { content: ""; position: absolute; inset: -12px; } .m-line .tgl.on { background: var(--gold); box-shadow: none; } .m-line .tgl.on::after { left: 27px; background: #fff; }
+.m-news { display: grid; gap: 3px; width: 100%; padding: 12px 14px; background: var(--row); color: var(--txt); text-align: left; } button.m-news:active { background: var(--press); }
+.m-news .k { font-size: 12.5px; color: var(--sec); font-weight: 700; } .m-news b { font-size: 16px; line-height: 1.3; } .m-news .d { font-size: 14px; line-height: 1.45; color: var(--mut); }
+
+/* the picture of a profile, its name on it, Play under it */
+.m-pic { position: relative; overflow: hidden; } .m-pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.m-cover { position: relative; height: clamp(190px, 30vh, 280px); overflow: hidden; border-bottom: 2px solid var(--frame); }
+.m-cover .m-pic.full { position: absolute; inset: 0; } .m-cover .shade { position: absolute; inset: 0; background: linear-gradient(0deg, #21190f 0%, #21190fcc 26%, #21190f22 62%, #21190f66 100%); }
+.m-home .m-cover .shade { background: linear-gradient(0deg, #21190f 0%, #21190fcc 26%, #21190f00 58%), linear-gradient(180deg, #21190fe6 0, #21190fb3 46px, #21190f00 96px); }
+.m-cover .logo { position: absolute; left: var(--edge); top: 14px; height: 30px; }
+.m-cover .on { position: absolute; left: var(--edge); right: var(--edge); bottom: 12px; } .m-cover .hello { font-size: 14px; color: var(--sec); font-weight: 700; }
+.m-cover h1 { font-size: 27px; line-height: 1.2; overflow-wrap: anywhere; } .m-cover h1 button { font: inherit; color: inherit; display: inline-flex; align-items: center; gap: 6px; text-align: left; } .m-cover h1 svg { width: 22px; height: 22px; color: var(--mut); flex: none; }
+.m-cover small { display: block; margin-top: 2px; font-size: 14px; color: #e4dccb; }
+.m-ib.over { position: absolute; z-index: 2; top: 10px; left: 10px; background: #231b11d9; } .m-ib.over.r { left: auto; right: 10px; } .m-ib.over:active { background: var(--rowsel); }
+.m-go { padding: 14px var(--edge) 4px; } .android .m-go .play { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 60px; font-size: 22px; }
+.m-go .cont { margin-top: 10px; font-size: 14px; color: var(--mut); text-align: center; } .m-go .cont:empty { display: none; } .m-go .cont b { color: var(--txt); }
+
+/* settings: a name, and what it is set to at its right */
+.m-sets { display: grid; gap: 4px; }
+.m-set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(124px, 42%); align-items: stretch; width: 100%; min-height: 54px; background: var(--row); color: var(--txt); text-align: left; }
+.m-set:has(> .seg2) { grid-template-columns: minmax(0, 1fr) 124px; } .m-set:not(:has(> .seg2, > .val)) { grid-template-columns: minmax(0, 1fr); }
+.m-set .lab { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 8px 12px 8px 14px; text-align: left; min-width: 0; } .m-set b { font-weight: 600; line-height: 1.3; }
+.m-set small { font-size: 13px; line-height: 1.35; color: var(--mut); }
+.m-set .val { display: flex; align-items: center; gap: 6px; margin: 2px; padding: 6px 8px 6px 12px; background: var(--val); font-weight: 600; line-height: 1.25; } .m-set .val span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .m-set .val svg { width: 18px; height: 18px; flex: none; color: var(--mut); }
+.m-set .seg2 { margin: 2px; width: auto; } button.m-set:active, .m-set .lab:active { background: var(--press); } .m-set:disabled { opacity: .55; }
+.m-set .dot { display: inline-block; width: 8px; height: 8px; margin-left: 8px; background: var(--gold); vertical-align: 1px; }
+.m-sets .m-sec { margin-top: 22px; } .m-sets .m-sec:first-child { margin-top: 0; } .m-sets .m-sec { margin-bottom: 6px; }
+
+/* two or three cases side by side */
+.m-cases { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 3px; margin-bottom: 14px; background: var(--val); border: 2px solid var(--frame); }
+.m-cases button { min-height: 44px; color: var(--mut); font-weight: 600; } .m-cases button.on { background: #574126; color: #fff6db; font-weight: 700; box-shadow: inset 0 -3px 0 var(--gold); }
+.m-lines + .m-cases { margin-top: 12px; } .m-body > input { margin-bottom: 12px; }
+.m-find { display: flex; gap: 8px; margin-bottom: 12px; } .m-find input { flex: 1; min-width: 0; } .m-find .btn { flex: none; max-width: 45%; padding: 10px 14px; }
+
+/* what each page holds */
+.android .pf-files { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-bottom: 26px; } .android .pf-file { min-height: 0; border-radius: 0; } .android .pf-file .no { font-size: 13px; } .android .pf-file .nm { font-size: 20px; } .android .pf-file .meta { font-size: 13.5px; }
+.android .pf-file.empty { display: flex; justify-content: space-between; padding: 14px 16px; } .android .pf-file .tag { border-radius: 0; font-size: 12px; } .android .pf-file .marks span { border-radius: 0; }
+.m-notes { display: flex; flex-direction: column; } .m-notes .m-body { flex: 1; display: flex; padding-bottom: 16px; } .android #notes { flex: 1; width: 100%; min-height: 220px; padding: 14px; resize: none; }
+.m-pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 4px 0 16px; } .android .m-pics .cov { height: auto; aspect-ratio: 16 / 10; border-radius: 0; opacity: 1; } .android .cov span { left: 0; right: 0; bottom: 0; padding: 14px 8px 5px; font-size: 13px; text-align: left; background: linear-gradient(0deg, #000b, transparent); }
+.m-pics .shot img { display: block; width: 100%; image-rendering: pixelated; }
+.m-sum { display: flex; align-items: center; gap: 16px; margin: 2px 0 14px; } .m-sum b { display: block; font: 700 21px/1.2 Fraunces, serif; } .m-sum small { font-size: 13px; } .m-sum .ring span { font-size: 17px; } .m-lines + .m-cases, .m-sum + .m-cases { margin-top: 0; } .m-sum ~ .m-lines + .m-cases { margin-top: 12px; }
+.m-line.ach { align-items: flex-start; } .m-line.ach:active { background: var(--row); } .m-line .tri { width: 30px; height: 27px; margin-top: 3px; } .m-line.ach.lock b { color: #cfc7b4; } .m-line.ach small { -webkit-line-clamp: 4; }
+.m-line .when { margin-top: 4px; font-size: 12.5px; color: var(--sec); } .android .m-line .prog { flex-direction: row; align-items: center; gap: 10px; margin-top: 6px; font-size: 12.5px; color: var(--mut); } .m-line .prog .bar { width: 130px; margin: 0; }
+.m-banner { display: block; width: calc(100% + 2 * var(--edge)); max-width: none; margin: -14px calc(-1 * var(--edge)) 14px; max-height: 190px; object-fit: cover; }
+.m-id { display: flex; gap: 14px; align-items: center; } .m-id .ic { width: 68px; height: 68px; flex: none; } .m-id b { font: 700 21px/1.25 Fraunces, serif; } .m-id small { display: block; font-size: 14px; color: var(--mut); } .m-id .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.m-page .desc { margin: 16px 0; line-height: 1.55; white-space: pre-line; } .m-page .notice { margin: 12px 0; font-size: 14px; }
+.m-kv { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 9px 10px; margin: 0 2px 14px; } .m-kv dt { color: var(--mut); } .m-kv dd { margin: 0; overflow-wrap: anywhere; }
+.m-ver { padding: 14px; margin-bottom: 8px; background: var(--row); } .m-ver .vh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; } .m-ver .vh b { font-size: 17px; } .m-ver small { color: var(--mut); font-size: 13px; }
+.m-ver .changes { margin: 10px 0 0; font-size: 14px; line-height: 1.55; white-space: pre-line; color: #dcd5c4; } .m-ver .btn { width: 100%; margin-top: 12px; background: var(--rowsel); }
+.m-about { display: flex; align-items: center; gap: 14px; margin: 4px 2px 14px; } .m-about img { height: 34px; } .m-about small { display: block; font-size: 13px; }
+.android .upd { font-size: 14px; margin-bottom: 16px; flex-wrap: wrap; } .android .upd span { flex: 1 1 150px; } .android .upd .btn { min-height: 44px; }
+
+/* sheets and dialogs: from the bottom, all the width */
+.android .dlg-bg { place-items: end center; backdrop-filter: none; background: #0d0704b3; }
+.android .dlg, .android .onb-over .onb-card { width: 100%; max-width: 560px; max-height: calc(100dvh - 40px); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 20px var(--edge) calc(18px + var(--sb)); border-width: 3px 0 0; border-color: var(--bar); box-shadow: none !important; transition: transform .16s; animation: m-up .2s ease-out; }
+.android.typing .dlg { padding-bottom: 18px; }
+@keyframes m-up { from { transform: translateY(60px); opacity: 0; } }
+.android .dlg h2 { font-size: 20px; line-height: 1.25; overflow-wrap: anywhere; } .android .dlg p { font-size: 14.5px; line-height: 1.5; }
+.android .dlg .btns { gap: 8px; } .android .dlg .btns .btn { flex: 1 1 0; }
+/* a long text (the licenses): only the text scrolls, its title and its button always there */
+.android .dlg:has(> .ltext) { display: flex; flex-direction: column; overflow: hidden; } .android .dlg > .ltext { flex: 0 1 auto; min-height: 60px; max-height: none; } .android .dlg:has(> .ltext) > :not(.ltext) { flex: none; }
+.m-sheet .dlg { padding-top: 10px; } .m-sheet .grab { width: 44px; height: 4px; margin: 0 auto 14px; background: var(--bar); }
+.m-sheet .m-lines { margin: 0 calc(-1 * var(--edge) + 8px); } .m-sheet .m-line { min-height: 56px; } .m-sheet .m-line small { -webkit-line-clamp: 4; } .m-sheet .gap { height: 6px; }
+.m-scale { display: grid; gap: 6px; padding: 4px 0 10px; } .m-scale output { font: 700 26px/1.2 Fraunces, serif; color: var(--gold); text-align: center; }
+.m-scale input { -webkit-appearance: none; appearance: none; width: 100%; height: 48px; margin: 0; background: linear-gradient(90deg, var(--gold) var(--f, 50%), var(--row) var(--f, 50%)) center / 100% 8px no-repeat; }
+.m-scale input::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 38px; background: #fff6db; border: 3px solid var(--goldtxt); outline: 2px solid var(--gold); }
+.android .dlg .list { max-height: 50dvh; } .android .dlg .list button { min-height: 52px; align-items: center; gap: 10px; border-radius: 0; }
+.android .irow { min-height: 56px; border-radius: 0; } .android .irow .nm { font-size: 15.5px; } .android .irow .meta { font-size: 13px; } .android .irow .box { width: 26px; height: 26px; border-radius: 0; }
+.android .romdrop { flex-wrap: wrap; border: 0; border-radius: 0; } .android .romdrop > div:nth-child(2) { font-size: 14.5px; } .android .romdrop .btn { flex: 1 1 100%; }
+.android .toast { bottom: calc(76px + var(--sb)); width: max-content; max-width: calc(100vw - 32px); text-align: center; border-radius: 0; }
+
+/* the first start */
+.android .screen.onb { padding: 0; min-height: 100%; } .android .onb-card { width: 100%; max-width: 560px; padding: 22px var(--edge); border: 0; }
+.android .onb-drop { padding: 20px 14px; border: 0; border-radius: 0; } .android .onb-drop .btn { width: 100%; min-height: 56px; font-size: 17px; }
+.android .onb-name input { flex: 1; width: auto; min-width: 0; } .android .onb-steps > div { font-size: 14.5px; }
+
+/* wider than high, or a tablet: the bar at the left, the page in two halves where it holds two things */
+@media (min-width: 600px) {
+  .android .body { grid-template-columns: 84px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .android .nav { grid-row: 1; grid-column: 1; flex-direction: column; padding: 0 0 var(--sb); } .android .nav button { flex: 0 1 76px; width: 100%; }
+  .android .main { grid-row: 1; grid-column: 2; }
+  .m-body { max-width: 760px; margin: 0 auto; padding-bottom: calc(28px + var(--sb)); }
+  .m-body.m-two, .m-body:has(> .m-two) { max-width: 1100px; } .m-body.m-two, .m-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; align-items: start; } .m-two > div + div, .m-home .m-two > div + div { margin-top: 0; }
+  .m-first { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(250px, 1fr); border-bottom: 2px solid var(--frame); } .m-cover { height: clamp(170px, 48vh, 300px); border-bottom: 0; } .m-go { align-self: center; padding: 14px 20px; }
+  .m-cover .shade, .m-home .m-cover .shade { background: linear-gradient(0deg, #21190f 0%, #21190fcc 30%, #21190f00 64%), linear-gradient(270deg, #21190f 0%, #21190f00 22%), linear-gradient(180deg, #21190fcc 0, #21190f00 72px); }
+  .android .pf-files { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+  .android .toast { bottom: calc(20px + var(--sb)); }
+}
+@media (min-width: 600px) and (max-height: 480px) { .m-top { min-height: 52px; padding-top: 2px; padding-bottom: 2px; } .m-cover .logo { height: 24px; } }
+@media (min-width: 900px) and (min-height: 600px) { .m-cover { height: 320px; } .m-body { padding-top: 22px; } }

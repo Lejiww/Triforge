@@ -36,7 +36,7 @@ public sealed class HdPrep
     private readonly VertexPositionColorTexture[] _quad = new VertexPositionColorTexture[4];
     private static readonly short[] kQuadIndices = { 0, 1, 2, 2, 1, 3 };
     private readonly Vector4[] _shadows = new Vector4[HdScene.kMaxShadows];
-    private readonly Vector4[] _windows = new Vector4[HdScene.kMaxWindows];
+    private readonly Vector4[] _windows = new Vector4[HdScene.kMaxWindows], _glass = new Vector4[HdScene.kMaxWindows];
     private readonly Vector4[] _waterColors = new Vector4[HdScene.kMaxWaterColors];
     private readonly Vector4[] _mirrors = new Vector4[HdScene.kMaxMirrors];
     private readonly float[] _mirrorGaps = new float[HdScene.kMaxMirrors];
@@ -230,10 +230,14 @@ public sealed class HdPrep
         for (int i = 0; i < HdScene.Windows.Count && i < _windows.Length; i++)
             _windows[i] = new Vector4(HdScene.Windows[i].X, HdScene.Windows[i].Y, HdScene.Windows[i].Dx, HdScene.Windows[i].Dy);
         p["Windows"]?.SetValue(_windows);
+        for (int i = 0; i < _glass.Length; i++)
+            _glass[i] = new Vector4(i < HdScene.Glass.Count ? HdScene.Glass[i] : -1, 0, 0, 0);
+        p["Glass"]?.SetValue(_glass);
         p["WindowCount"]?.SetValue((float)HdScene.Windows.Count);
         p["SunLight"]?.SetValue(HdScene.WindowLight);
         p["Storm"]?.SetValue(HdScene.StormNight ? 1f : 0f);
-        p["StormTime"]?.SetValue((float)(Environment.TickCount64 % 3_600_000 / 1000.0));
+        p["StormTime"]?.SetValue((float)(HdScene.Frame % 216_000 / 60.0));   // (the game's: the rain stops with it)
+        p["StormFlash"]?.SetValue(Math.Clamp(HdScene.Lightning, 0f, 1f));
         p["Flicker"]?.SetValue(HdScene.Flicker);
         p["TorchGain"]?.SetValue(TorchGain);
         Array.Clear(_shadows);

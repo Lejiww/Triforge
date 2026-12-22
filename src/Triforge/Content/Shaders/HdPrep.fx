@@ -204,33 +204,21 @@ float Flicker;
 float4 Windows[MAX_WINDOWS];
 float WindowCount;
 float SunLight;
-// The house's stormy night (HdScene.StormNight): Storm 1, StormTime in seconds. The windows let in a faint moonlight
-// (SunLight low) or a lightning strike (SunLight high), always through the rain running down the glass.
-float Storm, StormTime;
+// The house's stormy night (HdScene.StormNight): Storm 1, StormTime in seconds, StormFlash the lightning (0-1). By
+// each window, on the floor, the moon's cold light with the shadow of its trellis, moving with the water that runs down
+// the panes; a strike comes in the same way.
+float Storm, StormTime, StormFlash;
+float4 Glass[MAX_WINDOWS];   // x: the color of each window's glass, by its place in CGRAM (HdScene.Glass)
 
-float GlassHash(float n) { return frac(sin(n * 127.1) * 43758.5453); }
-
-// The rain running down a window's glass, as its shadow in the light coming through: across the shaft, narrow
-// columns (u, in Super Nintendo pixels), each with drops sliding down at its own pace and the thin trail they leave;
-// the shadow stretches with the light (along: how far into the room). 1 clear .. about 0.45 under a drop.
-float RainOnGlass(float u, float along, float window)
+// The light that comes through the water running down a pane, at p on the floor: a net of bright threads that moves and
+// closes up again, as at the bottom of a pool (0 to 1, about 0.4 in all).
+float ThroughWater(float2 p, float t)
 {
-    float spread = 1.0 + max(along, 0) * 0.030;     // the shadow widens as the light does
-    float x = u / spread;
-    float col = floor(x / 2.5);
-    float h = GlassHash(col + window * 31.7);
-    float h2 = GlassHash(col * 1.7 + window * 7.3 + 3.1);
-    float fx = frac(x / 2.5);
-    float inCol = smoothstep(0.0, 0.3, fx) * smoothstep(1.0, 0.7, fx);
-    // a drop: the light's way into the room stands for the glass's height (higher on the glass: further in)
-    float y = along / spread * 0.35 + StormTime * (2.0 + 5.0 * h) + h2 * 40.0;
-    float fy = frac(y / 9.0);
-    float drop = smoothstep(0.0, 0.10, fy) * smoothstep(0.32, 0.12, fy);
-    float trail = smoothstep(0.30, 1.0, fy) * 0.35;
-    float wet = (drop * step(0.35, h) + trail * step(0.55, h2)) * inCol;
-    // the whole pane rippling a little: water sheeting down
-    float sheet = 0.88 + 0.12 * sin(u * 0.9 + StormTime * 3.0 + h * 6.0) * sin(along * 0.25 - StormTime * 5.5);
-    return saturate(1.0 - wet * 0.55) * lerp(1.0, sheet, Storm);
+    float2 q = p * 0.115;
+    q += float2(sin(q.y * 1.7 + t * 0.61), cos(q.x * 1.5 - t * 0.53)) * 0.55;
+    q += float2(sin(q.y * 2.9 - t * 0.83 + 1.7), cos(q.x * 2.6 + t * 0.71 + 0.6)) * 0.34;
+    float a = 1.0 - abs(sin(q.x * 2.3 + q.y * 0.9 + t * 0.35)), b = 1.0 - abs(sin(q.y * 2.5 - q.x * 1.1 - t * 0.29));
+    return saturate(pow(max(a, b), 3.0) * 0.8 + a * b * 0.5);
 }
 
 // The daylight at p from the windows: a shaft from each, widening and fading into the room, and a soft glow at the
@@ -238,6 +226,7 @@ float RainOnGlass(float u, float along, float window)
 float Daylight(float2 p)
 {
     float sum = 0;
+    float water = Storm > 0.5 ? ThroughWater(p + WorldLeftTop, StormTime) : 0;
     for (int i = 0; i < MAX_WINDOWS; i++)
     {
         float4 w = Windows[i];
@@ -246,23 +235,48 @@ float Daylight(float2 p)
         {
             float2 v = p - w.xy;
             float along = dot(v, w.zw);
-            float across = abs(v.x * w.w - v.y * w.z);
-            float halfW = 10.0 + max(along, 0) * 0.30;
-            float shaft = along > -6 ? saturate(1.0 - across / halfW) : 0;
-            shaft = smoothstep(0.0, 0.6, shaft) * exp(-max(along, 0) / 70.0);
+            float side = v.x * w.w - v.y * w.z;
+            float in0 = max(along, 0);
+            float halfW = 10.0 + in0 * 0.30;
+            float shaft = along > -6 ? saturate(1.0 - abs(side) / halfW) : 0;
+            shaft = smoothstep(0.0, 0.6, shaft) * exp(-in0 / (Storm > 0.5 ? lerp(52.0, 80.0, StormFlash) : 70.0));
             float glow = exp(-dot(v, v) / (2.0 * 15.0 * 15.0));
             if (Storm > 0.5)
             {
-                // the rain on the glass, in the light it lets through (on the signed distance across the shaft)
-                float u = v.x * w.w - v.y * w.z;
-                shaft *= RainOnGlass(u, along, i);
-                glow *= 0.8 + 0.2 * RainOnGlass(u * 2.0, 0, i + 5);
+                // the window's trellis on the floor, faint in the moonlight, sharp in a strike: two ways of slanted bars, wider
+                // as the light goes
+                float bar = 7.0 * (1.0 + in0 * 0.030);
+                float a = abs(frac((side + in0) / bar) - 0.5) * 2.0, b = abs(frac((side - in0) / bar) - 0.5) * 2.0;
+                float open = smoothstep(0.05, 0.45, min(a, b));
+                shaft *= lerp(1.0, 0.35 + 0.65 * open, 0.6 + 0.4 * StormFlash);
+                // and the water on the glass: its bright threads across the light, sharper in a strike, melting far from it
+                shaft *= lerp(1.0, 0.62 + (0.85 + 0.35 * StormFlash) * water, exp(-in0 / 75.0));
             }
             sum += shaft * 1.25 + glow * 0.6;
         }
     }
     return min(sum, 1.3) * SunLight;
 }
+
+// The panes of the windows in the stormy night: 0 off them; on one (behind where its light comes in: 7 to 16 pixels, 14
+// each way), 1 to 4: the way to the room, left to right, right to left, down, up; 5 to 8 on their wood (where the picture has
+// not the glass's color). The water on them is drawn at the screen's own size (Screen.fx's PaneLight).
+float Pane(float2 p)
+{
+    float pane = 0;
+    float color = floor(Capture(p).b * 255.0 + 0.5);
+    for (int i = 0; i < MAX_WINDOWS; i++)
+    {
+        float4 w = Windows[i];
+        float2 v = p + 0.5 - w.xy;
+        float behind = -dot(v, w.zw), side = v.x * w.w - v.y * w.z;
+        float on = dot(w.zw, w.zw) > 0.5 && behind > 7.0 && behind < 16.0 && abs(side) < 14.0 && Glass[i].x >= 0.0 ? 1.0 : 0.0;
+        float wood = abs(color - Glass[i].x) < 0.5 ? 0.0 : 4.0;
+        pane = max(pane, on * (wood + (w.z > 0.5 ? 1.0 : w.z < -0.5 ? 2.0 : w.w > 0.5 ? 3.0 : 4.0)));
+    }
+    return pane;
+}
+
 #define MAX_SHADOWS 16
 float4 Shadows[MAX_SHADOWS];
 float ShadowCount;
@@ -316,6 +330,13 @@ float4 LightMapPS(QuadOutput input) : COLOR
         }
     }
     float hud = layer == 2 ? 1.0 : layer == 4 ? 100.0 / 255.0 : 0.0;
+    if (Storm > 0.5 && hud == 0.0 && ObjAt(p).a == 0)
+    {
+        // a pane of the stormy night's windows: which way it goes down, in A (12, 20, 28, 36 / 255; its wood 44 to 68)
+        float pane = Pane(p);
+        if (pane > 0.5)
+            hud = (4.0 + 8.0 * pane) / 255.0;
+    }
     return float4(Byte(glow), Byte(light), Byte(shadow), hud);
 }
 

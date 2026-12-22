@@ -60,7 +60,7 @@ public static partial class Audio
     {
         if (channels != 2)
             return;
-        float vol = Config.Instance.MsuVolume / 100f;
+        float vol = AudioMix.EffectsLevel;
         for (int v = s_loops.Count - 1; v >= 0; v--)
         {
             var lp = s_loops[v];

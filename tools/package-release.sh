@@ -63,13 +63,14 @@ KIT=$OUT/Triforge.Templates.$V.nupkg
 
 for rid in $RIDS; do
   S=$OUT/stage/$rid/Triforge
+  # (no debugging files: a player's copy has none, and Avalonia would write their whole path in the editor)
   pub() { dotnet publish "src/$1" -c Release -r "$rid" --self-contained true -o "$2" -v q -p:Version="$NUM" \
-            -p:InformationalVersion="$V" > "$OUT/publish.log" 2>&1 || { cat "$OUT/publish.log" | grep -E "error" | sort -u | head; echo "$1 ($rid): publish failed"; exit 1; }; }
+            -p:DebugType=none -p:InformationalVersion="$V" > "$OUT/publish.log" 2>&1 || { cat "$OUT/publish.log" | grep -E "error" | sort -u | head; echo "$1 ($rid): publish failed"; exit 1; }; }
   pub Triforge "$S"
   pub Triforge.Server "$S"
   pub Triforge.Launcher "$S/Launcher"
   pub Triforge.Editor "$S/Editor"
-  [[ $rid == win-* ]] && { dotnet publish src/Triforge.DevPanel -c Release -r "$rid" --self-contained false -o "$S/DevPanel" -v q -p:Version="$NUM" > "$OUT/publish.log" 2>&1 || { echo "dev panel: publish failed"; exit 1; }; }
+  [[ $rid == win-* ]] && { dotnet publish src/Triforge.DevPanel -c Release -r "$rid" --self-contained false -o "$S/DevPanel" -v q -p:DebugType=none -p:Version="$NUM" > "$OUT/publish.log" 2>&1 || { echo "dev panel: publish failed"; exit 1; }; }
   [[ $rid == win-* ]] && { mkdir -p "$S/ModKit"; cp "$KIT" "$S/ModKit/Triforge.Templates.nupkg"; cp "$R/docs/release/MODKIT.txt" "$S/ModKit/README.txt"; }
   rm -f "$OUT/publish.log"
   # x86: the libraries MonoGame and Photino do not ship for it, beside each program that uses them
@@ -108,12 +109,14 @@ if [ $ANDROID = 1 ]; then
   rm -rf "${A:?}"
 fi
 
-# the check: nothing from the game's ROM (by name, by what a file holds, inside a .tfmod too)
-python - "$OUT" <<'PY' || exit 1
-import os, sys, zipfile
+# the check: nothing from the game's ROM (by name, by what a file holds, inside a .tfmod too), and no file that names the
+# user's folder on the PC that made it (src/Directory.Build.props maps the sources' names)
+python - "$OUT" "$(cygpath -w ~)" <<'PY' || exit 1
+import os, re, sys, zipfile
 bad_ext = ('.sfc', '.smc', '.dat', '.tables', '.srm', '.bps', '.ips', '.spc', '.brr')
 bad_name = ('zelda3', 'sram', 'alttp')
 found = []
+home = re.compile(rb'[\\/]+'.join(re.escape(x.encode()) for x in re.split(r'[\\/]+', sys.argv[2])[1:]) + rb'[\\/]', re.I)
 def check(name, data=None):
     low = name.lower().replace('\\', '/')
     base = low.rsplit('/', 1)[-1]
@@ -121,18 +124,20 @@ def check(name, data=None):
         found.append(name)
     elif data is not None and len(data) >= 0x8000 and any(data[o:o + 21].startswith(t) for o in (0x7fc0, 0x81c0) for t in (b'THE LEGEND OF ZELDA', b'ZELDANODENSETSU')):
         found.append(name + ' (a ROM)')
+    if data is not None and (home.search(data) or home.search(data.replace(b'\0', b''))):
+        found.append(name + ' (names the folder of this PC\'s user)')
 for root, _, files in os.walk(sys.argv[1]):
     for f in files:
         p = os.path.join(root, f)
         with open(p, 'rb') as fh:
             data = fh.read()
         check(p, data)
-        if f.endswith(('.tfmod', '.apk')):
+        if f.endswith(('.tfmod', '.apk', '.nupkg')):
             with zipfile.ZipFile(p) as z:
                 for n in z.namelist():
                     check(p + '!' + n, z.read(n))
 if found:
-    print('Refused: files from the game in the packages:')
+    print('Refused, in the packages:')
     print('\n'.join('  ' + x for x in found[:30]))
     sys.exit(1)
 PY

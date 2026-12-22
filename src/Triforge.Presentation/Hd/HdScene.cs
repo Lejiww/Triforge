@@ -30,6 +30,23 @@ internal static class HdScene
     /// smoothed from one frame to the next in the same place (HdPrep), started afresh in another.</summary>
     public static int Frame, Place;
 
+    /// <summary>
+    /// The module of the place the picture shows: under a menu, the one it opened on; while the game's spotlight closes
+    /// on a door or opens past it (modules 0x0F and 0x10), the room's (7) or the overworld's (9): the light, the night
+    /// and the weather there stay as they are until the picture is black, and are there as it opens.
+    /// </summary>
+    private static int ShownModule()
+    {
+        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        return mod is 0x0f or 0x10 ? player_is_indoors != 0 ? 7 : 9 : mod;
+    }
+
+    /// <summary>The game's spotlight closes on a door or opens past it (its window over every layer: SpotlightInternal).</summary>
+    public static bool Spotlight => W12SEL_copy == 0x33 && TMW_copy != 0;
+
+    // (the world map's screen: not the overworld's picture)
+    private static bool OnMapScreen => main_module_index == 14 && submodule_index == 7;
+
     /// <summary>A dark room is being played (the game would draw its lantern cone).</summary>
     public static bool InDarkRoom()
     {
@@ -60,6 +77,8 @@ internal static class HdScene
         if (main_module_index != 7)
         {
             s_hold = false;   // (the menus show the room as it was; another module, its own light)
+            if (main_module_index != 14)
+                s_released = true;   // a room entered from outside is lit as it is from its first frame, not as the last one was
             return;
         }
         if (!s_hold && !s_released)
@@ -78,8 +97,7 @@ internal static class HdScene
 
     private static bool InDarkRoomLive()
     {
-        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
-        if (mod != 7)
+        if (ShownModule() != 7)
             return false;
         if (hdr_dungeon_dark_with_lantern != 0)
         {
@@ -106,8 +124,7 @@ internal static class HdScene
     {
         // (without the HD passes nothing would draw it: a mod's sky, or the HD atmosphere's own rain)
         if (!(SkyFx.HideGameRain || Config.Instance.EnhAtmosphere) || !GameHost.PortAdditions) return false;
-        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
-        return OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7)
+        return OwExtTilemap.IsOverworld(ShownModule()) && !OnMapScreen
             && (byte)overworld_screen_index != 0x70 && GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2);
     }
 
@@ -118,17 +135,24 @@ internal static class HdScene
     /// </summary>
     public static bool StormOutside() => !SkyFx.HideGameRain && GameRainHidden();
 
+    private static int s_outdoors;   // the game's frames since Link came out
+
     /// <summary>The night of <see cref="StormOutside"/>: how dark (GradeFx.Darkness's scale).</summary>
     public const float kStormDarkness = 1.5f;
 
     /// <summary>
     /// The lightning of <see cref="StormOutside"/> this game frame, from the last one's: at the moments the game's
     /// overlay flashes (OverworldOverlay_HandleRain: frames 3-4, 36-43 with its thunder, 88-89 of its counter), a
-    /// strike's flicker; between them, dying away.
+    /// strike's flicker; between them, dying away. None in the first moments outdoors: as Link comes out it would pass for
+    /// the day.
     /// </summary>
     public static float StormLightning(float last)
     {
+        if (main_module_index is not (9 or 14))
+            s_outdoors = 0;
         if (!StormOutside() || main_module_index != 9)
+            return 0f;
+        if (++s_outdoors < 120)
             return 0f;
         int f = frame_counter;
         float now = f is 3 or 4 ? 0.30f
@@ -145,8 +169,7 @@ internal static class HdScene
     public static bool SunHidden()
     {
         if (SkyFx.CloudCover is not float cc || cc < 0.95f) return false;
-        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
-        return OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7) && (byte)overlay_index == 0x9e;
+        return OwExtTilemap.IsOverworld(ShownModule()) && !OnMapScreen && (byte)overlay_index == 0x9e;
     }
 
     // ---- the world around the picture
@@ -172,8 +195,9 @@ internal static class HdScene
     public static float SunLight = 1;
     /// <summary>
     /// A house during the story's stormy night (Link's house as the game starts, until the rain stops): no sun at its
-    /// windows but a faint moonlight with the rain running down the glass, and now and then the lightning pouring in,
-    /// the thunder heard a moment later, muffled by the walls. With the HD lights and the room ambience only.
+    /// windows but the moon's cold light on the floor by them, the rain running down their panes, and now and
+    /// then the lightning pouring in, the thunder heard a moment later, muffled by the walls. With the HD lights and the
+    /// room ambience only.
     /// </summary>
     public static bool StormNight;
     /// <summary>The lightning's light on this picture: 0 none, up to about 1.5 at a strike's first flash.</summary>
@@ -187,8 +211,12 @@ internal static class HdScene
     /// </summary>
     public static readonly List<(float X, float Y, float Dx, float Dy)> Windows = new();
     public const int kMaxWindows = 12;
+    /// <summary>The glass of each of <see cref="Windows"/> in the stormy night: its color's place in CGRAM (-1: not seen yet).</summary>
+    public static readonly List<int> Glass = new();
+    private static readonly List<(int Seen, int Color)> s_glass = new();   // of the room's windows: from the picture that showed the most of it
     private static int s_windowsRoom = -1;
     private static readonly List<(int X, int Y, int Dx, int Dy)> s_roomWindows = new();   // world pixels
+    private static readonly HashSet<int> s_roomChests = new();   // the room's tiles (y * 64 + x) its chests are on, open or not
 
     /// <summary>A lit room in the dim light of the option Room ambience (Config.EnhAmbience): lit as a dark room is, softer.</summary>
     public static bool Ambience;
@@ -230,12 +258,12 @@ internal static class HdScene
         Width = 256 + 2 * e;
         Height = height;
         DarkRoom = InDarkRoom();
-        Ambience = !DarkRoom && Indoors && Config.Instance.EnhAmbience && GameHost.PortAdditions;
-        int mod = main_module_index == 14 ? saved_module_for_menu : main_module_index;
+        int mod = ShownModule();
         // a room shown while it is entered (a hole fallen down: 0x11, a door's fade in: 0x06) is a room already: its
         // water and lights from the first picture, not once Link lands
         Indoors = mod == 7 || mod is 0x06 or 0x11 && player_is_indoors != 0;
-        Outdoors = OwExtTilemap.IsOverworld(mod) && !(main_module_index == 14 && submodule_index == 7);
+        Ambience = !DarkRoom && Indoors && Config.Instance.EnhAmbience && GameHost.PortAdditions;
+        Outdoors = OwExtTilemap.IsOverworld(mod) && !OnMapScreen;
         int area = overworld_screen_index & 0xff;
         DarkWorld = Outdoors && (area & 0x40) != 0;
         LostWoods = Outdoors && (area & 0x3f) == 0x00;
@@ -254,7 +282,7 @@ internal static class HdScene
         DrawnTo = e + 256 + ppu.extraRightCur;
 
         // the water is read on the overworld's map and in rooms only
-        bool waterHere = water && (Indoors || OwExtTilemap.IsOverworld(mod) && OwExtTilemap.Active && !(main_module_index == 14 && submodule_index == 7));
+        bool waterHere = water && (Indoors || Outdoors && OwExtTilemap.Active);
         UpdateRows(ppu, waterHere);
         UpdateTiles(waterHere, Chests);
         HasWater = false;
@@ -364,6 +392,9 @@ internal static class HdScene
     private static void FindChests()
     {
         s_chestTiles.Clear();
+        // the room's own chests: one already open when Link comes in has no place in the game's list
+        ReadRoom();
+        s_chestTiles.UnionWith(s_roomChests);
         int n = System.Math.Max(dung_num_chests_x2, dung_num_bigkey_locks_x2) >> 1;
         for (int i = 0; i < n && i < 64; i++)
         {
@@ -547,19 +578,24 @@ internal static class HdScene
         LightR2 = lamp ? 88 : 0;
         LightStrength = lamp ? 1f : 0f;
         Windows.Clear();
+        Glass.Clear();
         WindowLight = SunLight;
         if (Ambience && StormNight)
         {
-            // the stormy night: dim and cold, a faint moonlight at the windows; a strike lights the whole room for a
+            // the stormy night: dim and cold, the moonlight at the windows; a strike lights the whole room for a
             // moment, pouring in by them
-            Ambient = System.Math.Min(0.30f + 0.08f * LitTorches + 0.42f * Lightning, 1f);
+            Ambient = System.Math.Min(0.46f + 0.08f * LitTorches + 0.34f * Lightning, 1f);
+            // the game's own dark, as Link sleeps (a color taken off the picture, less and less as he wakes up): not one on the other
+            if ((CGADSUB_copy & 0x80) != 0)
+                Ambient = System.Math.Max(Ambient, 0.46f + 0.44f * System.Math.Min((COLDATA_copy0 & 0x1f) / 16f, 1f));
             LightStrength = 0;
             LightR2 = 0;
-            WindowLight = 0.24f + 1.5f * Lightning;
-            FindWindows();
+            WindowLight = 0.46f + 1.3f * Lightning;
+            ReadRoom();
             foreach (var w in s_roomWindows)
                 if (Windows.Count < kMaxWindows)
                     Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx, w.Dy));
+            FindGlass(ppu);
         }
         else if (Ambience)
         {
@@ -570,7 +606,7 @@ internal static class HdScene
             // a house by day: the sun comes in by its windows, and the room is brighter for it
             if (SunLight > 0.01f && cur_palace_index_x2 == 0xff)
             {
-                FindWindows();
+                ReadRoom();
                 foreach (var w in s_roomWindows)
                     if (Windows.Count < kMaxWindows)
                         Windows.Add((w.X - WorldLeft, w.Y - WorldTop, w.Dx, w.Dy));
@@ -652,20 +688,56 @@ internal static class HdScene
         }
     }
 
-    // The house's windows (once per room): its objects read from the game's room data as the game draws them
+    // Each window's glass, told from its wood: the darkest of the colors drawn where the panes are (HdPrep.fx's Pane), by the
+    // room's full colors, whatever the game darkens or fades them to on the picture. Seen where nothing hides the window.
+    private static void FindGlass(Ppu ppu)
+    {
+        while (s_glass.Count < Windows.Count)
+            s_glass.Add((0, -1));
+        int column = Ppu.kPpuExtraLeftRight - ppu.extraLeftRight;
+        for (int i = 0; i < Windows.Count; i++)
+        {
+            var (wx, wy, dx, dy) = Windows[i];
+            int x0 = (int)System.Math.Floor(wx), y0 = (int)System.Math.Floor(wy), seen = 0, glass = -1, dark = int.MaxValue;
+            for (int behind = 7; behind < 16; behind++)
+                for (int side = -14; side < 14; side++)
+                {
+                    int x = dy != 0 ? x0 + side : dx > 0 ? x0 - behind - 1 : x0 + behind;
+                    int y = dx != 0 ? y0 + side : dy > 0 ? y0 - behind - 1 : y0 + behind;
+                    if (x < 0 || y < 0 || x >= Width || y >= Height)
+                        continue;
+                    uint info = ppu.enhInfo[y * Ppu.kPpuXPixels + x + column];
+                    int color = (int)(info >> 16) & 0xff;
+                    if ((info & 0xf) > 1 || color == 0)
+                        continue;
+                    seen++;
+                    int c = aux_palette_buffer[color], light = (c & 31) * 3 + (c >> 5 & 31) * 6 + (c >> 10 & 31);
+                    if (light < dark)
+                        (dark, glass) = (light, color);
+                }
+            if (seen > 0 && seen >= s_glass[i].Seen)
+                s_glass[i] = (seen, glass);
+            Glass.Add(s_glass[i].Color);
+        }
+    }
+
+    // The room's windows and chests (once per room): its objects read from the game's room data as the game draws them
     // (Dungeon_LoadRoom: three lists of 3-byte objects, each ended by 0xFFFF, its doors after 0xFFF0).
-    private static void FindWindows()
+    private static void ReadRoom()
     {
         int room = dungeon_room_index;
         if (room == s_windowsRoom)
             return;
         s_windowsRoom = room;
         s_roomWindows.Clear();
+        s_roomChests.Clear();
+        s_glass.Clear();
+        var doorsAt = new List<(int X, int Y)>();   // tiles, in the room
+        int x0 = (room & 0xf) * 512, y0 = (room >> 4) * 512;
         try
         {
             byte[] data = Assets.g_asset_ptrs[Assets.kDungeonRoom_idx];
             int at = Assets.g_asset_offsets[Assets.kDungeonRoom_idx] + RoomStore.RoomData(room) + 2;   // (its floors, its layout)
-            int x0 = (room & 0xf) * 512, y0 = (room >> 4) * 512;
             for (int layer = 0; layer < 3; layer++)
             {
                 bool doors = false;
@@ -674,11 +746,27 @@ internal static class HdScene
                     int d = data[at] | data[at + 1] << 8;
                     if (d == 0xffff) { at += 2; break; }
                     if (d == 0xfff0) { doors = true; at += 2; continue; }
-                    if (doors) { at += 2; continue; }
+                    if (doors)
+                    {
+                        int place = Dungeon.DoorPlace(d & 3, (d & 0xf0) >> 4) / 2;
+                        doorsAt.Add((place & 63, place >> 6 & 63));
+                        at += 2;
+                        continue;
+                    }
                     int b0 = data[at], b1 = data[at + 1], id = data[at + 2];
                     at += 3;
-                    if ((b0 & 0xfc) == 0xfc || id >= 0xf8)
+                    if ((b0 & 0xfc) == 0xfc)
                         continue;
+                    if (id >= 0xf8)
+                    {
+                        // a chest (0xF99, opened 0xF9A: 2 x 2 tiles) or a big one (0xFB1, opened 0xFB2: 4 x 3)
+                        int kind = (id << 4 | (b1 & 3) << 2 | b0 & 3) & 0xfff;
+                        var (cw, ch) = kind is 0xf99 or 0xf9a ? (2, 2) : kind is 0xfb1 or 0xfb2 ? (4, 3) : (0, 0);
+                        for (int dy = 0; dy < ch; dy++)
+                            for (int dx = 0; dx < cw; dx++)
+                                s_roomChests.Add(((b1 >> 2) + dy) * 64 + (b0 >> 2) + dx & 0xfff);
+                        continue;
+                    }
                     if (id is not (0x3a or 0x3b or 0x76 or 0x77))
                         continue;
                     int x = b0 >> 2, y = b1 >> 2, n = ((b0 & 3) << 2 | (b1 & 3)) + 1;
@@ -698,7 +786,9 @@ internal static class HdScene
                 }
             }
         }
-        catch (System.Exception) { s_roomWindows.Clear(); }
+        catch (System.Exception) { s_roomWindows.Clear(); s_roomChests.Clear(); }
+        // a row of windows goes on behind a door drawn over it: no light comes in there
+        s_roomWindows.RemoveAll(w => doorsAt.Exists(o => System.Math.Abs(w.X - x0 - (o.X + 2) * 8) < 24 && System.Math.Abs(w.Y - y0 - (o.Y + 2) * 8) < 24));
         Diagnostics.GameLog.LogOnce($"windows{room:x}", $"HD daylight: room {room:x4}, {s_roomWindows.Count} window(s): " + string.Join(" ", s_roomWindows.ConvertAll(w => $"({w.X & 511},{w.Y & 511} {w.Dx},{w.Dy})")));
     }
 

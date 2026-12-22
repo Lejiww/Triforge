@@ -33,12 +33,18 @@ internal static class Assets
         return m.ToArray();
     }
 
-    /// <summary>index.html with app.css, app.js and the logo inside it (the tests' mock.js left out).</summary>
-    public static string Page()
+    /// <summary>
+    /// index.html with app.css, app.js and the logo inside it (the tests' mock.js left out). phone: a touch screen's
+    /// pages (phone.css, phone.js) with them.
+    /// </summary>
+    public static string Page(bool phone = false)
     {
         string logo = Bytes("img/logo.png") is { } b ? "data:image/png;base64," + Convert.ToBase64String(b) : "";
         return Text("index.html")
             .Replace("<link rel=\"stylesheet\" href=\"app.css\">", "<style>\n" + Text("app.css") + "\n</style>")
+            .Replace("<link rel=\"stylesheet\" href=\"phone.css\">", phone ? "<style>\n" + Text("phone.css") + "\n</style>" : "")
+            .Replace("<script src=\"phone.js\"></script>", phone ? "<script>\n" + Text("phone.js").Replace("</script", "<\\/script") + "\n</script>" : "")
+            .Replace("<html lang=\"en\">", phone ? "<html lang=\"en\" class=\"android\">" : "<html lang=\"en\">")
             .Replace("<script src=\"mock.js\" onerror=\"this.remove()\"></script>", "")
             .Replace("<script src=\"app.js\"></script>", "<script>\n" + Text("app.js").Replace("</script", "<\\/script") + "\n</script>")
             .Replace("__LOGO__", logo);

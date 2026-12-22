@@ -586,8 +586,10 @@ public static partial class Audio
         bool buses = AudioBus.Live != 0;
         if (buses)
             AudioBus.FromChip(ZeldaRtl.Env.player.Dsp, samples);
-        // port (modding): with a bus taking the music, the music files are mixed apart first, then into both
-        bool musicApart = buses && channels == 2 && AudioBus.MusicSent();
+        // port (modding): with a bus taking the music, the music files are mixed apart first, then into both; with the
+        // music off, apart and left there
+        bool musicOff = AudioMix.MusicOff;
+        bool musicApart = channels == 2 && (musicOff || buses && AudioBus.MusicSent());
         short[] music = musicApart ? AudioBus.MusicBuffer(samples, channels) : audio_buffer;
         if (g_msu_player.f != null && channels == 2)
             MsuPlayer_Mix(g_msu_player, music, 0, samples);
@@ -595,7 +597,7 @@ public static partial class Audio
             ModMusicMix(music, samples, channels);   // port: a mod's music
         if (PackMixing)
             PackMix(music, samples, channels);       // port: a mod's music pack
-        if (musicApart)
+        if (musicApart && !musicOff)
             AudioBus.AddMusic(audio_buffer, music, samples, channels);
         if (s_voices.Count != 0)
             EffectsMix(audio_buffer, samples, channels);    // port: mods' sound effects

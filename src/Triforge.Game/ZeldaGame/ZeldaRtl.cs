@@ -159,7 +159,9 @@ public static partial class ZeldaRtl
         // here pinned to the ground instead. The picture only: the scroll registers are put back after the frame,
         // the game's RAM never changes.
         ushort fogH = 0, fogV = 0;
-        bool fog = GameHost.PortAdditions && Config.Instance.EnhAtmosphere && OwExtTilemap.IsOverworld(Ram.main_module_index) &&
+        bool overworld = OwExtTilemap.IsOverworld(Ram.main_module_index) ||
+                         Ram.main_module_index is 0x0f or 0x10 && Ram.player_is_indoors == 0;   // (the spotlight at a door there)
+        bool fog = GameHost.PortAdditions && Config.Instance.EnhAtmosphere && overworld &&
                    ((byte)Ram.overlay_index == 0x97 || (byte)Ram.overlay_index == 0x9d);
         if (fog)
         {

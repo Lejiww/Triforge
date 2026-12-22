@@ -37,6 +37,22 @@ All behind `GameHost.PortAdditions` and their own [Graphics] option; ZeldaDiff n
 - Fixed on the way: the HD rain (HdScene.Raining) now follows StoryRule.Rain like the game's own rain.
 - Waiting for the owner's eye in game: colors, foam strength, sparkles.
 
+## The stormy night, and the doors
+- `HdScene.ShownModule`: the place the picture shows. While the game's spotlight closes on a door or opens past it (modules
+  0x0F and 0x10), it is still the room or the overworld: the light, the night and the rain there go on until the picture is
+  black. Every decision about the place goes by it, never by `main_module_index` alone. `HdScene.Spotlight`: the black
+  around the circle stays black (`PastSpotlight` in Lights, Atmosphere and Grade).
+- In the houses that night (`HdScene.StormNight`): a dark, cold room; by each window (`ReadRoom`: the room's own objects, none
+  behind a door) the moon's cold light on the floor, with the trellis's shadow, moving with the water on the
+  glass (`Daylight`, `ThroughWater`). The rain is on the panes only: `Pane` gives which way they go down (always the wall's
+  foot) in the light map's A (12 to 36 the glass, 44 to 68 its wood; told apart by the glass color's place in CGRAM,
+  `FindGlass`, whatever the game darkens the picture to), and `PaneLight` (Screen.fx) draws the water at the screen's own
+  size: a sheet sliding in streaks, drops with their trails, their shine alone over the wood. A strike comes in the same way
+  and lights the whole room, blue-white, the water dark on the panes. Its thunder (Content/Sounds) is a sound effect: the
+  options' Sound effects turns it off (`AudioMix.EffectsOff`), as it does the mods' sounds.
+- Outdoors (`HdScene.StormLightning`): a strike lifts the night to a cold white (`StormCold`), never to the day's own colors;
+  none in the first two seconds after a door, where it would pass for the day.
+
 ## Clouds and sky
 - CloudField (two noise layers drifting + a third fraying the edges) drives: CloudDensity (clear edges: shadows,
   mirrored clouds, moon, glints under clouds) and CloudSoft (the penumbra). 2026-10-16: a little more cover (0.51),

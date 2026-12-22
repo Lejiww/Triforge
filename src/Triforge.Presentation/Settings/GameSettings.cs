@@ -378,7 +378,7 @@ internal static class GameSettings
         Pick("HD EFFECTS", "WorldMap", "World map", new[] { "Original", "Original HD", "Real world", "Parchment" },
             new[] { WorldMapStyle.Original, WorldMapStyle.OriginalHd, WorldMapStyle.RealWorld, WorldMapStyle.Parchment }, () => G.Effects.WorldMap, v => G.Effects.WorldMap = v,
             null, original: 0),
-        Pick("HD EFFECTS", "MapNames", "Place names", new[] { "Off", "On the parchment", "Always" },
+        Pick("HD EFFECTS", "MapNames", "Place names", new[] { "Off", "On parchment", "Always" },
             new[] { MapNamesMode.Off, MapNamesMode.Parchment, MapNamesMode.Always }, () => G.Effects.MapNames, v => G.Effects.MapNames = v,
             "The names of the places (Kakariko Village, Hyrule Castle, Lake Hylia...) written on the world map: in ink on the Parchment map, and if you want also as small labels on the Real world map. With the map fog, only the places Link has seen.", original: 0),
         Toggle("HD EFFECTS", "EnhancedMode7", "HD zoom effects", () => G.Effects.ZoomEffects, v => G.Effects.ZoomEffects = v,

@@ -494,6 +494,11 @@ float3 BaseColor(float2 uv)
     return (Filtered > 0.5 ? tex2D(SpriteTextureSampler, uv).rgb : SharpSample(uv)) / max(Fade, 1.0 / 15.0);
 }
 
+// 1 while the game's spotlight closes on a door or opens past it: the black around it stays black, whatever light, rain or
+// mist there is in the picture behind (Lights, Atmosphere and Grade).
+float Spotlight;
+bool PastSpotlight(float3 c) { return Spotlight > 0.5 && dot(c, float3(1.0, 1.0, 1.0)) < 0.012; }
+
 // Water mask of the Super Nintendo pixel under uv (no blending: only water pixels are ever touched or pulled in).
 float MaskAt(float2 uv)
 {
@@ -734,12 +739,59 @@ float TorchLight;   // the Lights pass: the flames' light in a lit room (0 none)
 float StormNight;   // the Lights pass: a house during the stormy night (cold light: the moon, the lightning)
 float Lightning;    // the lightning's light there now (0 .. about 1.5)
 
+float StormTime;    // seconds, the game's (paused with it)
+
+// The rain on a window's pane: how thick the water is at g (x along the window, y down the glass, in the game's pixels).
+// Drops that wander down, wait and go again, each drawing its trail.
+float PaneWater(float2 g, float t)
+{
+    float h = 0.0;
+    for (int i = 0; i < 2; i++)
+    {
+        float lane = 6.4, x = g.x + 3.2 * i;
+        float id = floor(x / lane);
+        float r1 = Hash(float2(id * 1.7 + 19.0 * i, 3.1)), r2 = Hash(float2(id * 2.3 + 11.0 * i, 8.7));
+        float dx = x - (id + 0.5) * lane - (Noise(float2(g.y * 0.13, id * 7.3 + 31.0 * i)) - 0.5) * lane * 0.55;
+        float every = 26.0 + 18.0 * r1, size = 1.75 - 0.45 * i;
+        float u = t * (7.0 + 7.0 * r2) / every + r1 * 9.0;
+        u += 0.06 * sin(u * 12.566 + r2 * 6.0);
+        float z = g.y / every - u;
+        float ahead = (ceil(z) - z) * every;   // how far down the next drop is: this is its trail
+        float y = ahead > every * 0.5 ? ahead - every : ahead;
+        // round at its foot, drawn out above
+        float2 d = float2(dx, y > 0.0 ? y * 0.36 : y * 0.8) / size;
+        float dome = saturate(1.0 - dot(d, d));   // (rounded without a sharp rim: it would sparkle)
+        h = max(h, dome * (1.7 - 0.7 * dome));
+        float left = saturate(1.0 - ahead / 22.0);
+        float w = dx / (size * 0.55 * (0.35 + 0.65 * left));
+        dome = saturate(1.0 - w * w);
+        h = max(h, dome * (1.6 - 0.6 * dome) * pow(max(left, 0.0001), 0.7) * 0.5);
+    }
+    return h;
+}
+
+// The light of the pane at g: the night sky through the sheet of water that slides down in long wavering streaks, the drops
+// over it - a drop shows the sky upside down: bright at its foot, dark above, a glint on it -; in a strike the whole sky,
+// the water's edges dark on it.
+float3 PaneLight(float2 g, float t, float strike)
+{
+    float h = PaneWater(g, t);
+    float2 slope = float2(PaneWater(g + float2(0.45, 0.0), t) - h, PaneWater(g + float2(0.0, 0.45), t) - h) / 0.45;
+    float x = g.x + Noise(float2(g.y * 0.16 - t * 0.5, 3.0)) * 2.4;
+    float film = Noise(float2(x * 0.62, g.y * 0.10 - t * 0.75)) * 0.6 + Noise(float2(x * 1.25 + 9.0, g.y * 0.17 - t * 1.35)) * 0.4;
+    float glint = pow(saturate(dot(normalize(float3(-slope * 0.8, 1.0)), float3(0.41, 0.50, 0.76))), 26.0) * saturate(h * 2.5);
+    float night = 0.16 + 0.30 * film + 0.24 * smoothstep(0.48, 0.82, film) + 0.10 * h + clamp(-slope.y * 0.42, -0.16, 0.55) + 0.55 * glint;
+    float3 color = lerp(float3(0.22, 0.31, 0.52), float3(0.66, 0.80, 1.0), saturate(night * 1.15 - 0.22)) * max(night, 0.04);
+    float lit = 1.05 + 0.45 * film - 0.45 * saturate(length(slope) * 0.9);
+    return lerp(color, float3(0.52, 0.60, 0.72) * lit, saturate(strike));
+}
+
 float4 LightsPSFull(VertexShaderOutput input)
 {
     float2 uv = input.TextureCoordinates;
     float3 c = BaseColor(uv);
     float4 L = tex2D(EnhSampler, uv);
-    if (L.a > 0.5)
+    if (L.a > 0.5 || PastSpotlight(c))
         return float4(c, 1.0);
     if (DarkRoom > 0.5)
     {
@@ -747,11 +799,30 @@ float4 LightsPSFull(VertexShaderOutput input)
         float3 tint = lerp(float3(0.50, 0.56, 0.85), float3(1.06, 0.98, 0.88), saturate(light * 1.3));
         if (StormNight > 0.5)
         {
-            // the stormy night: a deep blue dark, the moonlight at the windows grey-blue, the lightning blue-white
-            tint = lerp(float3(0.42, 0.50, 0.82), float3(0.80, 0.88, 1.08), saturate(light * 1.2));
-            tint = lerp(tint, float3(0.92, 0.97, 1.12), saturate(Lightning));
+            // a window's pane (HdPrep's Pane, read at its pixel: no blending with the wood's nor the characters'): the
+            // night behind the glass and the rain on it
+            float3 sky = 0;
+            float pane = Mask((floor(uv * SourceSize) + 0.5) / SourceSize).a * 255.0;
+            if (pane > 8.0 && pane < 72.0)
+            {
+                float2 wp = uv * SourceSize + WorldOrigin;
+                // the glass goes down towards the room
+                float wood = pane > 40.0 ? 1.0 : 0.0;
+                pane -= 32.0 * wood;
+                float2 g = pane < 16.0 ? float2(wp.y, wp.x) : pane < 24.0 ? float2(wp.y, -wp.x) : pane < 32.0 ? wp : float2(wp.x, -wp.y);
+                sky = PaneLight(g + float2(0.0, 4096.0), StormTime, Lightning);
+                // on the wood, only the drops' and the streaks' shine as they pass
+                if (wood > 0.5)
+                    sky = max(sky - float3(0.20, 0.26, 0.40), 0.0) * 0.75 * (1.0 - saturate(Lightning)) + 0.10 * saturate(Lightning);
+            }
+            // no sun nor fire: the colors fade as they do at night, and more in a strike's white light
+            c = lerp(c, dot(c, float3(0.299, 0.587, 0.114)) * float3(0.92, 0.98, 1.12), 0.28 + 0.22 * saturate(Lightning));
+            // the stormy night: a deep blue dark, the light at the windows grey-blue, the lightning blue-white
+            tint = lerp(float3(0.42, 0.50, 0.82), float3(0.68, 0.86, 1.20), saturate(light * 1.2));
+            tint = lerp(tint, float3(0.80, 0.91, 1.16), saturate(Lightning));
             // above 1: the lightning pouring in by the windows (no flame burns there), a harsh blue-white
-            tint = lerp(tint, float3(0.98, 1.04, 1.22), saturate(light - 1.0) * 2.0);
+            tint = lerp(tint, float3(0.84, 0.97, 1.20), saturate((light - 1.0) * 2.0));
+            c += sky / max(light * tint, 0.001);
         }
         else
             tint = lerp(tint, float3(1.12, 0.96, 0.78), saturate(light - 1.0) * 2.0);   // a flame's light: warm
@@ -796,7 +867,7 @@ float4 AtmospherePSFull(VertexShaderOutput input)
     float2 uv = input.TextureCoordinates;
     float3 c = BaseColor(uv);
     float4 L = tex2D(EnhSampler, uv);
-    if (L.a > 0.5)
+    if (L.a > 0.5 || PastSpotlight(c))
         return float4(c, 1.0);
     float2 wp = uv * SourceSize + WorldOrigin;
     float t = Time;
@@ -863,6 +934,7 @@ float4 AtmospherePSFull(VertexShaderOutput input)
 // (EnhTexture = the Lights map, A = HUD). Seasons on the greens and the earth, saturation and tint, fog banks, the
 // night with Link's light, rain or snow falling in HD, lightning.
 float3 GradeTint, GradeFogColor;
+float StormCold;   // the story's stormy night: how much of its colors a strike's light takes away (0: a mod's night)
 float GradeSaturation, GradeDarkness, GradeLightRadius, GradeLightWarmth, GradeFog, GradeAutumn, GradeSnow;
 float2 GradeLightPos;   // Link in picture pixels
 float2 GradeLightFace;  // where Link faces (unit: the lamp's cone)
@@ -910,7 +982,7 @@ float4 GradePSFull(VertexShaderOutput input)
     float2 uv = input.TextureCoordinates;
     float3 c = BaseColor(uv);
     float layerA = tex2D(EnhSampler, uv).a;
-    if (layerA > 0.5)
+    if (layerA > 0.5 || PastSpotlight(c))
         return float4(c, 1.0);
     float scenery = layerA > 0.2 ? 0.0 : 1.0;   // not a character: the seasons change it
     float2 sp = uv * SourceSize;
@@ -968,7 +1040,8 @@ float4 GradePSFull(VertexShaderOutput input)
         lum = dot(c, float3(0.299, 0.587, 0.114));
         float3 night = lerp(lum.xxx, c, 0.45) * float3(0.40, 0.48, 0.76);
         night *= exp(-0.7 * max(GradeDarkness - 1.0, 0.0));   // past 1: a deeper night (2: half as bright, 5: nearly black)
-        float3 dark = lerp(c, night, saturate(GradeDarkness));
+        // (what a strike lifts the night to: not the day's green, the lightning's cold white)
+        float3 dark = lerp(lerp(c, lum * float3(0.82, 0.94, 1.22), StormCold), night, saturate(GradeDarkness));
         c = lerp(dark, c * tint, lightA * saturate(GradeDarkness * 1.5));
     }
 

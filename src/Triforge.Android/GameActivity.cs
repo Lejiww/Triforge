@@ -120,6 +120,32 @@ public sealed class GameActivity : AndroidGameActivity
         base.OnPause();
     }
 
+    // A touch shorter than one of the game's updates is gone before it reads the fingers: each finger lifted is told to it.
+    private readonly System.Collections.Generic.Dictionary<int, (Vector2 At, long When)> _down = new();
+
+    public override bool DispatchTouchEvent(MotionEvent e)
+    {
+        long now = System.Environment.TickCount64;
+        bool taken = base.DispatchTouchEvent(e);
+        if (e == null || Window?.DecorView is not { Width: > 0, Height: > 0 } all)
+            return taken;
+        int i = e.ActionIndex, finger = e.GetPointerId(i);
+        switch (e.ActionMasked)
+        {
+            case MotionEventActions.Down or MotionEventActions.PointerDown:
+                _down[finger] = (new Vector2(e.GetX(i) / all.Width, e.GetY(i) / all.Height), now);
+                break;
+            case MotionEventActions.Up or MotionEventActions.PointerUp:
+                if (_down.Remove(finger, out var d))
+                    Presentation.Input.TouchPad.Ended(d.At, d.When);
+                break;
+            case MotionEventActions.Cancel:
+                _down.Clear();
+                break;
+        }
+        return taken;
+    }
+
     // Back is the menu's button, not the way out.
     public override bool DispatchKeyEvent(KeyEvent e)
     {

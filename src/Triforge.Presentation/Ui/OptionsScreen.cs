@@ -35,6 +35,11 @@ internal sealed class OptionsScreen : UiScreen
     internal override float DragStep => _rowStep;
     private float _rowStep = 60;
 
+    // A help longer than its panel, read by a finger drawn along it: where the panel is, how far it is read (pixels), of which line.
+    private Rectangle _help;
+    private float _helpRead;
+    private Setting _helpOf;
+
     private List<Setting> Items => GameSettings.Grouped(_tab).Select(g => g.Setting).ToList();
 
     public override void OnClose() => GameSettings.Save();
@@ -68,7 +73,9 @@ internal sealed class OptionsScreen : UiScreen
             Change(items[_row], 1);
 
         // Mouse: a tab, a row (pointing selects it), its arrows or the row itself (next value / its action), the wheel.
-        if (input.Wheel != 0)
+        if (input.Drag != 0 && _help.Contains(Input.TouchPad.Finger.Start))
+            _helpRead -= input.Drag;
+        else if (input.Wheel != 0)
             _top = Math.Max(0, _top - input.Wheel);
         for (int i = 0; i < _tabRects.Count; i++)
             if (input.Click && _tabRects[i].Contains(input.Mouse))
@@ -422,16 +429,23 @@ internal sealed class OptionsScreen : UiScreen
             var arrowCol = !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.ArrowInk;
             p.Triangle(new Vector2(la.Center.X, cy), -1, 15 * S, arrowCol);
             p.Triangle(new Vector2(ra.Center.X, cy), 1, 15 * S, arrowCol);
-            string val = p.Ellipsis(EngineTexts.Choice(s, s.Current), v.Width - 2 * aw - 8 * S, UiTextSize.Normal);
-            p.TextCentered(val, v.Center.X, textY, !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.Text);
+            // a long one in smaller letters, up to the arrows, rather than cut
+            string val = EngineTexts.Choice(s, s.Current);
+            var size = p.Measure(val, UiTextSize.Normal).X <= v.Width - 2 * aw - 8 * S ? UiTextSize.Normal : UiTextSize.Small;
+            float room = v.Width - 2 * aw + (size == UiTextSize.Small ? 22 * S : -8 * S);
+            float valY = textY + (p.LineHeight(UiTextSize.Normal) - p.LineHeight(size)) / 2;
+            p.TextCentered(p.Ellipsis(val, room, size), v.Center.X, valY, !live ? UiTheme.Faint : gold ? UiTheme.ChosenText : UiTheme.Text, size);
         }
     }
 
     // The help of the chosen setting: its name, its picture (an HD effect), what it does, then together under it what
     // it works with, the original game's choice and when a change applies. A long text first makes the picture
-    // smaller, then its letters.
-    private static void DrawHelp(UiPainter p, Setting s, Rectangle help)
+    // smaller, then its letters; on a touch screen, past that, a finger reads on.
+    private void DrawHelp(UiPainter p, Setting s, Rectangle help)
     {
+        _help = help;
+        if (_helpOf != s)
+            (_helpOf, _helpRead) = (s, 0);
         float S = p.S;
         float hx = help.X + 28 * S, hy = help.Y + 26 * S, hw = help.Width - 56 * S, bottom = help.Bottom - 22 * S;
         if (s.IconFile != null)
@@ -479,7 +493,9 @@ internal sealed class OptionsScreen : UiScreen
             }
             if (ph < 0) { size = UiTextSize.Small; ph = 0; kind = null; }
         }
-        else if (Need(size) > room)
+        bool sample = s.Key is "TouchOpacity" or "TouchSize";
+        float least2 = sample ? hw * 0.25f + 14 * S : 0;
+        if (kind == null && Need(size) + least2 > room)
             size = UiTextSize.Small;
         if (kind != null)
         {
@@ -523,10 +539,25 @@ internal sealed class OptionsScreen : UiScreen
             p.Frame(pr, UiTheme.PanelLine, Math.Max(1, (int)(2 * S)));
             hy += ph + 14 * S;
         }
-        if (s.Key is "TouchOpacity" or "TouchSize")
-            hy += TouchSample(p, new Rectangle((int)hx, (int)hy, (int)hw, (int)Math.Min(hw * 0.42f, room - Need(size)))) + 14 * S;
-        int maxLines = Math.Max(1, (int)((bottom - notesH - hy) / p.LineHeight(size)));
-        hy += p.Paragraph(text, hx, hy, hw, UiTheme.HelpText, size, maxLines) + 12 * S;
+        if (sample)
+            hy += TouchSample(p, new Rectangle((int)hx, (int)hy, (int)hw, (int)Math.Clamp(room - Need(size) - 14 * S, hw * 0.25f, hw * 0.42f))) + 14 * S;
+        float line = p.LineHeight(size);
+        int maxLines = Math.Max(1, (int)((bottom - notesH - hy) / line));
+        var all = p.Touching ? p.Wrap(text, hw, size) : null;
+        if (all != null && all.Count > maxLines)
+        {
+            _helpRead = Math.Clamp(_helpRead, 0, (all.Count - maxLines) * line);
+            int first = (int)MathF.Round(_helpRead / line);
+            for (int i = 0; i < maxLines; i++)
+                p.Text(all[first + i], hx, hy + i * line, UiTheme.HelpText, size);
+            float track = maxLines * line, thumb = track * maxLines / all.Count;
+            int bx = help.Right - (int)(14 * S), bw = Math.Max(2, (int)(5 * S));
+            p.Fill(new Rectangle(bx, (int)hy, bw, (int)track), UiTheme.ScrollTrack);
+            p.Fill(new Rectangle(bx, (int)(hy + (track - thumb) * first / (all.Count - maxLines)), bw, (int)thumb), UiTheme.Scroll);
+            hy += track + 12 * S;
+        }
+        else
+            hy += p.Paragraph(text, hx, hy, hw, UiTheme.HelpText, size, maxLines) + 12 * S;
 
         if (needs != null)
         {
