@@ -4,7 +4,8 @@
 //           -> PoolBlur x4 (wider) -> LightMap (R glow, G light level in dark rooms / the flames' light in lit
 //           ones, B contact shadows, A HUD / sprite layer).
 //   Water:  WaterMask (water tiles' pixels) -> ShoreStep x16 (the shore tiles' pixels that show water, reached from
-//           the water through the colors seen often on it) -> EdgeRows, DistColumns, TintRows -> WaterInfo
+//           the water through the colors seen often on it) -> WaterBehind (the water going on behind a sprite, the
+//           HUD) -> EdgeRows, DistColumns, TintRows -> WaterInfo
 //           (R mask, G shore fade, B distance from the shore), WaterTint (the water's own color around), and
 //           WaterReflection (the characters mirrored under their feet).
 // Every input is read texel by texel (point sampling at texel centers): the results are the CPU's of before
@@ -419,7 +420,53 @@ float4 ShoreStepPS(QuadOutput input) : COLOR
     return float4(best, Step / 255.0, 0, 1);
 }
 
-// Shore fade, first half: how many water pixels in the row's 9 around (Work0 = the mask).
+// What passes in front of the water (a sprite, a mod's picture, the HUD, a text) is not a shore: with its pixels taken for
+// one, the foam and the light water of the edge drew a halo around every leaf and every heart. R = the mask (the water
+// seen), G = the water, seen or behind such a pixel: that of its tile, else (a shore tile: it may hide its water or its
+// ground) that of the closest pixel of the background, so the shore's line goes on behind it. Work0 = the mask.
+#define BEHIND 32
+bool InFront(float2 p)
+{
+    float layer = LayerAt(p);
+    return layer == 2 || layer == 4 || layer == 6 || layer == 7;
+}
+
+float4 WaterBehindPS(QuadOutput input) : COLOR
+{
+    float2 p = Here(input);
+    float mask = W0(p).r;
+    if (mask > 0 || p.x < DrawnColumns.x || p.x >= DrawnColumns.y || !InFront(p))
+        return float4(mask, mask, 0, 1);
+    float2 row = RowAt(p.y);
+    float2 w = float2(row.x + p.x, row.y);
+    float water = floor(TileAt(w).r * 255.0 + 0.5);
+    // (in a room, a tile at the water's edge holds the pool's rim too)
+    bool edge = Indoors > 0.5 && (TileAt(w - float2(8, 0)).r == 0 || TileAt(w + float2(8, 0)).r == 0
+                               || TileAt(w - float2(0, 8)).r == 0 || TileAt(w + float2(0, 8)).r == 0);
+    if (water != 0 && !edge)
+        return float4(0, water == 2 ? 1.0 : 150.0 / 255.0, 0, 1);
+    float behind = 0;
+    bool found = false;
+    for (int d = 1; d <= BEHIND; d++)
+    {
+        float2 n[4] = { float2(d, 0), float2(-d, 0), float2(0, d), float2(0, -d) };
+        for (int k = 0; k < 4; k++)
+        {
+            float2 q = p + n[k];
+            if (q.x >= DrawnColumns.x && q.x < DrawnColumns.y && Inside(q, PictureSize) && !InFront(q))
+            {
+                behind = max(behind, W0(q).r);
+                found = true;
+            }
+        }
+        if (found)
+            break;
+    }
+    return float4(0, behind, 0, 1);
+}
+
+// Shore fade, first half: how many water pixels in the row's 9 around (Work0 = the mask, its G: the water behind what
+// passes in front of it too).
 float4 EdgeRowsPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
@@ -427,7 +474,7 @@ float4 EdgeRowsPS(QuadOutput input) : COLOR
     for (int d = -4; d <= 4; d++)
     {
         float2 q = p + float2(d, 0);
-        if (Inside(q, PictureSize) && W0(q).r > 0)
+        if (Inside(q, PictureSize) && W0(q).g > 0)
             n += 1;
     }
     return float4(n, 0, 0, 1);
@@ -439,13 +486,13 @@ float4 EdgeRowsPS(QuadOutput input) : COLOR
 float4 DistColumnsPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
-    if (W0(p).r == 0)
+    if (W0(p).g == 0)
         return float4(0, 0, 0, 1);
     float best = DEEP + 1;
     for (int d = 1; d <= DEEP; d++)
     {
         float2 a = p + float2(0, d), b = p - float2(0, d);
-        if ((Inside(a, PictureSize) && W0(a).r == 0) || (Inside(b, PictureSize) && W0(b).r == 0))
+        if ((Inside(a, PictureSize) && W0(a).g == 0) || (Inside(b, PictureSize) && W0(b).g == 0))
         {
             best = d;
             break;
@@ -456,7 +503,8 @@ float4 DistColumnsPS(QuadOutput input) : COLOR
 
 // R mask, G shore fade (the water pixels of the 9 x 9 box), B distance from the shore: the city-block distance to the
 // nearest pixel that is not water, which is the CPU's walk inside the water (the straight way there stays in the water).
-// Work0 = the mask, Work1 = EdgeRows, Work2 = DistColumns.
+// Work0 = the mask, Work1 = EdgeRows, Work2 = DistColumns. What passes in front of the water has the shore fade and the
+// distance of the water behind it, its R at 0: the final pass smooths G and B from a pixel to the next.
 Texture2D Work2;
 sampler2D Work2Sampler : register(s7) = sampler_state { Texture = <Work2>; };
 float2 Work2Size;
@@ -465,8 +513,8 @@ float4 W2(float2 p) { return tex2Dlod(Work2Sampler, float4((p + 0.5) / Work2Size
 float4 WaterInfoPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
-    float mask = W0(p).r;
-    if (mask == 0)
+    float4 here = W0(p);
+    if (here.g == 0)
         return float4(0, 0, 0, 1);
     float n = 0;
     for (int d = -4; d <= 4; d++)
@@ -483,12 +531,12 @@ float4 WaterInfoPS(QuadOutput input) : COLOR
         float2 q = p + float2(dx, 0);
         if (!Inside(q, PictureSize))
             continue;
-        float v = W0(q).r == 0 ? 0 : W2(q).r;
+        float v = W0(q).g == 0 ? 0 : W2(q).r;
         best = min(best, abs(dx) + v);
     }
     // the CPU's walk: 1 at the shore (distance 1), up to DEEP; past it, DEEP
     float dist = min(best - 1, DEEP);
-    return float4(mask, Byte(edge), Quot(dist * 255.0, DEEP) / 255.0, 1);
+    return float4(here.r, Byte(edge), Quot(dist * 255.0, DEEP) / 255.0, 1);
 }
 
 // The water's color, first half: the row's 25 around, the water pixels' colors summed (Work0 = the mask): RGB sums
@@ -605,6 +653,7 @@ technique CellBlur { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); P
 technique LightMap { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL LightMapPS(); } };
 technique WaterMask { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterMaskPS(); } };
 technique ShoreStep { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL ShoreStepPS(); } };
+technique WaterBehind { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterBehindPS(); } };
 technique EdgeRows { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL EdgeRowsPS(); } };
 technique DistColumns { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL DistColumnsPS(); } };
 technique WaterInfo { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterInfoPS(); } };

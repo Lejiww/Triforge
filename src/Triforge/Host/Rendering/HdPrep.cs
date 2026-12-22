@@ -270,7 +270,8 @@ public sealed class HdPrep
                 (a, b) = (b, a);
             }
         }
-        var mask = a;
+        Pass("WaterBehind", b, a);
+        var mask = b;
         Pass("EdgeRows", Target(ref _edgeRows, w, h, SurfaceFormat.Single), mask);
         Pass("DistColumns", Target(ref _distColumns, w, h, SurfaceFormat.Single), mask);
         Pass("WaterInfo", Target(ref WaterInfo, w, h, SurfaceFormat.Color), mask, _edgeRows, _distColumns);

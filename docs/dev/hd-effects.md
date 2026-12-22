@@ -11,7 +11,7 @@ All behind `GameHost.PortAdditions` and their own [Graphics] option; ZeldaDiff n
   (the water colors are counted on the water tiles only).
 - **The maps** (`Host/Rendering/HdPrep.cs` + `Content/Shaders/HdPrep.fx`, GPU): uploads the captures and the scene,
   owns its textures and render targets, runs the passes in order: lights (FireCells, CellBlur x4, LightMap) and
-  water (WaterMask, ShoreStep x16, EdgeRows, DistColumns, WaterInfo, TintRows, WaterTint, WaterReflection).
+  water (WaterMask, ShoreStep x16, WaterBehind, EdgeRows, DistColumns, WaterInfo, TintRows, WaterTint, WaterReflection).
 - **The orchestra** (`Host/Rendering/HdLayers.cs`): which passes are on, the scene, the maps, the final passes'
   parameters. **The final passes** (Water, Lights, Atmosphere, Grade in `Screen.fx`) read the maps.
 - Proven against the CPU maps of before (a temporary byte-by-byte comparison, since removed): identical in the
@@ -32,6 +32,8 @@ All behind `GameHost.PortAdditions` and their own [Graphics] option; ZeldaDiff n
     shallow water; big waves (WaveSlope) + fine ones (FineSlope, 54 / 96 px layers); sky and clouds mirrored at half
     the old strength; sparkles (pow 700, broken by noise) + a broad sheen; the game's shore pixels blend into it
     over the shore fade; foam (`EnhWaterFoam`) laps in a 6 px band with a thin line at the edge.
+  - What passes in front of the water (a sprite, a mod's picture, the HUD, a text) is not a shore (WaterBehind): the water
+    goes on behind it. Taken for one, it had foam and light water all around it, like a halo.
 - Checked (hidden / silent Probe pictures): Lake Hylia by day and in the rainy night, Zora's river (rocks), the
   Dark World swamp (green), the Swamp Palace entrance room. Before / after: local/tf_autotest/water_before_after.png.
 - Fixed on the way: the HD rain (HdScene.Raining) now follows StoryRule.Rain like the game's own rain.
