@@ -287,13 +287,13 @@ public sealed partial class Area : IPlace
     }
 
     /// <summary>Four screens (else one).</summary>
-    public bool IsLarge => OverworldMap.Instance.GameAreaMap(Id).GetLength(0) == 64;
+    public bool IsLarge => OverworldMap.IsLarge(Id);
 
     /// <summary>The map16 tile at (x, y), a mod's included.</summary>
     public int Tile(int x, int y) => OverworldMap.Instance.PatchedTile(_id, x, y) is int t and >= 0 ? t : OriginalTile(x, y);
 
     /// <summary>The game's own map16 tile at (x, y).</summary>
-    public int OriginalTile(int x, int y) => OverworldMap.Instance.GameAreaMap(Id)[y, x];
+    public int OriginalTile(int x, int y) => OverworldMap.Instance.KnownAreaMap(Id)[y, x];
 
     /// <summary>Puts a map16 tile at (x, y) (16-pixel tiles from the area's top left); shown the next time the area loads.</summary>
     public void SetTile(int x, int y, int tile)

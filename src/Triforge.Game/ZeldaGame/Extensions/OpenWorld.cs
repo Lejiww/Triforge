@@ -652,6 +652,9 @@ public static class OpenWorld
         return true;
     }
 
+    /// <summary>The area Link has just walked on into with no transition (-1: none; whoever acts on it puts it back).</summary>
+    public static int WalkedInto = -1;
+
     /// <summary>OverworldHandleTransitions' edge test toward <paramref name="pushedCell"/>: no C transition into an area that looks alike (Link walks on into it).</summary>
     public static bool OpenToward(int pushedCell)
     {
@@ -672,7 +675,11 @@ public static class OpenWorld
         int from = s_liveArea;
         StoreLive();
         s_dirty[s_liveArea & 0x3f] = true;   // its changes stay while it shows; regrown once out of the view
-        Dungeon.Dungeon_ResetTorchBackgroundAndPlayerInner();
+        // Not Dungeon_ResetTorchBackgroundAndPlayerInner, which the C's transition begins with: Link walks on, so his
+        // dash, his bombs, his boomerang, his block... go on with him. Only what belongs to the area left ends.
+        is_archer_or_shovel_game = 0;
+        tagalong_event_flags = 0;
+        WalkedInto = to;
         byte oldScreen = (byte)overworld_screen_index;
         if (oldScreen == 0x2a)
             sound_effect_ambient = 0x80;

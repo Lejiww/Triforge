@@ -23,6 +23,7 @@ The area Link came into, and the mod's world it is in (null: the game's own over
 |---|---|
 | `Area Area { get; init; }` | The area. |
 | `bool IsDarkWorld { get; }` | The area is on the Dark World's side. |
+| `bool WalkedOn { get; init; }` | Link walked on into it with no transition, the view going on with him (the open world, [WorldRegistry.IsOpenWorld](WorldRegistry)): the area he left is still on the screen beside it. What a mod shows there can go on; false: a new place, shown anew. |
 | `ModWorld World { get; init; }` | The mod's world it is in (null: the game's overworld). |
 
 **Types used here:** [Area](Area), [ModWorld](ModWorld)

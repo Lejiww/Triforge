@@ -21,6 +21,12 @@ public static class Profiler
     private static readonly List<string> s_order = new();
     private static int s_frames;
     private static long s_frameStart = Stopwatch.GetTimestamp(), s_wallTicks;
+    private static long s_methods, s_collections;
+    private static TimeSpan s_compiling, s_paused;
+
+    // A frame that took far longer than its share is written on its own: what took the time, and what the runtime did
+    // meanwhile (methods compiled, memory collected).
+    private const double HitchMs = 20;
 
     /// <summary>Starts timing; pass the result to <see cref="End"/>.</summary>
     public static long Begin() => On ? Stopwatch.GetTimestamp() : 0;
@@ -46,6 +52,7 @@ public static class Profiler
         if (!On)
             return;
         long now = Stopwatch.GetTimestamp();
+        Hitch(now - s_frameStart);
         s_wallTicks += now - s_frameStart;
         s_frameStart = now;
         foreach (var s in s_sections.Values)
@@ -55,7 +62,6 @@ public static class Profiler
         }
         if (++s_frames < 300)
             return;
-        double ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
         double frameMs = ms(s_wallTicks) / s_frames;
         var lines = new List<string> { $"{DateTime.Now:HH:mm:ss} {s_frames} frames, {frameMs:F2} ms a frame ({1000 / frameMs:F1} fps)" };
         foreach (var name in s_order)
@@ -69,5 +75,24 @@ public static class Profiler
         catch (IOException) { }
         s_frames = 0;
         s_wallTicks = 0;
+    }
+
+    private static double ms(long ticks) => ticks * 1000.0 / Stopwatch.Frequency;
+
+    private static void Hitch(long took)
+    {
+        long methods = System.Runtime.JitInfo.GetCompiledMethodCount(), collections = GC.CollectionCount(0);
+        var compiling = System.Runtime.JitInfo.GetCompilationTime();
+        var paused = GC.GetTotalPauseDuration();
+        if (ms(took) >= HitchMs)
+        {
+            var parts = s_order.Where(n => ms(s_sections[n].FrameTicks) >= 1).Select(n => $"{n} {ms(s_sections[n].FrameTicks):F0}");
+            var line = $"{DateTime.Now:HH:mm:ss.fff} HITCH {ms(took):F0} ms at game frame {GameLog.CurrentFrame}: {string.Join(", ", parts)}; "
+                       + $"{methods - s_methods} methods compiled in {(compiling - s_compiling).TotalMilliseconds:F0} ms, "
+                       + $"{collections - s_collections} collections, {(paused - s_paused).TotalMilliseconds:F0} ms";
+            try { File.AppendAllLines(Path.Combine(ZeldaGame.GameFolders.Data, "profile.log"), new[] { line }); }
+            catch (IOException) { }
+        }
+        (s_methods, s_collections, s_compiling, s_paused) = (methods, collections, compiling, paused);
     }
 }

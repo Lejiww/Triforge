@@ -31,6 +31,9 @@ public static class GameLog
 
     private static byte _lastModule = 255;
 
+    /// <summary>The game frames counted so far (the profiler's lines).</summary>
+    public static long CurrentFrame => _frameCount;
+
     /// <summary>A game frame begins: counted, and a change of module logged (the context of a later crash).</summary>
     public static void NewFrame()
     {

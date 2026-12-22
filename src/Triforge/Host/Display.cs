@@ -42,6 +42,60 @@ public sealed class Display
     [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
     private static extern void SDL_SetWindowMinimumSize(IntPtr window, int minW, int minH);
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SdlDisplayMode
+    {
+        public uint Format;
+        public int Width, Height, RefreshRate;
+        public IntPtr DriverData;
+    }
+
+    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GetWindowDisplayIndex(IntPtr window);
+
+    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GetCurrentDisplayMode(int display, out SdlDisplayMode mode);
+
+    private int _screenRate = -1, _screenRateAge;
+
+    /// <summary>The refreshes a second of the screen the window is on (0: not known). Asked again now and then: the
+    /// window may be moved to another screen, the screen's rate changed.</summary>
+    private int ScreenRate
+    {
+        get
+        {
+            if (_screenRate >= 0 && ++_screenRateAge < 120)
+                return _screenRate;
+            _screenRateAge = 0;
+            _screenRate = 0;
+            if (OperatingSystem.IsAndroid())
+                return 0;
+            try
+            {
+                int display = SDL_GetWindowDisplayIndex(_window.Handle);
+                if (display >= 0 && SDL_GetCurrentDisplayMode(display, out var mode) == 0)
+                    _screenRate = Math.Max(0, mode.RefreshRate);
+            }
+            catch (Exception ex) { GameLog.LogOnce("screenrate", "the screen's refresh rate: " + ex.Message); }
+            return _screenRate;
+        }
+    }
+
+    // The pictures wait for the screen's refresh: with VSync, and with an FPS limit the screen does not go beyond (more
+    // pictures than it shows would only make it skip some of them, unevenly). Max never waits.
+    private bool Waits(Config cfg) => cfg.FpsLimit > 0 && (cfg.VSync || !_byClock && ScreenRate > 0 && cfg.FpsLimit >= ScreenRate);
+    private bool _byClock = TestRun.Requested;   // (a test's pictures follow no screen)
+
+    /// <summary>The refreshes a second the pictures follow, one picture each (0: the FPS limit paces them).</summary>
+    public int FollowedRate
+    {
+        get
+        {
+            var cfg = Config.Instance;
+            return !_byClock && _graphics.SynchronizeWithVerticalRetrace && ScreenRate > 0 && cfg.FpsLimit >= ScreenRate ? ScreenRate : 0;
+        }
+    }
+
     /// <summary>
     /// ExtendedAspectRatio = auto: extra columns on each side so the picture has the shape of the screen
     /// (the chosen Resolution, or the desktop), within the PPU's 96 extra columns. Same features as the
@@ -113,9 +167,9 @@ public sealed class Display
         _graphics.PreferredBackBufferWidth = w;
         _graphics.PreferredBackBufferHeight = h;
         _graphics.IsFullScreen = fullscreen;
-        // VSync waits for the screen refresh (no tearing) but then the picture rate can't pass the refresh rate
-        // the driver really uses; off, the FPS limit paces drawing by itself.
-        _graphics.SynchronizeWithVerticalRetrace = cfg.VSync && cfg.FpsLimit > 0;
+        // Waiting for the screen's refresh (no tearing) the picture rate can't pass the refresh rate the driver really
+        // uses; without, the FPS limit paces drawing by itself.
+        _graphics.SynchronizeWithVerticalRetrace = Waits(cfg);
         _appliedDisplay = DisplayKey();
         _graphics.ApplyChanges();
         if (MinWindow && !OperatingSystem.IsAndroid())
@@ -130,7 +184,7 @@ public sealed class Display
     public void ApplyLiveChanges(GraphicsDevice gd)
     {
         var cfg = Config.Instance;
-        bool vsync = cfg.VSync && cfg.FpsLimit > 0;
+        bool vsync = Waits(cfg);
         if (DisplayKey() != _appliedDisplay)
             ApplyMode();
         else if (_graphics.SynchronizeWithVerticalRetrace != vsync)
@@ -140,6 +194,15 @@ public sealed class Display
             _graphics.SynchronizeWithVerticalRetrace = vsync;
             _graphics.ApplyChanges();
         }
+    }
+
+    /// <summary>Each picture: whether they wait for the screen, set again when it changed (the window came to a screen of
+    /// another rate; <paramref name="byClock"/>: the screen is not to be followed now).</summary>
+    public void FollowScreen(GraphicsDevice gd, bool byClock)
+    {
+        _byClock = byClock;
+        if (_graphics.SynchronizeWithVerticalRetrace != Waits(Config.Instance))
+            ApplyLiveChanges(gd);
     }
 
     /// <summary>The FPS counters' place changed (ShowFps), or they ticked while in the title.</summary>

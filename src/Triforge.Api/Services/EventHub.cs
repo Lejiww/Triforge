@@ -292,6 +292,12 @@ public readonly record struct AreaArgs(Area Area, ModWorld World)
 {
     /// <summary>The area is on the Dark World's side.</summary>
     public bool IsDarkWorld => Area.IsDarkWorld;
+
+    /// <summary>
+    /// Link walked on into it with no transition, the view going on with him (the open world, <see cref="WorldRegistry.IsOpenWorld"/>):
+    /// the area he left is still on the screen beside it. What a mod shows there can go on; false: a new place, shown anew.
+    /// </summary>
+    public bool WalkedOn { get; init; }
 }
 
 /// <summary>The room Link came into.</summary>

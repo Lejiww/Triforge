@@ -345,6 +345,9 @@ internal static class ModLoader
     internal static IEnumerable<ModFileData> FileStores => Contexts.Select(c => c.FileData).Prepend(EventsFileData).Prepend(CoreFileData);
 
     /// <summary>The mod an assembly belongs to (for error messages).</summary>
+    /// <summary>The libraries of the mods that run.</summary>
+    internal static IEnumerable<Assembly> Assemblies => s_entries.Where(e => e.Mod != null && e.Assembly != null).Select(e => e.Assembly);
+
     internal static Mod OwnerOf(Assembly asm) => s_entries.FirstOrDefault(e => e.Assembly == asm)?.Mod;
 
     /// <summary>The loaded mods' startup screens, in load order (ModContext.AddStartupScreen).</summary>

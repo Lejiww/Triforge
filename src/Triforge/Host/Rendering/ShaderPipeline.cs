@@ -55,6 +55,30 @@ public sealed class ShaderPipeline
         _hd = hd;
     }
 
+    /// <summary>While the game loads: the effects this player's settings use read and drawn once, else the first picture
+    /// with each of them (coming out of a house, opening the map) waited for the driver to make it.</summary>
+    public void Warm()
+    {
+        if (!GameHost.PortAdditions)
+            return;
+        try
+        {
+            _hd.Warm();
+            _screenEffect ??= _content.Load<Effect>("Shaders/Screen");
+            var cfg = Config.Instance;
+            var used = Shaders.Passes(cfg.Filter, cfg.ScreenEffect);
+            used.AddRange(new[] { "Water", "Lights", "Atmosphere", "Grade" });
+            EffectWarmup.Draw(_gd, _screenEffect, used);
+            if (cfg.WorldMap >= 2)
+            {
+                _worldMapEffect ??= _content.Load<Effect>("Shaders/WorldMap");
+                EffectWarmup.Draw(_gd, _worldMapEffect);
+                WorldMapArt.Reserve(_gd);
+            }
+        }
+        catch (Exception ex) { GameLog.LogOnce("warm_err", $"the effects' warm-up stopped: {ex.Message}"); }   // (each is read at its first use then)
+    }
+
     /// <summary>Draws <paramref name="picture"/> (the game's, at the PPU's scale) at <paramref name="dest"/> on the screen.</summary>
     public void Draw(Texture2D picture, Rectangle dest, uint frame, int snesWidth, int snesHeight)
     {

@@ -410,11 +410,14 @@ internal static partial class ModHooks
 
         // World: an area or room counts once the game shows it (overworld / dungeon module).
         bool playing = module == 0x07 || module == 0x09 || module == 0x0b || module == 0x0e;
+        int walkedInto = ZeldaGame.OpenWorld.WalkedInto;
+        ZeldaGame.OpenWorld.WalkedInto = -1;
         if (playing)
         {
             bool indoors = player_is_indoors != 0;
             if (!indoors && (module == 0x09 || module == 0x0b) && (s_indoors || overworld_area_index != s_area || ModWorldRegistry.Instance.Current != s_world))
             {
+                bool walked = s_area >= 0 && !s_indoors && walkedInto == overworld_area_index;
                 s_area = overworld_area_index;
                 s_world = ModWorldRegistry.Instance.Current;
                 s_room = -1;
@@ -422,7 +425,7 @@ internal static partial class ModHooks
                 ModWorldRegistry.Instance.AreaEntered(s_area);
                 if (s_world == null)
                     GameMap.Instance.Explore((AreaId)s_area);   // the game's own world: the map's places Link has been to
-                EventHub.Instance.World.AreaEntered.Raise(new AreaArgs(WorldRegistry.Instance.Areas[(AreaId)s_area], s_world));
+                EventHub.Instance.World.AreaEntered.Raise(new AreaArgs(WorldRegistry.Instance.Areas[(AreaId)s_area], s_world) { WalkedOn = walked });
             }
             else if (indoors && module == 0x07 && s_indoors && dungeon_room_index != s_room && DungBigRoom.SameBigRoom(s_room, dungeon_room_index))
             {

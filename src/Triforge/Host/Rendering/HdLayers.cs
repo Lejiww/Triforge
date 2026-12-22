@@ -30,6 +30,13 @@ public sealed class HdLayers
         _prep = new HdPrep(gd, content);
     }
 
+    /// <summary>While the game loads: what the first picture outdoors needs, made ready.</summary>
+    public void Warm()
+    {
+        _prep.Warm();
+        NoiseTexture();
+    }
+
     public bool WaterOn { get; private set; }
     public bool LightsOn { get; private set; }
     public bool AtmosphereOn { get; private set; }

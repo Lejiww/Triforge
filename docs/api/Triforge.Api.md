@@ -518,6 +518,7 @@ The area Link came into, and the mod's world it is in (null: the game's own over
 |---|---|
 | `Area Area { get; init; }` | The area. |
 | `bool IsDarkWorld { get; }` | The area is on the Dark World's side. |
+| `bool WalkedOn { get; init; }` | Link walked on into it with no transition, the view going on with him (the open world, [WorldRegistry.IsOpenWorld](#worldregistry)): the area he left is still on the screen beside it. What a mod shows there can go on; false: a new place, shown anew. |
 | `ModWorld World { get; init; }` | The mod's world it is in (null: the game's overworld). |
 
 <a id="areaid"></a>
@@ -9771,6 +9772,7 @@ The overworld's map. An area is drawn from 16 x 16 pixel tiles (the game's map16
 | `void ShowGameSprite(AreaId area, int x, int y)` | Gives back a game sprite [OverworldMap.HideGameSprite](#overworldmap) took away. |
 | `void ShowTile(int x, int y, int tile)` | A map16 tile drawn at once at (x, y) of the area Link is in (16-pixel tiles from its top left), as the game draws a bush lifted: on the screen and in the area's tile grid until Link leaves it ([OverworldMap.SetTile](#overworldmap) keeps a tile for good). Nothing while Link is indoors. |
 | `int[,] Snapshot()` | All tiles of the area loaded now (rows of tiles: 64 x 64, or the whole of a mod's area larger than 2 x 2 cells): handy to copy a door, a house... |
+| `int TileAt(int x, int y)` | The tile at a place of the world Link is in (world pixels, as `Game.Link.X`): the area's own, and with the open world those of the areas around it too. -1: not known (past the area, a mod's world, indoors). |
 
 <a id="overworldplaces"></a>
 ## OverworldPlaces

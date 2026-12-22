@@ -144,6 +144,20 @@ public sealed partial class OverworldMap
     }
 
     /// <summary>
+    /// The tile at a place of the world Link is in (world pixels, as <c>Game.Link.X</c>): the area's own, and with the
+    /// open world those of the areas around it too. -1: not known (past the area, a mod's world, indoors).
+    /// </summary>
+    public int TileAt(int x, int y)
+    {
+        if (player_is_indoors != 0 || ModWorldRegistry.Instance.Current != null || overworld_area_index >= 0x80)
+            return -1;
+        if (OpenWorld.TryRead(x, y, out ushort tile))
+            return tile;
+        int area = overworld_area_index, tx = x - (area & 7) * 512 >> 4, ty = y - (area >> 3 & 7) * 512 >> 4, size = overworld_area_is_big != 0 ? 64 : 32;
+        return (uint)tx < (uint)size && (uint)ty < (uint)size ? Get_dung_bg2(ty * 64 + tx) : -1;
+    }
+
+    /// <summary>
     /// All tiles of the area loaded now (rows of tiles: 64 x 64, or the whole of a mod's area larger than 2 x 2
     /// cells): handy to copy a door, a house...
     /// </summary>
@@ -253,11 +267,34 @@ public sealed partial class OverworldMap
         return r;
     }
 
+    // four screens (else one)
+    internal static bool IsLarge(AreaId area) => (int)area < 0x80 && GetAssetU8(kOverworldMapIsSmall_idx, (int)area & 0x3f) == 0;
+
+    // The areas' maps already made, for who asks one tile after the other (the game data they are of with them: other
+    // data loaded, they are made again). Never handed out: GameAreaMap gives its own copy.
+    private readonly Dictionary<AreaId, int[,]> _known = new();
+    private byte[] _knownOf;
+
+    internal int[,] KnownAreaMap(AreaId area)
+    {
+        var data = GetAssetPtr(kMap32ToMap16_0_idx);
+        lock (_known)
+        {
+            if (!ReferenceEquals(data, _knownOf))
+            {
+                _known.Clear();
+                _knownOf = data;
+            }
+            if (!_known.TryGetValue(area, out var map))
+                _known[area] = map = GameAreaMap(area);
+            return map;
+        }
+    }
+
     /// <summary>A whole game area's map (its four screens for a large one: 64 x 64), as <see cref="GameScreenMap"/>.</summary>
     public int[,] GameAreaMap(AreaId area)
     {
-        bool large = (int)area < 0x80 && GetAssetU8(kOverworldMapIsSmall_idx, (int)area & 0x3f) == 0;
-        if (!large) return GameScreenMap(area);
+        if (!IsLarge(area)) return GameScreenMap(area);
         var r = new int[64, 64];
         for (int q = 0; q < 4; q++)
         {

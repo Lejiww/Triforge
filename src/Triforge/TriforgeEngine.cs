@@ -147,6 +147,8 @@ public sealed class TriforgeEngine : Game
     // Once the mods are loaded (they may change the game's data): their startup screens, the saves, the test aids.
     private void FinishStartup()
     {
+        _shaders.Warm();
+        CodeWarmup.Start(Modding.ModLoader.Assemblies);
         if (Modding.ModHooks.Started)
             Modding.ModHooks.Launched();   // Game.Events.Program.Launched: before the startup screens
         foreach (var s in Modding.ModLoader.StartupScreens)
@@ -319,6 +321,9 @@ public sealed class TriforgeEngine : Game
         int speed = _input.Turbo ? Math.Max(baseSpeed, (int)cfg.TurboSpeed) : _runner.LastWasReplay && ReplayTurbo ? 8 : baseSpeed;
         if (speed > 1 && !underScreen)
             Engine.Achievements.AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");   // the game run faster than the console
+        _display.FollowScreen(GraphicsDevice, byClock: _testRun.Active || _clock.GaveUp);
+        _clock.FollowScreen(_display.FollowedRate, now);
+        MotionSmoothing.FrameByFrame = _clock.FrameByFrame;
         _clock.Advance(now, speed, Recorder.Active);
         int maxFrames = 4 * speed, ran = 0;
         // Recording (TF_REC) or TF_FAST: the frames before the next picture wanted run at once, none drawn.

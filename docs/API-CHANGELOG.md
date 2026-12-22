@@ -32,6 +32,9 @@ One section per version of the modding API (`ModApi.Version`). A major version m
   button; `HasTouchBack`), `UiPainter.Touching`, `UiInput.Drag` (a finger's scroll, in pixels) and `UiInput.Touch`. A
   screen that says nothing is still drawn between two columns of buttons. `UiPainter.Wrap` cuts a word longer than its line.
 - `Game.Version` is Triforge's own version, whatever the API's.
+- **The open world.** `AreaArgs.WalkedOn` (`World.AreaEntered`: Link walked on into the area with no transition, the one
+  he left still in sight: what a mod shows can go on); `Game.World.Overworld.TileAt(x, y)` (the tile at a place of the
+  world, in the areas around Link's too).
 
 ## 13.0
 

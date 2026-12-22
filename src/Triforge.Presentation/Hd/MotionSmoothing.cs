@@ -83,13 +83,17 @@ internal static class MotionSmoothing
     }
     private static readonly bool s_log = Triforge.LaunchArgs.Get("TF_SMOOTHLOG") == "1";
 
+    /// <summary>The screen shows one picture for each of the game's frames, in step with them (a screen of 60 refreshes a
+    /// second): there is nothing between two frames to show.</summary>
+    public static bool FrameByFrame { get; set; }
+
     /// <summary>Whether pictures between the frames are made (the option on and more pictures than frames).</summary>
     public static bool Enabled
     {
         get
         {
             var c = Config.Instance;
-            return c.MotionSmoothing && (c.FpsLimit == 0 || c.FpsLimit > 60) && !Recorder.Active
+            return c.MotionSmoothing && (c.FpsLimit == 0 || c.FpsLimit > 60) && !FrameByFrame && !Recorder.Active
                    && (Triforge.LaunchArgs.Get("TF_SHOT") == null || Triforge.LaunchArgs.Get("TF_SMOOTHDUMP") != null);
         }
     }
@@ -145,13 +149,17 @@ internal static class MotionSmoothing
     /// <summary>Forgets the frames (a state loaded, the game reset): the next pictures are the game's own.</summary>
     public static void Reset() => s_havePrev = s_haveCur = false;
 
+    // The open world: Link walked on from an area into the next one, the view going on with him.
+    private static bool WalkedOn(int from, int to) =>
+        OpenWorld.Active && from >= 0x10000 && to >= 0x10000 && ((from ^ to) & 0x40) == 0;
+
     private static bool Smoothable(out int dx1, out int dy1, out int dx2, out int dy2)
     {
         dx1 = dy1 = dx2 = dy2 = 0;
         if (!s_havePrev || !s_haveCur) return false;
         var p = s_prev; var c = s_cur;
         if (s_log) GameLog.Log($"[SMOOTH] mod {p.Module}/{c.Module} sub {p.Sub}/{c.Sub} place {p.Place:x}/{c.Place:x} m7 {p.Mode7}/{c.Mode7} bg2 {p.Bg2X - c.Bg2X},{p.Bg2Y - c.Bg2Y}");
-        if (p.Module != c.Module || c.Module is not (7 or 9) || p.Sub != 0 || c.Sub != 0 || p.Place != c.Place || p.Mode7 || c.Mode7)
+        if (p.Module != c.Module || c.Module is not (7 or 9) || p.Sub != 0 || c.Sub != 0 || p.Place != c.Place && !WalkedOn(p.Place, c.Place) || p.Mode7 || c.Mode7)
             return false;
         dx1 = (short)(p.Bg1X - c.Bg1X); dy1 = (short)(p.Bg1Y - c.Bg1Y);
         dx2 = (short)(p.Bg2X - c.Bg2X); dy2 = (short)(p.Bg2Y - c.Bg2Y);

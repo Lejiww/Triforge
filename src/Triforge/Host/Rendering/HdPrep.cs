@@ -86,6 +86,13 @@ public sealed class HdPrep
         _gd.SetRenderTarget(null);
     }
 
+    /// <summary>While the game loads: the effect read and each of its passes drawn once (<see cref="EffectWarmup"/>).</summary>
+    public void Warm()
+    {
+        if (Load())
+            EffectWarmup.Draw(_gd, _fx);
+    }
+
     private bool Load()
     {
         if (_failed)

@@ -126,12 +126,27 @@ public static class WorldMapArt
         Step(gd, MapWorld, finish: false);
     }
 
+    // A map's texture (some hundred megabytes with its smaller sizes: the driver takes a tenth of a second to make room
+    // for it): the first one made while the game loads, the other as its world's map begins, behind the change of world.
+    private static Texture2D s_spare;
+
+    public static void Reserve(GraphicsDevice gd) => s_spare ??= NewTexture(gd);
+
+    private static Texture2D NewTexture(GraphicsDevice gd) => new(gd, TextureSize, TextureSize, true, SurfaceFormat.Color);
+
+    private static Texture2D TakeTexture(GraphicsDevice gd)
+    {
+        var t = s_spare ?? NewTexture(gd);
+        s_spare = null;
+        return t;
+    }
+
     // The next part of world w's map (all that is left with finish).
     private static void Step(GraphicsDevice gd, int w, bool finish)
     {
         if (s_failed[w] || s_textures[w] != null && s_builtVersion[w] == OverworldMap.Instance.TilesVersion && s_builds[w] == null)
             return;
-        var b = s_builds[w] ??= new Build { Version = OverworldMap.Instance.TilesVersion };
+        var b = s_builds[w] ??= new Build { Version = OverworldMap.Instance.TilesVersion, Tex = TakeTexture(gd) };
         try
         {
             while (b.NextScreen < 64)
@@ -159,7 +174,6 @@ public static class WorldMapArt
             }
             if (b.Work.IsFaulted)
                 throw b.Work.Exception?.InnerException ?? new InvalidOperationException("the map's worker failed");
-            b.Tex ??= new Texture2D(gd, TextureSize, TextureSize, true, SurfaceFormat.Color);
             while (b.Level < b.Mips.Length && b.Level < b.Tex.LevelCount)
             {
                 int n = Math.Max(1, TextureSize >> b.Level);

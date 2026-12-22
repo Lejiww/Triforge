@@ -143,8 +143,8 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| FPS limit | 30, 50, 60, 90, 120, 144, 160, Max | 60 | Most pictures shown per second. The game always runs at its normal speed of sixty frames per second. Max draws as fast as the computer can and never waits for the screen. |
-| VSync | Off, On | Off | Waits for the screen to refresh before showing a picture, so no tearing line appears. The FPS then cannot go past the refresh rate of the screen. |
+| FPS limit | 30, 50, 60, 90, 120, 144, 160, Max | 60 | Most pictures shown per second. The game always runs at its normal speed of sixty frames per second. A limit above what the screen can show follows the screen. Max draws as fast as the computer can and never waits for it. |
+| VSync | Off, On | Off | Waits for the screen to refresh before showing a picture, so no tearing line appears. With an FPS limit at or above the refresh rate of the screen, the pictures always follow the screen. |
 
 ### Shown on the screen
 
