@@ -23,7 +23,8 @@ public sealed class HdPrep
     private bool _failed;
 
     // inputs
-    private Texture2D _capture, _obj, _tiles, _rows;
+    private Texture2D _capture, _obj, _tiles, _rows;   // (this picture's, of the rings below)
+    private readonly TextureRing _captures = new(), _objs = new(), _tileMaps = new(), _rowMaps = new();
     // lights
     private RenderTarget2D _cellsA, _cellsB, _poolA, _poolB;
     // the flames' cells smoothed over the frames (one kept from the frame before, one made now)
@@ -114,25 +115,17 @@ public sealed class HdPrep
     private void UploadInputs(int h)
     {
         var ppu = ZeldaRtl.Env.ppu;
-        Texture(ref _capture, Ppu.kPpuXPixels, 240, SurfaceFormat.Color);
-        Texture(ref _obj, Ppu.kPpuXPixels, 240, SurfaceFormat.Color);
+        _capture = _captures.Next(_gd, Ppu.kPpuXPixels, 240);
+        _obj = _objs.Next(_gd, Ppu.kPpuXPixels, 240);
         var rows = new Rectangle(0, 0, Ppu.kPpuXPixels, h);
         _capture.SetData(0, rows, ppu.enhInfo, 0, Ppu.kPpuXPixels * h);
         _obj.SetData(0, rows, ppu.enhObj, 0, Ppu.kPpuXPixels * h);
         int tw = Math.Max(HdScene.TileColumns, 1), th = Math.Max(HdScene.TileRows, 1);
-        Texture(ref _tiles, tw, th, SurfaceFormat.Color);
+        _tiles = _tileMaps.Next(_gd, tw, th);
         if (HdScene.TileColumns > 0)
             _tiles.SetData(HdScene.Tiles, 0, tw * th);
-        Texture(ref _rows, h, 1, SurfaceFormat.Vector2);
+        _rows = _rowMaps.Next(_gd, h, 1, SurfaceFormat.Vector2);
         _rows.SetData(HdScene.Rows, 0, h * 2);
-    }
-
-    private void Texture(ref Texture2D t, int w, int h, SurfaceFormat format)
-    {
-        if (t != null && t.Width == w && t.Height == h)
-            return;
-        t?.Dispose();
-        t = new Texture2D(_gd, w, h, false, format);
     }
 
     private RenderTarget2D Target(ref RenderTarget2D rt, int w, int h, SurfaceFormat format)

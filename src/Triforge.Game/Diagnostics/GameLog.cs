@@ -9,7 +9,7 @@ namespace Triforge.Diagnostics;
 /// </summary>
 public static class GameLog
 {
-    private static StreamWriter _writer;
+    private static TextWriter _writer;   // (synchronized: files are written beside the game, and say so here)
     private static int _frameCount;
     public static int _frameCountPublic => _frameCount;
     private static string _logPath;
@@ -22,7 +22,7 @@ public static class GameLog
         _logPath = path ?? Path.Combine(GameFolders.Data, "zelda_debug.log");
         try
         {
-            _writer = new StreamWriter(_logPath, false) { AutoFlush = true };
+            _writer = TextWriter.Synchronized(new StreamWriter(_logPath, false) { AutoFlush = true });
             _writer.WriteLine($"=== Triforge Debug Log - {DateTime.Now} ===");
             _writer.WriteLine();
         }
@@ -61,11 +61,10 @@ public static class GameLog
     public static void LogOnce(string key, string message)
     {
         if (!_enabled || _writer == null) return;
-        if (!_loggedOnce.Contains(key))
-        {
-            _loggedOnce.Add(key);
-            Log($"[ONCE] {message}");
-        }
+        lock (_loggedOnce)
+            if (!_loggedOnce.Add(key))
+                return;
+        Log($"[ONCE] {message}");
     }
     private static readonly System.Collections.Generic.HashSet<string> _loggedOnce = new();
 

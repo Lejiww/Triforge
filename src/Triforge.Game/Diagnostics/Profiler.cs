@@ -26,7 +26,7 @@ public static class Profiler
 
     // A frame that took far longer than its share is written on its own: what took the time, and what the runtime did
     // meanwhile (methods compiled, memory collected).
-    private const double HitchMs = 20;
+    private static readonly double HitchMs = double.TryParse(Triforge.LaunchArgs.Get("TF_HITCHMS"), out double ms) ? ms : 20;
 
     /// <summary>Starts timing; pass the result to <see cref="End"/>.</summary>
     public static long Begin() => On ? Stopwatch.GetTimestamp() : 0;

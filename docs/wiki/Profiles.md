@@ -77,14 +77,15 @@ It is saved as you type. Its first line is shown on the profile's card in the Pr
 
 ## The profile's picture
 
-While you play, the game keeps short clips of your own game, one for each kind of scene: "Water", "A lit room",
-"Outdoors", "The Dark World", "The map". Each clip lasts 3 seconds.
+After 5 to 15 minutes of play (drawn at random), the game keeps a short clip of your own game: 10 seconds, once. It
+never films that profile again.
 
 The **Picture** panel of the Overview tab lists the profile's clips. Click one to make it the profile's picture: it
 plays behind the top of the profile's page and behind Play on the Home page, and a still of it is on the profile's
 cards. A profile that was never played has no clip: "Play this profile to get pictures of it."
 
-The clips are pictures of your own game, kept on your computer in the profile's `saves\moments\`.
+The clip is made of pictures of your own game, kept on your computer in the profile's `saves\moments\`. To have
+another one taken, delete it there.
 
 ## Duplicating
 

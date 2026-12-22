@@ -230,6 +230,7 @@ public sealed class ShaderPipeline
         fx.Parameters["CameraZoom"]?.SetValue(camZoom);
         fx.Parameters["CameraPan"]?.SetValue(camPan);
         fx.Parameters["MarkBoxes"]?.SetValue(WorldMapArt.MarkBoxes);
+        fx.Parameters["MarkShifts"]?.SetValue(WorldMapArt.MarkShifts);
         fx.Parameters["MarkCount"]?.SetValue((float)WorldMapArt.MarkCount);
         // the little events (birds, a boat, a fish, a ladybug), around the plane's point in the middle of the view
         var mid = new Vector2(0.5f) + camPan;   // the view's middle on the game's picture

@@ -71,11 +71,13 @@ never references the engine and talks to the game only through files and the gam
    profile picker and Play, Continue, every profile listed (each one's own game files, achievements and saves are in
    its page, never on the home page),
    **the news** (below: "The news and the version announced").
-5. **A profile's picture, clips** (done) — the game takes short clips of the player's own game (Host/Moments: when a
-   scene has shown steadily - water, a room lit by torches, outdoors, the Dark World, the world map -, 3 s at 20
-   pictures a second, 480 wide, encoded two a frame so the game never stops; saves\moments\<scene>.tfclip, a zip of
-   clip.json and JPEG; one a scene, again after a day, none more often than every 5 minutes, never in a menu, a fade,
-   turbo or the tests unless --TF_PREVIEWS). The launcher plays them back and forth on a canvas (no seam): behind Play,
+5. **A profile's picture, clips** (done) — the game takes one short clip of the player's own game (Host/Moments: after 5 to 15
+   minutes of play, drawn at random so that players' clips differ, when a scene has shown steadily - water, a room lit by torches, outdoors, the Dark World, the world map -, 10 s at 20
+   pictures a second, 480 wide; saves\moments\<scene>.tfclip, a zip of clip.json and JPEG; a profile that has a clip
+   is never filmed again; never in a menu, a fade, turbo or the tests unless --TF_PREVIEWS). The game must not slow down
+   for it: the graphics card makes the pictures small and they are read back a few pictures later (Host/PictureGrab),
+   encoded and written on other threads (Host/ImageFiles). Never read the window back while the game is played
+   (GetBackBufferData: 20 to 30 ms at 3440x1440). The launcher plays the clip on a canvas: behind Play,
    behind a profile's top; a still on its cards; the picture chosen in its page (profile.json's cover). Nothing of the
    game is shipped: only the player's own pictures, on their computer.
 6. **Achievements** (done) — the game writes the achievements it knows (its own set and the loaded mods') to

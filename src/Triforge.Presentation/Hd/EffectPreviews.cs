@@ -84,10 +84,6 @@ public static class EffectPreviews
     /// <summary>Set by the program: the last picture drawn of a kind's scene (null: none yet).</summary>
     internal static Func<Kind, Texture2D> PictureOf = _ => null;
 
-    /// <summary>The picture is there and recent enough (taken again after a few days, as the game changes).</summary>
-    public static bool Fresh(Kind k)
-    {
-        var f = new FileInfo(File(k));
-        return f.Exists && DateTime.Now - f.LastWriteTime < TimeSpan.FromDays(3);
-    }
+    /// <summary>The picture is there (taken once, never again).</summary>
+    public static bool Taken(Kind k) => System.IO.File.Exists(File(k));
 }

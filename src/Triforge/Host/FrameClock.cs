@@ -71,6 +71,14 @@ public sealed class FrameClock
         _retryIn = Math.Min(_retryIn * 2, 3600);
     }
 
+    /// <summary>What was slow to draw is gone (the world map closed): the screen followed again at once, not after the
+    /// while it was given up for.</summary>
+    public void TryAgain()
+    {
+        _retryAt = 0;
+        _retryIn = FirstRetry;
+    }
+
     /// <summary>The game was paused (a screen, the pause key): no catch-up afterwards.</summary>
     public void Hold()
     {
@@ -123,6 +131,8 @@ public sealed class FrameClock
                 GiveUp(now, $"{_late} of 60 pictures late");
                 return dt;
             }
+            if (_late == 0)
+                _retryIn = FirstRetry;   // (a good second: what was too slow is over)
             if (_late == 0 && !_told)
             {
                 _told = true;

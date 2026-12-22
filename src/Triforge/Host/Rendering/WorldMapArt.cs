@@ -216,6 +216,53 @@ public static class WorldMapArt
     public static readonly Microsoft.Xna.Framework.Vector4[] MarkBoxes = new Microsoft.Xna.Framework.Vector4[MaxMarks];
     public static int MarkCount { get; private set; }
 
+    /// <summary>How far each mark goes from where the game put it to its true place on the HD map (parts of the
+    /// game's picture; x, y): the game's own table is made for its drawn map, up to 10 pixels too low in the south (every
+    /// place of the last 240 pixels of the world on one line: the flute's 6, 7 and 8 in the sea).</summary>
+    public static readonly Microsoft.Xna.Framework.Vector4[] MarkShifts = new Microsoft.Xna.Framework.Vector4[MaxMarks];
+
+    // The plane of this picture's map (Ppu.m7Frame, as the shader's PlaneAt reads it) the other way: where a world point is.
+    private static bool TruePlace(int x, int y, int side, out float px, out float py)
+    {
+        px = py = 0;
+        var m = ZeldaRtl.Env.ppu.m7Frame;
+        if (m[1] != 0 || m[2] != 0 || m[7] <= 0 && m[0] <= 0)
+            return false;
+        float q = 128 + y / 16f - m[6], line, a;
+        if (m[7] > 0)
+        {
+            float slope = 1 - q * (m[8] - m[7]) / 223f;
+            if (slope <= 0.01f)
+                return false;
+            line = (q * m[7] - 0.5f - m[4]) / slope;
+            a = 1f / (m[7] + (m[8] - m[7]) * line / 223f);
+        }
+        else
+        {
+            a = m[0];
+            line = q / a - 0.5f - m[4];
+        }
+        px = (128 + x / 16f - m[5]) / a + side + 0.5f - m[3] + 0.125f;
+        py = line + 0.125f;
+        return true;
+    }
+
+    private static Microsoft.Xna.Framework.Vector4 ShiftOf((int x0, int y0, int x1, int y1) b, int w, int h)
+    {
+        int side = ZeldaRtl.Env.ppu.extraLeftRight;
+        float cx = (b.x0 + b.x1 + 1) * 0.5f, cy = (b.y0 + b.y1 + 1) * 0.5f, near = 14;
+        var shift = Microsoft.Xna.Framework.Vector4.Zero;
+        foreach (var p in Messaging.MapPoints)
+        {
+            float d = Math.Max(Math.Abs(p.SX + side - cx), Math.Abs(p.SY - cy));
+            if (d >= near || !TruePlace(p.X, p.Y, side, out float tx, out float ty) || Math.Abs(ty - p.SY) > 24)
+                continue;
+            near = d;
+            shift = new Microsoft.Xna.Framework.Vector4((tx - p.SX - side) / w, (ty - p.SY) / h, 0, 0);
+        }
+        return shift;
+    }
+
     private static bool[] s_markMask = Array.Empty<bool>();
     private static int[] s_markStack = Array.Empty<int>();
     private static readonly System.Collections.Generic.List<(int x0, int y0, int x1, int y1)> s_boxes = new();
@@ -275,6 +322,7 @@ public static class WorldMapArt
         {
             var b = s_boxes[i];   // a pixel round it (a filter's smoothing spreads a little)
             MarkBoxes[i] = new Microsoft.Xna.Framework.Vector4((b.x0 - 1f) / sw, (b.y0 - 1f) / sh, (b.x1 + 2f) / sw, (b.y1 + 2f) / sh);
+            MarkShifts[i] = ShiftOf(b, sw, sh);
         }
     }
 

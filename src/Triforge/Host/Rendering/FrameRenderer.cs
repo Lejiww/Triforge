@@ -1,4 +1,5 @@
 using System;
+using System.Numerics;
 using System.Runtime.InteropServices;
 using Microsoft.Xna.Framework.Graphics;
 using Triforge.Host.DevTools;
@@ -28,13 +29,14 @@ public sealed class FrameRenderer
     }
 
     /// <summary>The game's picture, at the PPU's scale (4 with the HD mode 7).</summary>
-    public Texture2D Picture { get; private set; }
+    public Texture2D Picture => _pictures.Now;
+    private readonly TextureRing _pictures = new();
 
     /// <summary>The texture at its first size (before the first frame).</summary>
     public void Create(int snesWidth, int snesHeight, int renderFlags)
     {
         int renderScale = (renderFlags & Snes.Ppu.kPpuRenderFlags_4x4Mode7) != 0 ? 4 : 1;
-        Picture = new Texture2D(_gd, snesWidth * renderScale, snesHeight * renderScale, false, SurfaceFormat.Color);
+        _pictures.Next(_gd, snesWidth * renderScale, snesHeight * renderScale);
     }
 
     /// <summary>The picture must be drawn again (a game frame ran, a setting changed).</summary>
@@ -54,11 +56,7 @@ public sealed class FrameRenderer
         int h = snesHeight * renderScale;
 
         if (Picture.Width != w || Picture.Height != h)
-        {
-            Picture?.Dispose();
-            Picture = new Texture2D(_gd, w, h, false, SurfaceFormat.Color);
             _needRender = true;
-        }
 
         if (!_needRender)
             return;
@@ -95,14 +93,20 @@ public sealed class FrameRenderer
         // BGR0 to RGB0 (MonoGame's SurfaceFormat.Color is RGBA in byte order): blue and red swapped, a whole pixel
         // at a time
         var px32 = MemoryMarshal.Cast<byte, uint>(pixelBuffer);
-        for (int i = 0; i < px32.Length; i++)
+        var many = MemoryMarshal.Cast<uint, Vector<uint>>(px32);
+        for (int i = 0; i < many.Length; i++)
+        {
+            var v = many[i];
+            many[i] = v & new Vector<uint>(0xff00ff00u) | v >> 16 & new Vector<uint>(0xffu) | (v & new Vector<uint>(0xffu)) << 16;
+        }
+        for (int i = many.Length * Vector<uint>.Count; i < px32.Length; i++)
         {
             uint v = px32[i];
             px32[i] = (v & 0xff00ff00u) | (v >> 16 & 0xffu) | (v & 0xffu) << 16;
         }
 
         long ps = Profiler.Begin();
-        Picture.SetData(pixelBuffer);
+        _pictures.Next(_gd, w, h).SetData(pixelBuffer);
         Profiler.End("picture upload", ps);
         _hd.Prepare(Picture, renderScale);
     }

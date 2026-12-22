@@ -44,6 +44,7 @@ sampler2D PropsSampler : register(s7) = sampler_state { Texture = <PropsTexture>
 float CameraZoom;          // the player's view (WorldMapCamera): its zoom (1 the game's own view)...
 float2 CameraPan;          // ...and its shift, in parts of the game's flat picture
 float4 MarkBoxes[24];      // the game's marks (WorldMapArt.FindMarks): their boxes on the game's picture (uv)
+float4 MarkShifts[24];     // how far each goes from there to its true place (uv, x and y)
 float MarkCount;           // how many
 
 // The player's view of the game's flat picture: zoomed and shifted (before the plane is read there).
@@ -331,7 +332,7 @@ float4 Marks(float2 f)
         {
             float4 b = MarkBoxes[i];
             float2 c = (b.xy + b.zw) * 0.5;
-            float2 g = c + (f - c) * CameraZoom;
+            float2 g = c + (f - c - MarkShifts[i].xy) * CameraZoom;
             if (g.x >= b.x && g.y >= b.y && g.x <= b.z && g.y <= b.w)
             {
                 float cover = saturate(tex2Dlod(SpriteMaskSampler, float4(g, 0.0, 0.0)).r);

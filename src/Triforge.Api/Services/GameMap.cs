@@ -120,6 +120,6 @@ public sealed partial class GameMap
     internal void ForDrawing(Snes.Ppu ppu)
     {
         var map = s_tiles[IsDarkWorld ? 1 : 0];
-        ppu.m7Tiles = main_module_index == 14 && submodule_index == 7 && map.Count != 0 ? map : null;
+        ppu.m7Tiles = main_module_index == 14 && submodule_index is 7 or 0x0a && map.Count != 0 ? map : null;   // (0x0A: the flute's)
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Triforge.Diagnostics;
 using Triforge.Engine.Settings;
 using Triforge.ZeldaGame;
@@ -182,6 +183,7 @@ public static class AchievementBook
     /// <summary>After each game frame: the game file opened or left, the game's own read from the game's memory.</summary>
     public static void AfterFrame()
     {
+        WriteOut();   // (the last frame's changes)
         if (!s_catalogWritten)
             WriteCatalog();   // the first frame played: the mods are loaded, the whole set known
         int file = SettingsStore.CurrentFile;
@@ -284,6 +286,8 @@ public static class AchievementBook
     public static void Flush()
     {
         Save();
+        WriteOut();
+        s_writing.Wait();
         WriteCatalog();
     }
 
@@ -303,7 +307,7 @@ public static class AchievementBook
             string path = System.IO.Path.Combine(Triforge.ZeldaGame.GameFolders.Saves, "achievements.json");
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
             var list = s_all.Select(a => new { id = a.Id, source = a.Source, name = a.Name, description = a.Description, hidden = a.Hidden, goal = a.Goal }).ToList();
-            System.IO.File.WriteAllText(path, JsonSerializer.Serialize(new { achievements = list }, new JsonSerializerOptions { WriteIndented = true }));
+            System.IO.File.WriteAllText(path, JsonSerializer.Serialize(new { achievements = list }, s_json));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -331,7 +335,10 @@ public static class AchievementBook
     {
         AddGameSet();
         if (s_file != 0 && file != s_file)
+        {
             Save();   // the time played in the game file left
+            WriteOut();
+        }
         s_file = file;
         s_primed = false;
         s_unclean = s_stateLoaded && file != 0;   // (a state that opened this file)
@@ -360,6 +367,8 @@ public static class AchievementBook
     {
         if (from is < 1 or > 3 || to is < 1 or > 3)
             return;
+        WriteOut();
+        s_writing.Wait();
         try
         {
             if (System.IO.File.Exists(PathOf(from)))
@@ -377,6 +386,8 @@ public static class AchievementBook
     {
         if (file is < 1 or > 3)
             return;
+        s_dirty &= file != s_file;
+        s_writing.Wait();
         try { System.IO.File.Delete(PathOf(file)); }
         catch (IOException ex) { GameLog.LogError($"achievements: {ex.Message}"); }
         if (file == s_file)
@@ -392,6 +403,7 @@ public static class AchievementBook
 
     private static (Dictionary<string, Record>, PlayStats) Read(int file)
     {
+        s_writing.Wait();
         try
         {
             string path = PathOf(file);
@@ -411,7 +423,41 @@ public static class AchievementBook
         }
     }
 
-    // The game file's achievements written: those known now, and those of mods not loaded this time kept as they were.
+    private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
+    private static bool s_dirty;                           // noted by Save, not written yet
+    private static Task s_writing = Task.CompletedTask;    // the files being written, one after the other
+
+    // What Save noted, written beside the game: several changes come in one frame (a moment of a mod's journal: its
+    // page, two counts, its achievement), and making and writing the file each time held that frame up.
+    private static void WriteOut()
+    {
+        if (!s_dirty || s_file == 0)
+            return;
+        s_dirty = false;
+        string path = PathOf(s_file);
+        int file = s_file;
+        var data = new FileData
+        {
+            Stats = new PlayStats { Frames = Stats.Frames, GameOvers = Stats.GameOvers, FromStart = Stats.FromStart, Known = Stats.Known, Place = Stats.Place },
+            Achievements = new Dictionary<string, Record>(s_saved),
+        };
+        s_writing = s_writing.ContinueWith(_ =>
+        {
+            try
+            {
+                data.Achievements = data.Achievements.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value);
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
+                System.IO.File.WriteAllText(path + ".tmp", JsonSerializer.Serialize(data, s_json));
+                System.IO.File.Move(path + ".tmp", path, overwrite: true);   // (never half a file)
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                GameLog.LogError($"achievements: file {file}: {ex.Message}");
+            }
+        }, TaskScheduler.Default);
+    }
+
+    // The game file's achievements to write: those known now, and those of mods not loaded this time kept as they were.
     private static void Save()
     {
         if (s_file == 0)
@@ -424,20 +470,8 @@ public static class AchievementBook
         // the game's own set is always loaded: an id of it no longer there is forgotten (a mod's waits for its mod)
         foreach (var id in s_saved.Keys.Where(id => id.StartsWith(Achievement.GameSource + ".", StringComparison.Ordinal) && !s_byId.ContainsKey(id)).ToList())
             s_saved.Remove(id);
-        try
-        {
-            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(PathOf(s_file)));
-            s_sinceSaved = 0;
-            System.IO.File.WriteAllText(PathOf(s_file), JsonSerializer.Serialize(new FileData
-            {
-                Stats = Stats,
-                Achievements = s_saved.OrderBy(kv => kv.Key, StringComparer.Ordinal).ToDictionary(kv => kv.Key, kv => kv.Value),
-            }, new JsonSerializerOptions { WriteIndented = true }));
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            GameLog.LogError($"achievements: file {s_file}: {ex.Message}");
-        }
+        s_sinceSaved = 0;
+        s_dirty = true;
     }
 
     /// <summary>

@@ -1571,6 +1571,11 @@ namespace Triforge.Snes
                 int dstLine = renderBase + j * pitch + dstStartOff;
                 int dstEnd = dstLine + draw_width * 16;
 
+                if (m7Overlay && m7Tiles == null)
+                {
+                    Array.Clear(renderBuffer, dstLine, dstEnd - dstLine);   // port: the real world map draws the plane itself
+                    continue;
+                }
                 if (!halfColor)
                 {
                     for (int dst = dstLine; dst < dstEnd; )

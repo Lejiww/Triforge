@@ -41,6 +41,8 @@ public sealed class TriforgeEngine : Game
     private readonly PreviewScenes _scenes = SceneMaker.Active || OperatingSystem.IsAndroid() ? null : new();   // the options' live previews (made by a second game: none on Android)
     private readonly PreviewShots _previews = new();   // the HD effects' pictures of the options, from the player's game
     private readonly Moments _moments = new();
+    private bool _mapShown;
+    private readonly PictureGrab _grab = new();   // the small pictures both take while the game is played
     private readonly TitleClip _titleClip = TitleClip.Requested();   // --TF_TITLECLIP: the launcher's picture of a new game data         // the launcher's clips of a profile, from the player's game
     private readonly SessionSaves _saves = new();
     private readonly GameRunner _runner;
@@ -321,6 +323,9 @@ public sealed class TriforgeEngine : Game
         int speed = _input.Turbo ? Math.Max(baseSpeed, (int)cfg.TurboSpeed) : _runner.LastWasReplay && ReplayTurbo ? 8 : baseSpeed;
         if (speed > 1 && !underScreen)
             Engine.Achievements.AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");   // the game run faster than the console
+        if (_mapShown && !WorldMapArt.Drawn)
+            _clock.TryAgain();   // (the map is the heaviest picture: a card too slow for it is not for the game)
+        _mapShown = WorldMapArt.Drawn;
         _display.FollowScreen(GraphicsDevice, byClock: _testRun.Active || _clock.GaveUp);
         _clock.FollowScreen(_display.FollowedRate, now);
         MotionSmoothing.FrameByFrame = _clock.FrameByFrame;
@@ -401,12 +406,19 @@ public sealed class TriforgeEngine : Game
             var view = GraphicsDevice.Viewport;
             int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
             var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
-            long pg = Profiler.Begin();
-            _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h);
-            Profiler.End("HD passes (GPU calls)", pg);
             // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
             bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
                              || _titleClip != null;
+            _previews.Look(_grab, noPicture);
+            _moments.Look(_grab, _runner.FrameCount, noPicture);
+            long pg = Profiler.Begin();
+            var kept = _shaders.Output = _grab.Target(GraphicsDevice);
+            try { _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h); }
+            finally { _shaders.Output = null; }
+            if (kept != null)
+                _grab.Shown(GraphicsDevice, _spriteBatch, picture);
+            _grab.Read();
+            Profiler.End("HD passes (GPU calls)", pg);
             if (_titleClip != null)
             {
                 _titleClip.AfterGamePicture(GraphicsDevice, _shaders, _renderer.Picture, _display, _runner.FrameCount, w, h);
@@ -416,8 +428,6 @@ public sealed class TriforgeEngine : Game
                     Exit();
                 }
             }
-            _previews.AfterGamePicture(GraphicsDevice, picture, noPicture);
-            _moments.AfterGamePicture(GraphicsDevice, picture, noPicture);
 
             // no turbo badge on the tests' pictures and the trailer's rushes
             _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);

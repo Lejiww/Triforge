@@ -1,7 +1,7 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Microsoft.Xna.Framework;
-using Microsoft.Xna.Framework.Graphics;
 using Triforge.Diagnostics;
 using Triforge.Presentation.Hd;
 using Triforge.ZeldaGame;
@@ -14,7 +14,7 @@ namespace Triforge.Host;
 /// playing: once the screen has shown an effect at work for a few seconds (water filling a good part of it, a room lit
 /// by torches, the world outdoors, the Dark World, the world map), with that effect on, in plain play (no menu, no
 /// fade, no turbo), the game's picture only (no HUD of the engine's own, no screen over it), made smaller and kept in
-/// saves/previews. One picture at a time, none more often than every few minutes; each again after a few days.
+/// saves/previews. One picture at a time, none more often than every few minutes; each only once.
 /// </summary>
 internal sealed class PreviewShots
 {
@@ -27,8 +27,8 @@ internal sealed class PreviewShots
     private int _for;
     private DateTime _last = DateTime.MinValue;
 
-    /// <summary>After the game's picture is drawn into <paramref name="picture"/> (before anything over it).</summary>
-    public void AfterGamePicture(GraphicsDevice gd, Rectangle picture, bool blocked)
+    /// <summary>Before the game's picture is drawn: asks for it when it is worth keeping.</summary>
+    public void Look(PictureGrab grab, bool blocked)
     {
         var kind = blocked ? null : Showing();
         if (kind == null || kind != _seen)
@@ -37,11 +37,13 @@ internal sealed class PreviewShots
             _for = 0;
             return;
         }
-        if (++_for < kSteady || EffectPreviews.Fresh(kind) || (DateTime.Now - _last).TotalMinutes < (LaunchArgs.Has("TF_PREVIEWS") ? 0 : kGapMinutes))
+        if (++_for < kSteady)
+            return;
+        _for = 0;   // (asked again in a while: a file looked at)
+        if ((DateTime.Now - _last).TotalMinutes < (LaunchArgs.Has("TF_PREVIEWS") ? 0 : kGapMinutes) || EffectPreviews.Taken(kind))
             return;
         _last = DateTime.Now;
-        try { Save(gd, picture, EffectPreviews.File(kind)); }
-        catch (Exception ex) { GameLog.LogOnce("preview_shot", $"preview picture not saved: {ex.Message}"); }
+        grab.Ask(kMaxWidth, (pixels, w, h) => Task.Run(() => Save(pixels, w, h, EffectPreviews.File(kind))));
     }
 
     // What the screen shows now, with its effect on (null: nothing worth a picture).
@@ -71,38 +73,18 @@ internal sealed class PreviewShots
         return null;
     }
 
-    // The game's picture, made smaller (an average of the pixels each one covers), as a PNG.
-    private static void Save(GraphicsDevice gd, Rectangle picture, string file)
+    // Beside the game: the picture as a PNG.
+    private static void Save(Color[] pixels, int w, int h, string file)
     {
-        var view = new Rectangle(0, 0, gd.PresentationParameters.BackBufferWidth, gd.PresentationParameters.BackBufferHeight);
-        var r = Rectangle.Intersect(picture, view);
-        if (r.Width < 64 || r.Height < 64)
-            return;
-        var data = new Color[r.Width * r.Height];
-        gd.GetBackBufferData(r, data, 0, data.Length);
-        int k = Math.Max(1, (int)Math.Ceiling(r.Width / (double)kMaxWidth));
-        int w = r.Width / k, h = r.Height / k;
-        var small = new Color[w * h];
-        for (int y = 0; y < h; y++)
-            for (int x = 0; x < w; x++)
-            {
-                int R = 0, G = 0, B = 0;
-                for (int dy = 0; dy < k; dy++)
-                    for (int dx = 0; dx < k; dx++)
-                    {
-                        var c = data[(y * k + dy) * r.Width + x * k + dx];
-                        R += c.R; G += c.G; B += c.B;
-                    }
-                int n = k * k;
-                small[y * w + x] = new Color(R / n, G / n, B / n, 255);
-            }
-        Directory.CreateDirectory(Path.GetDirectoryName(file));
-        using var tex = new Texture2D(gd, w, h);
-        tex.SetData(small);
-        string tmp = file + ".tmp";
-        using (var f = File.Create(tmp))
-            tex.SaveAsPng(f, w, h);
-        File.Move(tmp, file, overwrite: true);
-        GameLog.Log($"preview picture taken: {Path.GetFileName(file)}");
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            string tmp = file + ".tmp";
+            using (var f = File.Create(tmp))
+                ImageFiles.WritePng(f, pixels, w, h);
+            File.Move(tmp, file, overwrite: true);
+            GameLog.Log($"preview picture taken: {Path.GetFileName(file)}");
+        }
+        catch (Exception ex) { GameLog.LogOnce("preview_shot", $"preview picture not saved: {ex.Message}"); }
     }
 }

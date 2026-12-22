@@ -284,7 +284,8 @@ public static partial class ZeldaRtl
             mod = 7;
         if (mod == 9)
         {
-            if (Ram.main_module_index == 14 && Ram.submodule_index == 7 && Ram.overworld_map_state >= 4)
+            if (Ram.main_module_index == 14 && Ram.submodule_index == 7 && Ram.overworld_map_state >= 4 ||
+                GameHost.PortAdditions && FluteMapShown)
             {
                 // World map
                 extraLeft = Ppu.kPpuExtraLeftRight;
@@ -337,7 +338,7 @@ public static partial class ZeldaRtl
             DungeonWideView.Reset(commit);
         bool scrollTransition = false;
         if (GameHost.PortAdditions && Config.Instance.WideCamera && mod == 9 &&
-            !(Ram.main_module_index == 14 && Ram.submodule_index == 7))
+            !(Ram.main_module_index == 14 && Ram.submodule_index == 7) && !FluteMapShown)
         {
             int e = Env.ppu.extraLeftRight, bottomSpace = Env.ppu.extraBottomMax;
             scrollTransition = Ram.main_module_index == 9 && (Ram.submodule_index == 5 || Ram.submodule_index == 6) &&
@@ -394,6 +395,12 @@ public static partial class ZeldaRtl
             s_kept = (true, extraLeft, extraRight, extraBottom, shiftX, shiftY);
         }
     }
+
+    /// <summary>Port: the flute's map is there (from its first black frame to its last): the whole world, drawn as the X map
+    /// is, never with the side space and the shift of the place Link plays the flute in (its numbers and Link's head
+    /// were drawn that much to the side, in the sea).</summary>
+    public static bool FluteMapShown =>
+        Ram.main_module_index == 14 && Ram.submodule_index == 0x0a && Ram.overworld_map_state is >= 1 and <= 6;
 
     // The last picture's side space and shift (kept while the spotlight closes).
     private static (bool Valid, int L, int R, int B, int X, int Y) s_kept;

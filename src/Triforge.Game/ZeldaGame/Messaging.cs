@@ -1626,7 +1626,30 @@ public static partial class Messaging
         }
     }
 
+    /// <summary>port: the world points the game (and the mods, WorldMap_PointOf) placed on its map this frame, and where
+    /// its table put each on the picture (the HD maps, exact, put each where it really is).</summary>
+    public static readonly System.Collections.Generic.List<(int X, int Y, int SX, int SY)> MapPoints = new();
+    private static int s_mapPointsFrame = -1;
+
+    private static void NoteMapPoint(int x, int y, int sx, int sy)
+    {
+        if (s_mapPointsFrame != frame_counter)
+        {
+            MapPoints.Clear();
+            s_mapPointsFrame = frame_counter;
+        }
+        MapPoints.Add((x, y, sx, sy));
+    }
+
     private static bool WorldMap_CalculateOamCoordinates(out Point16U pt)
+    {
+        bool shown = WorldMap_CalculateOamCoordinates_(out pt);
+        if (shown)
+            NoteMapPoint(link_x_coord_spexit, link_y_coord_spexit, (short)pt.x, (short)pt.y);
+        return shown;
+    }
+
+    private static bool WorldMap_CalculateOamCoordinates_(out Point16U pt)
     {
         pt = new Point16U();
         if (overworld_map_flags == 0)
@@ -1680,6 +1703,14 @@ public static partial class Messaging
     /// WorldMap_CalculateOamCoordinates places the crystals' marks, but also past the 256 pixels of the game's view
     /// (the wide view's sides; x may be negative or past 256). Reads only.</summary>
     public static bool WorldMap_PointOf(int x, int y, out int sx, out int sy)
+    {
+        bool shown = PointOf(x, y, out sx, out sy);
+        if (shown)
+            NoteMapPoint(x, y, sx, sy);
+        return shown;
+    }
+
+    private static bool PointOf(int x, int y, out int sx, out int sy)
     {
         sx = sy = 0;
         if (overworld_map_flags == 0)
