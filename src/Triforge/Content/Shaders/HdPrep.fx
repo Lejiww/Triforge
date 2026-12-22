@@ -397,6 +397,18 @@ bool CommonColor(float2 p)
     return false;
 }
 
+// The water past the picture's edges (HdScene.ShoreBeyond): how far the shore is from the first row (R, by column), the
+// last one (G), the first column (B, by row) and the last one (A). The picture's edges are not a shore, and the shore
+// just past them lights the water as when it is in sight: seen in the picture only, it came and went with the waves of
+// its last row, and the water below with it.
+Texture2D ShoreTexture;
+sampler2D ShoreSampler : register(s2) = sampler_state { Texture = <ShoreTexture>; };   // (ObjTexture's place: no water pass reads the sprites)
+float ShorePlaces;
+float4 ShoreAt(float place) { return tex2Dlod(ShoreSampler, float4((place + 0.5) / ShorePlaces, 0.25, 0, 0)); }
+// Its second row: how far straight out the water's tiles begin, where the water goes on to them (0: it does not; 64 more:
+// shallow). The shore's water whose tiles are just past the edge is water still.
+float4 TilesAt(float place) { return tex2Dlod(ShoreSampler, float4((place + 0.5) / ShorePlaces, 0.75, 0, 0)); }
+
 float4 ShoreStepPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
@@ -410,7 +422,13 @@ float4 ShoreStepPS(QuadOutput input) : COLOR
     {
         float2 q = p - n[k];
         if (!Inside(q, PictureSize))
+        {
+            float tiles = q.y < 0 ? TilesAt(q.x).r : q.y >= PictureSize.y ? TilesAt(q.x).g : q.x < 0 ? TilesAt(q.y).b : TilesAt(q.y).a;
+            float depth = tiles > 64 ? 150.0 / 255.0 : 1.0;
+            if (abs((tiles > 64 ? tiles - 64 : tiles) - Step) < 0.5)
+                best = max(best, depth);
             continue;
+        }
         float4 o = W0(q);
         if (o.r > 0 && abs(o.g - before) < 0.5 / 255.0)
             best = max(best, o.r);
@@ -424,7 +442,27 @@ float4 ShoreStepPS(QuadOutput input) : COLOR
 // one, the foam and the light water of the edge drew a halo around every leaf and every heart. R = the mask (the water
 // seen), G = the water, seen or behind such a pixel: that of its tile, else (a shore tile: it may hide its water or its
 // ground) that of the closest pixel of the background, so the shore's line goes on behind it. Work0 = the mask.
+// Nor is a wave's crest drawn on the shore's tiles, a few pixels of its own color with water on every side: it moves, and
+// the light water with it.
 #define BEHIND 32
+#define CREST 3
+bool WaterTowards(float2 p, float2 way)
+{
+    for (int d = 1; d <= CREST; d++)
+    {
+        float2 q = p + way * d;
+        if (Inside(q, PictureSize))
+        {
+            if (W0(q).r > 0)
+                return true;
+        }
+        else if (way.x == 0 ? (q.y < 0 ? ShoreAt(q.x).r > -q.y : ShoreAt(q.x).g > q.y - PictureSize.y + 1)
+                            : (q.x < 0 ? ShoreAt(q.y).b > -q.x : ShoreAt(q.y).a > q.x - PictureSize.x + 1))
+            return true;
+    }
+    return false;
+}
+
 bool InFront(float2 p)
 {
     float layer = LayerAt(p);
@@ -435,8 +473,14 @@ float4 WaterBehindPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
     float mask = W0(p).r;
-    if (mask > 0 || p.x < DrawnColumns.x || p.x >= DrawnColumns.y || !InFront(p))
+    if (mask > 0 || p.x < DrawnColumns.x || p.x >= DrawnColumns.y)
         return float4(mask, mask, 0, 1);
+    if (!InFront(p))
+    {
+        bool crest = WaterLayer(p) && WaterTowards(p, float2(1, 0)) && WaterTowards(p, float2(-1, 0))
+                  && WaterTowards(p, float2(0, 1)) && WaterTowards(p, float2(0, -1));
+        return float4(0, crest ? 1 : 0, 0, 1);
+    }
     float2 row = RowAt(p.y);
     float2 w = float2(row.x + p.x, row.y);
     float water = floor(TileAt(w).r * 255.0 + 0.5);
@@ -470,18 +514,19 @@ float4 WaterBehindPS(QuadOutput input) : COLOR
 float4 EdgeRowsPS(QuadOutput input) : COLOR
 {
     float2 p = Here(input);
+    float4 shore = ShoreAt(p.y);
     float n = 0;
     for (int d = -4; d <= 4; d++)
     {
         float2 q = p + float2(d, 0);
-        if (Inside(q, PictureSize) && W0(q).g > 0)
+        if (Inside(q, PictureSize) ? W0(q).g > 0 : q.x < 0 ? shore.b > -q.x : shore.a > q.x - PictureSize.x + 1)
             n += 1;
     }
     return float4(n, 0, 0, 1);
 }
 
 // Distance from the shore, first half: how far down or up the column the nearest pixel that is not water is (49:
-// none within 48). The picture's edges are not a shore: the water goes on past them.
+// none within 48), past the picture's edges too.
 #define DEEP 48
 float4 DistColumnsPS(QuadOutput input) : COLOR
 {
@@ -498,6 +543,8 @@ float4 DistColumnsPS(QuadOutput input) : COLOR
             break;
         }
     }
+    float4 shore = ShoreAt(p.x);
+    best = min(best, min(p.y + shore.r, PictureSize.y - 1 - p.y + shore.g));
     return float4(best, 0, 0, 1);
 }
 
@@ -522,6 +569,16 @@ float4 WaterInfoPS(QuadOutput input) : COLOR
         float2 q = p + float2(0, d);
         if (Inside(q, PictureSize))
             n += W1(q).r;
+        else
+        {
+            // (a row past the picture's edge: its 9 pixels)
+            for (int k = -4; k <= 4; k++)
+            {
+                float4 past = ShoreAt(clamp(p.x + k, 0, PictureSize.x - 1));
+                if (q.y < 0 ? past.r > -q.y : past.g > q.y - PictureSize.y + 1)
+                    n += 1;
+            }
+        }
     }
     float edge = clamp((n / 81.0 - 0.45) / 0.5, 0, 1);
     // the nearest pixel that is not water: |dx| + its column distance there
@@ -534,6 +591,8 @@ float4 WaterInfoPS(QuadOutput input) : COLOR
         float v = W0(q).g == 0 ? 0 : W2(q).r;
         best = min(best, abs(dx) + v);
     }
+    float4 shore = ShoreAt(p.y);
+    best = min(best, min(p.x + shore.b, PictureSize.x - 1 - p.x + shore.a));
     // the CPU's walk: 1 at the shore (distance 1), up to DEEP; past it, DEEP
     float dist = min(best - 1, DEEP);
     return float4(here.r, Byte(edge), Quot(dist * 255.0, DEEP) / 255.0, 1);

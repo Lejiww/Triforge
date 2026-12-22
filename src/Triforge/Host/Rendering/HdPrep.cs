@@ -23,8 +23,8 @@ public sealed class HdPrep
     private bool _failed;
 
     // inputs
-    private Texture2D _capture, _obj, _tiles, _rows;   // (this picture's, of the rings below)
-    private readonly TextureRing _captures = new(), _objs = new(), _tileMaps = new(), _rowMaps = new();
+    private Texture2D _capture, _obj, _tiles, _rows, _shores;   // (this picture's, of the rings below)
+    private readonly TextureRing _captures = new(), _objs = new(), _tileMaps = new(), _rowMaps = new(), _shoreMaps = new();
     // lights
     private RenderTarget2D _cellsA, _cellsB, _poolA, _poolB;
     // the flames' cells smoothed over the frames (one kept from the frame before, one made now)
@@ -41,7 +41,6 @@ public sealed class HdPrep
     private readonly Vector4[] _waterColors = new Vector4[HdScene.kMaxWaterColors];
     private readonly Vector4[] _mirrors = new Vector4[HdScene.kMaxMirrors];
     private readonly float[] _mirrorGaps = new float[HdScene.kMaxMirrors];
-    private const int kShoreSteps = 16;
 
     public HdPrep(GraphicsDevice gd, ContentManager content)
     {
@@ -126,6 +125,11 @@ public sealed class HdPrep
             _tiles.SetData(HdScene.Tiles, 0, tw * th);
         _rows = _rowMaps.Next(_gd, h, 1, SurfaceFormat.Vector2);
         _rows.SetData(HdScene.Rows, 0, h * 2);
+        if (HdScene.HasWater)
+        {
+            _shores = _shoreMaps.Next(_gd, HdScene.ShoreBeyond.Length / 8, 2, SurfaceFormat.Vector4);
+            _shores.SetData(HdScene.ShoreBeyond, 0, HdScene.ShoreBeyond.Length);
+        }
     }
 
     private RenderTarget2D Target(ref RenderTarget2D rt, int w, int h, SurfaceFormat format)
@@ -256,6 +260,8 @@ public sealed class HdPrep
         var b = Target(ref _maskB, w, h, SurfaceFormat.Color);
         Pass("WaterMask", a);
         var p = _fx.Parameters;
+        p["ShoreTexture"]?.SetValue(_shores);
+        p["ShorePlaces"]?.SetValue((float)_shores.Width);
         if (HdScene.WaterColors.Count > 0)
         {
             Array.Clear(_waterColors);
@@ -263,7 +269,7 @@ public sealed class HdPrep
                 _waterColors[i] = new Vector4(HdScene.WaterColors[i].R, HdScene.WaterColors[i].G, HdScene.WaterColors[i].B, 1);
             p["WaterColors"]?.SetValue(_waterColors);
             p["WaterColorCount"]?.SetValue((float)HdScene.WaterColors.Count);
-            for (int step = 1; step <= kShoreSteps; step++)
+            for (int step = 1; step <= HdScene.kShoreSteps; step++)
             {
                 p["Step"]?.SetValue((float)step);
                 Pass("ShoreStep", b, a);

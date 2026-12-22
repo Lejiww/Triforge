@@ -1176,6 +1176,72 @@ namespace Triforge.Snes
             return (ushort)(r | g << 5 | bl << 10);
         }
 
+        /// <summary>
+        /// Port: the 64 colors (BGR555 | 0x8000; 0: transparent) of BG1's (layer 0) or BG2's (1) tile at a world place,
+        /// on the picture or past its edges, as the lines draw it: the extended tilemaps' entries, the neighbours' own
+        /// graphics, the mods' tiles. False where nothing is known of the place. (The HD water: the shore goes on past
+        /// the picture.)
+        /// </summary>
+        public bool TileColorsAt(int layer, int wx, int wy, ushort[] colors)
+        {
+            ExtBgTile mods = null;
+            extBgTiles?[layer]?.TryGetValue(ExtBgKey(wx >> 3, wy >> 3), out mods);
+            if (mods != null)
+            {
+                mods.Pixels.CopyTo(colors, 0);
+                return true;
+            }
+            var map = bgLayer[layer];
+            int tile;
+            AreaBank bank = null;
+            if (layer == extLayer && extTileSource != null)
+            {
+                tile = extTileSource(wx, wy);
+                if (tile < 0)
+                    return false;
+                bank = extBankSource?.Invoke(wx, wy);
+            }
+            else
+            {
+                tile = roomTileSource != null ? roomTileSource(layer, wx, wy) : -1;
+                if (tile < 0)
+                {
+                    int at = map.tilemapAdr + (wy >> 3 & 31) * 32 + (wx >> 3 & 31);
+                    if ((wx & 0x100) != 0 && map.tilemapWider)
+                        at += 0x400;
+                    if ((wy & 0x100) != 0 && map.tilemapHigher)
+                        at += map.tilemapWider ? 0x800 : 0x400;
+                    tile = vram[at & 0x7fff];
+                }
+            }
+            if (tile == ExtNone)
+            {
+                Array.Clear(colors, 0, 64);
+                return true;
+            }
+            int blend = bank != null && extBankBlend != null ? extBankBlend((wx & ~7) + 4, wy) : 0;
+            int pal = (tile & 0x1c00) >> 6;
+            for (int row = 0; row < 8; row++)
+            {
+                int vi = (map.tileAdr + (tile & 0x3ff) * 16 + ((tile & 0x8000) != 0 ? 7 - row : row)) & 0x7fff;
+                int bi = vi - AreaBank.BgFirst;
+                uint bits = bank != null && (uint)bi < AreaBank.BgWords - 8
+                    ? (uint)(bank.BgChars[bi] | (bank.BgChars[bi + 8] << 16))
+                    : (uint)(vram[vi] | (vram[(vi + 8) & 0x7fff] << 16));
+                for (int i = 0; i < 8; i++)
+                {
+                    uint b = bits >> ((tile & 0x4000) != 0 ? i : 7 - i);
+                    int pixel = (int)((b & 1) | (b >> 7) & 2 | (b >> 14) & 4 | (b >> 21) & 8);
+                    int ci = (pal + pixel) & 0xff;
+                    ushort own = (ushort)(cgram[ci] & 0x7fff);
+                    if (bank != null && !bank.Kept[ci])
+                        own = blend == 0 ? BankColor(bank.Colors[ci]) : BlendColor(BankColor(bank.Colors[ci]), own, blend);
+                    colors[row * 8 + i] = pixel == 0 ? (ushort)0 : (ushort)(own | 0x8000);
+                }
+            }
+            return true;
+        }
+
         // One 8-pixel row of a background tile from an area bank, drawn as true colors (as DrawColorTile).
         private void DrawBankTile(AreaBank bank, int blend, uint tile, int tileadr0, int tileadr1, int col0, int count, ushort zhi, ushort zlo,
                                   ushort[] dstz, int dst, int screen)

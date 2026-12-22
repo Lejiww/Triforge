@@ -32,6 +32,11 @@ All behind `GameHost.PortAdditions` and their own [Graphics] option; ZeldaDiff n
     shallow water; big waves (WaveSlope) + fine ones (FineSlope, 54 / 96 px layers); sky and clouds mirrored at half
     the old strength; sparkles (pow 700, broken by noise) + a broad sheen; the game's shore pixels blend into it
     over the shore fade; foam (`EnhWaterFoam`) laps in a 6 px band with a thin line at the edge.
+  - The light must not move with the waves of the shore. Past the picture's edges, the shore is read on the map's own tiles
+    (`HdScene.ShoreBeyond`, `Ppu.TileColorsAt`; the tiles kept 8 frames: under 0.1 ms a picture): seen in the picture only,
+    one row of waves at the top of the screen made a shore appear and vanish, and 48 pixels of water with it. A crest (a
+    few pixels of its own color, water on every side) is no shore; a color once seen as the water's stays so for 600
+    frames (the crests are some 3 pixels in 1000: a threshold in between made the shore's line come and go).
   - What passes in front of the water (a sprite, a mod's picture, the HUD, a text) is not a shore (WaterBehind): the water
     goes on behind it. Taken for one, it had foam and light water all around it, like a halo.
 - Checked (hidden / silent Probe pictures): Lake Hylia by day and in the rainy night, Zora's river (rocks), the

@@ -292,6 +292,8 @@ internal static class HdScene
         if (waterHere)
         {
             FindWaterColors(ppu, pixels, pitch, scale);
+            if (HasWater)
+                FindShoresBeyond(ppu);
             if (HasWater && reflections)
                 FindMirrors(ppu);
         }
@@ -432,10 +434,13 @@ internal static class HdScene
 
     // The colors of the water tiles' pixels and how often each is seen (the pixels the background drew on a water
     // tile: the GPU's water mask, counted here on the water tiles alone). The shore tiles' pixels of a color seen at
-    // least max(16, all / 400) times are water too.
+    // least max(16, all / 1000) times are water too, and for a while after: the waves' crests are some 3 pixels in 1000,
+    // more or fewer as they move and as the view does, and the shore's line must not be water in one picture and not in
+    // the next.
     private static void FindWaterColors(Ppu ppu, byte[] pixels, int pitch, int scale)
     {
         s_colorCount.Clear();
+        System.Array.Clear(s_indexCount);
         int e = ppu.extraLeftRight, total = 0;
         const int k = Ppu.kPpuExtraLeftRight;
         // in a room: which of BG1 and BG2 the water is drawn on (the other's pixels on its tiles are not water)
@@ -476,6 +481,7 @@ internal static class HdScene
                         int o = row * scale * pitch + i * scale * 4;
                         int c = pixels[o + 2] | pixels[o + 1] << 8 | pixels[o] << 16;   // (BGRA bytes)
                         s_colorCount[c] = s_colorCount.TryGetValue(c, out int n) ? n + 1 : 1;
+                        s_indexCount[ppu.enhInfo[src + i] >> 16 & 0xff]++;
                         total++;
                     }
                 x = runEnd;
@@ -483,11 +489,25 @@ internal static class HdScene
         }
         HasWater = total != 0;
         WaterPixels = total;
-        int min = System.Math.Max(16, total / 400);
-        s_colorList.Clear();
+        int min = System.Math.Max(16, total / 1000);
+        if (Indoors != s_seenIndoors || Frame < s_seenFrame)
+        {
+            s_seenColors.Clear();
+            s_seenRaw.Clear();
+        }
+        s_seenIndoors = Indoors;
+        s_seenFrame = Frame;
+        for (int i = 1; i < 256; i++)   // (0: a neighbour area's own colors, not the console's)
+            if (s_indexCount[i] >= min)
+                s_seenRaw[ppu.cgram[i] & 0x7fff] = Frame;
         foreach (var (c, n) in s_colorCount)
             if (n >= min)
-                s_colorList.Add((c, n));
+                s_seenColors[c] = Frame;
+        Forget(s_seenColors);
+        Forget(s_seenRaw);
+        s_colorList.Clear();
+        foreach (int c in s_seenColors.Keys)
+            s_colorList.Add((c, s_colorCount.TryGetValue(c, out int n) ? n : 0));
         if (s_colorList.Count > kMaxWaterColors)
         {
             s_colorList.Sort((a, b) => b.Count.CompareTo(a.Count));
@@ -499,6 +519,192 @@ internal static class HdScene
             WaterColors.Add(((byte)c, (byte)(c >> 8), (byte)(c >> 16)));
         }
     }
+
+    // The water's colors seen often, and the last frame each was: as the picture shows them, and as the console holds them
+    // (before any color math). Kept a while once rare, far longer than the waves take to come round.
+    private static readonly Dictionary<int, int> s_seenColors = new(), s_seenRaw = new();
+    private static bool s_seenIndoors;
+    private static int s_seenFrame;
+    private const int kColorFrames = 600;
+    private static readonly List<int> s_forgotten = new();
+
+    private static void Forget(Dictionary<int, int> seen)
+    {
+        s_forgotten.Clear();
+        foreach (var (c, frame) in seen)
+            if (Frame - frame > kColorFrames)
+                s_forgotten.Add(c);
+        foreach (int c in s_forgotten)
+            seen.Remove(c);
+    }
+
+    // ---- the shores past the picture's edges
+
+    /// <summary>
+    /// How far the shore is from the picture's first and last rows and columns, past them: 4 numbers a place, the row
+    /// above column x, the row below it, the column left of row y, the one right of it (<see cref="kShoreReach"/> + 1:
+    /// none so near). Without them the light water by a shore came and went with the waves of its last row in sight.
+    /// Then 4 more a place: how far straight out the water's tiles begin where the water goes on to them (0: it does
+    /// not), <see cref="kShallowBeyond"/> more when shallow: the shore's water in sight is still water when they are not.
+    /// </summary>
+    public static float[] ShoreBeyond = new float[0];
+    /// <summary>How far from a shore its light water goes (HdPrep.fx's DEEP).</summary>
+    public const int kShoreReach = 48;
+    /// <summary>How far from the water's tiles the shore's own pixels are looked for (HdPrep's ShoreSteps).</summary>
+    public const int kShoreSteps = 16;
+    public const int kShallowBeyond = 64;
+
+    private const int kShoreFrames = 8;
+    private static int s_shoreFrame, s_shorePlace = -1;
+    private static (int, int, int, int, bool) s_shoreView;
+    private static float[] s_shoreRows = new float[0];
+    // the tiles past the picture's edges: a bit a pixel, water; how deep a water tile is (2, 1 shallow; 0: another tile)
+    private static readonly Dictionary<long, (ulong Water, int Depth)> s_waterPixels = new();
+    private static long s_lastTile;
+    private static (ulong Water, int Depth) s_last;
+    private static readonly int[] s_indexCount = new int[256];
+    private static readonly ushort[] s_tileColors = new ushort[64];
+    private static float[] s_shore = new float[0];
+
+    private static void FindShoresBeyond(Ppu ppu)
+    {
+        // the tiles read a few frames ago still stand (their waves move by a pixel or two), and all of it when the view
+        // has not moved
+        int n = System.Math.Max(Width, Height);
+        bool fresh = Place != s_shorePlace || Frame < s_shoreFrame || Frame - s_shoreFrame >= kShoreFrames;
+        var view = (Width, Height, DrawnFrom, DrawnTo, WaterOnBg1);
+        if (!fresh && view == s_shoreView && ShoreBeyond.Length == n * 8 && System.MemoryExtensions.SequenceEqual<float>(Rows, s_shoreRows))
+            return;
+        if (fresh)
+        {
+            s_waterPixels.Clear();
+            s_shorePlace = Place;
+            s_shoreFrame = Frame;
+        }
+        s_shoreView = view;
+        if (s_shoreRows.Length != Rows.Length)
+            s_shoreRows = new float[Rows.Length];
+        Rows.CopyTo(s_shoreRows, 0);
+        if (ShoreBeyond.Length != n * 8)
+            ShoreBeyond = new float[n * 8];
+        System.Array.Fill(ShoreBeyond, kShoreReach + 1, 0, n * 4);
+        System.Array.Clear(ShoreBeyond, n * 4, n * 4);
+        s_lastTile = long.MinValue;
+        const int r = kShoreReach;
+        // above and below, the corners with them; left and right (where the picture goes to its edge: black columns are no water)
+        int from = DrawnFrom == 0 ? -r : DrawnFrom, to = DrawnTo == Width ? Width + r : DrawnTo;
+        int last = (Height - 1) * 2;
+        ShoreAlong(ppu, 0, from, to, Width, (int)Rows[0], (int)Rows[1], 1, 0, 0, -1);
+        ShoreAlong(ppu, 1, from, to, Width, (int)Rows[last], (int)Rows[last + 1], 1, 0, 0, 1);
+        if (DrawnFrom == 0)
+            ShoreAlong(ppu, 2, 0, Height, Height, 0, 0, 0, 1, -1, 0);
+        if (DrawnTo == Width)
+            ShoreAlong(ppu, 3, 0, Height, Height, Width - 1, 0, 0, 1, 1, 0);
+    }
+
+    // One edge: from each of its places, straight out to the first pixel that is not water; then the nearest of all of
+    // them, one more for each place along the edge (the city-block distance the picture's own water is measured with).
+    private static void ShoreAlong(Ppu ppu, int side, int from, int to, int shown, int x0, int y0, int alongX, int alongY, int outX, int outY)
+    {
+        int n = to - from;
+        if (s_shore.Length < n)
+            s_shore = new float[n];
+        for (int i = 0; i < n; i++)
+        {
+            int at = from + i, x = x0 + at * alongX, y = y0 + at * alongY;
+            if (alongY != 0)
+            {
+                x += (int)Rows[at * 2];   // (each row where the background drew it)
+                y = (int)Rows[at * 2 + 1];
+            }
+            int d = 1;
+            while (d <= kShoreReach)
+            {
+                int px = x + outX * d, py = y + outY * d;
+                if (WaterTile(ppu, px, py).Water == ulong.MaxValue)
+                {
+                    // (all water: on to the next tile)
+                    int into = outX != 0 ? px & 7 : py & 7;
+                    d += outX + outY > 0 ? 8 - into : into + 1;
+                }
+                else if (WaterPixel(ppu, px, py) || Crest(ppu, px, py))
+                    d++;
+                else
+                    break;
+            }
+            d = System.Math.Min(d, kShoreReach + 1);
+            s_shore[i] = d;
+            if (at < 0 || at >= shown)
+                continue;
+            for (int k = 1; k <= kShoreSteps && k < d; k++)
+            {
+                var (water, depth) = WaterTile(ppu, x + outX * k, y + outY * k);
+                if (depth == 0 || !Shows(water, x + outX * k, y + outY * k))
+                    continue;   // (the shore's own water, a crest)
+                ShoreBeyond[ShoreBeyond.Length / 2 + at * 4 + side] = k + (depth == 1 ? kShallowBeyond : 0);
+                break;
+            }
+        }
+        for (int i = 1; i < n; i++)
+            s_shore[i] = System.Math.Min(s_shore[i], s_shore[i - 1] + 1);
+        for (int i = n - 2; i >= 0; i--)
+            s_shore[i] = System.Math.Min(s_shore[i], s_shore[i + 1] + 1);
+        for (int i = System.Math.Max(0, from); i < System.Math.Min(shown, to); i++)
+            ShoreBeyond[i * 4 + side] = s_shore[i - from];
+    }
+
+    // A wave's crest on a shore's tile, water a few pixels away on every side: no shore (HdPrep.fx's WaterBehind).
+    private static bool Crest(Ppu ppu, int wx, int wy) =>
+        WaterTowards(ppu, wx, wy, 1, 0) && WaterTowards(ppu, wx, wy, -1, 0) && WaterTowards(ppu, wx, wy, 0, 1) && WaterTowards(ppu, wx, wy, 0, -1);
+
+    private static bool WaterTowards(Ppu ppu, int wx, int wy, int dx, int dy) =>
+        WaterPixel(ppu, wx + dx, wy + dy) || WaterPixel(ppu, wx + dx * 2, wy + dy * 2) || WaterPixel(ppu, wx + dx * 3, wy + dy * 3);
+
+    private static bool WaterPixel(Ppu ppu, int wx, int wy) => Shows(WaterTile(ppu, wx, wy).Water, wx, wy);
+
+    private static bool Shows(ulong water, int wx, int wy) => (water >> ((wy & 7) * 8 + (wx & 7)) & 1) != 0;
+
+    private static (ulong Water, int Depth) WaterTile(Ppu ppu, int wx, int wy)
+    {
+        long key = (long)(wy >> 3) << 32 | (uint)(wx >> 3);
+        if (key == s_lastTile)
+            return s_last;   // (the pixels of a tile are asked for one after the other)
+        if (!s_waterPixels.TryGetValue(key, out var tile))
+        {
+            int attr = !Indoors ? OwExtTilemap.TileAttr(wx, wy) : InThisRoom(wx, wy) ? RoomTileAttr(wx, wy) : -1;
+            s_waterPixels[key] = tile = (WaterPixels8x8(ppu, wx, wy, attr), attr == 0x08 ? 2 : attr == 0x09 ? 1 : 0);
+        }
+        s_lastTile = key;
+        s_last = tile;
+        return tile;
+    }
+
+    // (the room's map wraps round at its edges)
+    private static bool InThisRoom(int wx, int wy) => wx >> 9 == (dungeon_room_index & 15) && wy >> 9 == dungeon_room_index >> 4;
+
+    // A tile past the picture's edges, as HdPrep.fx reads those on it: a water tile is all water, another where it shows
+    // the water's colors. Where nothing is known the water goes on.
+    private static ulong WaterPixels8x8(Ppu ppu, int wx, int wy, int attr)
+    {
+        if (attr == -1)
+            return ulong.MaxValue;
+        // (in a room, a tile at the water's edge holds the pool's rim too)
+        if (attr is 0x08 or 0x09 && (!Indoors || RoomWater(wx - 8, wy) && RoomWater(wx + 8, wy) && RoomWater(wx, wy - 8) && RoomWater(wx, wy + 8)))
+            return ulong.MaxValue;
+        if (!ppu.TileColorsAt(Indoors && WaterOnBg1 ? 0 : 1, wx, wy, s_tileColors))
+            return ulong.MaxValue;
+        ulong water = 0;
+        for (int i = 0; i < 64; i++)
+            if (s_tileColors[i] != 0 && WaterColor(ppu, s_tileColors[i] & 0x7fff))
+                water |= 1ul << i;
+        return water;
+    }
+
+    private static bool RoomWater(int wx, int wy) => RoomTileAttr(wx, wy) is 0x08 or 0x09;
+
+    private static bool WaterColor(Ppu ppu, int color) =>
+        s_seenRaw.ContainsKey(color)
+        || s_seenColors.ContainsKey(ppu.brightnessMult[color & 31] | ppu.brightnessMult[color >> 5 & 31] << 8 | ppu.brightnessMult[color >> 10 & 31] << 16);
 
     // Link, the follower and the sprites in play, each mirrored under its feet (the lowest row its box shows a sprite
     // pixel on), unless swimming (feet in deep water: in the water, not above it).
