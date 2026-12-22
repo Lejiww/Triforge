@@ -1104,7 +1104,7 @@ function launcherSettings() {
         <div class="lrow"><div><div class="lt">Triforge ${esc(L.version || '')}</div>${S.update ? '' : S.news !== null ? '<small>No newer version announced.</small>' : ''}</div></div>
         ${S.update ? `<div class="upd" role="status"><span>Triforge ${esc(S.update.version)} is available.${S.update.notes ? `<small>${esc(S.update.notes)}</small>` : ''}</span><button class="btn sm" data-act="url" data-u="${esc(S.update.url)}">See what is new</button></div>` : ''}
         <div class="about-l"><button class="btn" data-act="url" data-u="${esc(L.links.wiki)}">Guides</button><button class="btn" data-act="url" data-u="${esc(L.links.github)}">Project page</button>
-          ${L.license ? '<button class="btn" data-act="license" data-w="license">License</button>' : ''}${L.notices ? '<button class="btn" data-act="license" data-w="notices">Other licenses</button>' : ''}</div>
+          ${L.license ? '<button class="btn" data-act="license" data-text="license">License</button>' : ''}${L.notices ? '<button class="btn" data-act="license" data-text="notices">Other licenses</button>' : ''}</div>
         <p class="muted about-n">The guides and the project page open in your browser.</p></div>
     </div></div></section>`;
 }
@@ -1212,7 +1212,11 @@ const ACTS = {
     else toast(`✓ Updated: ${r.result.done.join(', ')}`);
   },
   async projectOpen(el) { const st = await run('editor.open', { sha1: el.dataset.r }, 'Opening the GD Editor…'); if (st) setState(st); },
-  license(el) { run('open.license', { which: el.dataset.w }); },
+  async license(el) {
+    let r;
+    try { r = await Bridge.call('license.text', { which: el.dataset.text }); } catch (e) { return ask({ title: 'Not shown', text: e.message }); }
+    await ask({ title: el.textContent.trim(), wide: true, buttons: ['Close'], main: 0, html: `<div class="ltext" tabindex="0" role="document">${esc(r.text)}</div>` });
+  },
   catRefresh() { loadCatalog(true); },
   catTag(el) { S.catTag = el.dataset.t; S.keepScroll = true; render(); },
   openCat(el) { S.modId = el.dataset.id; S.modTab = 'overview'; S.modFrom = 'browse'; go('mod'); },
@@ -1430,7 +1434,7 @@ const ACTS = {
     setState(await run('launcher.set', { key, value }));
     applyLauncher();
   },
-  lfolder(el) { run('launcher.folder', { which: el.dataset.w }); },
+  lfolder(el) { run('launcher.folder', { which: el.dataset.text }); },
   async emptyDeleted() {
     const L = S.data.launcher;
     const n = await ask({ title: 'Delete them for good?', danger: true, main: 1, buttons: ['Cancel', 'Delete for good'],

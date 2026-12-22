@@ -121,10 +121,4 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
             }
         });
     }
-
-    public override void OpenText(string file)
-    {
-        string text = File.ReadAllText(file);
-        launcher.RunOnUiThread(() => new AlertDialog.Builder(launcher).SetTitle(Path.GetFileNameWithoutExtension(file))!.SetMessage(text)!.SetPositiveButton("Close", (_, _) => { })!.Show());
-    }
 }

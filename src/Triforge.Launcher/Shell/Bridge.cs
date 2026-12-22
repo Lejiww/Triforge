@@ -459,12 +459,8 @@ internal sealed class Bridge
                 return ModsBridge.Plan(Str(a, "id"), Str(a, "version"));
             case "catalog.fetch":
                 return ModsBridge.Fetch(Str(a, "id"), Str(a, "version"), Tell);
-            case "open.license":
-            {
-                string file = LicenseFile(Str(a, "which")) ?? throw new InvalidOperationException("This file is not there.");
-                GameSystem.Current.OpenText(file);
-                return null;
-            }
+            case "license.text":   // (shown by the page: a file inside a Flatpak or an application opens in no other program)
+                return new JsonObject { ["text"] = File.ReadAllText(LicenseFile(Str(a, "which")) ?? throw new InvalidOperationException("This file is not there.")) };
             case "library.remove":
                 Library.Remove(Str(a, "id"));
                 return null;

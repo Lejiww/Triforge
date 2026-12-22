@@ -78,9 +78,6 @@ public class GameSystem
     /// <summary>A web address opened in the system's browser.</summary>
     public virtual void OpenWeb(string address) => Process.Start(new ProcessStartInfo(address) { UseShellExecute = true });
 
-    /// <summary>A text file shown to the player.</summary>
-    public virtual void OpenText(string file) => Process.Start(new ProcessStartInfo(file) { UseShellExecute = true });
-
     private static ProcessStartInfo Program(IReadOnlyList<string> args)
     {
         var psi = new ProcessStartInfo(Path.Combine(GameInstall.Folder, GameInstall.ExeName)) { WorkingDirectory = GameInstall.Folder, UseShellExecute = false };
