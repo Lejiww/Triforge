@@ -14641,8 +14641,8 @@ The game's weapons, as their damage classes: what each does to an enemy depends 
 | `Powder` | 10 |  |
 | `FireRod` | 11 |  |
 | `IceRod` | 12 |  |
-| `Ether` | 13 |  |
-| `Bombos` | 14 |  |
+| `Bombos` | 13 |  |
+| `Ether` | 14 |  |
 | `Quake` | 15 |  |
 
 <a id="weatherchangedargs"></a>

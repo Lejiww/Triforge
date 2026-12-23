@@ -13,7 +13,7 @@ namespace Triforge.Api;
 public enum Weapon
 {
     Boomerang = 0, Beam = 1, Arrow = 6, Hookshot = 7, Bomb = 8, SilverArrow = 9, Powder = 10, FireRod = 11,
-    IceRod = 12, Ether = 13, Bombos = 14, Quake = 15,
+    IceRod = 12, Bombos = 13, Ether = 14, Quake = 15,
 }
 
 // Game.Actors: the mods' sprites, the game's people, the sprites put by a type's Spawn.

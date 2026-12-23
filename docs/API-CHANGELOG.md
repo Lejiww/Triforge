@@ -10,6 +10,8 @@ One section per version of the modding API (`ModApi.Version`). A major version m
   (`ModApi.IsCompatible`, `ModApi.WhyNot`, `ModApi.BuiltWith`).
 - **A package goes through the API alone.** A mod whose library references the game's own code (`Triforge.Game`,
   `Triforge.Engine`, the program) is refused when packed, and named in the log when loaded (`ModApi.ReachesBeneath`).
+- **`Weapon.Ether` and `Weapon.Bombos`** name the right medallion: their two numbers were exchanged (Bombos is 13, Ether 14,
+  as in the game's own damage table).
 - **Ids kept by the game**: `Triforge`, `MapEvents` and the system's device names (`Mod.IsReservedId`).
 - **Room content.** `RoomObject`, `RoomDoor`, `RoomSprite` and `RoomSecret` are made by their named constructors; the
   bytes the game stores them as are read by `B0`, `B1`... and given by `FromStored(...)` (the constructors taking bytes
