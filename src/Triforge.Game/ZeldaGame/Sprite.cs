@@ -826,9 +826,10 @@ public static partial class Sprite
             flag_unk1 = 1;
             ExecuteWithBankInner(k);
             flag_unk1 = held;
-            return;
         }
-        ExecuteWithBankInner(k);
+        else
+            ExecuteWithBankInner(k);
+        OpenWorld.ForgetIfGone(k);   // port: what takes the slot next is of Link's area
     }
 
     private static void ExecuteWithBankInner(int k)

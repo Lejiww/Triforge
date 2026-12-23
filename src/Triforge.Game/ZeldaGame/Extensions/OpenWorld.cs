@@ -394,13 +394,27 @@ public static class OpenWorld
     /// <summary>
     /// A sprite of another area than Link's that is no enemy (a villager, a race's judge, a sprite that only runs a
     /// game's logic): drawn, its code held as the game holds every sprite during its own transitions (flag_unk1), so
-    /// nothing of its area happens while Link is in another one. Enemies of other areas live as Link's area's do.
+    /// nothing of its area happens while Link is in another one. Enemies of other areas live as Link's area's do; so does
+    /// what Link carries or threw (a bush taken over the border would hang in the air) and what an enemy dropped.
     /// </summary>
     public static bool HeldForeign(int k)
     {
         if (!Active || (uint)k >= kSlots || s_home[k] < 0 || s_home[k] == s_liveArea || sprite_state[k] == 0)
             return false;
+        if (sprite_state[k] == 10 || sprite_type[k] == 0xec || sprite_type[k] is >= 0xd8 and <= 0xe3)
+            return false;   // carried; a thing thrown; hearts, rupees, bombs, magic, arrows, a fairy
         return (Sprite.kSpriteInit_Flags4[sprite_type[k]] & 0x40) != 0;
+    }
+
+    /// <summary>
+    /// After a slot's turn: empty again, it is no area's. What takes it next (the stone Link lifts, a soldier called in)
+    /// is of Link's area, not of the one the last sprite came from: held as its villagers are, a big stone could never
+    /// be thrown, nor Link walk again.
+    /// </summary>
+    public static void ForgetIfGone(int k)
+    {
+        if ((uint)k < kSlots && sprite_state[k] == 0)
+            s_home[k] = -1;
     }
 
     /// <summary>For the tests: a sprite's area (-1: Link's) and whether it draws with its area's bank.</summary>
