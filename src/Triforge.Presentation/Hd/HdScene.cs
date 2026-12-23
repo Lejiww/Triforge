@@ -158,7 +158,7 @@ internal static class HdScene
         float now = f is 3 or 4 ? 0.30f
                   : f is >= 36 and <= 43 ? (f is 36 or 37 ? 0.55f : f is 38 or 39 ? 0.25f : f is 40 or 41 ? 0.45f : 0.30f)
                   : f is 88 or 89 ? 0.28f : 0f;
-        return System.Math.Max(now, last * 0.82f);
+        return System.Math.Max(now * SkyFx.FlashScale, last * 0.82f);
     }
 
     /// <summary>
@@ -878,7 +878,7 @@ internal static class HdScene
                 if (t >= 0)
                     Lightning += s_pulses[i].Peak * (t < 2 ? 1f : (float)System.Math.Exp(-(t - 2) / 4.0));
             }
-            Lightning = System.Math.Min(Lightning, 1.5f);
+            Lightning = System.Math.Min(Lightning, 1.5f) * SkyFx.FlashScale;
             if (d > 90)
                 s_strikeAt = -1;
         }

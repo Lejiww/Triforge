@@ -50,7 +50,7 @@ public static class EffectPreviews
     /// <summary>The folder of the pictures (the player's saves).</summary>
     public static string Folder => Path.Combine(SettingsStore.Folder, "saves", "previews");
 
-    /// <summary>The path of a kind's picture: its name with ".png" in <see cref="Folder"/> (the file may not be there yet: <see cref="Fresh"/>).</summary>
+    /// <summary>The path of a kind's picture: its name with ".png" in <see cref="Folder"/> (the file may not be there yet: <see cref="Taken"/>).</summary>
     public static string File(Kind k) => Path.Combine(Folder, k.Name + ".png");
 
     /// <summary>The path of a kind's scene: its name with ".tfscene" in <see cref="Folder"/>.</summary>

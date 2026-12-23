@@ -1,4 +1,5 @@
 ﻿using System;
+using Triforge.Engine.Settings;
 
 namespace Triforge.Presentation.Hd;
 
@@ -30,7 +31,10 @@ internal static class SkyFx
     }
 
     /// <summary>A flash of lightning over the whole picture, fading in about half a second.</summary>
-    public static void Flash(float strength = 1f) => FlashLevel = Math.Max(FlashLevel, Math.Clamp(strength, 0f, 1.5f));
+    public static void Flash(float strength = 1f) => FlashLevel = Math.Max(FlashLevel, Math.Clamp(strength, 0f, 1.5f) * FlashScale);
+
+    /// <summary>How strong a flash may be: the player's "Dim flashes" softens every one of them as it does the game's own (3 for 14).</summary>
+    public static float FlashScale => SettingsStore.General.System.DimFlashes ? 3f / 14f : 1f;
 
     public static float FlashLevel;
 

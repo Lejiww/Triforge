@@ -30,9 +30,9 @@ The previews of the HD effects shown in the options' help. Each kind has a scene
 
 | Member | What it does |
 |---|---|
-| `static string File(EffectPreviews.Kind k)` | The path of a kind's picture: its name with ".png" in [EffectPreviews.Folder](EffectPreviews) (the file may not be there yet: [EffectPreviews.Fresh](EffectPreviews)). |
-| `static bool Fresh(EffectPreviews.Kind k)` | The picture is there and recent enough (taken again after a few days, as the game changes). |
+| `static string File(EffectPreviews.Kind k)` | The path of a kind's picture: its name with ".png" in [EffectPreviews.Folder](EffectPreviews) (the file may not be there yet: [EffectPreviews.Taken](EffectPreviews)). |
 | `static EffectPreviews.Kind Of(string key)` | The picture a setting shows (its key), null for one with none. |
 | `static string SceneFile(EffectPreviews.Kind k)` | The path of a kind's scene: its name with ".tfscene" in [EffectPreviews.Folder](EffectPreviews). |
+| `static bool Taken(EffectPreviews.Kind k)` | The picture is there (taken once, never again). |
 
 **Types used here:** [EffectPreviews.Kind](EffectPreviews.Kind)

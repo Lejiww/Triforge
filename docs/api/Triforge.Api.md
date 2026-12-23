@@ -12841,7 +12841,7 @@ The sky over the game ([GraphicsRegistry.Sky](#graphicsregistry)), set by a mod 
 
 | | |
 |---|---|
-| `void Flash(float strength = 1f)` | A flash of lightning over the whole picture, fading in about half a second (`strength` 0 .. 1.5). |
+| `void Flash(float strength = 1f)` | A flash of lightning over the whole picture, fading in about half a second (`strength` 0 .. 1.5); the player's "Dim flashes" softens it. |
 | `void Reset()` | Back to the engine's sky. |
 | `void SetFall(Precipitation what, float amount)` | Makes rain or snow fall over the picture, `amount` 0 .. 1 (a few drops .. a downpour); [Precipitation.None](#precipitation) stops it. |
 | `void SetRainbow(float x, float y, float radius, float strength)` | A rainbow drawn in HD over the land (the game's sprites and the HUD stay clear of it): the circle it is part of, centred at (`x`, `y`) in the world (pixels; below the view, its arc spans the sky), `radius` pixels, its 7 colors from red outside to violet inside, a faint second bow outside it with its colors the other way, the sky lighter inside, its feet fading into the haze; `strength` 0 .. 1 (0: none). Set it each frame to move it (a far rainbow moves less than the land: a part of the camera's move only). |

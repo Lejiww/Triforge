@@ -34,7 +34,7 @@ public sealed class Sky
     /// <summary>Makes rain or snow fall over the picture, <paramref name="amount"/> 0 .. 1 (a few drops .. a downpour); <see cref="Precipitation.None"/> stops it.</summary>
     public void SetFall(Precipitation what, float amount) => SkyFx.SetFall((FallKind)what, amount);
 
-    /// <summary>A flash of lightning over the whole picture, fading in about half a second (<paramref name="strength"/> 0 .. 1.5).</summary>
+    /// <summary>A flash of lightning over the whole picture, fading in about half a second (<paramref name="strength"/> 0 .. 1.5); the player's "Dim flashes" softens it.</summary>
     public void Flash(float strength = 1f) => SkyFx.Flash(strength);
 
     /// <summary>
