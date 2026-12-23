@@ -179,7 +179,7 @@ public sealed partial class GameMap
         int ox = (a & 7) * 512, oy = (a >> 3 & 7) * 512;
         int x = ox + Math.Clamp(tileX, 0, size / 16 - 1) * 16, y = oy + Math.Clamp(tileY, 0, size / 16 - 1) * 16;
         int sx = Math.Clamp(x - 0x78, ox, ox + size - 0x100) & ~15;
-        int sy = Math.Clamp(y - 0x70, oy, oy + size - 0xe0) & ~15;
+        int sy = Math.Clamp(y - 0x70, oy, oy + size - 0xe2) & ~15;   // (0xe2: the lowest view the game knows; below it, a walk south would never end)
         int src = (sy - oy) / 16 * 0x80 + (sx - ox) / 16 * 2;
         void Set(string n, int v, int w)
         {

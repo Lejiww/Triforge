@@ -70,7 +70,9 @@ public sealed partial class ExitRegistry
         // The view: Link in its middle, inside the area, on a 16-pixel boundary (so the map loading counters are 0
         // and the first map16 row / column to load is the view's own).
         int sx = Math.Clamp(x - 0x78, ox, ox + sizeX - 0x100) & ~15;
-        int sy = Math.Clamp(y - 0x70, oy, oy + sizeY - 0xe0) & ~15;
+        // (its lowest is 0xe2 above the area's end, as the game keeps it: 2 lines lower, a walk south never came to that end and
+        // the view went on for ever)
+        int sy = Math.Clamp(y - 0x70, oy, oy + sizeY - 0xe2) & ~15;
         // map16_load_src_off: the view's top left tile in the map buffer; an area larger than 2 x 2 cells has a
         // window of 2 x 2 cells of its map there, put where the view is (OwBigArea).
         int vr = (sy - oy) / 16, vc = (sx - ox) / 16;

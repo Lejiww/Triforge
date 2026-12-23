@@ -337,7 +337,7 @@ public sealed class EventTables
         int a = (head >= 0 ? head : area) & 0x3f;   // (the view's bounds: the area's, from its top left screen)
         int ox = (a & 7) * 512, oy = (a >> 3) * 512, size = large ? 1024 : 512;
         int sx = Math.Clamp(x - 0x78, ox, ox + size - 0x100) & ~15;
-        int sy = Math.Clamp(y - 0x70, oy, oy + size - 0xe0) & ~15;
+        int sy = Math.Clamp(y - 0x70, oy, oy + size - 0xe2) & ~15;   // (0xe2: the lowest view the game knows; below it, a walk south would never end)
         int vr = (sy - oy) / 16, vc = (sx - ox) / 16;
         return (sx, sy, vr * 0x80 + vc * 2);
     }
@@ -375,7 +375,7 @@ public sealed class EventTables
         int src = Exits.Get(X + "Map16LoadSrcOff", row);
         src += ((oa >> 3) - (na >> 3)) * 32 * 0x80 + ((oa & 7) - (na & 7)) * 32 * 2;
         int sx = Exits.Get(X + "ScrollX", row), sy = Exits.Get(X + "ScrollY", row);
-        int nx = Math.Clamp(sx, ox, ox + size - 0x100), ny = Math.Clamp(sy, oy, oy + size - 0xe0);
+        int nx = Inside(sx, ox, ox + size - 0x100), ny = Inside(sy, oy, oy + size - 0xe2);
         if (nx != sx || ny != sy)
         {
             Exits.Set(X + "ScrollX", row, nx);
@@ -386,6 +386,9 @@ public sealed class EventTables
         }
         Exits.Set(X + "Map16LoadSrcOff", row, src);
     }
+
+    // a view brought inside its bounds by whole tiles: its fine offset is the one the row's other values count with
+    private static int Inside(int v, int low, int high) => v < low ? v + (low - v + 15 & ~15) : v > high ? v - (v - high + 15 & ~15) : v;
 
     /// <summary>
     /// How many of the game's entrances the view made from Link's place gives exactly (scroll, camera, bounds,

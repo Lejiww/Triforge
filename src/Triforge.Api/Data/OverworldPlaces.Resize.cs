@@ -121,6 +121,8 @@ public sealed partial class OverworldPlaces
         var camY = data.Get(X + "CameraYScroll");
         static int W(byte[] b, int i) => b[i * 2] | b[i * 2 + 1] << 8;
         static void P(byte[] b, int i, int v) { b[i * 2] = (byte)v; b[i * 2 + 1] = (byte)(v >> 8); }
+        // brought inside by whole tiles: the fine offset is the one the row's other values count with
+        static int Inside(int v, int low, int high) => v < low ? v + (low - v + 15 & ~15) : v > high ? v - (v - high + 15 & ~15) : v;
         for (int row = 0; row < screen.Length; row++)
         {
             int s = screen[row];
@@ -131,7 +133,7 @@ public sealed partial class OverworldPlaces
             int ox = (na & 7) * 512, oy = (na >> 3) * 512, size = large ? 1024 : 512;
             int at = W(src, row) + ((oa >> 3) - (na >> 3)) * 32 * 0x80 + ((oa & 7) - (na & 7)) * 32 * 2;
             int sx = W(scrollX, row), sy = W(scrollY, row);
-            int nx = Math.Clamp(sx, ox, ox + size - 0x100), ny = Math.Clamp(sy, oy, oy + size - 0xe0);
+            int nx = Inside(sx, ox, ox + size - 0x100), ny = Inside(sy, oy, oy + size - 0xe2);   // (0xe2: the lowest view the game knows)
             if (nx != sx || ny != sy)
             {
                 P(scrollX, row, nx); P(scrollY, row, ny);
