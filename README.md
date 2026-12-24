@@ -17,7 +17,7 @@
 
 > [!CAUTION]
 > ## Fan-made. Nothing to do with Nintendo. No copyrighted content.
-> **Triforge is made by fans, for free.** It is not made, approved, sponsored or supported by Nintendo, nor linked to it in any way.
+> **Triforge is made by one fan, for free.** It is not made, approved, sponsored or supported by Nintendo, nor linked to it in any way.
 >
 > **No file and no asset of the game can be found here**: no ROM, no graphics, no music, no sound, no map, no text, neither in
 > this repository nor in the files to download. **You need your own copy of the game**: without it, Triforge plays nothing.
@@ -170,7 +170,7 @@ launcher, place `zelda3_assets.dat` in `src/Triforge/Assets/`: it is copied to t
 
 ## Legal
 
-**Triforge is made by fans, for free, and has no link with Nintendo.** It is not made, approved, sponsored or supported by
+**Triforge is made by one fan, for free, and has no link with Nintendo.** It is not made, approved, sponsored or supported by
 Nintendo. *The Legend of Zelda*, *A Link to the Past*, their characters and the Super Nintendo are trademarks and works of
 Nintendo: they are named here only to say what the program plays.
 

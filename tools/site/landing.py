@@ -56,7 +56,7 @@ def build(site: Site, playable: list[str]):
   <div class="wrap">
     <h2 id="get">Get Triforge</h2>
     <p>One file per system, in the <a href="{RELEASES_URL}">latest release</a>. No .NET runtime has to be installed.</p>
-    <div class="tablewrap"><table>
+    <div class="tablewrap"><table class="downloads">
       <thead><tr><th scope="col">System</th><th scope="col">File</th><th scope="col">To install it</th></tr></thead>
       <tbody>
         <tr><td>Windows 10 or 11</td><td><code>Triforge-&lt;version&gt;-win-x64-setup.exe</code></td><td>Start the setup. A <code>.zip</code> needs no installation, and both exist for a 32-bit Windows (<code>win-x86</code>)</td></tr>
@@ -92,7 +92,7 @@ def build(site: Site, playable: list[str]):
   <div class="wrap">
     <h2 id="open">Open source</h2>
     <p>Triforge's own code is under the <a href="{REPO_URL}/blob/main/LICENSE">MIT License</a>. It is a port of <a href="https://github.com/snesrev/zelda3">zelda3</a>, a reimplementation of the game in C, also under the MIT License; the notices of the work Triforge is built on are in <a href="{REPO_URL}/blob/main/THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</p>
-    <p>The source, the releases and the place to report a problem are on <a href="{REPO_URL}">GitHub</a>. Triforge is made by fans: it is not made, approved, sponsored or supported by Nintendo.</p>
+    <p>The source, the releases and the place to report a problem are on <a href="{REPO_URL}">GitHub</a>. Triforge is made by one fan: it is not made, approved, sponsored or supported by Nintendo.</p>
   </div>
 </section>
 </main>

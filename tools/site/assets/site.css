@@ -290,6 +290,13 @@ a.card:hover { border-color: var(--accent); }
   .pager .next { grid-column: 1; }
 }
 @media (max-width: 560px) {
+  /* the downloads: a block per system, the file's name whole */
+  .downloads thead { display: none; }
+  .downloads tr, .downloads td { display: block; border: 0; }
+  .downloads tr { border-top: 1px solid var(--line); padding: .6rem .8rem; }
+  .downloads tr:first-child { border-top: 0; }
+  .downloads td { padding: .1rem 0; }
+  .downloads td:first-child { font-weight: 700; }
   .brand span { display: none; }
   .sections { margin-left: 0; }
   .sections a { padding: 0 6px; font-size: .95rem; }
