@@ -213,6 +213,7 @@ All but **HD water** act only when **HD water** is on.
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Volume | 0% to 100%, by steps of 10% | 100% | How loud the whole sound plays, music and sound effects together. |
+| Music pack volume | 0% to 100%, by steps of 10% | 100% | How loud a music pack plays beside the game's own sound. The music and sounds of other mods follow it too. |
 | Music | Off, On | On | Plays the background music. |
 | Sound effects | Off, On | On | Plays the sound effects. |
 
