@@ -114,6 +114,10 @@ public static class OpenWorld
             return;
         int area = overworld_area_index;
         BuildWorld(area & 0x40);
+        // the state's own map of the area may be from before its borders were mended
+        foreach (var (x, y, tile) in OwBorders.Of(area))
+            if (s_map[((AreaY(area) >> 4) + y) * kTiles + (AreaX(area) >> 4) + x] == tile)
+                Set_dung_bg2(y * 64 + x, tile);
         s_liveArea = area;
         StoreLive();
     }
@@ -144,6 +148,7 @@ public static class OpenWorld
             Overworld.Overworld_DecompressAndDrawOneQuadrant(0x2040, area + 1);
             Overworld.Overworld_DecompressAndDrawOneQuadrant(0x3000, area + 8);
             Overworld.Overworld_DecompressAndDrawOneQuadrant(0x3040, area + 9);
+            OwBorders.Mend(area);
             GameHost.World.OnOverworldDecoded(area);
             Overworld.Overworld_HandleOverlaysAndBombDoors();
             CopyFromBg2(area);

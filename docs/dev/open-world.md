@@ -132,3 +132,9 @@ the one in video memory.
   area left's sprites came again at the same places of the new one. Fixed (OpenWorld.SwitchSprites).
 - Tests: PROBE=owborders (every border, both worlds: 29 + 28, all as expected), PROBE=owsprites (every area's sprites
   after a load, option off against on: none the game does not have), PROBE=owtour (a walk with enemies).
+
+### 2026-12-24: borders that do not meet
+- The game's maps stop short at some borders (a wood or a cliff cut in a straight line): it never shows two areas at
+  once. `Extensions/OwBorders.cs` lays the missing tiles over the map when an area is decoded, under the mods' tiles,
+  only with the option on and only where Link cannot go. Done: the desert's corner (28 / 29 / 30 / 32 / 3a). Other
+  borders of both worlds still have such cuts: lines in its table, and the area's check value.
