@@ -215,6 +215,7 @@ All but **HD water** act only when **HD water** is on.
 | Volume | 0% to 100%, by steps of 10% | 100% | How loud the whole sound plays, music and sound effects together. |
 | Music | Off, On | On | Plays the background music. |
 | Sound effects | Off, On | On | Plays the sound effects. |
+| Effects to the sides | Original, Softer, Off | Original | How far a sound at the side of the screen moves to the speaker of that side. The game plays it almost only there, which can seem faint on headphones. **Softer** plays more of it in the other speaker, **Off** the same in both. |
 
 ### Quality
 

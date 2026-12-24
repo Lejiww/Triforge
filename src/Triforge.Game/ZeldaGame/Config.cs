@@ -71,6 +71,7 @@ public class Config
     public byte TurboSpeed = 4;      // port: [General] TurboSpeed, 2 / 4 / 8 times the normal speed
     public bool WideCamera = true;   // [Graphics] WideCamera: keep the wide picture inside the overworld area
     public bool SoundEffects = true;
+    public byte EffectSides;         // port: [Sound] EffectSides, how far the effects go to the left and right: 0 the game's, 1 less, 2 not at all
     public bool LinearFiltering;
     public byte OutputMethod;
     public ushort AudioFreq = 44100;
@@ -780,6 +781,11 @@ public class Config
             else if (Util.StringEqualsNoCase(key, "SoundEffects"))
             {
                 return ParseBool(value, ref g_config.SoundEffects);
+            }
+            else if (Util.StringEqualsNoCase(key, "EffectSides"))
+            {
+                g_config.EffectSides = (byte)Atoi(value);
+                return true;
             }
             else if (Util.StringEqualsNoCase(key, "AudioFreq"))
             {

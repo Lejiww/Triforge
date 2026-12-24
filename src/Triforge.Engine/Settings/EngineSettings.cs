@@ -80,6 +80,9 @@ public sealed class EffectSettings
     public bool WideCamera { get; set; } = true;
 }
 
+/// <summary>How far the sound effects go to the left and right speaker: as the game does, less, not at all.</summary>
+public enum EffectSidesMode { Original, Softer, Off }
+
 public enum MsuMode { Off, Msu, Deluxe, Opuz, DeluxeOpuz }
 
 public sealed class AudioSettings
@@ -92,6 +95,7 @@ public sealed class AudioSettings
     public int Samples { get; set; } = 2048;
     public bool Music { get; set; } = true;
     public bool SoundEffects { get; set; } = true;
+    public EffectSidesMode EffectSides { get; set; }
     public MsuMode Msu { get; set; }
     public string MsuPath { get; set; } = "";
     /// <summary>The MSU music's volume, 0-100 %.</summary>
