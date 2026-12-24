@@ -425,7 +425,7 @@ public static partial class Dungeon
         dung_hdr_bg2_properties = (byte)(h0 >> 5);
         dung_hdr_collision = (byte)((h0 >> 2) & 7);
         dung_want_lights_out_copy = dung_want_lights_out;
-        dung_want_lights_out = (byte)(h0 & 1);
+        dung_want_lights_out = (byte)(GameHost.World.DarkRoomsLit ? 0 : h0 & 1);   // port: a mod's light in the dark rooms
         var dpi = kDungPalinfos[h1];
         palette_main_indoors = dpi.pal0;
         palette_sp0l = dpi.pal1;
@@ -660,6 +660,8 @@ public static partial class Dungeon
                 i = GameHost.Story.FirstStartingPoint;   // port: a mod's adventure starts elsewhere than Link's bed
             // WORD(which_entrance) = kStartingPoint_entrance[i]
             ushort entrance = Assets.GetAssetU8(Assets.kStartingPoint_entrance_idx, i);
+            if (i == 2 && GameFaults.Corrected(GameFaults.CellMirrorsToSanctuary))
+                entrance = 4;   // port: out of the cell by the mirror: the castle's door (mods)
             g_ram[0x10E] = (byte)entrance;
             g_ram[0x10F] = (byte)(entrance >> 8);
             RoomStore.EntranceHi = RoomStore.StartingPointHi(i);   // port: a mod's starting point into an entrance past 255

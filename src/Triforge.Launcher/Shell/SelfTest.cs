@@ -61,6 +61,26 @@ internal static class SelfTest
             ProfileStore.Reload();
             Check("new profile listed", ProfileStore.Find(p.Id) != null);
             p = ProfileStore.Find(p.Id);
+            // a file opened with Triforge: only for a profile whose mods say they open it, left where the game looks
+            {
+                string opener = Path.Combine(p.ModsFolder, "Opener"), file = Path.Combine(Path.GetTempPath(), "tf_selftest.aplttp");
+                Directory.CreateDirectory(opener);
+                File.WriteAllText(Path.Combine(opener, "mod.json"), """{"id":"Opener","name":"Opener","version":"1.0.0","opens":[".aplttp",".yaml"]}""");
+                File.WriteAllText(file, "a seed");
+                Check("a kind of file a mod opens", OpenedFiles.Mods(p, "x.APLTTP").SequenceEqual(new[] { "Opener" }) && OpenedFiles.Mods(p, "x.png").Length == 0 && OpenedFiles.Mods(p, "x").Length == 0);
+                for (int i = 0; i < 2; i++)
+                    OpenedFiles.Give(OpenedFiles.Add(file, false), p);
+                var given = Directory.GetFiles(Path.Combine(p.Folder, OpenedFiles.Folder)).Select(Path.GetFileName).Order(StringComparer.Ordinal).ToArray();
+                Check("given to the profile, one of the same name beside it: " + string.Join(", ", given), given.SequenceEqual(new[] { "tf_selftest (2).aplttp", "tf_selftest.aplttp" }) && File.Exists(file) && OpenedFiles.All.Length == 0);
+                Directory.Delete(Path.Combine(p.Folder, OpenedFiles.Folder), true);
+                Check("the first launcher keeps its files", !OpenedFiles.LeftToTheOther(new[] { file }) && OpenedFiles.All.Length == 1);
+                OpenedFiles.Forget(OpenedFiles.All[0]);
+                Check("a second one leaves them to it", OpenedFiles.LeftToTheOther(new[] { file }) && !OpenedFiles.LeftToTheOther(Array.Empty<string>()));
+                Check("the first one finds them", OpenedFiles.Look() == 1 && OpenedFiles.All is [{ Name: "tf_selftest.aplttp" }] && OpenedFiles.Look() == 0);
+                OpenedFiles.Forget(OpenedFiles.All[0]);
+                File.Delete(file);
+                Directory.Delete(opener, true);
+            }
             Check("a new profile has no ROM: no game started", GameData.DataFor(p) == null && GameInstall.Play(p, out string noRom) == null && noRom.Contains("ROM"));
             if (GameData.All().FirstOrDefault() is { } rom)
             {

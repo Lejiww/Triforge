@@ -14,9 +14,31 @@ public static partial class Hud
     public static int ExtHeartsX = 20, ExtHeartsPerRow = 10, ExtHeartsShown = 20;
     private const int kExtHeartRows = 2;   // rows 3-4 hold the dungeon floor indicator
 
+    /// <summary>The bombs and arrows Link can carry: the host's own numbers, else the game's by his upgrades.</summary>
+    public static int BombCapacity() => GameHost.Items.BombCapacity is >= 0 and var n ? n : kMaxBombsForLevel[link_bomb_upgrades];
+    public static int ArrowCapacity() => GameHost.Items.ArrowCapacity is >= 0 and var n ? n : kMaxArrowsForLevel[link_arrow_upgrades];
+
     /// <summary>The game's "full" bombs for the code comparing with its upgrade table.</summary>
-    public static int MaxBombsNow() => ExtStats.On ? ExtStats.ProxyBombMax : kMaxBombsForLevel[link_bomb_upgrades];
-    public static int MaxArrowsNow() => ExtStats.On ? ExtStats.ProxyArrowMax : kMaxArrowsForLevel[link_arrow_upgrades];
+    public static int MaxBombsNow() => ExtStats.On ? ExtStats.ProxyBombMax : BombCapacity();
+    public static int MaxArrowsNow() => ExtStats.On ? ExtStats.ProxyArrowMax : ArrowCapacity();
+
+    /// <summary>The host's rupees take four digits: the HUD leaves them their room.</summary>
+    internal static bool WideCounters => GameHost.Items.RupeeCapacity >= 1000;
+
+    /// <summary>The HUD's column (tiles) where a counter's number begins: 0 rupees, 1 bombs, 2 arrows, 3 the last digit of the keys.</summary>
+    internal static int NumberColumn(int counter)
+    {
+        if (ExtStats.On)
+        {
+            var (r, b, a) = ExtDigitCounts();
+            return counter switch { 0 => 8, 1 => 8 + r + 1, 2 => 8 + r + 1 + b + 1, _ => 8 + r + 1 + b + 1 + a + 1 };
+        }
+        int right = WideCounters || link_rupees_actual >= 1000 ? 1 : 0;
+        return counter switch { 0 => 8, 1 => 12 + right, 2 => 15 + right, _ => 18 + right };
+    }
+
+    /// <summary>The HUD's column (tiles) of the arrows' picture, two tiles wide.</summary>
+    internal static int ArrowsPictureColumn => NumberColumn(2) + (ExtStats.On ? (ExtDigitCounts().a - 2) / 2 : 0);
 
     private static int Digits(int v)
     {
@@ -108,9 +130,10 @@ public static partial class Hud
             }
             else if (sound_effect_1 == 0)
             {
-                if ((Features.enhanced_features0 & kFeatures0_DisableLowHealthBeep) == 0)
+                int beep = GameHost.Menus.HeartBeep;
+                if (beep < 0 ? (Features.enhanced_features0 & kFeatures0_DisableLowHealthBeep) == 0 : beep > 0)
                     sound_effect_1 = 43;
-                link_lowlife_countdown_timer_beep = 32 - 1;
+                link_lowlife_countdown_timer_beep = beep > 0 ? (byte)(beep - 1) : (byte)(32 - 1);
             }
         }
 

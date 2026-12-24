@@ -59,6 +59,8 @@ internal static class Program
             return 0;
         }
 
+        if (OpenedFiles.LeftToTheOther(LaunchArgs.Files))
+            return 0;
         LinuxDesktop.Prepare();
         var window = new PhotinoWindow()
             .SetLogVerbosity(0)                  // (it would write each message in the terminal the launcher was started from)
@@ -110,6 +112,7 @@ internal static class Program
             return false;   // (true would keep it open)
         });
         window.RegisterWebMessageReceivedHandler((s, m) => bridge.Receive(s, m));
+        using var looking = new System.Threading.Timer(_ => bridge.LookForFiles(), null, 1000, 1000);
         // the page, from inside the program, straight into the web view (no file, no address of its own); its pictures
         // and font come through the bridge
         window.LoadRawString(Assets.Page());

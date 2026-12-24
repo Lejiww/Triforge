@@ -8,24 +8,34 @@ namespace Triforge.Launcher.Model;
 /// run, else found beside the launcher), --TF_SHOT=&lt;png&gt; (a picture of the launcher, no window on the screen) with
 /// --TF_PAGE=&lt;page&gt; and --TF_SIZE=&lt;width&gt;x&lt;height&gt;; --TF_SELFTEST=&lt;log&gt; (what the profiles' buttons do, checked on the game given);
 /// --NEWS=&lt;address or file&gt; and --CATALOG=&lt;address or file&gt; (the news and the mod catalogue read from elsewhere),
-/// --ALLOW_LOCAL (http on 127.0.0.1 accepted, for the tests' own server). The launcher reads no environment variable.
+/// --ALLOW_LOCAL (http on 127.0.0.1 accepted, for the tests' own server); anything else is a file to open. The launcher reads
+/// no environment variable.
 /// </summary>
 public static class LaunchArgs
 {
     private static readonly Dictionary<string, string> s_values = new(StringComparer.Ordinal);
 
+    /// <summary>The files given ("Open with", or dropped on the program's icon), those that are there.</summary>
+    public static IReadOnlyList<string> Files { get; private set; } = Array.Empty<string>();
+
     public static void Read(string[] args)
     {
+        var files = new List<string>();
         foreach (string a in args)
         {
             if (!a.StartsWith("--", StringComparison.Ordinal))
+            {
+                if (System.IO.File.Exists(a))
+                    files.Add(System.IO.Path.GetFullPath(a));
                 continue;
+            }
             int eq = a.IndexOf('=');
             if (eq > 2)
                 s_values[a.Substring(2, eq - 2)] = a.Substring(eq + 1);
             else
                 s_values[a.Substring(2)] = "1";
         }
+        Files = files;
     }
 
     /// <summary>The value given for NAME, or null.</summary>

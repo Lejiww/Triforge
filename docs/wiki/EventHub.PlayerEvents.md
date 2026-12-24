@@ -15,10 +15,13 @@ The hero.
 
 | Member | What it does |
 |---|---|
+| `GameEvent<FrameArgs> Bonked { get; }` | Raised at once when Link running (the Pegasus Boots) runs into something and is thrown back. |
+| `GameEvent<BottleUsingArgs> BottleUsing { get; }` | Raised at once when Link uses, on Y, a bottle holding something a mod put in it ([Bottle.Hold](Bottle)). |
 | `GameEvent<BunnyArgs> BunnyChanged { get; }` | Link turned into a bunny (the Dark World without the Moon Pearl) or back. |
 | `GameEvent<HealthArgs> Damaged { get; }` | Link lost health. |
 | `GameEvent<DamageArgs> Damaging { get; }` | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `GameEvent<FrameArgs> Died { get; }` | Link fell: the game over sequence starts. |
+| `GameEvent<FallArgs> FallHurting { get; }` | Raised at once as Link comes back from a pit he fell in, about to lose a heart ([PlayerEvents.Damaging](EventHub.PlayerEvents) is not raised for it): change [FallArgs.Amount](FallArgs). |
 | `GameEvent<GearArgs> GearChanged { get; }` | While Link wore a lesser piece by choice (Game.Link.Wear), the game changed it: a better one given (he wears it), the sword left with the smiths, or the piece worn lost ([GearArgs.Lost](GearArgs): a like like ate it; he wears his best again). |
 | `GameEvent<HealthArgs> Healed { get; }` | Link got health back. |
 | `GameEvent<ItemGivingArgs> ItemGiving { get; }` | Raised at once (during the frame) when the game is about to give Link an item (a chest, a person, a heart piece, a boss's heart, a prize...): [ItemGivingArgs.Source](ItemGivingArgs) tells where from, and [ItemGivingArgs.Item](ItemGivingArgs) may be changed to give another one (shown over his head, with its text). |
@@ -26,7 +29,9 @@ The hero.
 | `GameEvent<ItemUsingArgs> ItemUsing { get; }` | Raised before the frame when the player presses Y to use the item on Y, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](ItemUsingArgs) and the game does not see Y this frame. |
 | `GameEvent<ValueChangedArgs> MagicChanged { get; }` | The magic meter changed. |
 | `GameEvent<PushBackArgs> PushedBack { get; }` | Raised at once when a sprite pushes Link back (its touch, a bumper...): change the push ([PushBackArgs.VelocityX](PushBackArgs), Y, Z; 0 none) before he flies. |
+| `GameEvent<RevivingArgs> Reviving { get; }` | Raised at once as the fairy of a bottle is about to bring Link, dead, back to life: with [RevivingArgs.Cancel](RevivingArgs) she stays in it, and the next bottle's fairy is asked, if any. |
 | `GameEvent<ValueChangedArgs> RupeesChanged { get; }` | The rupee count changed. |
 | `GameEvent<ShieldArgs> ShieldChecking { get; }` | Raised at once when a sprite checks what Link's shield stops (the game: fireballs from the fire shield (2), magic beams with the mirror shield (3)): set [ShieldArgs.Blocks](ShieldArgs) to the level it stops as (the shield's look and the shops do not change). |
+| `GameEvent<SpriteArgs> ShieldStopped { get; }` | Raised at once when Link's shield stops a projectile (an arrow, a fireball, a beam...): it. |
 
-**Types used here:** [BunnyArgs](BunnyArgs), [DamageArgs](DamageArgs), [FrameArgs](FrameArgs), [GameEvent&lt;T&gt;](GameEvent-T), [GearArgs](GearArgs), [HealthArgs](HealthArgs), [ItemArgs](ItemArgs), [ItemGivingArgs](ItemGivingArgs), [ItemUsingArgs](ItemUsingArgs), [PushBackArgs](PushBackArgs), [ShieldArgs](ShieldArgs), [ValueChangedArgs](ValueChangedArgs)
+**Types used here:** [BottleUsingArgs](BottleUsingArgs), [BunnyArgs](BunnyArgs), [DamageArgs](DamageArgs), [FallArgs](FallArgs), [FrameArgs](FrameArgs), [GameEvent&lt;T&gt;](GameEvent-T), [GearArgs](GearArgs), [HealthArgs](HealthArgs), [ItemArgs](ItemArgs), [ItemGivingArgs](ItemGivingArgs), [ItemUsingArgs](ItemUsingArgs), [PushBackArgs](PushBackArgs), [RevivingArgs](RevivingArgs), [ShieldArgs](ShieldArgs), [SpriteArgs](SpriteArgs), [ValueChangedArgs](ValueChangedArgs)

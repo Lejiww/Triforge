@@ -10,9 +10,10 @@ public sealed partial class TextRegistry
 {
     /// <summary>
     /// Asks a question in the game's text box, with two or three answers (the game's arrow to choose); once the box is
-    /// closed, <paramref name="answered"/> gets the answer picked (0 = the first). With three answers the question shows
-    /// first, then the answers in a box of their own, as the game's questions of three. Only while Link walks around:
-    /// false otherwise (ask again later).
+    /// closed, <paramref name="answered"/> gets the answer picked (0 = the first). A question of any length: with two
+    /// answers, one of several lines scrolls once read (a button), and its last line stays above the answers, as in the
+    /// game's own; with three, the question shows first, then the answers in a box of their own, as the game's questions
+    /// of three. Only while Link walks around: false otherwise (ask again later).
     /// </summary>
     public bool Ask(string question, IReadOnlyList<string> answers, Action<int> answered)
     {
@@ -26,9 +27,9 @@ public sealed partial class TextRegistry
         if (a.Count == 3)
         {
             if (question.Length > 0) { Show(question); boxes = 2; }
-            Show($"[1]> {a[0]}[2]  {a[1]}[3]  {a[2]}[Choose3]");
+            Show($"[1]>{a[0]}[2]  {a[1]}[3]  {a[2]}[Choose3]");
         }
-        else Show($"{question}[2]{new string(' ', col)}> {a[0]}[3]{new string(' ', col + 3)}{a[1]}[Choose]");
+        else Show($"{AboveAnswers(question)}[2]{new string(' ', col)}> {a[0]}[3]{new string(' ', col + 3)}{a[1]}[Choose]");
         bool open = false;
         int closed = 0, guard = 0;
         IDisposable sub = null;
@@ -42,6 +43,16 @@ public sealed partial class TextRegistry
             answered?.Invoke(LastChoice);
         });
         return true;
+    }
+
+    // The question above two answers: they take the box's lines 2 and 3, so that what it says must end on line 1. In
+    // several lines (cut here, or by who wrote it: [2], [3], [Scroll]) it is shown as any text, then scrolls up to its last.
+    private string AboveAnswers(string question)
+    {
+        var lines = LinesOf(System.Text.RegularExpressions.Regex.Replace(question, @"(\[Waitkey\])?\[(2|3|Scroll)\]", "\n"));
+        if (lines.Count < 2) return question;
+        string read = lines.Count % 3 == 1 ? "" : "[Waitkey]";   // (after 3 lines read, a last one alone: nothing unread scrolls away)
+        return InBox(lines) + read + (lines.Count == 2 ? "[Scroll]" : "[Scroll][Scroll]");
     }
 
     // The column of the answers' arrow, where the game data's own message 1 puts it (a version's own: the French

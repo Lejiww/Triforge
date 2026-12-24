@@ -27,6 +27,26 @@ public static partial class Hud
         return Tiles(t[System.Math.Clamp(content, 0, t.Length - 1)]);
     }
 
+    // The name of what a mod put in a bottle, in the item menu's letters: two rows of eight, a word past the first
+    // row's end going to the second.
+    private static ushort[] HeldBottleText(int bottle)
+    {
+        var tiles = new ushort[16];
+        System.Array.Fill(tiles, (ushort)0x24f5);
+        string name = (GameHost.Items.HeldBottleName(bottle) ?? "").ToUpperInvariant();
+        int cut = name.Length <= 8 ? name.Length : name.LastIndexOf(' ', 8);
+        if (cut < 0) cut = 8;
+        Put(name[..System.Math.Min(cut, name.Length)], 0);
+        Put(name[cut..].Trim(), 8);
+        return tiles;
+
+        void Put(string word, int at)
+        {
+            for (int i = 0; i < word.Length && i < 8; i++)
+                if (word[i] is >= 'A' and <= 'Z') tiles[at + i] = (ushort)(0x2550 + word[i] - 'A');
+        }
+    }
+
     /// <summary>The menu's picture of a piece of equipment: 0 sword, 1 shield, 2 armor, 3 gloves, 4 boots, 5 flippers, 6 moon pearl.</summary>
     internal static ushort[] EquipmentTiles(int kind, int level)
     {

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Triforge.Modding;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 using G = Triforge.ZeldaGame.Sprite;
@@ -28,6 +29,13 @@ public sealed partial class ActorQuery
         Triforge.Api.ModSpriteRunner.Instance.Register(owner, type);
         return type;
     }
+
+    /// <summary>
+    /// Every sprite waits, the game's and the mods': drawn, but its own code does not run and it hurts nobody, as while Link
+    /// holds up what he found. Link himself still plays: take his buttons away in Game.Events.Input.Read. False again once
+    /// what needs it is over (it also ends when a game file starts or a state is loaded).
+    /// </summary>
+    public bool AreHeld { get => ModHost.Enemies.AllHeld; set => ModHost.Enemies.AllHeld = value; }
 
     /// <summary>The mods' sprites there now (alive, dying...).</summary>
     public ActorQuery<Sprite> ModSprites => Sprites.Where(s => s.ModType != null);

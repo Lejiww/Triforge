@@ -164,6 +164,34 @@ public abstract partial class Sprite : Creature
         return TouchesWall();
     }
 
+    /// <summary>
+    /// Moved by something else than itself (a wave, a wind, a line pulled in), whenever a mod likes: that many pixels, or
+    /// as far as the game's walls let it. As when it is knocked back, it falls into a pit it comes over
+    /// (<see cref="FallsInPits"/>) and spikes hurt it; with <paramref name="intoPits"/> false pits stop it. Its own
+    /// speed is left as it was. True when something stopped it (it is still at the place before it).
+    /// </summary>
+    public bool Push(int dx, int dy, bool intoPits = true)
+    {
+        int k = Slot, steps = Math.Max(Math.Abs(dx), Math.Abs(dy)), x0 = X, y0 = Y;
+        byte vx = sprite_x_vel[k], vy = sprite_y_vel[k], f = sprite_F[k];
+        ushort cx = cur_sprite_x, cy = cur_sprite_y;
+        bool stopped = false;
+        for (int i = 1; i <= steps && !stopped && sprite_state[k] >= 9; i++)
+        {
+            int x = X, y = Y;
+            X = x0 + dx * i / steps;
+            Y = y0 + dy * i / steps;
+            // (the game looks at the tiles from the place of the sprite whose turn it is, ahead of its speed)
+            (cur_sprite_x, cur_sprite_y) = ((ushort)X, (ushort)Y);
+            (sprite_x_vel[k], sprite_y_vel[k]) = ((byte)(Math.Sign(dx) * 16), (byte)(Math.Sign(dy) * 16));
+            sprite_F[k] = (byte)(intoPits ? 1 : 0);
+            if (G.Sprite_CheckTileCollision(k) == 0 || sprite_state[k] < 9) continue;
+            (X, Y, stopped) = (x, y, true);
+        }
+        (sprite_x_vel[k], sprite_y_vel[k], sprite_F[k], cur_sprite_x, cur_sprite_y) = (vx, vy, f, cx, cy);
+        return stopped;
+    }
+
     // ---- Fighting ----
 
     /// <summary>

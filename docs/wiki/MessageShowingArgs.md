@@ -9,7 +9,7 @@ public sealed class MessageShowingArgs
 
 A text box about to open, or opened: the message, its text for this showing, a skip.
 
-**Reached with** `Game.Events.Text.Showing[...]`, `Game.Events.Text.Shown[...]`, `Game.Events.Text.Closed[...].Message.Showing[...]`
+**Reached with** `Game.Events.Text.Showing[...]`, `Game.Events.Text.Shown[...]`, `Game.Rules.Enemies.GroveRabbitSays.Showing[...]`
 
 **Properties**
 

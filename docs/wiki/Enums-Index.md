@@ -11,9 +11,11 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [AreaId](AreaId) | 140 | The game's overworld areas (overworld_area_index): the Light World 0x00-0x3F, the Dark World 0x40-0x7F (the same places, 0x40 further), the special areas from 0x80. Each is a screen of an 8 x 8 grid (0x00 at the top left, 0x07 the top right, 0x08 the next row...). A large area (2 x 2 screens) is its top left screen: the game's area number for all of it; its other screens are named after it with NE, SW, SE (they matter for a screen's own map, not as an area). Mods' worlds number their own areas ([ModWorld](ModWorld)): those are plain numbers. |
 | [BackgroundSheetId](BackgroundSheetId) | 115 | The game's scenery sheets (`Game.Graphics.BackgroundSheets[BackgroundSheetId.KakarikoArea1]`), named after the places that load them: a dungeon or a kind of rooms, an overworld area and those around it, or every place of a world (`Common`). |
 | [Biome](Biome) | 10 | What kind of land an overworld area is ([Area.Biome](Area)): what lives there, what grows there. The Dark World's areas are the same lands as their Light World ones, darkened ([Area.IsDarkWorld](Area)). |
+| [BodyPose](BodyPose) | 35 | The poses the game draws Link's body in ([PlayerCharacter.Pose](PlayerCharacter)), each with its own number of steps ([PlayerCharacter.StepsOf](PlayerCharacter)). His sword, his shield and his shadow come with those that have them. |
 | [BossId](BossId) | 18 | The game's sprite types of kind Boss (the same values as [SpriteId](SpriteId)). |
-| [BottleContent](BottleContent) | 9 | What a bottle holds ([Bottle.Content](Bottle)). |
+| [BottleContent](BottleContent) | 10 | What a bottle holds ([Bottle.Content](Bottle)). |
 | [Buttons](Buttons) | 13 | Controller buttons, as the game reads them. |
+| [ContactTraits](ContactTraits) | 5 | What the game keeps for a sprite type beside its touch's damage group ([SpriteType.ContactTraits](SpriteType)). |
 | [CreditsScene](CreditsScene) | 16 | The scenes of the credits, in the game's order ([StoryCredits](StoryCredits)). |
 | [CreditsStyle](CreditsStyle) | 4 | The credits' letters: three colors of small letters (one line) and the big letters (two lines). |
 | [DungeonId](DungeonId) | 15 | The game's dungeons, by the game's number (its palace index): [DungeonRegistry](DungeonRegistry). A mod's dungeon has its own ([ModDungeon.DungeonId](ModDungeon), 0x20 on). |
@@ -24,23 +26,31 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [EventPriority](EventPriority) | 3 | Where an event's look is drawn and met, from Link: under him (a rug: never in his way), like him (in his way), over him (a bird). |
 | [EventTrigger](EventTrigger) | 7 | What starts a page's commands. |
 | [Facing](Facing) | 4 | Four ways to face, as the game counts them. |
+| [FightDraw](FightDraw) | 13 | Whose fight draws a number ([WorldRules.FightDraws](WorldRules)). |
 | [FileField](FileField) | 51 | The fields of the game file that have a name ([GameFile](GameFile): `Game.File[FileField.Bombs]`, `Game.File.Words[FileField.Rupees]`). The API's objects cover them (`Game.Link`, `Game.Items`, `Game.Story`): these are for reading or writing the file itself. |
 | [Follower](Follower) | 12 | Who follows Link ([PlayerCharacter.Follower](PlayerCharacter)), as the game numbers them. |
+| [GameFaults](GameFaults) | 27 | Faults and oddities of the original game that a mod may put right ([WorldRules.Corrected](WorldRules)), named after what the game does. All of them are there while no mod does. |
 | [GameModule](GameModule) | 26 | The game's main modules (main_module_index): what the game is doing as a whole. Dungeon and Overworld are play indoors and outdoors (OverworldSpecial: the areas off the main map), PreDungeon and PreOverworld their loading; Interface is play held by a text box, the item menu or a map; SpotlightClose and SpotlightOpen are the closing and opening circle of a doorway; HoleToDungeon is the fall from the overworld into a room; Attract is the title's story and demo; SpawnSelect asks where to start after loading a game file. |
 | [GameOverChoice](GameOverChoice) | 3 | What Link chooses on the game over screen. |
 | [GameRegion](GameRegion) | 6 | The region a version of the game was sold in. |
 | [GateKind](GateKind) | 6 | How a story gate opens ([StoryGate](StoryGate)): Game, by the game's own rule (the gate is left alone); Always; Never; Switch, while switch A is on; Variable, while variable A is at least B; Item, while Link has item A. |
 | [GraveKind](GraveKind) | 3 | What a gravestone does when Link moves it. |
 | [HazardId](HazardId) | 28 | The game's sprite types of kind Hazard (the same values as [SpriteId](SpriteId)). |
+| [HeartColor](HeartColor) | 4 | The color of Link's hearts ([HudDrawings.HeartColor](HudDrawings)): the game's red, or another of the HUD's. |
 | [HitBoxShape](HitBoxShape) | 32 | The body shapes the game has for its sprites ([Sprite.HitBoxShape](Sprite), [ModSpriteType.HitBoxShape](ModSpriteType)): a box by its width and height in pixels, placed from the sprite's position (each member says where). |
+| [HudArrows](HudArrows) | 4 | The arrows' picture over their number ([HudDrawings.ArrowsPicture](HudDrawings)): the game's by Link's bow, or another. |
 | [HudPart](HudPart) | 7 | A part of the game's HUD ([HudDrawings.SetPart](HudDrawings)). |
 | [ItemId](ItemId) | 21 | The game's Y items, in the item menu's order (its HUD item numbers 1-20): `Game.Items[ItemId.Hookshot]`. |
 | [ItemSourceKind](ItemSourceKind) | 4 | What gives Link an item (Game.Events.Player.ItemGiving). |
 | [LinkState](LinkState) | 26 | The game's player states (what Link is doing), for Game.Link.State. |
+| [MagicMeterColor](MagicMeterColor) | 5 | What fills the magic meter: the game's green, or another of the HUD's colors ([HudDrawings.MagicColor](HudDrawings)). |
 | [MailColor](MailColor) | 3 | The color of Link's mail (his tunic): the game's levels 0-2. |
+| [MapIcon](MapIcon) | 8 | The icons of the world map's marks. |
 | [MapMarker](MapMarker) | 8 | What the world map marks for the player ([GameStory.MapMarker](GameStory)), as the story moves it on. |
 | [Medallion](Medallion) | 3 | The three medallions ([WorldRules.MiseryMireMedallion](WorldRules), [WorldRules.TurtleRockMedallion](WorldRules)). |
+| [MenuPicture](MenuPicture) | 7 | The item menu's pictures that are no item's ([ItemRegistry.MenuIcon](ItemRegistry)): the pendants, a dungeon's map, compass and big key, a whole heart. |
 | [MessageId](MessageId) | 397 | The game's messages ([TextRegistry](TextRegistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](Message) that [TextRegistry.Add](TextRegistry) gives. |
+| [MusicMoment](MusicMoment) | 5 | When the overworld's music is chosen, besides Link's arrival from a room ([GameSound.OverworldMusicAt](GameSound)). |
 | [MusicTrack](MusicTrack) | 39 | The game's music tracks, numbered as the game asks for them (music_control) and as the MSU-1 packs number their files: [GameSound.PlayMusic](GameSound), [GameSound.ReplaceMusic](GameSound), an area's or an entrance's music. The last four are commands, not tracks. A music pack's extra tracks (MSU Deluxe, 35 on) are reached by number: `(MusicTrack)40`. |
 | [MusicTransition](MusicTransition) | 4 | How a music pack changes tracks ([GameSound.SetMusicPackTransition](GameSound)). |
 | [NpcId](NpcId) | 51 | The game's sprite types of kind Npc (the same values as [SpriteId](SpriteId)). |
@@ -72,7 +82,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [Season](Season) | 4 | The four seasons, in their order. |
 | [SecretKind](SecretKind) | 5 | What an overworld secret is: one of the specials named here (the game's codes 0x80 on), or an item drop (the game's codes 0x01-0x7F, as `(SecretKind)code`). |
 | [SheetKind](SheetKind) | 2 | What a graphics sheet holds. |
-| [ShopWareKind](ShopWareKind) | 7 | A ware of the game's shops (the shopkeeper's subtype, [ShopPlace.Ware](ShopPlace)). |
+| [ShopWareKind](ShopWareKind) | 10 | A ware of the game's shops (the shopkeeper's subtype, [ShopPlace.Ware](ShopPlace)). |
 | [SideQuests](SideQuests) | 7 | The side quests done in the game file ([GameStory.SideQuests](GameStory)). |
 | [SoundEffect](SoundEffect) | 126 | The game's sound effects ([GameSound.PlayEffect](GameSound), [GameSound.ReplaceEffect](GameSound), [SoundBus.SetEffect](SoundBus)). The sound driver has two channels with their own effects: the value holds the channel (0x100 channel 1, the game's sound_effect_1: Link, his items, the menus; 0x200 channel 2, sound_effect_2: the sprites, the doors, the pick-ups) and the effect id (0x01-0x3F). A few effects are the same sound with several uses (the low-health beep also confirms a choice). |
 | [SpriteDrop](SpriteDrop) | 4 | What a sprite leaves when it dies (the game's sprite_die_action). |

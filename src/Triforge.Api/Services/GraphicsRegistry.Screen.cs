@@ -20,7 +20,8 @@ public sealed partial class GraphicsRegistry
 
     /// <summary>
     /// Background layers 2 then 1 (1 over 2, their color 0 left out) of a rectangle of the view, in pixels from the
-    /// view's top left (as the game draws it now: its scroll). Black where neither draws.
+    /// view's top left (as the game draws it now: its scroll; a layer the game does not show is left out). Black where
+    /// neither draws.
     /// </summary>
     public ModImage Background(int x, int y, int w, int h)
     {
@@ -28,6 +29,8 @@ public sealed partial class GraphicsRegistry
         var px = new uint[w * h];
         for (int layer = 1; layer >= 0; layer--)
         {
+            // Outdoors layer 1 is often hidden, its tiles those of an effect that is not there: nothing of it is seen.
+            if (((ppu.screenEnabled[0] | ppu.screenEnabled[1]) & 1 << layer) == 0) continue;
             var bg = ppu.bgLayer[layer];
             for (int j = 0; j < h; j++)
             {

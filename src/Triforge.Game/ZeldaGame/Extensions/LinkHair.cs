@@ -54,8 +54,15 @@ public static class LinkHair
     /// The game loaded a mail's palette with the hair at <paramref name="index"/> of the palette buffers
     /// (Palette_Load_LinkArmorAndGloves, LoadGearPalettes, Palette_LoadForFileSelect_Armor).
     /// </summary>
-    public static void Loaded(int index, int mail)
+    public static void Loaded(int index, int mail, bool shownOnly = false)
     {
+        if (shownOnly)
+        {
+            // (a map opening: the colors Link comes back with are not touched)
+            if (Wanted(mail) is >= 0 and var shown)
+                main_palette_buffer[index] = (ushort)shown;
+            return;
+        }
         if (index == 0xf8)
             s_slots.Clear();   // in the game: the file select's places hold other colors from now on
         int want = Wanted(mail);

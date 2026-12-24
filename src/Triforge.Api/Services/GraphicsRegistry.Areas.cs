@@ -56,6 +56,35 @@ public sealed partial class GraphicsRegistry
     /// <summary>The tile as a picture (see <see cref="TilePixels"/>).</summary>
     public ModImage Tile(AreaId area, int tile, bool transparent = true) => new(16, 16, TilePixels(area, tile, transparent));
 
+    /// <summary>
+    /// A part of a game area as the game's data draws it, whatever is loaded now: its ground and what is built on it, no
+    /// sprite. In 16 x 16 tiles from the area's top left (32 x 32, a large one 64 x 64).
+    /// </summary>
+    public ModImage AreaPicture(AreaId area, int x, int y, int width, int height)
+    {
+        var tiles = OverworldMap.Instance.KnownAreaMap(area);
+        if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > tiles.GetLength(1) || y + height > tiles.GetLength(0))
+            throw new ArgumentOutOfRangeException(nameof(width), $"a part of the area's {tiles.GetLength(1)} x {tiles.GetLength(0)} tiles");
+        var px = new uint[width * 16 * height * 16];
+        for (int ty = 0; ty < height; ty++)
+            for (int tx = 0; tx < width; tx++)
+            {
+                var tile = TilePixels(area, tiles[y + ty, x + tx], false);
+                for (int row = 0; row < 16; row++)
+                    Array.Copy(tile, row * 16, px, (ty * 16 + row) * width * 16 + tx * 16, 16);
+            }
+        return new ModImage(width * 16, height * 16, px);
+    }
+
+    // A palette of the game's changed: what was drawn from the data is drawn again with it.
+    internal void ForgetColors()
+    {
+        s_areas.Clear();
+        s_tiles.Clear();
+        s_looks.Clear();
+        s_objects.Clear();
+    }
+
     internal uint Rgba(ushort c) =>
         0xff000000u | (uint)(c >> 10 & 31) * 255 / 31 << 16 | (uint)(c >> 5 & 31) * 255 / 31 << 8 | (uint)(c & 31) * 255 / 31;
 

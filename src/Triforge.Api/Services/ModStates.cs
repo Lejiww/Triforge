@@ -20,7 +20,7 @@ internal static class ModStates
                                 List<int[]> Blocks = null, Dictionary<string, ushort[]> Torches = null,
                                 int EntranceHi = 0, byte[] Ancillae = null, byte[] Garnish = null, byte[] OwArea = null,
                                 byte[] BigRoom = null, byte[] Doors = null, long Frame = -1, int PrevButtons = 0,
-                                int[] Seen = null, string SeenWorld = null);
+                                int[] Seen = null, string SeenWorld = null, Dictionary<string, byte[]> Entrance = null);
 
     private static string PathOf(string statePath) => statePath + ".mods";
 
@@ -70,12 +70,14 @@ internal static class ModStates
         LinkBonusHealth.Instance.ToFileData();
         LinkWornGear.Instance.ToFileData();
         GameRandom.Instance.ToFileData();
+        BottleHolds.Instance.ToFileData();
         var state = new State(ExtSpriteSlots.Snapshot(), ModSpriteRunner.Instance.SaveSlots(), ModLoader.CoreFileData.File,
                               ModLoader.FileStores.ToDictionary(d => d.Id, d => d.Export()),
                               RoomStore.Blocks.Select(b => new int[] { b.room, b.tile }).ToList(),
                               RoomStore.Torches.ToDictionary(kv => kv.Key.ToString("x"), kv => kv.Value),
                               RoomStore.EntranceHi, ExtAncillaSlots.Ancillae.Snapshot(), ExtAncillaSlots.Garnish.Snapshot(),
-                              OwBigArea.SaveState(), DungBigRoom.SaveState(), ZeldaGame.DoorSlots.Snapshot());
+                              OwBigArea.SaveState(), DungBigRoom.SaveState(), ZeldaGame.DoorSlots.Snapshot(),
+                              Entrance: EntranceRegistry.Instance.Record(RoomStore.Entrance));
         return state;
     }
 
@@ -131,8 +133,11 @@ internal static class ModStates
         LinkLimits.Instance.FileStarted();
         LinkBonusHealth.Instance.FromFileData();
         LinkWornGear.Instance.FromFileData();
+        BottleHolds.Instance.FromFileData();
         GameRandom.Instance.FileStarted();
-        RoomStore.EntranceHi = state.EntranceHi;
+        // the entrance Link came by (a death, the music of the way out): a mod's as this session has it
+        int entrance = EntranceRegistry.Instance.Find(Ram.which_entrance | state.EntranceHi << 8, state.Entrance, Ram.dungeon_room_index);
+        (Ram.which_entrance, RoomStore.EntranceHi) = ((byte)entrance, entrance >> 8);
         OwBigArea.LoadState(state.OwArea);   // a mod's area larger than 2 x 2: its whole map and window
         ZeldaGame.DoorSlots.Restore(state.Doors);   // a mod's room's door slots past the game's 16
         DungBigRoom.LoadState(state.BigRoom);   // a mod's big room: its parts' copies, its sprites' parts

@@ -60,7 +60,11 @@ public sealed partial class StoryWorld
         foreach (var s in list)
             if (s.X is < 0 or > 63 || s.Y is < 0 or > 63 || (int)s.Type is < 0 or > 0xff)
                 throw new ArgumentOutOfRangeException(nameof(sprites), $"{s}: tiles 0-63, a type 0-0xFF");
+        if (Sprites(set, area).SequenceEqual(list))
+            return;
         var data = GameData.Instance.Assets.Get("kOverworldSprites");
+        if (data.Length + list.Count * 3 + 1 > 0xc000)
+            data = WithoutLostLists(data);
         if (data.Length + list.Count * 3 + 1 > 0xffff)
             throw new InvalidOperationException("the overworld's sprite lists are full (64 KB)");
         var b = new byte[data.Length + list.Count * 3 + 1];
@@ -76,6 +80,32 @@ public sealed partial class StoryWorld
         offs[(set * AreaCount + (int)area) * 2 + 1] = (byte)(data.Length >> 8);
         GameData.Instance.Assets.Replace("kOverworldSprites", b);
         GameData.Instance.Assets.Replace("kOverworldSpriteOffs", offs);
+    }
+
+    // the lists the areas have now, one after the other: those replaced since are left out (a list set is a new one)
+    private static byte[] WithoutLostLists(byte[] data)
+    {
+        var offs = GameData.Instance.Assets.Get("kOverworldSpriteOffs");
+        var kept = new List<byte>();
+        var moved = new Dictionary<int, int>();
+        for (int i = 0; i + 1 < offs.Length; i += 2)
+        {
+            int from = BitConverter.ToUInt16(offs, i), end = from;
+            if (!moved.TryGetValue(from, out int to))
+            {
+                while (end < data.Length && data[end] != 0xff)
+                    end += 3;
+                moved[from] = to = kept.Count;
+                kept.AddRange(data[from..Math.Min(end, data.Length)]);
+                kept.Add(0xff);
+            }
+            offs[i] = (byte)to;
+            offs[i + 1] = (byte)(to >> 8);
+        }
+        var left = kept.ToArray();
+        GameData.Instance.Assets.Replace("kOverworldSprites", left);
+        GameData.Instance.Assets.Replace("kOverworldSpriteOffs", offs);
+        return left;
     }
 
     /// <summary>

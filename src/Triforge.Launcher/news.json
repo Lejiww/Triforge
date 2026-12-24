@@ -10,37 +10,7 @@
       "date": "2026-12-24",
       "kind": "Release",
       "title": "Triforge 1.0",
-      "text": "The first release: the original game from your own ROM, mods to install from Browse, and the GD Editor to make your own games. For Windows, Linux, macOS and Android."
-    },
-    {
-      "date": "2026-11-02",
-      "kind": "Dev log",
-      "title": "A launcher of its own",
-      "text": "Profiles with their own mods, game files and options, your notes, and your mods in one place."
-    },
-    {
-      "date": "2026-11-02",
-      "kind": "Dev log",
-      "title": "Options for each profile",
-      "text": "Video, HD effects, sound and controls, set for each profile. New: the volume and the controller's stick."
-    },
-    {
-      "date": "2026-11-01",
-      "kind": "Dev log",
-      "title": "Achievements, lights and water",
-      "text": "100 achievements for the original game, and mods can add their own. More natural lights, new water and reflections."
-    },
-    {
-      "date": "2026-11-01",
-      "kind": "Dev log",
-      "title": "The open world",
-      "text": "No more screen changes between areas. Some places of the old map will be touched up so they join well."
-    },
-    {
-      "date": "2026-11-01",
-      "kind": "Update",
-      "title": "Mods in one file",
-      "text": "A mod is now a single .tfmod file: drop it on the launcher to add it."
+      "text": "The first release. Play the original game from your own ROM, add mods from Browse, and make your own games with the GD Editor, on a computer. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
     }
   ]
 }

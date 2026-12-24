@@ -44,6 +44,7 @@ ctx.AddMenu("Settings", () => new ModMenu("My mod")
 | `ModMenu Entry(string label, Func<string> value = null, string help = null, Func<bool> enabled = null)` | A line to read, chosen like the others to show its `help` beside it, that does nothing (a list of things: a journal's pages, a collection): its label, and at its right `value` when given (read each time: "x3", "Day 4"). |
 | `ModMenu Header(string text)` | A section title. |
 | `ModMenu Image(ModImage image, int frame = 0, int height = 128)` | A frame of a picture of the mod, enlarged to fit (sharp pixels), up to `height` design pixels high. |
+| `ModMenu Screen(string label, Action open, string help = null, Func<bool> enabled = null)` | A line that opens one of the mod's own screens (`Game.Ui.Screens.Open`), closing it comes back here: a button with the arrow of a [ModMenu.Submenu](ModMenu). |
 | `ModMenu Slider(string label, int min, int max, Func<int> get, Action<int> set, int step = 1, string help = null, Func<int, string> format = null, Func<bool> enabled = null)` | A number from min to max (left / right: step; a bar shows where it is). Format: how the value reads ("50 %"). |
 | `ModMenu Submenu(string label, Func<ModMenu> open, string help = null, Func<bool> enabled = null)` | Opens another menu over this one (built when chosen); closing it comes back here. |
 | `ModMenu Text(string text)` | A paragraph (wrapped); the function form is read each time it is drawn (a value that changes). |

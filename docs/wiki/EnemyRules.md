@@ -19,9 +19,15 @@ Game.Rules.Enemies[3, MailColor.Green] = 16;   // group 3 takes two hearts from 
 
 | Member | What it does |
 |---|---|
+| `bool CopyingEyegores { get; set; }` | [SpriteId.DialogueTester](SpriteId), which the game never shows, is a green eyegore of those that copy Link's steps, wherever it is put; the eyegores themselves never do any more (the game: every eyegore of four rooms copies him, none elsewhere). The Enemizer's mimics. |
+| `IReadOnlyList<(int, int)> FlyingTiles { get; set; }` | Where the flying tiles of the tile rooms rise from, in their order, in pixels in the room's quarter (a tile's middle: 16 apart); null: the game's 22. |
 | `int GroupCount { get; }` | How many damage groups there are (0-9). |
+| `Message GroveRabbitSays { get; set; }` | What the rabbit of the haunted grove says: it waits for Link to touch it, says it, then runs away; null: the game's, silent, which runs away once Link comes near the flute boy. |
 | `int this[int group, MailColor mail] { get; set; }` | A group's damage to Link in a mail, in eighths of a heart. |
+| `bool KodongosGiveUp { get; set; }` | A kodongo stopped by 32 walls is gone (the game's looks for a way for ever: the game stops if it has none, where a mod puts it). |
+| `bool SetUpNumbersStay { get; set; }` | The types the game gives numbers of their own as they appear (by world: the octorok, the rat, the rope, the keese, the raven; by place: the hardhat beetle...) keep them, whatever their type's [SpriteType.Health](SpriteType) and [SpriteType.ContactDamage](SpriteType) say. False: a number given to a type is the number of all its sprites. The randomizers' ROMs: they write over the types' table only. |
 | `bool SpritesWorkAnywhere { get; }` | True once [EnemyRules.LetSpritesWorkAnywhere](EnemyRules) runs. |
+| `bool TerrorpinsWander { get; set; }` | The terrorpins walk at random, as their code meant (the game's: they always turn to Link). |
 
 **Methods**
 
@@ -30,5 +36,6 @@ Game.Rules.Enemies[3, MailColor.Green] = 16;   // group 3 takes two hearts from 
 | `void LetSpritesWorkAnywhere()` | Every game sprite works wherever it is put, from now on (for a mod that puts enemies and bosses where the game never does): a sprite whose pictures or colours the place does not load is drawn with its own; a boss away from its room starts as it does there (its slots, its room's state), its code untouched. Where the game puts a sprite nothing changes. Cannot be turned off. |
 | `int OriginalDamage(int group, MailColor mail)` | The game's own damage of a group for a mail. |
 | `void Reset()` | The game's own damages back (the types' numbers: [SpriteType.Reset](SpriteType)). |
+| `void ResetBehavior()` | The game's own behaviours of enemies back ([EnemyRules.CopyingEyegores](EnemyRules), [EnemyRules.TerrorpinsWander](EnemyRules), [EnemyRules.KodongosGiveUp](EnemyRules), [EnemyRules.GroveRabbitSays](EnemyRules), [EnemyRules.FlyingTiles](EnemyRules)). |
 
-**Types used here:** [MailColor](MailColor)
+**Types used here:** [MailColor](MailColor), [Message](Message)

@@ -539,6 +539,8 @@ public static class ExtSpriteSlots
 
     /// <summary>First extra slot index.</summary>
     public const int First = 16;
+    /// <summary>The last slot there is: 15, the game's own, with no extra one.</summary>
+    public static int Last => First + Count - 1;
 
     /// <summary>Runs an active mod's sprite of an extra slot (state 9), set by the mod layer.</summary>
     public static System.Action<int> ActiveRoutine;

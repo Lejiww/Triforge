@@ -22,6 +22,25 @@ public interface IEnemyRules
     bool TrinexxNoIceFloor { get; }
     /// <summary>Mothula sends no spikes here.</summary>
     bool MothulaHasNoSpikes();
+    /// <summary>The sprite type whose wounds the sprites of type <paramref name="type"/> take (what each blow does to
+    /// them); the type itself: the game's.</summary>
+    int HurtLike(int type);
+    /// <summary>The unused sprite 0xB8 is a green eyegore that copies Link's steps, wherever it is, and the eyegores never
+    /// do (the game: every eyegore of four rooms does).</summary>
+    bool CopyingEyegores { get; }
+    /// <summary>The terrorpins walk at random (the game's draw is lost at once: they always turn to Link).</summary>
+    bool TerrorpinsWander { get; }
+    /// <summary>A kodongo gives up (it is gone) once 32 walls have stopped it (the game's looks for a way out for ever).</summary>
+    bool KodongosGiveUp { get; }
+    /// <summary>The message the rabbit of the haunted grove stops Link with before it runs away; 0: it says nothing, and
+    /// runs away once the flute boy's animals do (the game's).</summary>
+    int GroveRabbitSays { get; }
+    /// <summary>How many eyes Moldorm has (the game's 2).</summary>
+    int MoldormEyes { get; }
+    /// <summary>Vitreous's small eyes hold nothing (the game: what the room before left in their slots, a key maybe).</summary>
+    bool VitreousEyesEmpty { get; }
+    /// <summary>Where the flying tiles of the tile rooms come from (each x, then each y, in the room's quarter), null the game's 22.</summary>
+    byte[] FlyingTiles { get; }
     /// <summary>Sprite k goes through water as on the floor.</summary>
     bool Wades(int k);
     /// <summary>The room palette (header byte 1) whose sprite colors a room with palette <paramref name="palette"/> takes, -1 its own.</summary>
@@ -55,8 +74,18 @@ public interface IEnemyRules
     void SpriteStarts(int k, bool prepared);
     /// <summary>A game sprite is about to start (its prep): true when it is taken away.</summary>
     bool IsRemoved(int k);
-    /// <summary>Sprite k was hit: the game's damage class (0 boomerang, 1-5 the sword, 6 arrow ... 15 Quake) and whether Link swung the hammer.</summary>
-    void OnSpriteHit(int k, int damageClass, bool hammer);
+    /// <summary>Sprite k was hit: the game's damage class (0 boomerang, 1-5 the sword, 6 arrow ... 15 Quake), whether Link swung the hammer and whether it was something thrown.</summary>
+    void OnSpriteHit(int k, int damageClass, bool hammer, bool thrown);
+    /// <summary>Active sprite k has lost sight of Link this frame: it looks for him somewhere else and cannot touch him (LostLink).</summary>
+    bool LosesLink(int k);
+    /// <summary>What guarded sprite k was taken from it: a soldier's shield (he parries no more, and is drawn without it), a mini helmasaur's mask.</summary>
+    bool IsUnguarded(int k);
+    /// <summary>Link's sword and hammer go through sprite k this frame, as while he is in the air.</summary>
+    bool IsUntouchable(int k);
+    /// <summary>Lever k is pulled from afar (a mod): it goes through its movement and leaves Link where he is.</summary>
+    bool IsPulledFromAfar(int k);
+    /// <summary>Every sprite waits this frame: drawn, its own code not run (as while Link holds an item up).</summary>
+    bool AllHeld { get; }
     /// <summary>A sprite kept by OwBigArea comes back (Link came near its place): its type's full id, x, y; the slot it took or -1.</summary>
     int RespawnSprite(string type, int x, int y);
 }
@@ -66,8 +95,17 @@ public interface IPlayerHost
 {
     /// <summary>The game does not draw Link (he is drawn another way).</summary>
     bool LinkHidden { get; }
+    /// <summary>The body pose Link is drawn in, in place of the one the game chooses: its row of the game's poses (kPlayerOam_Main,
+    /// as yt in LinkOam_Main) times 256, plus its step; -1: the game's.</summary>
+    int LinkPose { get; }
     /// <summary>Link is about to lose <paramref name="damage"/> health (eighths of a heart): the amount he loses (0: none), null the game's.</summary>
     byte? DamageToLink(byte damage);
     /// <summary>Sprite k just pushed Link back (link_actual_vel_x / y / z set): they may be changed.</summary>
     void OnLinkRecoil(int k);
+    /// <summary>Link comes out of a pit he fell in: the health he loses (eighths of a heart; the game's given).</summary>
+    byte DamageFromFall(byte game);
+    /// <summary>Link has just died with a fairy in bottle <paramref name="bottle"/> (0-3): she brings him back to life. The game: always.</summary>
+    bool FairyRevives(int bottle);
+    /// <summary>Link's shield just stopped projectile k.</summary>
+    void OnShieldStopped(int k);
 }

@@ -50,6 +50,8 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `int MaxHealth { get; set; }` | Heart containers, eighths of a heart (8 to 160, or to Game.Link.Limits.MaxHearts * 8). |
 | `override string Name { get; }` | Always "Link". |
 | `(int, int) PictureCenter { get; }` | His middle where the picture shows him: [PlayerCharacter.ScreenCenter](PlayerCharacter) moved as the wide camera moves the world. For HD screens drawn around him (UiPainter.GamePoint); Game.Graphics.DrawScreen takes ScreenCenter. |
+| `BodyPose? Pose { get; set; }` | The body pose the game draws him in, chosen by the mod in place of the game's (he faces [PlayerCharacter.Facing](PlayerCharacter)); null: the game's own again. It stays until set back. His step in it: [PlayerCharacter.PoseStep](PlayerCharacter). |
+| `int PoseStep { get; set; }` | The step of [PlayerCharacter.Pose](PlayerCharacter)'s animation, from 0 (0 again each time the pose is set). |
 | `int Rupees { get; set; }` | Rupees (the counter counts up or down to this). |
 | `(int, int) ScreenCenter { get; }` | His middle on the game's view (his body, raised by his height): to draw around him. |
 | `int ScreenX { get; }` | His position on the game's 256-wide view (the wide sides are negative / past 256), his body's top left. |
@@ -74,6 +76,7 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `void Bonk()` | Link running hits something a mod put in his way (a post, a statue): the game's own bonk, as against a wall or a solid sprite (the tremor, the sound, the rebound). Nothing when he is not dashing. |
 | `int BonusHealthOf(ModContext ctx, string name)` | The health a mod gave him under a name ([PlayerCharacter.SetBonusHealth](PlayerCharacter)), in eighths of a heart. |
 | `override void Damage(int amount)` | Hurt as a sprite's touch hurts him, on the game's next frame (blinking, the sound, the game over at 0); his mail does not lessen it. |
+| `void ForceBunny()` | He is a bunny at once, as he is in the Dark World without the Moon Pearl, and until something ends it. |
 | `void ForceNotBunny()` | He is no longer a bunny, at once (the game's own way out of it). |
 | `void Heal(int amount)` | Heals him (eighths of a heart), with the game's heart refill. |
 | `override void Kill()` | Falls as when hurt past his last heart: the game over. |
@@ -84,9 +87,10 @@ Link, the player's character ([Game.Link](Game)): where he is (world pixels, on 
 | `bool ReceivePicture(ModImage image, int frame = 0)` | He holds up a mod's picture (a 16 x 16 frame) as a chest's item, with the item fanfare; nothing of the game's is given (the mod gives what it stands for). A text shown then (Game.Texts.Show) comes once he has put it down. Only while he walks around ([WorldRegistry.IsPlaying](WorldRegistry)); false otherwise (call it again later). The game's item events are not raised. |
 | `void SetBonusHealth(ModContext ctx, string name, int eighths)` | Heart containers the mod lends Link under a name of its own (eighths of a heart; 0 takes them back): added full, never written into the game's save, several mods' adding up (all of them: [PlayerCharacter.BonusHealth](PlayerCharacter)). Lend them again when a game file starts (Game.Events.Game.FileStarted). |
 | `bool Wear(Equipment e, int level)` | Wears that sword / shield / armor level (1.. the best owned; armor 0..), a lesser one by choice: the game plays with it, the story's checks and the save keep the best owned ([ItemRegistry.BestOwned](ItemRegistry)). False: not owned, or not now (no game played). [ItemRegistry.Level](ItemRegistry) is the one worn. |
+| `static int StepsOf(BodyPose pose)` | How many steps a pose has. |
 
 **From [Creature](Creature):** `Damage()`, `Damaged`, `Died`, `Health`, `Kill()`
 
 **From [Actor](Actor):** `ActiveBehavior`, `ActiveLook`, `ActiveScale`, `Behavior`, `Center`, `DistanceTo()`, `Exists`, `FaceMovement()`, `Facing`, `FacingToward()`, `Floor`, `HitBox`, `IsAlive`, `Kind`, `Look`, `Move()`, `Name`, `Properties`, `Removed`, `RunOriginal()`, `Scale`, `SetVelocityAwayFrom()`, `SetVelocityToward()`, `Step()`, `ToString()`, `Touches()`, `TouchesWall()`, `Type`, `VelocityX`, `VelocityY`, `VelocityZ`, `X`, `Y`, `Z`
 
-**Types used here:** [ActorKind](ActorKind), [ActorPicture](ActorPicture), [ActorType](ActorType), [Box](Box), [Equipment](Equipment), [Facing](Facing), [Follower](Follower), [ItemId](ItemId), [LinkLimits](LinkLimits), [LinkSpeeds](LinkSpeeds), [LinkState](LinkState), [ModContext](ModContext), [ModImage](ModImage), [ModItemType](ModItemType), [ReceiptId](ReceiptId)
+**Types used here:** [ActorKind](ActorKind), [ActorPicture](ActorPicture), [ActorType](ActorType), [BodyPose](BodyPose), [Box](Box), [Equipment](Equipment), [Facing](Facing), [Follower](Follower), [ItemId](ItemId), [LinkLimits](LinkLimits), [LinkSpeeds](LinkSpeeds), [LinkState](LinkState), [ModContext](ModContext), [ModImage](ModImage), [ModItemType](ModItemType), [ReceiptId](ReceiptId)

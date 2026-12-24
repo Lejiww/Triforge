@@ -221,7 +221,7 @@ public static partial class Dungeon
     {
         if ((dung_want_lights_out | dung_want_lights_out_copy) != 0)
         {
-            overworld_fixed_color_plusminus = kLitTorchesColorPlus[dung_want_lights_out != 0 ? dung_num_lit_torches : 3];
+            overworld_fixed_color_plusminus = RoomDarkness(dung_want_lights_out != 0 ? dung_num_lit_torches : 3);
             Dungeon_ApproachFixedColor_variable(overworld_fixed_color_plusminus);
             mosaic_target_level = 0;
         }

@@ -20,7 +20,7 @@ namespace Triforge.Api;
 public sealed partial class TextRegistry : IEnumerable<Message>
 {
     private readonly Dictionary<int, Message> _all = new();
-    private Message _oneOff;
+    private readonly List<Message> _oneOffs = new();
     private Message _showing;
     private bool _started;
 
@@ -81,9 +81,11 @@ public sealed partial class TextRegistry : IEnumerable<Message>
     /// <summary>Opens the text box with a text, once (as soon as Link walks around).</summary>
     public void Show(string text)
     {
-        _oneOff ??= Add(" ");
-        _oneOff.Text = text;
-        _oneOff.Show();
+        // one of its own for each text still waiting or being read: two asked for at once are read one after the other
+        var m = _oneOffs.Find(o => !s_pending.Contains((int)o.Id) && Triforge.ZeldaGame.Ram.dialogue_message_index != (int)o.Id);
+        if (m == null) _oneOffs.Add(m = Add(" "));
+        m.Text = text;
+        m.Show();
     }
 
     /// <summary>The game's messages, then the mods'.</summary>

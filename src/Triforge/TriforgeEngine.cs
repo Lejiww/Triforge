@@ -99,6 +99,7 @@ public sealed class TriforgeEngine : Game
         Window.AllowUserResizing = true;
 #if !ANDROID   // (a phone has no typed text for the game)
         Window.TextInput += (_, e) => Presentation.Ui.UiScreens.Typed(e.Character);   // typed text for the HD screens (the inspector's search)
+        Window.FileDrop += (_, e) => Presentation.Input.GivenFiles.Drop(e.Files);
 #endif
 
         base.Initialize();
@@ -230,12 +231,19 @@ public sealed class TriforgeEngine : Game
             if (Modding.ModHooks.Started)
                 Modding.ModHooks.Paused(paused);   // Game.Events.Program.Paused / Resumed
         }
+        if (Modding.ModHooks.Started)
+        {
+            Modding.ModHooks.Around(ZeldaGame.GameFolders.Profile);
+            if (paused)
+                Modding.ModHooks.WhilePaused();
+        }
         if (Api.ModScreens.Instance.IsOpen)
             UpdateModScreen(gameTime);
         else if (Presentation.Ui.UiScreens.IsOpen)
             UpdateHdScreens(gameTime);
         else
             UpdateGame();
+        Presentation.Input.Rumble.Update(IsActive && !paused);
         base.Update(gameTime);
     }
 
@@ -313,6 +321,8 @@ public sealed class TriforgeEngine : Game
             return;
         }
 
+        if (_testRun.Active && !underScreen)
+            _testRun.InjectPresses(_runner.FrameCount);
         // the autotest's and TF_HOLD's buttons on top of the player's
         int scripted = _autoTest.GetFrameInput() | _testRun.HeldButtons(_runner.FrameCount) | (_sceneMaker?.Buttons(_runner.FrameCount) ?? 0);
         int inputs = underScreen ? 0 : Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(scripted));   // (the HD map's view takes its buttons)

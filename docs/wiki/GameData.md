@@ -21,4 +21,10 @@ The game's data, open to mods. Two kinds: [GameData.Assets](GameData): the 165 b
 | `string Folder { get; }` | The folder of the game data played (where its project's files lie beside it). |
 | `GameData.GameTables Tables { get; }` | The tables of the game's code (static arrays named k...). |
 
+**Methods**
+
+| Member | What it does |
+|---|---|
+| `string RomFile(string sha1)` | The player's own game file (a ROM) of one version, by its SHA-1 (40 letters and digits, of the file without a copier's header), as they gave it to the launcher; null when they have not. Only to be read: a mod that needs another version than the one played says so to the player, who adds it in the launcher. |
+
 **Types used here:** [GameData.GameAssets](GameData.GameAssets), [GameData.GameTables](GameData.GameTables), [JsonDefinitions](JsonDefinitions)

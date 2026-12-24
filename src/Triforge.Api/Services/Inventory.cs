@@ -91,6 +91,36 @@ public sealed partial class Inventory
         }
     }
 
+    /// <summary>
+    /// How far the game's item menu moves each frame as it opens and closes, in pixels: 8 is the game's, 232 at once (with the cursor's sound).
+    /// 0: the game's own.
+    /// </summary>
+    public int MenuSpeed
+    {
+        get => ModHost.Menus.MenuStep;
+        set => ModHost.Menus.MenuStep = value is >= 0 and <= 232 ? value : throw new ArgumentOutOfRangeException(nameof(value), value, "0-232 pixels a frame");
+    }
+
+    /// <summary>
+    /// The frames between two beeps when Link has few hearts left (the game: 32, up to 255), 0: no beep; null: the
+    /// game's, or none if the player's options say so.
+    /// </summary>
+    public int? HeartBeep
+    {
+        get => ModHost.Menus.HeartBeep < 0 ? null : ModHost.Menus.HeartBeep;
+        set => ModHost.Menus.HeartBeep = value is null ? -1 : value is >= 0 and <= 255 ? value.Value : throw new ArgumentOutOfRangeException(nameof(value), value, "0-255 frames");
+    }
+
+    /// <summary>
+    /// L and R take the item before and after the one held, while Link walks: true, whatever the player's options say;
+    /// false, never, and no item can be put on L, R nor X; null, as the options say ("Items on L and R").
+    /// </summary>
+    public bool? SwapWithShoulders
+    {
+        get => ModHost.Menus.LRSwapItems;
+        set => ModHost.Menus.LRSwapItems = value;
+    }
+
     /// <summary>The title of the game's own page (the item menu) in a pagination.</summary>
     public string GamePageTitle => "Items";
 

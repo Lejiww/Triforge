@@ -2,6 +2,8 @@ using System;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 
+using Triforge.Modding;
+
 namespace Triforge.Api;
 
 /// <summary>What a sprite leaves when it dies (the game's sprite_die_action).</summary>
@@ -112,6 +114,59 @@ public abstract partial class Sprite
 
     /// <summary>It is frozen in ice (stunned by the ice rod): the hammer shatters it.</summary>
     public bool IsFrozen { get => sprite_unk5[Slot] != 0; set => sprite_unk5[Slot] = (byte)(value ? 1 : 0); }
+
+    /// <summary>
+    /// For the next <paramref name="frames"/> frames it does not know where Link is: it wanders, looks for him in
+    /// other places, cannot touch him; his blows still reach it. Its own behavior runs as usual otherwise (a guard
+    /// walks on, a skeleton hops about). Renew it for as long as it should last; 0: it sees him again.
+    /// </summary>
+    public void LoseLink(int frames)
+    {
+        if (Slot < ModHost.Enemies.LostFrames.Length) ModHost.Enemies.LostFrames[Slot] = Math.Max(0, frames);
+    }
+
+    /// <summary>It does not know where Link is (<see cref="LoseLink"/>).</summary>
+    public bool HasLostLink => Slot < ModHost.Enemies.LostFrames.Length && ModHost.Enemies.LostFrames[Slot] > 0;
+
+    /// <summary>
+    /// No enemy, though of a soldier's type: what a soldier sends ahead of him to look for Link. It is never seen and flies
+    /// through the room; what goes through the enemies one by one leaves it out.
+    /// </summary>
+    public bool IsLookout => GameType == SpriteId.BlueSwordSoldier && sprite_C[Slot] != 0;
+
+    /// <summary>
+    /// What guarded it was taken away: a soldier's shield (he parries the sword no more and is drawn without it; he fights on),
+    /// a mini helmasaur's mask (the sword hurts it from the front too). For as long as it lives.
+    /// </summary>
+    public bool Unguarded
+    {
+        get => ModHost.Enemies.IsUnguarded(Slot);
+        set { if (Slot < ModHost.Enemies.Unguarded.Length) ModHost.Enemies.Unguarded[Slot] = value; }
+    }
+
+    /// <summary>
+    /// Link's sword and hammer go through it: no blow, no push back, no sound (what he shoots or throws still reaches it:
+    /// <see cref="EventHub.SpriteEvents.Damaging"/>). Until set back, or for as long as it lives.
+    /// </summary>
+    public bool Untouchable
+    {
+        get => ModHost.Enemies.IsUntouchable(Slot);
+        set { if (Slot < ModHost.Enemies.Untouchable.Length) ModHost.Enemies.Untouchable[Slot] = value; }
+    }
+
+    /// <summary>
+    /// A lever in a wall is pulled without Link's hands: it goes through its whole movement and does what it does, Link stays
+    /// where he is. False when it is no lever, or one that is moving or was pulled already.
+    /// </summary>
+    public bool PullLever()
+    {
+        if (!IsActive || GameType is < SpriteId.PullSwitch or > SpriteId.PullSwitchUnused07 || Frame != 0) return false;
+        ModHost.Enemies.PulledFromAfar[Slot] = true;
+        Frame = 1;
+        Timer = GameType is SpriteId.PullSwitchUnused05 or SpriteId.PullSwitchUnused07 ? 8 : 12;   // (as the game starts them)
+        PlaySound(SoundEffect.HeavyPush);
+        return true;
+    }
 
     /// <summary>It takes no damage at all (sword, arrows, bombs, powder, thrown things).</summary>
     public bool Invincible { get => Has(sprite_flags3, 0x40); set => Put(sprite_flags3, 0x40, value); }

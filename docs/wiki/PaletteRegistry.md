@@ -16,6 +16,7 @@ The game's palettes: every block of its data that holds colors.
 | Member | What it does |
 |---|---|
 | `int Count { get; }` | How many palettes the game has. |
+| `Func<uint, uint> GroundColor { get; set; }` | The ground's color behind the areas (the light world's, the dark world's, the special areas'), which the game has in its code and not in a palette: asked with the game's when an area is shown. Null: the game's. |
 | `GamePalette this[PaletteId id] { get; }` | A palette of the game's. |
 
 **Methods**

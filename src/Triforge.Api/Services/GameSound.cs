@@ -82,6 +82,102 @@ public sealed partial class GameSound
         }
     }
 
+    private Func<MusicMoment, MusicTrack, MusicTrack> _overworldMusicAt;
+
+    /// <summary>
+    /// The music at the game's other moments (<see cref="MusicMoment"/>; the areas' ones with <see cref="MusicByPlace"/>), the
+    /// game's choice given. <see cref="MusicTrack.None"/>: the music goes on as it is. Null: the game's. One mod's answer at a time.
+    /// </summary>
+    public Func<MusicMoment, MusicTrack, MusicTrack> OverworldMusicAt
+    {
+        get => _overworldMusicAt;
+        set
+        {
+            _overworldMusicAt = value;
+            Triforge.Modding.ModHost.World.OverworldSongAt = value == null ? null : (m, s) => (int)value((MusicMoment)m, (MusicTrack)s);
+        }
+    }
+
+    /// <summary>
+    /// The overworld's music goes by places, as in the first version of the game (Japan 1.0), whichever version is
+    /// played: Kakariko and the woods have their song, the other areas their world's. The other versions read a list of
+    /// the areas' songs (<see cref="StoryWorld.SetMusic"/>), which is not looked at then.
+    /// </summary>
+    public bool MusicByPlace
+    {
+        get => Triforge.Modding.ModHost.World.SongsByPlace;
+        set => Triforge.Modding.ModHost.World.SongsByPlace = value;
+    }
+
+    /// <summary>With <see cref="MusicByPlace"/>: Kakariko keeps its song once Agahnim is beaten.</summary>
+    public bool KakarikoMusicStays
+    {
+        get => Triforge.Modding.ModHost.World.VillageSongStays;
+        set => Triforge.Modding.ModHost.World.VillageSongStays = value;
+    }
+
+    private Func<MusicTrack, IEnumerable<int>> _recordings;
+
+    /// <summary>
+    /// The recordings to look for in the player's music pack when a track starts, the best one first: numbers of files past
+    /// the game's 34 tracks (a dungeon's own, a boss's own...). The first one the pack has is played, the track's own
+    /// otherwise. Null: the game's. One mod's answer at a time.
+    /// </summary>
+    public Func<MusicTrack, IEnumerable<int>> Recordings
+    {
+        get => _recordings;
+        set
+        {
+            _recordings = value;
+            Triforge.Modding.ModHost.Sound.Recordings = value == null ? null : track => value((MusicTrack)track);
+        }
+    }
+
+    /// <summary>The music is not heard, whatever the player's options say; the game goes on as if it played.</summary>
+    public bool MusicOff
+    {
+        get => Triforge.Modding.ModHost.Sound.MusicOff;
+        set => Triforge.Modding.ModHost.Sound.MusicOff = value;
+    }
+
+    /// <summary>The game does not wait for the end of a pendant's or a crystal's music: Link lowers it at once.</summary>
+    public bool ShortFanfares
+    {
+        get => Triforge.Modding.ModHost.Sound.FanfaresAreShort;
+        set => Triforge.Modding.ModHost.Sound.FanfaresAreShort = value;
+    }
+
+    /// <summary>
+    /// The game's sound effects in another order: for an effect, the one heard in its place and the one played along with
+    /// it (of the same channel as the effect asked for; null: none). An effect that is not given stays the game's.
+    /// Null: every effect is the game's again.
+    /// </summary>
+    public void SetEffectOrder(IReadOnlyDictionary<SoundEffect, (SoundEffect Plays, SoundEffect? With)> order)
+    {
+        if (order == null)
+        {
+            Triforge.Modding.ModHost.Sound.Effects = null;
+            return;
+        }
+        var tables = new EffectTables();
+        foreach (var (effect, (plays, with)) in order)
+        {
+            var (channel, id) = Split(effect);
+            var (from, played) = Split(plays);
+            tables.Plays[channel - 1][id] = ((byte)(from + 1), (byte)played);
+            if (with is not { } also)
+                continue;
+            var (its, other) = Split(also);
+            if (its != channel)
+                throw new ArgumentException($"{also} is not of {effect}'s channel", nameof(order));
+            tables.With[channel - 1][id] = (byte)other;
+        }
+        Triforge.Modding.ModHost.Sound.Effects = tables;
+    }
+
+    /// <summary>The player's music pack has a recording of this number (false without a pack).</summary>
+    public bool HasRecording(int track) => Audio.HasRecording(track);
+
     /// <summary>
     /// Plays the mod's own music: a file of the mod (path in its folder, e.g. "Content/theme.ogg"): .ogg, .mp3, .wav
     /// (any rate, mono or stereo) or MSU-1 .pcm. It loops from <paramref name="loopSeconds"/> (null: the file's own
@@ -206,4 +302,19 @@ public sealed partial class GameSound
 
     /// <summary>The sound buses open now, every mod's.</summary>
     public IReadOnlyList<SoundBus> Buses => SoundBus.All();
+}
+
+/// <summary>When the overworld's music is chosen, besides Link's arrival from a room (<see cref="GameSound.OverworldMusicAt"/>).</summary>
+public enum MusicMoment
+{
+    /// <summary>The picture breaks up before another area (the woods, the special areas): the game fades the music out.</summary>
+    AreaDissolving,
+    /// <summary>The mirror's warp ends.</summary>
+    MirrorArrival,
+    /// <summary>The flute's bird put Link down.</summary>
+    FluteArrival,
+    /// <summary>Soldiers with bolts see Link in Kakariko, or in one of its houses: the alarm.</summary>
+    SoldiersAlarm,
+    /// <summary>Zelda speaks to Link in her cell.</summary>
+    ZeldaRescue,
 }

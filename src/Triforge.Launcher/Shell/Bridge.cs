@@ -150,6 +150,61 @@ internal sealed class Bridge
     private InstalledMod ModOf(Profile p, JsonObject a) =>
         p.Mods.FirstOrDefault(m => Path.GetFileName(m.Folder) == Str(a, "mod")) ?? throw new InvalidOperationException("This mod is no longer there.");
 
+    // The files waiting, each with the profiles whose mods open it. A ROM of the game itself is a game data to add (its path is
+    // given, as if it had been chosen); any other one (a seed's) is for the mods.
+    private object Waiting() => OpenedFiles.All.Select(w => new
+    {
+        key = w.Key, name = w.Name, mod = w.Name.EndsWith(".tfmod", StringComparison.OrdinalIgnoreCase),
+        rom = IsGame(w) ? Chosen(new[] { w.Path }) : null,
+        profiles = ProfileStore.All.Select(p => new { id = p.Id, name = p.Name, mods = OpenedFiles.Mods(p, w.Name) }).Where(p => p.mods.Length > 0).ToArray(),
+    }).ToArray();
+
+    /// <summary>Another start of the launcher may have left files to this one ("Open with"): the page is told, in front.</summary>
+    public void LookForFiles()
+    {
+        int found;
+        try { found = OpenedFiles.Look(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return; }
+        if (found > 0)
+            FilesCame();
+    }
+
+    private static bool IsGame(OpenedFiles.Waiting w)
+    {
+        if (Array.IndexOf(s_romExtensions, Path.GetExtension(w.Name).ToLowerInvariant()) < 0 || !File.Exists(w.Path) || new FileInfo(w.Path).Length > MaxRom)
+            return false;
+        try
+        {
+            GameData.Recognise(File.ReadAllBytes(w.Path));
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException) { return false; }
+    }
+
+    private bool Playing(Profile p) => _game is { HasExited: false } && _playing?.Id == p.Id;
+
+    /// <summary>
+    /// Files wait: the game being played takes those its mods open, at once; for the others the page asks the player.
+    /// </summary>
+    public void FilesCame()
+    {
+        var files = OpenedFiles.All;
+        if (_playing is { } p && Playing(p) && files.All(f => OpenedFiles.Mods(p, f.Name).Length > 0 && !IsGame(f)))
+        {
+            try
+            {
+                foreach (var f in files)
+                    OpenedFiles.Give(f, p);
+                _game.Show();
+                Tell("files.given", files.Select(f => f.Name).ToArray());
+                return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // (the page says why)
+        }
+        _window.Restore();
+        Tell("files", null);
+    }
+
     private void NotWhilePlaying()
     {
         if (_game is { HasExited: false })
@@ -447,6 +502,40 @@ internal sealed class Bridge
             }
             case "library.drop":
                 return ModsBridge.Drop(a);
+
+            // ------------------------------------------------------------ files for the mods (OpenedFiles)
+            case "files.waiting":
+                return Waiting();
+            case "files.drop":   // (one dropped on the window: its bytes, then as the others)
+            {
+                if (ModsBridge.Received(a, OpenedFiles.Most) is not { } dropped)
+                    return null;
+                OpenedFiles.Add(dropped, true, Path.GetFileName(Str(a, "name") ?? "file"));
+                return Waiting();
+            }
+            case "files.give":
+            {
+                var file = OpenedFiles.Of(Str(a, "key"));
+                var p = ProfileOf(a);
+                if (OpenedFiles.Mods(p, file.Name).Length == 0)
+                    throw new InvalidOperationException($"{p.Name} has no mod that opens {file.Name}.");
+                OpenedFiles.Give(file, p);
+                if (Playing(p))
+                    _game.Show();
+                return null;
+            }
+            case "files.mods":   // (.tfmod: added as when they are chosen)
+            {
+                var files = (a["keys"] as JsonArray ?? new()).Select(k => OpenedFiles.Of(k!.GetValue<string>())).ToArray();
+                foreach (var f in files)
+                    OpenedFiles.Left(f);
+                return ModsBridge.Offer(files.Select(f => (f.Path, f.Temporary)));
+            }
+            case "files.forget":
+                foreach (var k in a["keys"] as JsonArray ?? new())
+                    if (OpenedFiles.All.FirstOrDefault(w => w.Key == k!.GetValue<string>()) is { } file)
+                        OpenedFiles.Forget(file);
+                return null;
             case "library.confirm":
                 return ModsBridge.Confirm(Str(a, "token"), a["yes"]?.GetValue<bool>() == true);
 

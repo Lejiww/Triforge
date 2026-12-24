@@ -1,10 +1,21 @@
+using System;
 using System.Collections.Generic;
 using Triforge.Modding;
+using Triforge.ZeldaGame;
 
 namespace Triforge.Api;
 
 /// <summary>A part of the game's HUD (<see cref="HudDrawings.SetPart"/>).</summary>
 public enum HudPart { MagicMeter, ItemBox, Rupees, Bombs, Arrows, Keys, Life }
+
+/// <summary>What fills the magic meter: the game's green, or another of the HUD's colors (<see cref="HudDrawings.MagicColor"/>).</summary>
+public enum MagicMeterColor { Green, Blue, Red, Yellow, Orange }
+
+/// <summary>The color of Link's hearts (<see cref="HudDrawings.HeartColor"/>): the game's red, or another of the HUD's.</summary>
+public enum HeartColor { Red, Blue, Green, Yellow }
+
+/// <summary>The arrows' picture over their number (<see cref="HudDrawings.ArrowsPicture"/>): the game's by Link's bow, or another.</summary>
+public enum HudArrows { ByBow, None, Wooden, Silver }
 
 /// <summary>
 /// Drawings in HD over the game's picture while the game runs (notifications, trackers, a compass...):
@@ -41,15 +52,126 @@ public sealed partial class HudDrawings
     public void SetPart(HudPart part, int dx, int dy, bool hidden)
     {
         if (dx == 0 && dy == 0 && !hidden) _parts.Remove(part); else _parts[part] = (dx, dy, hidden);
-        ModHost.Menus.HudLayout = _parts.Count == 0 ? null : Layout;
+        LayOut();
     }
 
+    private void LayOut() => ModHost.Menus.HudLayout = _parts.Count == 0 && _blank.Count == 0 && _magic == MagicMeterColor.Green && _hearts == HeartColor.Red && _arrows == HudArrows.ByBow ? null : Layout;
+
+    private readonly HashSet<HudPart> _blank = new();
+    private MagicMeterColor _magic;
+
+    /// <summary>
+    /// The number of a counter (rupees, bombs, arrows, keys) or the word over the hearts (<see cref="HudPart.Life"/>) left
+    /// blank while its picture stays: a mod draws its own there (<see cref="NumberAt"/>, <see cref="GraphicsRegistry.DrawHud"/>).
+    /// </summary>
+    public void HideNumber(HudPart part, bool hidden)
+    {
+        if (hidden ? _blank.Add(part) : _blank.Remove(part))
+            LayOut();
+    }
+
+    /// <summary>The color of what fills the magic meter (the game's: green).</summary>
+    public MagicMeterColor MagicColor
+    {
+        get => _magic;
+        set
+        {
+            if (_magic == value)
+                return;
+            _magic = value;
+            LayOut();
+        }
+    }
+
+    private HeartColor _hearts;
+
+    /// <summary>The color of Link's hearts at the top of the screen (the game's: red); on the file select: <see cref="FileHeartColor"/>.</summary>
+    public HeartColor HeartColor
+    {
+        get => _hearts;
+        set
+        {
+            if (_hearts == value)
+                return;
+            _hearts = value;
+            LayOut();
+        }
+    }
+
+    private Func<int, HeartColor> _fileHearts;
+
+    /// <summary>The color of the hearts of game file 1-3 on the file select. Null: the game's red for all.</summary>
+    public Func<int, HeartColor> FileHeartColor
+    {
+        get => _fileHearts;
+        set
+        {
+            _fileHearts = value;
+            ModHost.Menus.FileHeartPalette = value == null ? null : file => value(file) switch { HeartColor.Blue => 3, HeartColor.Green => 6, HeartColor.Yellow => 2, _ => -1 };
+        }
+    }
+
+    private HudArrows _arrows;
+
+    /// <summary>The arrows' picture over their number (the game's: silver with the silver bow, else wooden).</summary>
+    public HudArrows ArrowsPicture
+    {
+        get => _arrows;
+        set
+        {
+            if (_arrows == value)
+                return;
+            _arrows = value;
+            LayOut();
+        }
+    }
+
+    /// <summary>
+    /// Where the number of a counter begins now (rupees, bombs, arrows, keys), or the word over the hearts, for
+    /// <see cref="GraphicsRegistry.DrawHud"/>: 8 pixels a digit; it moves right when Link carries a thousand rupees.
+    /// </summary>
+    public (int X, int Y) NumberAt(HudPart part)
+    {
+        var (x, y, _, _) = Number(part);
+        var (dx, dy, _) = _parts.GetValueOrDefault(part);
+        return ((x + dx) * 8, (y + dy + 2) * 8);
+    }
+
+    // the tiles of a counter's number, or of the word over the hearts
+    private static (int X, int Y, int Width, int Height) Number(HudPart part) => part switch
+    {
+        HudPart.Rupees => (Hud.NumberColumn(0), 1, Hud.NumberColumn(1) - Hud.NumberColumn(0) - 1, 1),
+        HudPart.Bombs => (Hud.NumberColumn(1), 1, 2, 1),
+        HudPart.Arrows => (Hud.NumberColumn(2), 1, 2, 1),
+        HudPart.Keys => (Hud.NumberColumn(3), 1, 1, 1),
+        HudPart.Life => (Hud.NumberColumn(3) + 1, 0, 32 - Hud.NumberColumn(3) - 1, 1),
+        _ => (0, 0, 0, 0),
+    };
+
     /// <summary>The game's HUD as the game lays it out again.</summary>
-    public void ResetParts() { _parts.Clear(); ModHost.Menus.HudLayout = null; }
+    public void ResetParts() { _parts.Clear(); LayOut(); }
 
     private void Layout(ushort[] t)
     {
         static bool In(int x, int y) => x >= 0 && x < 32 && y >= 0 && (y < 5 || y == 5 && x < 5);
+        foreach (var part in _blank)
+        {
+            var (x0, y0, w, h) = Number(part);
+            for (int x = x0; x < x0 + w; x++)
+                if (h > 0) t[y0 * 32 + x] = 0x207f;
+        }
+        if (_magic != MagicMeterColor.Green)   // (the palette of the meter's four tiles)
+            for (int y = 1; y <= 4; y++)
+                t[y * 32 + 3] = (ushort)(t[y * 32 + 3] & (_magic switch { MagicMeterColor.Blue => 0xefff, MagicMeterColor.Red => 0xe7ff, MagicMeterColor.Yellow => 0xebff, _ => 0xe3ff }));
+        if (_hearts != HeartColor.Red)   // (the hearts' tiles, whole, half and empty)
+            for (int i = 32; i < 4 * 32; i++)
+                if (i % 32 >= 18 && (t[i] & 0x3ff) is >= 0xa0 and <= 0xa4)
+                    t[i] = (ushort)(t[i] & ~0x1c00 | (_hearts switch { HeartColor.Blue => 3, HeartColor.Green => 7, _ => 2 }) << 10);
+        if (_arrows != HudArrows.ByBow)
+            (t[Hud.ArrowsPictureColumn], t[Hud.ArrowsPictureColumn + 1]) = _arrows switch
+            {
+                HudArrows.Silver => ((ushort)0x2486, (ushort)0x2487), HudArrows.Wooden => ((ushort)0x20a7, (ushort)0x20a9), _ => ((ushort)0x207f, (ushort)0x207f),
+            };
         var old = (ushort[])t.Clone();
         foreach (var (part, _) in _parts)
         {

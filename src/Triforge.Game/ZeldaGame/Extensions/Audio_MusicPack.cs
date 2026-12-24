@@ -175,7 +175,8 @@ public static partial class Audio
             zelda_apu_write(Snes.SnesRegs.APUI00, 0xf0);
             return true;
         }
-        int actual = s_packDeluxe ? RemapMsuDeluxeTrack(s_deluxeRemap, music_ctrl) : music_ctrl;
+        int actual = s_packDeluxe ? RemapMsuDeluxeTrack(s_deluxeRemap, music_ctrl)
+            : GameHost.Sound.RecordingFor(music_ctrl, t => PackFile(t) != null);
         string file = PackFile(actual) ?? (actual != music_ctrl ? PackFile(music_ctrl) : null);
         if (file == null)
         {

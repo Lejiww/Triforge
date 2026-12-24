@@ -10,7 +10,7 @@ namespace Triforge.ZeldaGame;
 /// </summary>
 public static class AudioMix
 {
-    public static bool MusicOff => GameHost.PortAdditions && !Config.Instance.Music;
+    public static bool MusicOff => GameHost.PortAdditions && (!Config.Instance.Music || GameHost.Sound.MusicOff);
     public static bool EffectsOff => GameHost.PortAdditions && !Config.Instance.SoundEffects;
 
     /// <summary>The level of the sound files played over the chip (0: the sound effects are off).</summary>

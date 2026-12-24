@@ -18,7 +18,7 @@ m.Reset();                           // the game's own back
 
 What shows is, from the first: this showing's text ([Message.Showing](Message)), a text made when shown ([Message.SetText](Message)), a mod's text ([Message.Text](Message)), the original.
 
-**Reached with** `Game.Events.Text.Closed[...].Message`, `Game.Events.Text.Showing[...].Message`, `Game.Events.World.EntranceEntering[...].Message`
+**Reached with** `Game.Rules.Enemies.GroveRabbitSays`, `Game.Events.Text.Closed[...].Message`, `Game.Events.Text.Showing[...].Message`
 
 **Properties**
 

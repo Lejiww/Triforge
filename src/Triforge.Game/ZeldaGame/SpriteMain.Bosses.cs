@@ -286,8 +286,8 @@ public static partial class SpriteMain
             if (sprite_delay_main[k] == 0) {
                 Lanmola_SpawnShrapnel(k);
                 sound_effect_ambient = 0x13;
-                sprite_B[k] = kLanmola_RandB[GetRandomNumber() & 7];
-                sprite_C[k] = kLanmola_RandC[GetRandomNumber() & 7];
+                sprite_B[k] = kLanmola_RandB[FightDraws.Draw(FightDraws.Lanmolas) & 7];
+                sprite_C[k] = kLanmola_RandC[FightDraws.Draw(FightDraws.Lanmolas) & 7];
                 sprite_ai_state[k] = 2;
                 sprite_z_vel[k] = 24;
                 sprite_anim_clock[k] = 0;
@@ -332,8 +332,8 @@ public static partial class SpriteMain
         case 4:
             if (sprite_delay_main[k] == 0) {
                 sprite_ai_state[k] = 0;
-                sprite_x_lo[k] = kLanmola_RandB[GetRandomNumber() & 7];
-                sprite_y_lo[k] = kLanmola_RandC[GetRandomNumber() & 7];
+                sprite_x_lo[k] = kLanmola_RandB[FightDraws.Draw(FightDraws.Lanmolas) & 7];
+                sprite_y_lo[k] = kLanmola_RandC[FightDraws.Draw(FightDraws.Lanmolas) & 7];
             }
             break;
         case 5:
@@ -414,10 +414,10 @@ public static partial class SpriteMain
         switch (sprite_ai_state[k])
         {
             case 0:
-                if (sprite_delay_main[k] == 0) { int jj = 1; if (++sprite_G[k] == 3) { sprite_G[k] = 0; jj = 2; } sprite_ai_state[k] = (byte)jj; sprite_head_dir[k] = (byte)((GetRandomNumber() & 2) - 1); sprite_delay_main[k] = (byte)((GetRandomNumber() & 31) + 32); }
+                if (sprite_delay_main[k] == 0) { int jj = 1; if (++sprite_G[k] == 3) { sprite_G[k] = 0; jj = 2; } sprite_ai_state[k] = (byte)jj; sprite_head_dir[k] = (byte)((FightDraws.Draw(FightDraws.Moldorm) & 2) - 1); sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Moldorm) & 31) + 32); }
                 break;
             case 1:
-                if (sprite_delay_main[k] == 0) { sprite_delay_main[k] = (byte)((GetRandomNumber() & 15) + 8); sprite_ai_state[k] = 0; }
+                if (sprite_delay_main[k] == 0) { sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Moldorm) & 15) + 8); sprite_ai_state[k] = 0; }
                 else if ((sprite_delay_main[k] & 3) == 0) sprite_D[k] = (byte)((sprite_D[k] + sprite_head_dir[k]) & 0xf);
                 break;
             case 2:
@@ -777,7 +777,7 @@ public static partial class SpriteMain
                 sprite_G[k] = 0;
                 if (sprite_delay_main[k] == 0)
                 {
-                    if ((GetRandomNumber() & 1) != 0)
+                    if ((FightDraws.Draw(FightDraws.GanonWarps) & 1) != 0)
                         Ganon_SelectWarpLocation(k, 13);
                     else
                     {
@@ -1083,7 +1083,7 @@ public static partial class SpriteMain
         byte[] kGanon_NextY = { 0x40, 0x30, 0x30, 0x40, 0xb0, 0xc0, 0xc0, 0xb0 };
         byte[] kGanon_NextX = { 0x30, 0x50, 0xa0, 0xc0, 0x40, 0x60, 0x90, 0xb0 };
 
-        int j = kGanon_NextSubtype[GetRandomNumber() & 3 | sprite_subtype[k] << 2];
+        int j = kGanon_NextSubtype[FightDraws.Draw(FightDraws.Ganon) & 3 | sprite_subtype[k] << 2];
         sprite_subtype[k] = (byte)j;
         Set_swamola_target_x_lo(0, kGanon_NextX[j]);
         Set_swamola_target_y_lo(0, kGanon_NextY[j]);
@@ -1858,8 +1858,8 @@ public static partial class SpriteMain
                 if ((sprite_delay_main[k] & 1) == 0) {
                     sbyte[] kX0 = { 0, 8, 16, 24, -24, -16, -8, 0 };
                     sbyte[] kY0 = { 0, 8, 16, 24, -24, -16, -8, 0 };
-                    cur_sprite_x = (ushort)(Sprite_GetX(k) + kX0[GetRandomNumber() & 7]);
-                    cur_sprite_y = (ushort)(Sprite_GetY(k) + kY0[GetRandomNumber() & 7] - 8);
+                    cur_sprite_x = (ushort)(Sprite_GetX(k) + kX0[FightDraws.Draw(FightDraws.Trinexx) & 7]);
+                    cur_sprite_y = (ushort)(Sprite_GetY(k) + kY0[FightDraws.Draw(FightDraws.Trinexx) & 7] - 8);
                     Sprite_MakeBossDeathExplosion_NoSound(k);
                 }
                 sprite_head_dir[k] = 255;
@@ -1888,7 +1888,7 @@ public static partial class SpriteMain
         switch (sprite_ai_state[k]) {
         case 0:
             if (sprite_delay_main[k] == 0) {
-                int j = GetRandomNumber() & 3;
+                int j = FightDraws.Draw(FightDraws.Trinexx) & 3;
                 if ((sprite_subtype[k] & 0x7f) == j) return;
                 if (++sprite_anim_clock[k] == 2) {
                     sprite_anim_clock[k] = 0;
@@ -1900,7 +1900,7 @@ public static partial class SpriteMain
                 byte[] kTab1 = { 0x80, 0x70, 0x60, 0x80 };
                 overlord_x_lo[0] = kTab0[j];
                 overlord_x_lo[1] = kTab1[j];
-                sprite_subtype[k] = (byte)(j + ((GetRandomNumber() & 3) == 0 ? 0x80 : 0));
+                sprite_subtype[k] = (byte)(j + ((FightDraws.Draw(FightDraws.Trinexx) & 3) == 0 ? 0x80 : 0));
                 sprite_ai_state[k] = 1;
             }
             break;
@@ -2126,12 +2126,12 @@ public static partial class SpriteMain
             break;
         case 1:
             if (sprite_delay_main[k] == 0) {
-                int i = (GetRandomNumber() & 7) + 1;
+                int i = (FightDraws.Draw(FightDraws.Trinexx) & 7) + 1;
                 int j = sprite_D[k];
                 if (i < 5 && sprite_D[k] != i) {
                     sprite_D[k] = (byte)i;
                     sprite_ai_state[k] = 2;
-                    if (j == 1 && (GetRandomNumber() & 1) == 0 && sprite_ai_state[0] < 2) {
+                    if (j == 1 && (FightDraws.Draw(FightDraws.Trinexx) & 1) == 0 && sprite_ai_state[0] < 2) {
                         sprite_graphics[k] = 0;
                         sprite_ai_state[k] = 3;
                         sprite_delay_main[k] = 127;
@@ -2158,7 +2158,7 @@ public static partial class SpriteMain
             }
             if (n == 0) {
                 sprite_ai_state[k] = 1;
-                sprite_delay_main[k] = (byte)(GetRandomNumber() & 15);
+                sprite_delay_main[k] = (byte)(FightDraws.Draw(FightDraws.Trinexx) & 15);
             }
             break;
         }
@@ -2173,8 +2173,8 @@ public static partial class SpriteMain
                 Sidenexx_ExhaleDanger(k);
             sprite_subtype[k] = (byte)((j < 8) ? j : (j < 121) ? 8 : ~(sprite_delay_main[k] + 0x80));
             if (j >= 64 && (frame_counter & kTrinexxHead_FrameMask[(j - 64) >> 3]) == 0) {
-                int x = (GetRandomNumber() & 0xf) - 3;
-                int y = (GetRandomNumber() & 0xf) + 12;
+                int x = (FightDraws.Draw(FightDraws.Trinexx) & 0xf) - 3;
+                int y = (FightDraws.Draw(FightDraws.Trinexx) & 0xf) + 12;
                 int jj = Sprite_GarnishSpawn_Sparkle(k, (ushort)x, (ushort)y);
                 if (sprite_type[k] == 0xcc)
                     garnish_type[jj] = 0xe;
@@ -2592,7 +2592,8 @@ public static partial class SpriteMain
             return;
         sprite_oam_flags[k] = 11;
         SpriteDraw_Moldorm_Eyeballs(k, ref info);
-        oam_cur_ptr += 8; oam_ext_cur_ptr += 2;
+        int eyes = GameHost.Enemies.MoldormEyes;   // port: a mod's (the game's 2)
+        oam_cur_ptr += (ushort)(eyes * 4); oam_ext_cur_ptr += (ushort)eyes;
 
         int j = sprite_subtype2[k] & 0x7f;
         moldorm_x_lo[j] = sprite_x_lo[k];
@@ -2689,7 +2690,7 @@ public static partial class SpriteMain
         int oam = Oam.GetOamCurPtr();
         int r7 = sprite_F[k] != 0 ? frame_counter : 0;
         int r6 = sprite_D[k] - 1;
-        for (int i = 1; i >= 0; i--, oam += 4, r6 += 2) {
+        for (int i = GameHost.Enemies.MoldormEyes - 1; i >= 0; i--, oam += 4, r6 += 2) {
             ushort x = (ushort)(info.x + kGiantMoldorm_Eye_X[r6 & 0xf]);
             ushort y = (ushort)(info.y + kGiantMoldorm_Eye_Y[r6 & 0xf]);
             Oam.SetOamHelper0(oam, x, y, kGiantMoldorm_Eye_Char[(r6 + r7) & 0xf], (byte)(info.flags | kGiantMoldorm_Eye_Flags[(r6 + r7) & 0xf]), 2);
@@ -2816,7 +2817,7 @@ public static partial class SpriteMain
     static void Vitreous_SetMinionsForth(int k) {
         byte[] kWhich = { 5, 6, 7, 8, 9, 10, 11, 12, 13, 5, 6, 7, 8, 9, 10, 11 };
         if ((++sprite_subtype2[k] & 63) == 0) {
-            int j = kWhich[GetRandomNumber() & 15];
+            int j = kWhich[FightDraws.Draw(FightDraws.Vitreous) & 15];
             if (sprite_ai_state[j] == 0) {
                 sprite_ai_state[j] = 1;
                 sound_effect_1 = 0x15;
@@ -2832,7 +2833,7 @@ public static partial class SpriteMain
         if (j >= 0) {
             sound_effect_2 = 0x26;
             Sprite_SetSpawnedCoordinates(j, ref info);
-            int i = GetRandomNumber() & 7;
+            int i = FightDraws.Draw(FightDraws.Vitreous) & 7;
             sprite_A[j] = (byte)i;
             int t = info.r0_x + (ushort)kX[i];
             Sprite_SetX(j, (ushort)(info.r0_x + kX[i]));
@@ -2938,7 +2939,7 @@ public static partial class SpriteMain
             0, 15, 15, 0, 15, 0, 0, 15, 0, 15, 15, 0, 15, 0, 0, 15,
             -15, 0, 0, -15, 0, -15, -15, 0, -15, 0, 0, -15, 0, -15, -15, 0
         };
-        int rr = GetRandomNumber() & 7;
+        int rr = FightDraws.Draw(FightDraws.Helmasaur) & 7;
         Sprite_SetX(k, (ushort)(Sprite_GetX(k) + kXoff[sprite_A[k] * 8 + rr]));
         sprite_A[k] = (byte)rr;
     }
@@ -3047,7 +3048,7 @@ public static partial class SpriteMain
         switch (sprite_ai_state[k]) {
         case 0:
             if ((sprite_hit_timer[k] != 0 || sprite_delay_main[k] == 0) && !HelmasaurKing_MaybeFireball(k)) {
-                j = GetRandomNumber() & 7;
+                j = FightDraws.Draw(FightDraws.Helmasaur) & 7;
                 sprite_x_vel[k] = (byte)kHelmasaurKing_Xvel0[j];
                 sprite_y_vel[k] = (byte)kHelmasaurKing_Yvel0[j];
                 sprite_delay_main[k] = 64;
@@ -3090,7 +3091,7 @@ public static partial class SpriteMain
         if (++sprite_subtype[k] != 4)
             return false;
         sprite_subtype[k] = 0;
-        if ((GetRandomNumber() & 1) != 0) {
+        if ((FightDraws.Draw(FightDraws.Helmasaur) & 1) != 0) {
             sprite_delay_aux2[k] = 127;
             Misc.SpriteSfx_QueueSfx3WithPan(k, 0x2a);
         } else {
@@ -3481,7 +3482,7 @@ public static partial class SpriteMain
             Sprite_CheckDamageToAndFromLink(k);
             if (sprite_delay_main[k] == 0) {
                 sprite_ai_state[k] = 1;
-                sprite_delay_main[k] = (byte)((GetRandomNumber() & 63) + 32);
+                sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Kholdstare) & 63) + 32);
                 return;
             }
             if (sprite_x_vel[k] - sprite_z_vel[k] != 0)
@@ -3494,8 +3495,8 @@ public static partial class SpriteMain
             Sprite_CheckDamageToAndFromLink(k);
             if (sprite_delay_main[k] == 0) {
                 sprite_ai_state[k] = 0;
-                sprite_delay_main[k] = (byte)((GetRandomNumber() & 63) + 96);
-                j = GetRandomNumber();
+                sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Kholdstare) & 63) + 96);
+                j = FightDraws.Draw(FightDraws.Kholdstare);
                 if ((j & 0x1c) == 0) {
                     ProjectSpeedRet pt = Sprite_ProjectSpeedTowardsLink(k, 24);
                     sprite_z_vel[k] = pt.x;
@@ -3555,8 +3556,8 @@ public static partial class SpriteMain
         garnish_type[j] = 7;
         garnish_active = 7;
         garnish_countdown[j] = 31;
-        Garnish_SetX(j, (ushort)(cur_sprite_x + kNebuleGarnish_XY[GetRandomNumber() & 7]));
-        Garnish_SetY(j, (ushort)(cur_sprite_y + kNebuleGarnish_XY[GetRandomNumber() & 7] + 16));
+        Garnish_SetX(j, (ushort)(cur_sprite_x + kNebuleGarnish_XY[FightDraws.Draw(FightDraws.Kholdstare) & 7]));
+        Garnish_SetY(j, (ushort)(cur_sprite_y + kNebuleGarnish_XY[FightDraws.Draw(FightDraws.Kholdstare) & 7] + 16));
         garnish_floor[j] = 0;
     }
 
@@ -3735,7 +3736,7 @@ public static partial class SpriteMain
                         }
                         else
                         {
-                            sprite_delay_main[k] = (byte)((GetRandomNumber() & 63) + 48);
+                            sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Arrghus) & 63) + 48);
                             var pt = Sprite.Sprite_ProjectSpeedTowardsLink(k, (byte)((sprite_delay_main[k] & 3) + 8));
                             sprite_head_dir[k] = pt.x;
                             sprite_D[k] = pt.y;
@@ -4165,10 +4166,10 @@ public static partial class SpriteMain
                     else
                     {
                         sbyte[] kMothula_XYvel = { -16, -12, 0, 12, 16, 12, 0, -12, -16, -12 };
-                        j = GetRandomNumber() & 7;
+                        j = FightDraws.Draw(FightDraws.Mothula) & 7;
                         sprite_x_vel[k] = (byte)kMothula_XYvel[j + 2];
                         sprite_y_vel[k] = (byte)kMothula_XYvel[j];
-                        sprite_delay_main[k] = (byte)((GetRandomNumber() & 31) + 64);
+                        sprite_delay_main[k] = (byte)((FightDraws.Draw(FightDraws.Mothula) & 31) + 64);
                     }
                 }
                 if (sprite_wallcoll[k] == 0)
@@ -4184,7 +4185,7 @@ public static partial class SpriteMain
                 if (sprite_delay_main[k] == 0)
                 {
                     sprite_ai_state[k]--;
-                    sprite_G[k] = (byte)(GetRandomNumber() & 31 | 64);
+                    sprite_G[k] = (byte)(FightDraws.Draw(FightDraws.Mothula) & 31 | 64);
                 }
                 else
                 {
@@ -4253,7 +4254,7 @@ public static partial class SpriteMain
         int j = Sprite.Sprite_SpawnDynamically(k, 0x8a, out SpriteSpawnInfo info);
         if (j < 0)
             return;
-        int i = GetRandomNumber() & 0x1f;
+        int i = FightDraws.Draw(FightDraws.Mothula) & 0x1f;
         if (i >= 30) i -= 30;
         sprite_A[j] = sprite_x_lo[j] = kMothula_Spike_XLo[i];
         sprite_B[j] = sprite_y_lo[j] = (byte)(kMothula_Spike_YLo[i] - 1);
@@ -4319,6 +4320,9 @@ public static partial class SpriteMain
                           0x6c, 0x24, 2);
         }
     }
+
+    // (the same code for both, told apart by the room)
+    private static int Agahnim_Draws() => FightDraws.Draw(dungeon_room_index == 0x20 ? FightDraws.CastleAgahnim : FightDraws.TowerAgahnim);
 
     static void Sprite_7A_Agahnim(int k)
     {
@@ -4405,7 +4409,7 @@ public static partial class SpriteMain
                 if (sprite_delay_main[k] == 0)
                 {
                     sprite_ai_state[k]++;
-                    j = sprite_subtype[k] == 4 ? 4 : GetRandomNumber() & 0xf;
+                    j = sprite_subtype[k] == 4 ? 4 : Agahnim_Draws() & 0xf;
                     sprite_C[k] = kAgahnim_Tab3[j];
                     sprite_E[k] = kAgahnim_Tab4[j];
                     sprite_G[k] = 8;
@@ -4521,6 +4525,7 @@ public static partial class SpriteMain
                 if (sprite_delay_main[k] == 0)
                 {
                     sprite_state[k] = 0;
+                    if (GameFaults.Corrected(GameFaults.AgahnimLeavesFollower)) follower_indicator = 0;
                     Sprite.PrepareDungeonExitFromBossFight();
                 }
                 if (sprite_delay_main[k] < 16)
@@ -4573,7 +4578,7 @@ public static partial class SpriteMain
                 sprite_ignore_projectile[j] = sprite_y_hi[j];
                 sprite_x_vel[j] = sprite_x_vel[k];
                 sprite_y_vel[j] = sprite_y_vel[k];
-                if (sprite_subtype[k] >= 2 && (GetRandomNumber() & 1) == 0)
+                if (sprite_subtype[k] >= 2 && (Agahnim_Draws() & 1) == 0)
                 {
                     sprite_B[j] = 1;
                     sprite_delay_main[j] = 32;

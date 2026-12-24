@@ -27,19 +27,35 @@ public interface IMenuHost
     bool HideHudKeyIcon { get; }
     /// <summary>The item menu's big key (its dungeon items' corner) not drawn: another one is drawn.</summary>
     bool HideMenuBigKey { get; }
+    /// <summary>How far the item menu moves each frame as it opens and closes, in pixels (232: at once); 0: the game's.</summary>
+    int MenuStep { get; }
+    /// <summary>The frames between two beeps of the last hearts (the game: 32), 0: no beep; -1: the game's, as the options say.</summary>
+    int HeartBeep { get; }
+    /// <summary>L / R take the next item: true, whatever the options say; false, never, and no item is held on L, R nor X; null: as the options say.</summary>
+    bool? LRSwapItems { get; }
+    /// <summary>A heart's tile for game file 0-2 on the file select (its colour in its bits 10-12), the game's given.</summary>
+    ushort FileHeart(int file, ushort game);
 
     /// <summary>X pressed for the map (Module09_00_PlayerControl): false keeps the game's map (and a world's own map
     /// screen) from opening, something else shown instead.</summary>
     bool MapOpens();
     /// <summary>X pressed for the map in a dungeon the game has no map of: that dungeon's map screen.</summary>
     void OpenModDungeonMap();
+    /// <summary>A dungeon's map draws the skull beside the floor of its boss, at (x, y) on the screen: true when another picture was drawn there.</summary>
+    bool DrawsFloorBoss(int dungeon, int x, int y);
 
     /// <summary>The ware in a shop's place (0-2) as the shopkeeper puts out his items (the game's item: his subtype 7-13); null keeps the game's.</summary>
     IShopWare WareAt(int place, int item);
     /// <summary>The game's ware (7-13) put at a shop's place (0-2) as the shopkeeper puts out his items, the game's given.</summary>
     int ShopItem(int place, int item);
+    /// <summary>The fairy of the pond of happiness sells wares (WareAt, places 0-2, null an empty place) instead of taking rupees.</summary>
+    bool HappinessPondSells { get; }
     /// <summary>The shopkeeper is not there (someone else in his place): not drawn, silent, not in Link's way; his items still put out.</summary>
     bool IsShopKeeperHidden();
+    /// <summary>The shopkeeper says nothing to Link, neither as he comes in nor when asked.</summary>
+    bool IsShopKeeperSilent();
+    /// <summary>The shopkeeper of the Light World (false) or the Dark World's (true), the game's by the world Link is in given.</summary>
+    bool IsShopKeeperDark(bool game);
 
     /// <summary>Bomb_Draw (ancilla slot, screen x, y of the bomb lifted by z, its fuse flashing): true when another look
     /// was drawn instead of the game's bomb or blast.</summary>

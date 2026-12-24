@@ -15,7 +15,9 @@ What a mod shows over the game ([Game.Ui](Game)): its screens, its HD drawings o
 
 | Member | What it does |
 |---|---|
+| `string ClipboardText { get; set; }` | The text the player copied elsewhere (the system's clipboard), "" when there is none: for a screen where it can be pasted. Only read when the player asks for it; set only when they ask for a copy (they may paste it elsewhere). |
 | `DebugOverlay Debug { get; }` | The debug overlay (F3 in the debug mode): shown or not, the hitboxes, the mods' own lines. |
+| `PlayerFiles Files { get; }` | The files of the player's device: one they choose, one they keep where they want. |
 | `FileSelectScreen FileSelect { get; }` | The file select: its files, its cursor, a screen of one's own over it. |
 | `GameOverScreen GameOver { get; }` | The game over: its choice, a screen of one's own over it. |
 | `HudDrawings Hud { get; }` | Drawings in HD over the game's picture while it runs. |
@@ -33,4 +35,4 @@ What a mod shows over the game ([Game.Ui](Game)): its screens, its HD drawings o
 | `void QuitGame()` | Closes the game at once, as the pause menu's Quit once confirmed (the game file is not saved: ask first). |
 | `void ShowSelectMenu()` | The game's Select menu (continue, save and quit), as the Select button opens it. |
 
-**Types used here:** [DebugOverlay](DebugOverlay), [FileSelectScreen](FileSelectScreen), [GameOverScreen](GameOverScreen), [HudDrawings](HudDrawings), [Inspector](Inspector), [ModScreens](ModScreens), [Notifications](Notifications), [TitleScreen](TitleScreen)
+**Types used here:** [DebugOverlay](DebugOverlay), [FileSelectScreen](FileSelectScreen), [GameOverScreen](GameOverScreen), [HudDrawings](HudDrawings), [Inspector](Inspector), [ModScreens](ModScreens), [Notifications](Notifications), [PlayerFiles](PlayerFiles), [TitleScreen](TitleScreen)

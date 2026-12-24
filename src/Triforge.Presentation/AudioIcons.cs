@@ -58,14 +58,19 @@ internal static class AudioIcons
 
     private static Texture2D s_speaker, s_note;
 
+    /// <summary>The height taken in the corner by what was drawn last, in game pixels (0: nothing).</summary>
+    public static int Height { get; private set; }
+
     /// <param name="top">game pixels taken at the top of the corner by another overlay (FPS counter)</param>
     public static void Draw(SpriteBatch batch, GraphicsDevice device, Rectangle picture, int snesWidth, int top = 0, int speed = 1)
     {
+        Height = 0;
         if (!GameHost.PortAdditions)
             return;
         var cfg = Config.Instance;
         if (cfg.Music && cfg.SoundEffects && speed <= 1)
             return;
+        Height = Size + Gap;
         s_speaker ??= Build(device, kSpeaker);
         s_note ??= Build(device, kNote);
 

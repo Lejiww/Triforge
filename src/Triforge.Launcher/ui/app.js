@@ -198,7 +198,8 @@ function modal(bg) {
 function focusKey(el) {
   if (!el || el === document.body || !el.getAttribute) return null;
   if (el.id) return '#' + CSS.escape(el.id);
-  const data = [...el.attributes].filter(a => a.name.startsWith('data-') && a.name !== 'data-tip' && a.name !== 'data-mounted');
+  // (a case of a pair, data-sv: the one in use has nothing left to do, it is still the same case)
+  const data = [...el.attributes].filter(a => a.name.startsWith('data-') && a.name !== 'data-tip' && a.name !== 'data-mounted' && !(a.name === 'data-act' && el.dataset.sv));
   if (!data.length) return null;
   return el.tagName.toLowerCase() + data.map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
 }
@@ -350,13 +351,17 @@ Bridge.on((evt, data) => { if (evt === 'rom.progress' && romDlg) romDlg.progress
 // Play with several game data: which one (the profile's last one chosen first). Resolves its SHA-1, or null.
 function startMenu(p) {
   const roms = S.data.roms;
-  let sel = (p.rom && roms.find(r => r.sha1 === p.rom.sha1) || roms[0]).sha1;
+  return pickOne({ title: 'Which game?', text: `“${p.name}”`, go: `${I.play} Play`, sel: (p.rom && roms.find(r => r.sha1 === p.rom.sha1) || roms[0]).sha1,
+    items: roms.map(r => ({ id: r.sha1, name: r.name, note: dataKind(r) })) });
+}
+// One of several things (items: id, name, note), the one at sel first: its id, null when cancelled.
+function pickOne({ title, text, items, sel, go }) {
   return new Promise(resolve => {
     const bg = document.createElement('div');
     bg.className = 'dlg-bg';
-    const list = () => roms.map(r => `<button data-r="${esc(r.sha1)}" class="${r.sha1 === sel ? 'on' : ''}"><span>${esc(r.name)}</span><span class="muted">${esc(dataKind(r))}</span></button>`).join('');
-    bg.innerHTML = `<div class="dlg romdlg"><h2>Which game?</h2><p>“${esc(p.name)}”</p><div class="list">${list()}</div>
-      <div class="btns"><button class="btn" data-cancel="1">Cancel</button><button class="btn gold" data-go1="1">${I.play} Play</button></div></div>`;
+    const list = () => items.map(r => `<button data-r="${esc(r.id)}" class="${r.id === sel ? 'on' : ''}"><span>${esc(r.name)}</span><span class="muted">${esc(r.note || '')}</span></button>`).join('');
+    bg.innerHTML = `<div class="dlg romdlg"><h2>${esc(title)}</h2><p>${esc(text)}</p><div class="list">${list()}</div>
+      <div class="btns"><button class="btn" data-cancel="1">Cancel</button><button class="btn gold" data-go1="1">${go}</button></div></div>`;
     let release = () => {};
     const done = v => { bg.remove(); document.removeEventListener('keydown', key, true); release(); resolve(v); };
     const key = e => {
@@ -364,8 +369,8 @@ function startMenu(p) {
       if (e.key === 'Enter' && !e.target.closest('[data-cancel]')) { e.preventDefault(); done(sel); }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
-        const i = roms.findIndex(r => r.sha1 === sel), n = roms.length;
-        sel = roms[(i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].sha1;
+        const i = items.findIndex(r => r.id === sel), n = items.length;
+        sel = items[(i + (e.key === 'ArrowDown' ? 1 : n - 1)) % n].id;
         bg.querySelector('.list').innerHTML = list();
       }
     };
@@ -603,6 +608,7 @@ async function onbStart(args) {
       <div class="onb-hint"><span class="n">2</span><div>Each profile chooses which game data it plays, next to its <b>Play</b> button.</div></div>` });
   document.body.classList.add('showdata');
   setTimeout(() => document.body.classList.remove('showdata'), 4000);
+  takeFiles();   // (one opened with Triforge before there was any game data)
 }
 Bridge.on((evt, data) => { if (evt === 'rom.progress') onbProgress(data.f, data.step); });
 Bridge.on((evt, data) => { if (evt === 'state' && data && data.profiles) { S.keepScroll = true; setState(data); } });   // (a title filmed behind the page)
@@ -1088,7 +1094,7 @@ function choiceRow(label, help, key, choices) {
     <div class="seg" role="group" aria-label="${esc(label)}">${choices.map(([v, t]) => `<button data-act="lset" data-k="${key}" data-v="${esc(v)}" aria-pressed="${String(L[key]) === String(v)}" class="${String(L[key]) === String(v) ? 'on' : ''}">${esc(t)}</button>`).join('')}</div></div>`;
 }
 function toggleRow(label, help, key) {
-  return `<div class="lrow"><div><div class="lt">${esc(label)}</div><small>${esc(help)}</small></div><div class="seg2" role="group" aria-label="${esc(label)}">${[false, true].map(v => `<button class="${!!S.data.launcher[key] === v ? 'on' : ''}" aria-pressed="${!!S.data.launcher[key] === v}" data-sv="${v}" ${!!S.data.launcher[key] !== v ? `data-act="lset" data-k="${key}"` : ''}>${v ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
+  return `<div class="lrow"><div><div class="lt">${esc(label)}</div><small>${esc(help)}</small></div><div class="seg2" role="group" aria-label="${esc(label)}">${[false, true].map(v => `<button class="${!!S.data.launcher[key] === v ? 'on' : ''}" aria-pressed="${!!S.data.launcher[key] === v}" data-sv="${v}" data-k="${key}" ${!!S.data.launcher[key] !== v ? 'data-act="lset"' : ''}>${v ? 'On' : 'Off'}</button>`).join('')}</div></div>`;
 }
 function launcherSettings() {
   const L = S.data.launcher;
@@ -1171,7 +1177,7 @@ function optionsOf(p) {
     if (s.group !== group) { group = s.group; if (group) rows += `<div class="ogroup">${esc(group)}</div>`; }
     const changed = s.original >= 0 && s.current !== s.original;
     const ctl = isToggle(s)
-      ? `<div class="seg2" role="group" aria-label="${esc(s.label)}">${[0, 1].map(v => `<button class="${s.current === v ? 'on' : ''}" aria-pressed="${s.current === v}" data-sv="${v}" ${s.current !== v ? `data-act="optToggle" data-k="${esc(s.key)}"` : ''}>${esc(s.choices[v] || (v ? 'On' : 'Off'))}</button>`).join('')}</div>`
+      ? `<div class="seg2" role="group" aria-label="${esc(s.label)}">${[0, 1].map(v => `<button class="${s.current === v ? 'on' : ''}" aria-pressed="${s.current === v}" data-sv="${v}" data-k="${esc(s.key)}" ${s.current !== v ? 'data-act="optToggle"' : ''}>${esc(s.choices[v] || (v ? 'On' : 'Off'))}</button>`).join('')}</div>`
       : `<div class="stepper" role="group" aria-label="${esc(s.label)}"><button data-act="optStep" data-k="${esc(s.key)}" data-d="-1" aria-label="${esc(s.label)}: previous choice" ${s.current <= 0 ? 'disabled' : ''}>◂</button>
           <span aria-live="polite">${esc(s.choices[s.current])}</span><button data-act="optStep" data-k="${esc(s.key)}" data-d="1" aria-label="${esc(s.label)}: next choice" ${s.current >= s.choices.length - 1 ? 'disabled' : ''}>▸</button></div>`;
     rows += `<div class="orow ${sel.key === s.key ? 'sel' : ''}" data-act="optSel" data-k="${esc(s.key)}"><span>${esc(s.label)}${changed ? '<i class="dot" title="Not the original game\'s"></i>' : ''}${s.restart ? '<i class="rs">next start</i>' : ''}</span>${ctl}</div>`;
@@ -1499,6 +1505,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && (S.menuOpen || S.dataMenu || S.moreOpen) && !document.querySelector('.dlg-bg')) { S.menuOpen = S.dataMenu = S.moreOpen = false; S.keepScroll = true; render(); }
 });
 
+// an option reached by the keys or the controller is the one explained beside, as one clicked
+document.addEventListener('focusin', e => {
+  const row = !onPhone() && e.target.closest('.orow');
+  if (row && !row.classList.contains('sel') && (document.documentElement.classList.contains('pad') || e.target.matches(':focus-visible'))) ACTS.optSel(row);
+});
+
 // the notes: kept as they are typed (a moment after the last key)
 let notesTimer = 0;
 document.addEventListener('input', e => {
@@ -1574,26 +1586,89 @@ document.addEventListener('drop', async e => {
     onbStart({ data: b64(new Uint8Array(await f.arrayBuffer())) });
     return;
   }
-  const files = [...(e.dataTransfer?.files || [])].filter(f => f.name.toLowerCase().endsWith('.tfmod'));
-  if (!files.length) { toast('Only .tfmod files can be added.', true); return; }
+  const isMod = f => f.name.toLowerCase().endsWith('.tfmod');
+  const files = [...(e.dataTransfer?.files || [])], mods = files.filter(isMod), others = files.filter(f => !isMod(f));
   const all = { added: [], asked: [], problems: [] };
-  for (const f of files) {
+  for (const f of mods) {
     if (f.size > 200 * 1024 * 1024) { all.problems.push(`${f.name}: this file is too big to be a mod.`); continue; }
-    const token = Math.random().toString(36).slice(2);
-    const CH = 2 * 1024 * 1024;
     try {
-      let r = null;
-      for (let at = 0; at < f.size || at === 0; at += CH) {
-        const part = new Uint8Array(await f.slice(at, at + CH).arrayBuffer());
-        const last = at + CH >= f.size;
-        toast(`Adding ${f.name}… ${Math.min(100, Math.round((at + part.length) / Math.max(1, f.size) * 100))}%`);
-        r = await Bridge.call('library.drop', { token, name: f.name, data: b64(part), last });
-        if (last) break;
-      }
+      const r = await sendFile('library.drop', f, true);
       if (r) { all.added.push(...r.added); all.asked.push(...(r.asked || [])); all.problems.push(...r.problems); }
     } catch (err) { all.problems.push(`${f.name}: ${err.message}`); }
   }
-  afterAdd(all);
+  if (mods.length) await afterAdd(all);
+  // the others are for a mod: which profile plays them is asked below
+  for (const f of others) {
+    if (f.size > 64 * 1024 * 1024) { toast(`${f.name} is too big.`, true); continue; }
+    try { await sendFile('files.drop', f, false); }
+    catch (err) { toast(`${f.name}: ${err.message}`, true); }
+  }
+  if (others.length) takeFiles();
+});
+// A file's bytes to the program, piece by piece; what it answers to the last one.
+async function sendFile(what, f, said) {
+  const token = Math.random().toString(36).slice(2), CH = 2 * 1024 * 1024;
+  for (let at = 0; ; at += CH) {
+    const part = new Uint8Array(await f.slice(at, at + CH).arrayBuffer()), last = at + CH >= f.size;
+    if (said) toast(`Adding ${f.name}… ${Math.min(100, Math.round((at + part.length) / Math.max(1, f.size) * 100))}%`);
+    const r = await Bridge.call(what, { token, name: f.name, data: b64(part), last });
+    if (last) return r;
+  }
+}
+
+// ------------------------------------------------------------------ files for the mods (a seed, settings...)
+// Dropped here, or opened with Triforge from outside: they go to a profile whose mods open them, and the game shows them.
+let takingFiles = false, moreFiles = false;
+async function takeFiles() {
+  if (!S.data) return;
+  moreFiles = true;
+  if (takingFiles) return;   // (others come while these are asked about: after them)
+  takingFiles = true;
+  try { while (moreFiles) { moreFiles = false; await takeOnce(); } }
+  catch (err) { toast(err.message, true); }
+  finally { takingFiles = false; }
+}
+async function takeOnce() {
+  const all = await Bridge.call('files.waiting') || [], rom = all.find(f => f.rom);
+  if (rom && !(S.onb && S.onb.phase === 'busy')) {   // the game itself: a game data to add
+    const p = profileById(S.data.selected);
+    S.onbOpen = !firstRun();
+    await onbStart({ file: rom.rom, profile: p && !p.rom ? p.id : '' });   // (a profile keeps the one it plays)
+    await Bridge.call('files.forget', { keys: all.filter(f => f.rom).map(f => f.key) });
+    moreFiles = !S.onb;
+    return;
+  }
+  if (firstRun()) return;   // (the first game data first: the others are asked about once it is there)
+  const mods = all.filter(f => f.mod), files = all.filter(f => !f.mod);
+  if (mods.length) { const r = await run('files.mods', { keys: mods.map(f => f.key) }); if (r) await afterAdd(r); }
+  if (!files.length) return;
+  const forget = () => Bridge.call('files.forget', { keys: files.map(f => f.key) });
+  const named = files.length === 1 ? `“${files[0].name}”` : `these ${files.length} files`;
+  const may = files[0].profiles.filter(p => files.every(f => f.profiles.some(q => q.id === p.id)));
+  if (!may.length) {
+    await forget();
+    await ask({ title: `No profile opens ${named}`, text: 'None of your profiles has a mod for this kind of file. Add the mod it was made for to a profile, then open the file again.', buttons: ['OK'], main: 0 });
+    return;
+  }
+  const playing = S.data.playing, give = async id => { for (const f of files) await Bridge.call('files.give', { key: f.key, profile: id }); };
+  if (playing) {
+    if (may.some(p => p.id === playing)) { await give(playing); toast(`Given to the game: ${files.map(f => f.name).join(', ')}`); return; }
+    await forget();
+    await ask({ title: `The profile being played does not open ${named}`, text: `Close the game, then open the file again with ${may.map(p => p.name).join(' or ')}.`, buttons: ['OK'], main: 0 });
+    return;
+  }
+  const first = (may.find(p => p.id === S.data.selected) || may[0]).id;
+  const text = `The game starts${may.length > 1 ? '' : ` with the profile ${may[0].name}`} and shows ${files.length > 1 ? 'them' : 'it'}.`;
+  const id = may.length > 1
+    ? await pickOne({ title: `Open ${named}?`, text: `${text} With which profile?`, go: `${I.play} Play`, sel: first, items: may.map(p => ({ id: p.id, name: p.name, note: p.mods.join(', ') })) })
+    : await ask({ title: `Open ${named}?`, text, buttons: ['Cancel', 'Play'], main: 1 }) === 1 ? first : null;
+  if (!id) { await forget(); return; }
+  await give(id);
+  await ACTS.play({ dataset: { p: id } });
+}
+Bridge.on((evt, names) => {
+  if (evt === 'files') takeFiles();
+  if (evt === 'files.given') toast(`Given to the game: ${names.join(', ')}`);
 });
 document.addEventListener('input', e => {
   const id = e.target.id;
@@ -1724,7 +1799,7 @@ function ready(root) {
   if (rest > 0) await new Promise(r => setTimeout(r, rest));
   const sp = document.getElementById('splash');
   sp.classList.add('gone');
-  setTimeout(() => sp.remove(), 700);
+  setTimeout(() => { sp.remove(); takeFiles(); }, 700);
   setTimeout(() => Bridge.call('rendered', { page: S.page, profiles: data ? data.profiles.length : -1, cards: document.querySelectorAll('.pcard').length,
     font: document.fonts.check('14px Nunito') && document.fonts.check('20px Fraunces'), logo: !!document.querySelector('.nlogo')?.naturalWidth,
     icons: [...document.querySelectorAll('.row-ic img')].filter(i => i.naturalWidth > 0).length }), 1500);

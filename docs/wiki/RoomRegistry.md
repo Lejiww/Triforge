@@ -17,6 +17,7 @@ The dungeon rooms: read any of the game's, change them, and add new ones. The ga
 |---|---|
 | `IEnumerable<Room> Changed { get; }` | Room ids changed or added by mods. |
 | `RoomChecks Checks { get; }` | The rooms as the engine keeps them: door slots, frames, test arrivals. |
+| `double DarkRoomLight { get; set; }` | How much is seen of a dark room without a torch lit nor the lamp's light: 0 nothing (the game) .. 1 as in any other room. It holds from the next room Link comes into, or the next torch lit or gone out in this one. |
 | `RoomId FirstFreeRoom { get; }` | The first id a mod's new room may take. |
 | `int GameCount { get; }` | How many rooms the game has (0x000-0x127). |
 | `Room this[RoomId id] { get; }` | A room: one of the game's by its name (`Game.World.Rooms[RoomId.LinksHouse]`), or a mod's own ([RoomRegistry.NewId](RoomRegistry)). |

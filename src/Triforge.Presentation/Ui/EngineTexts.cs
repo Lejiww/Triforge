@@ -416,6 +416,23 @@ internal static class EngineTexts
     public static readonly EngineText ModMenuEmpty = Add("modmenu.empty", "This menu is empty.", "a mod's menu");
     public static readonly EngineText ModMenuOk = Add("modmenu.ok", "OK", "a mod's menu: an action line");
 
+    // the player's files: one to choose, one to keep somewhere
+    public static readonly EngineText FilesHome = Add("files.home", "Home", "the player's files: their own folder");
+    public static readonly EngineText FilesDownloads = Add("files.downloads", "Downloads", "the player's files: a folder");
+    public static readonly EngineText FilesDesktop = Add("files.desktop", "Desktop", "the player's files: a folder");
+    public static readonly EngineText FilesDocuments = Add("files.documents", "Documents", "the player's files: a folder");
+    public static readonly EngineText FilesPlaces = Add("files.places", "Places", "the player's files: the list of folders to start from");
+    public static readonly EngineText FilesUp = Add("files.up", "The folder above", "the player's files: a row");
+    public static readonly EngineText FilesSaveHere = Add("files.savehere", "Save here", "the player's files: the row that keeps the file in this folder");
+    public static readonly EngineText FilesNone = Add("files.none", "No {0} file here.", "the player's files ({0}: the kinds asked for)");
+    public static readonly EngineText FilesClosed = Add("files.closed", "This folder cannot be opened.", "the player's files");
+    public static readonly EngineText FilesTooBig = Add("files.toobig", "This file is too big.", "the player's files");
+    public static readonly EngineText FilesNotKept = Add("files.notkept", "The file could not be written here.", "the player's files");
+    public static readonly EngineText FilesNoTaker = Add("files.notaker", "No mod opens this file", "a file given to the game that no mod takes: the card's title");
+    public static readonly EngineText FilesUnread = Add("files.unread", "This file could not be read", "a file given to the game: the card's title");
+    public static readonly EngineText HintAbove = Add("hints.above", "Folder above", "the keys' help");
+    public static readonly EngineText HintPlaces = Add("hints.places", "Places", "the keys' help");
+
     // a game file saved with other mods
     public static readonly EngineText SaveModsTitle = Add("savemods.title", "Game file {0}: other mods", "a game file saved with other mods ({0}: the file)");
     public static readonly EngineText SaveModsIntro = Add("savemods.intro", "This game file was saved with other mods than the ones installed now.", "a game file saved with other mods");

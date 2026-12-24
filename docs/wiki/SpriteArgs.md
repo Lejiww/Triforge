@@ -9,7 +9,7 @@ public struct SpriteArgs : IEquatable<SpriteArgs>
 
 A sprite (gone already when Removed: its type and kind are still told), and for damage how many hit points it lost. `Sprite`: The sprite. `Amount`: For damage: the hit points lost.
 
-**Reached with** `Game.Events.Sprites.Damaged[...]`, `Game.Events.Sprites.Died[...]`, `Game.Events.Sprites.Removed[...]`
+**Reached with** `Game.Events.Player.ShieldStopped[...]`, `Game.Events.Sprites.Damaged[...]`, `Game.Events.Sprites.Died[...]`
 
 **Constructors**
 

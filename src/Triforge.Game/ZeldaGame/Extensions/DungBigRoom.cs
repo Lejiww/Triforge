@@ -434,7 +434,7 @@ public static class DungBigRoom
             {
                 if (lit != 0)
                     TS_copy = 0;
-                overworld_fixed_color_plusminus = Dungeon.kLitTorchesColorPlus[Math.Min(lit, 3)];
+                overworld_fixed_color_plusminus = Dungeon.RoomDarkness(Math.Min(lit, 3));
                 submodule_index = 10;
                 subsubmodule_index = 0;
             }

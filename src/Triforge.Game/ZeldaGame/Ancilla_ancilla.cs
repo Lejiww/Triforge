@@ -102,7 +102,7 @@ public static partial class Ancilla
     public static void Medallion_CheckSpriteDamage(int k)  // 86ec5c
     {
         tmp_counter = ancilla_type[k];
-        for (int j = 15; j >= 0; j--)
+        for (int j = ExtSpriteSlots.Last; j >= 0; j--)   // port: the mods' sprites in the extra slots too (15 with none)
         {
             if (sprite_state[j] >= 9 && (sprite_ignore_projectile[j] | sprite_pause[j]) == 0)
             {
@@ -149,7 +149,7 @@ public static partial class Ancilla
 
     public static void Bomb_CheckSpriteDamage(int k)  // 888287
     {
-        for (int j = 15; j >= 0; j--)
+        for (int j = ExtSpriteSlots.Last; j >= 0; j--)   // port: the mods' sprites in the extra slots too (15 with none)
         {
             if (((j ^ frame_counter) & 3 | sprite_hit_timer[j] | sprite_ignore_projectile[j]) != 0)
                 continue;
@@ -1120,13 +1120,14 @@ public static partial class Ancilla
         int k = Ancilla_AddAncilla(a, y);
         if (k < 0)
             return;
-        if (link_item_bombs == 0)
+        bool endless = (GameHost.Items.Endless & 2) != 0;   // port: Game.ItemFunctions
+        if (link_item_bombs == 0 && !endless)
         {
             ancilla_type[k] = 0;
             return;
         }
 
-        if (--link_item_bombs == 0)
+        if (!endless && --link_item_bombs == 0)
             Hud.Hud_RefreshIcon();
 
         ancilla_R[k] = 0;
@@ -3467,8 +3468,10 @@ public static partial class Ancilla
     public static void Powder_ApplyDamageToSprites(int k)  // 88bb58
     {
         byte a;
-        for (int j = 15; j >= 0; j--)
+        for (int j = ExtSpriteSlots.Last; j >= 0; j--)   // port: the mods' sprites in the extra slots too (15 with none)
         {
+            if (j >= ExtSpriteSlots.First && sprite_ignore_projectile[j] != 0)
+                continue;   // port: a mod's person or thing, which nothing strikes
             if (((frame_counter ^ j) & 3) != 0 || sprite_state[j] != 9 || (sprite_bump_damage[j] & 0x20) != 0)
                 continue;
             SpriteHitBox hb = default;
@@ -3928,7 +3931,7 @@ public static partial class Ancilla
         Ancilla_PrepOamCoord(k, out pt);
         int oam = Oam.GetOamCurPtr();
         int j = (ancilla_item_to_link[k] - 1) * 4;
-        if (j < 0)
+        if (j < 0 || GameHost.World.FlashesOff)   // port: the sword without its light
             return;
 
         for (int i = 0; i < 4; i++, j++, oam += 4)
@@ -4911,7 +4914,7 @@ public static partial class Ancilla
             if (--ancilla_aux_timer[k] == 0)
             {
                 ancilla_aux_timer[k] = 1;
-                byte r0 = kCaneSpark_Magic[link_magic_consumption];
+                byte r0 = (GameHost.Items.ByrnaDepletion ?? kCaneSpark_Magic)[link_magic_consumption];   // port: Game.ItemFunctions
                 if (ExtStats.On)   // port: Link's counters past the game's limits (mods)
                 {
                     if (ExtStats.Magic == 0 || ExtStats.Magic < r0)

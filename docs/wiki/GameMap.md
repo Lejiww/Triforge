@@ -15,10 +15,12 @@ The game's own map of the world (X outdoors), for a mod's marks on it: whether i
 
 | Member | What it does |
 |---|---|
+| `Func<DungeonId, ModImage> BossPicture { get; set; }` | The picture of a dungeon's boss beside his floor on the dungeon's map, asked while it shows (Link has the compass and the boss is not beaten); null, or an answer of null: the game's blinking skull. |
 | `bool IsDarkWorld { get; }` | The Dark World's map is the one shown. |
 | `bool IsOpen { get; }` | The map is on the screen (from its fade in to its fade out). |
 | `bool IsShown { get; }` | The world's map is the screen: X's (with its fades in and out) or the flute's, where Link picks where the bird takes him. Seen from above the clouds: nothing of the weather falls on it. |
 | `MapLook Look { get; }` | How the Real world map looks now (its night, sky, snow, autumn), set by a mod while it shows. |
+| `Func<bool, IEnumerable<MapMark>> MarksNow { get; set; }` | The marks a world's map shows, asked each time it is drawn (true: the Dark World's; up to 7), whatever the step of the story; null, or an answer of null: those of the story ([GameMap.Marks](GameMap)). |
 | `int Scale { get; }` | World pixels a pixel of the map's own picture stands for (the map shows the world at 1 / 16). |
 | `IReadOnlyList<AreaId> Whirlpools { get; }` | The areas that have a whirlpool, in the game's order. |
 
@@ -54,6 +56,7 @@ The game's own map of the world (X outdoors), for a mod's marks on it: whether i
 | `void SetPlaceNames(bool darkWorld, IEnumerable<MapPlaceName> names)` | The places' names of a world on the world map. |
 | `void SetPyramidLanding(AreaId area, int tileX, int tileY)` | Where Link lands when he falls from the pyramid's top (Ganon's bat) - as a flute's place. |
 | `void SetWhirlpool(AreaId from, AreaId to, int tileX, int tileY)` | The whirlpool of area `from` takes Link to tile (x, y) of area `to`. An area with no whirlpool yet gets one in the list (its sprite placed on the map: [Area.AddSprite](Area)). |
+| `bool TakeWhirlpool(AreaId to, int x, int y)` | A whirlpool swallows Link here and now (outdoors, in play) and leaves him at (x, y), world pixels, of area `to`, in either world: in the water he swims (with the flippers), on a bank he stands. The passage is the game's own (the whirl's sound, all blue, the other place). What whirlpools do when he touches them: [WorldEvents.WhirlpoolEntering](EventHub.WorldEvents). False: not now (indoors, a text, a transition). |
 | `(AreaId, int, int)? WhirlpoolDestination(AreaId from)` | Where the whirlpool of an area leads (the area and Link's place, world pixels), or null when it has none. |
 
-**Types used here:** [AreaId](AreaId), [MapLook](MapLook), [MapMark](MapMark), [MapPlaceName](MapPlaceName), [ModImage](ModImage)
+**Types used here:** [AreaId](AreaId), [DungeonId](DungeonId), [MapLook](MapLook), [MapMark](MapMark), [MapPlaceName](MapPlaceName), [ModImage](ModImage)

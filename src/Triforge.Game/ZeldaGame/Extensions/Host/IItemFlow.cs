@@ -13,8 +13,9 @@ public interface IItemFlow
     /// </summary>
     int PickUpItem(int k);
 
-    /// <summary>A heart piece's or heart container's sprite <paramref name="k"/> just drawn: true when the item it gives
-    /// is drawn in its place (the game's look hidden, its shadow kept).</summary>
+    /// <summary>The sprite <paramref name="k"/> of an item lying there (a heart piece or container, a key, the library's book, the
+    /// mushroom, the witch's powder, what the catfish and King Zora throw) just drawn: true when the item it gives is drawn
+    /// in its place (the game's look hidden, its shadow kept).</summary>
     bool DrawsItemLook(int k);
 
     /// <summary>The picture held up in place of the heart (receipt 0x42 with nothing given, <see cref="HeldItem.ModPicture"/>), at screen (x, y).</summary>

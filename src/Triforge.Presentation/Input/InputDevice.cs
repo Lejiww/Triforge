@@ -30,6 +30,12 @@ internal static class InputDevice
     private static int s_prevScripted;
     private static bool s_primed;
 
+    /// <summary>A test run's mouse, instead of the system's (null: the system's).</summary>
+    internal static Func<MouseState> ScriptedMouse { get; set; }
+
+    /// <summary>The controller used last (its number, 0-3).</summary>
+    public static int PadInUse { get; private set; }
+
     /// <summary>The style the key help is drawn in now.</summary>
     public static GlyphStyle Style
     {
@@ -64,10 +70,10 @@ internal static class InputDevice
     /// </summary>
     public static void Poll(bool active, int scripted)
     {
-        if (!active)
+        if (!active && ScriptedMouse == null)
             return;
         var kb = Keyboard.GetState();
-        var mouse = Mouse.GetState();
+        var mouse = ScriptedMouse?.Invoke() ?? Mouse.GetState();
         if (!s_primed)
         {
             s_primed = true;
@@ -89,6 +95,7 @@ internal static class InputDevice
             var gp = GamePad.GetState(p);
             if (gp.IsConnected && Used(gp))
             {
+                PadInUse = p;
                 s_style = StyleOf(GamePad.GetCapabilities(p).DisplayName);
                 break;
             }
@@ -124,7 +131,10 @@ internal static class InputDevice
             {
                 var c = GamePad.GetCapabilities(p);
                 if (c.IsConnected)
+                {
+                    PadInUse = p;
                     return StyleOf(c.DisplayName);
+                }
             }
         }
         catch (Exception) { }   // no controller support (a tool without a window)

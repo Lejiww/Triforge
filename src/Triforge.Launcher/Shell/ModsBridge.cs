@@ -268,12 +268,15 @@ internal static class ModsBridge
     /// those the player already said yes to are added at once; the others wait for the player's answer
     /// (<see cref="Confirm"/>). What was added, what is asked, the problems.
     /// </summary>
-    public static object Offer(IEnumerable<string> files, bool temp)
+    public static object Offer(IEnumerable<string> files, bool temp) => Offer(files.Select(f => (f, temp)));
+
+    /// <summary>The same, some of them temporary: those go once they are added or refused.</summary>
+    public static object Offer(IEnumerable<(string File, bool Temporary)> files)
     {
         var added = new List<object>();
         var asked = new List<object>();
         var problems = new List<string>();
-        foreach (string f in files)
+        foreach (var (f, temp) in files)
         {
             bool held = false;
             try
@@ -349,6 +352,9 @@ internal static class ModsBridge
         return name.StartsWith("triforge-drop-", StringComparison.Ordinal) && name.Length > 47 ? name[47..] : name;
     }
 
+    /// <summary>A temporary file's name, which <see cref="Shown"/> knows.</summary>
+    public static string Temporary(string name) => $"triforge-drop-{Guid.NewGuid():N}-{string.Concat(name.Select(c => Path.GetInvalidFileNameChars().Contains(c) ? '_' : c))}";
+
     private static void Delete(string file)
     {
         try { File.Delete(file); }
@@ -361,9 +367,18 @@ internal static class ModsBridge
     /// </summary>
     public static object Drop(JsonObject a)
     {
-        string token = a["token"]?.GetValue<string>() ?? "", name = Path.GetFileName(a["name"]?.GetValue<string>() ?? "");
-        if (token.Length == 0 || !name.EndsWith(".tfmod", StringComparison.OrdinalIgnoreCase))
+        string name = Path.GetFileName(a["name"]?.GetValue<string>() ?? "");
+        if (!name.EndsWith(".tfmod", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException($"{name} is not a .tfmod.");
+        return Received(a, Net.MaxPackage) is { } file ? Offer(new[] { file }, temp: true) : null;
+    }
+
+    /// <summary>A piece of a file dropped on the window; the file (a temporary one) once its last piece is there, null before.</summary>
+    public static string Received(JsonObject a, long most)
+    {
+        string token = a["token"]?.GetValue<string>() ?? "", name = Path.GetFileName(a["name"]?.GetValue<string>() ?? "");
+        if (token.Length == 0 || name.Length == 0)
+            throw new InvalidOperationException("This file could not be read.");
         byte[] bytes;
         try { bytes = Convert.FromBase64String(a["data"]?.GetValue<string>() ?? ""); }
         catch (FormatException) { throw new InvalidDataException($"{name} could not be read."); }
@@ -382,8 +397,8 @@ internal static class ModsBridge
         bool last = a["last"]?.GetValue<bool>() == true;
         try
         {
-            if (drop.Bytes > Net.MaxPackage)
-                throw new InvalidDataException($"{name} is too big to be a mod.");
+            if (drop.Bytes > most)
+                throw new InvalidDataException($"{name} is too big.");
             using (var fs = new FileStream(drop.Path, FileMode.Append, FileAccess.Write))
                 fs.Write(bytes);
         }
@@ -398,9 +413,9 @@ internal static class ModsBridge
             return null;
         lock (s_drops)
             s_drops.Remove(token);
-        string named = Path.Combine(Path.GetDirectoryName(drop.Path)!, $"triforge-drop-{Guid.NewGuid():N}-{name}");
+        string named = Path.Combine(Path.GetDirectoryName(drop.Path)!, Temporary(name));
         File.Move(drop.Path, named);
-        return Offer(new[] { named }, temp: true);
+        return named;
     }
 
     // ------------------------------------------------------------------ into profiles

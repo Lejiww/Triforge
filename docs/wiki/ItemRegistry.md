@@ -40,8 +40,11 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 |---|---|
 | `ModImage DigitIcon(int digit)` | A digit of the HUD's counters (rupees, bombs, arrows, keys), 0-9. 8 x 8. |
 | `IEnumerator<Item> GetEnumerator()` | The Y items, then the equipment. |
+| `ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false)` | One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8. `color`: Its color. `full`: Whole; else empty. `fromGameData`: In the colors of the game's own data, whatever the screen shows now. |
 | `string HeldPictureOf(ReceiptId item)` | The picture file of an item set with [ItemRegistry.SetHeldPicture](ItemRegistry), or null. |
+| `ModImage MenuIcon(MenuPicture picture)` | One of the item menu's pictures that are no item's (16 x 16), drawn from the game's own data whatever the screen shows now (the file select, a mod's screen before play). |
 | `ModImage ReceiptIcon(ReceiptId receipt)` | A game item as Link holds it up when he gets it (as ItemGivingArgs.Item: a small key, a big key, a map, a compass...), 16 x 16 or 8 x 16, in the sprites' colors now. Decoded from the game's data (ItemReceipt's graphics), the game's own buffers untouched. Swords and shields, held up from graphics of their own, are not drawn. |
+| `ModImage ReceiptIcon(ReceiptId receipt, bool fromGameData)` | `receipt`: The item. `fromGameData`: In the colors of the game's own data, whatever the screen shows now (the file select, a mod's screen before play). |
 | `void ResetGift(SpriteId giver, ReceiptId gift)` | The game's gift of that person again. |
 | `void ResetGiftsAndPictures()` | Every gift and held picture back to the game's. |
 | `void ResetHeldPicture(ReceiptId item)` | The game's picture of the item again. |
@@ -49,4 +52,4 @@ Link's items and equipment ([Game.Items](Game)), by kind or by name.
 | `void SetGift(SpriteId giver, ReceiptId gift, ReceiptId instead)` | What a person (or any sprite: the old man, the smithy, the shop's potion...) gives Link instead of one of the game's gifts: when the sprite of type `giver` hands `gift` over, Link receives `instead`. Chests are not gifts (their content: the room's [RoomChest](RoomChest)). |
 | `void SetHeldPicture(ReceiptId item, string path)` | The picture Link holds up when he receives one of the game's items, a picture file given by its full path (a mod's: [ModContext.PathOf](ModContext); PNG, any size, drawn 16 pixels high in true colors). For every game file. |
 
-**Types used here:** [Bottle](Bottle), [DungeonPrize](DungeonPrize), [Equipment](Equipment), [Inventory](Inventory), [Item](Item), [ItemFunctions](ItemFunctions), [ItemId](ItemId), [ItemLooks](ItemLooks), [ModImage](ModImage), [ModItemRegistry](ModItemRegistry), [ReceiptId](ReceiptId), [SpriteId](SpriteId)
+**Types used here:** [Bottle](Bottle), [DungeonPrize](DungeonPrize), [Equipment](Equipment), [HeartColor](HeartColor), [Inventory](Inventory), [Item](Item), [ItemFunctions](ItemFunctions), [ItemId](ItemId), [ItemLooks](ItemLooks), [MenuPicture](MenuPicture), [ModImage](ModImage), [ModItemRegistry](ModItemRegistry), [ReceiptId](ReceiptId), [SpriteId](SpriteId)

@@ -28,7 +28,7 @@ public sealed class HealAtHome : Mod
 }
 ```
 
-With no mod, the game stays the original, frame for frame. What mods add exists only for them.
+With no mod, the game plays as the original does. What mods add exists only for them.
 
 ## Start here
 

@@ -91,14 +91,15 @@ public enum PersonMove
 public sealed class Person
 {
     internal int Slot;
-    internal Person(int slot) => Slot = slot;
+    private readonly int _number;   // (the slot's next one is somebody else)
+    internal Person(int slot) { Slot = slot; _number = S.Number; }
     internal GamePeople.State S => Sprite.Data<GamePeople.State>();
 
     /// <summary>The sprite he is.</summary>
     public Sprite Sprite => ActorTable.At(Slot);
 
     /// <summary>He is still there (his place loaded, not removed).</summary>
-    public bool Exists => Sprite is { Exists: true, ModType: GamePeople.NpcType };   // (his slot freed: no sprite)
+    public bool Exists => Sprite is { Exists: true, ModType: GamePeople.NpcType } && S.Number == _number;   // (his slot freed: no sprite)
 
     /// <summary>Who he is (one of the game's people; with a look of one's own: <see cref="Look"/>).</summary>
     public PersonId Kind => (PersonId)S.Kind;
@@ -275,6 +276,7 @@ internal sealed partial class GamePeople
 
     private readonly Dictionary<Mod, NpcType> s_types = new();
     private readonly Dictionary<int, GameEvent> s_talk = new();
+    private int s_spawned;   // people put so far: each one's number
 
     /// <summary>
     /// Puts one of the game's people at a world position (the top left of his 16 x 16 body, his feet at y + 16), in
@@ -290,7 +292,7 @@ internal sealed partial class GamePeople
         }
         if (type.Spawn(x, y) is not { } s) return null;
         var st = s.Data<State>();
-        (st.Kind, st.Facing, st.HomeX, st.HomeY) = ((int)kind, (int)facing, x, y);
+        (st.Number, st.Kind, st.Facing, st.HomeX, st.HomeY) = (++s_spawned, (int)kind, (int)facing, x, y);
         s_talk.Remove(s.Slot);
         return new Person(s.Slot);
     }
@@ -318,7 +320,7 @@ internal sealed partial class GamePeople
     /// <summary>A person's state (kept with save states).</summary>
     public sealed class State
     {
-        public int Kind, Facing = (int)Api.Facing.Down, Move, HomeX, HomeY, ToX, ToY, Radius = 48, Timer, Step, OwnLook;
+        public int Number, Kind, Facing = (int)Api.Facing.Down, Move, HomeX, HomeY, ToX, ToY, Radius = 48, Timer, Step, OwnLook;
         public float Speed = 0.75f, Fx, Fy;
         public bool Walking, LookAtLink, Solid = true, Hop;
     }

@@ -22,8 +22,8 @@ public enum CreditsStyle
 /// <summary>
 /// The game's ending credits, changed piece by piece (for the whole ending replaced, see <see cref="GameStory.Ending"/>):
 /// the 16 scenes shown after the Triforce room (skipped or not), each scene's caption, and the staff roll that
-/// scrolls at the end. Letters: A-Z and space in every style, Big also 0-9 and '; {XXXX} puts a tilemap word of the
-/// game data as it is (its hex: a sign of its own). Each letter is the game's own (its tile in the style's colour, found
+/// scrolls at the end. Letters: A-Z, space and , ' - . ! ? : / in every style, Big also 0-9 and _ ( ) &amp; # +; {XXXX}
+/// puts a tilemap word of the game data as it is (its hex: a sign of its own). The signs the game's font lacks are drawn. Each letter is the game's own (its tile in the style's colour, found
 /// in the game data's kEnding_MapData, added to it when its credits never use it). Lines are 32 letters wide at most,
 /// centered. For every game file, until <see cref="Reset"/>.
 /// <para>SceneCount (the game's order): 0 the king's return, 1 the loyal sage, 2 Sahasrahla's homecoming, 3 vultures rule
@@ -66,15 +66,20 @@ public sealed partial class StoryCredits
     public bool IsSceneSkipped(CreditsScene scene) { CheckScene((int)scene); return s_skip[(int)scene]; }
 
     /// <summary>
-    /// Replaces a scene's caption: a line of small letters (Small2, as the game's) and a name in big letters below
-    /// (null or empty: none).
+    /// Replaces a scene's caption: a line of small letters (Small2, as the game's; a second one after a line feed, in
+    /// Small1, as the last scene's) and a name in big letters below (null or empty: none).
     /// </summary>
     public void SetCaption(CreditsScene scene, string title, string name = null)
     {
         CheckScene((int)scene);
         var blocks = new List<byte>();
         if (!string.IsNullOrEmpty(title))
-            AddBlock(blocks, 0x6260, Encode(title, CreditsStyle.Small2, false));
+        {
+            var two = title.Split('\n', 2);
+            AddBlock(blocks, 0x6260, Encode(two[0], CreditsStyle.Small2, false));
+            if (two.Length > 1 && two[1].Length > 0)
+                AddBlock(blocks, 0x62a0, Encode(two[1], CreditsStyle.Small1, false));
+        }
         if (!string.IsNullOrEmpty(name))
         {
             AddBlock(blocks, 0x62e0, Encode(name, CreditsStyle.Big, false));
@@ -106,6 +111,12 @@ public sealed partial class StoryCredits
         b.Add((byte)(len >> 8)); b.Add((byte)len);
         b.AddRange(letters.Take(n));
     }
+
+    /// <summary>The credits go four times as fast while this says so (asked at each frame); null (default): never.</summary>
+    public Func<bool> IsFast { get => ModHost.Story.CreditsFast; set => ModHost.Story.CreditsFast = value; }
+
+    /// <summary>The staff roll ends with the deaths in each dungeon, as the game's (default).</summary>
+    public bool TellsDeaths { get => ModHost.Story.CreditsTellDeaths; set => ModHost.Story.CreditsTellDeaths = value; }
 
     // ---------------------------------------------------------------- staff roll
 
@@ -210,6 +221,7 @@ public sealed partial class StoryCredits
         if (style != CreditsStyle.Big)
         {
             if (c is >= 'A' and <= 'Z') tile = letters[c - 'A'];
+            else tile = CreditsMarks.Small(c);
         }
         else
         {
@@ -217,6 +229,7 @@ public sealed partial class StoryCredits
             else if (c is >= '0' and <= '9') tile = DigitTile + c - '0';
             else if (c == '\'') tile = letters[52];
             if (tile >= 0 && bottom) tile += 0x10;
+            else if (tile < 0) tile = CreditsMarks.Big(c, bottom);
         }
         return tile < 0 ? -1 : 0x2000 | Palette(style) << 10 | tile;
     }
@@ -226,6 +239,8 @@ public sealed partial class StoryCredits
     {
         int pal = w >> 10 & 7, tile = w & 0x3ff;
         if ((w & 0xe000) != 0x2000) return null;
+        if (CreditsMarks.Of(tile) is { } mark)
+            return (mark.C, pal switch { 2 => CreditsStyle.Small1, 3 => CreditsStyle.Small2, 6 => CreditsStyle.Small3, _ => CreditsStyle.Big }, mark.Bottom);
         var letters = Letters;
         if (pal == 7)
         {
@@ -327,8 +342,11 @@ public sealed partial class StoryCredits
         return r;
     }
 
-    /// <summary>The scenes' captions of a game data: each its title (small letters) and name (big letters), "" none.</summary>
-    internal static (string Title, string Name)[] CaptionsOf(byte[] offs, byte[] data, byte[] map)
+    /// <summary>
+    /// The scenes' captions of a game data: each its title (small letters) and name (big letters), "" none; with the
+    /// title's second line after a line feed when <paramref name="second"/> asks it.
+    /// </summary>
+    internal static (string Title, string Name)[] CaptionsOf(byte[] offs, byte[] data, byte[] map, bool second = false)
     {
         var r = new (string, string)[16];
         for (int s = 0; s < 16; s++)
@@ -341,6 +359,7 @@ public sealed partial class StoryCredits
                 var (t, bottom) = Line(data.Skip(i + 4).Take(n).ToArray(), map);
                 if (t.StartsWith('#')) { if (!bottom && name.Length == 0) name = t[1..]; }
                 else if (t.Length > 0 && title.Length == 0) title = t.TrimStart('~', '^');
+                else if (second && t.Length > 0 && (data[i] << 8 | data[i + 1]) >> 5 == 0x62a0 >> 5) title += "\n" + t.TrimStart('~', '^');
                 i += 4 + n;
             }
             r[s] = (title, name);
@@ -388,11 +407,16 @@ public sealed partial class StoryCredits
         WriteRaw(lines);
     }
 
-    /// <summary>Every scene shown again (the captions and the staff roll stay as set: Game.Data.Assets.Restore).</summary>
+    /// <summary>Every scene's caption as it is now, in the notation of <see cref="SetCaption"/>.</summary>
+    public IReadOnlyList<(string Title, string Name)> Captions => CaptionsOf(GameData.Instance.Assets.Get("kEnding0_Offs"),
+        GameData.Instance.Assets.Get("kEnding0_Data"), GameData.Instance.Assets.Get("kEnding_MapData"), true);
+
+    /// <summary>Every scene shown again, the credits as the game's (the captions and the staff roll stay as set: Game.Data.Assets.Restore).</summary>
     public void Reset()
     {
         Array.Clear(s_skip);
         ModHost.Story.CreditsSkip = null;
+        (IsFast, TellsDeaths) = (null, true);
     }
 
     private void CheckScene(int scene)

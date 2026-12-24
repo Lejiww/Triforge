@@ -54,6 +54,42 @@ public sealed class UiPainter
     /// <summary>Window pixels per game pixel.</summary>
     public float GameScale => GameView.Height / (float)GameHeight;
 
+    /// <summary>
+    /// The top right corner left free over the game (window pixels): under the signs the game shows there itself (the time
+    /// played, the frames per second, the sound off, the game sped up) and beside the touch screen's buttons. What a mod keeps
+    /// in that corner is drawn left of this point and down from it.
+    /// </summary>
+    public Vector2 Corner
+    {
+        get
+        {
+            float px = GameView.Width / (float)GameWidth;
+            var free = Input.TouchPad.ClearCorner(GameView, (int)(56 * px), (int)(30 * px));
+            int counters = PerfCounter.ScreenHeight;
+            return new(free.Right - AudioIcons.Margin * px, free.Y + (AudioIcons.Margin + (counters != 0 ? counters + 2 : 0) + AudioIcons.Height) * px);
+        }
+    }
+
+    /// <summary>
+    /// How high what is drawn over the game must be to be tapped with a finger (window pixels), about the height of the
+    /// buttons drawn on the touch screen; 0 when the game is not played by touch.
+    /// </summary>
+    public float FingerHeight => Input.TouchPad.Shown ? Math.Min(40 * Input.TouchPad.Density, Height * 0.12f) : 0;
+
+    /// <summary>
+    /// The bottom left corner over the game, where what is said is written: the height its lines start from, going up
+    /// (window pixels: the window's foot until something is written there). A mod that writes there does it above this
+    /// height, then puts it at the top of its own lines: those of the next mod stand over them.
+    /// </summary>
+    public float Foot { get; set; }
+
+    /// <summary>
+    /// The height <paramref name="y"/>, or lower while the card of an achievement shows at the top of the picture: what a mod
+    /// draws there over the game goes down under that card as it comes, and back.
+    /// </summary>
+    public float UnderAchievement(float y) => AchievementToast.Place is { IsEmpty: false } card
+        ? MathHelper.Lerp(y, Math.Max(y, card.Bottom + 10 * S), AchievementToast.Presence) : y;
+
     internal UiPainter(SpriteBatch sb, GraphicsDevice gd, List<Texture2D> pool, double time)
     {
         _sb = sb;
@@ -62,6 +98,7 @@ public sealed class UiPainter
         Time = time;
         Width = gd.Viewport.Width;
         Height = gd.Viewport.Height;
+        Foot = Height;
         S = Math.Min(Height / 720f, Width / 1280f);   // the design's 1280 x 720 fits, whatever the window's shape
     }
 
@@ -141,7 +178,13 @@ public sealed class UiPainter
     // ---- Shapes ----
 
     /// <summary>A rectangle filled with a color.</summary>
-    public void Fill(Rectangle r, Color c) => _sb.Draw(UiTheme.Pixel, r, c * Alpha);
+    public void Fill(Rectangle r, Color c)
+    {
+        // (over the whole window: the help of the keys drawn before is covered, the mouse does not press it any more)
+        if (KeyAreas is { Count: > 0 } && r.X <= 0 && r.Y <= 0 && r.Right >= Width && r.Bottom >= Height)
+            KeyAreas.Clear();
+        _sb.Draw(UiTheme.Pixel, r, c * Alpha);
+    }
 
     /// <summary>A panel: dark rounded inside, a thin golden frame (brighter with an accent).</summary>
     public void Panel(Rectangle r, Color? accent = null)
@@ -156,9 +199,13 @@ public sealed class UiPainter
     /// <summary>A rounded rectangle's frame (about 1.5 pixels at the UI's scale).</summary>
     public void RoundFrame(Rectangle r, Color c, float radius) => Frame(r, c, Math.Max(1, (int)MathF.Round(2 * S)));   // square
 
+    /// <summary>A test's: told of each ring drawn (TF_REACH), null: none.</summary>
+    internal static Action<Rectangle> RingedAt;
+
     /// <summary>The chosen thing's ring: white outside, dark inside (the Triforge look).</summary>
     public void Ringed(Rectangle r)
     {
+        RingedAt?.Invoke(r);
         int t = Math.Max(2, (int)MathF.Round(3 * S));
         Frame(new Rectangle(r.X - t, r.Y - t, r.Width + 2 * t, r.Height + 2 * t), UiTheme.RingColor, t);
         Frame(r, UiTheme.RingGap, t);
@@ -300,6 +347,18 @@ public sealed class UiPainter
         return f.MeasureString(t).X * sc;
     }
 
+    /// <summary>Text with its top left at (x, y), <paramref name="zoom"/> times its size's letters (a line that must fit); returns its width.</summary>
+    public float Text(string text, float x, float y, Color color, UiTextSize size, float zoom)
+    {
+        if (string.IsNullOrEmpty(text))
+            return 0;
+        var f = Font(size);
+        string t = Safe(f, text);
+        float sc = Scale(size) * zoom;
+        _sb.DrawString(f, t, new Vector2(MathF.Round(x), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
+        return f.MeasureString(t).X * sc;
+    }
+
     /// <summary>Text with its top right at (right, y).</summary>
     public void TextRight(string text, float right, float y, Color color, UiTextSize size = UiTextSize.Normal) =>
         Text(text, right - Measure(text, size).X, y, color, size);
@@ -430,10 +489,32 @@ public sealed class UiPainter
         float x0 = x, cy = y + LineHeight(UiTextSize.Small) / 2;
         foreach (var (key, what) in hints)
         {
+            float from = x, words = Measure(what, UiTextSize.Small).X;
             x += HintKey(key, x, y, cy, draw) + 6 * S;
-            x += (draw ? Text(what, x, y, UiTheme.Dim, UiTextSize.Small) : Measure(what, UiTextSize.Small).X) + 20 * S;
+            bool on = draw && ActionOf(key) is { Length: 1 } one && HintArea(one[0], from, y, x + words - from);
+            if (draw)
+                Text(what, x, y, on ? UiTheme.Text : UiTheme.Dim, UiTextSize.Small);
+            x += words + 20 * S;
         }
         return x - x0;
+    }
+
+    /// <summary>Where the screens' help of the keys can be pressed with the mouse (null: this painter draws no screen).</summary>
+    internal List<(Rectangle, string)> KeyAreas;
+
+    /// <summary>
+    /// A line of help of the screen's own (<see cref="Glyph"/>, then its words) that the mouse presses as the key itself, the
+    /// screen seeing that key and no click: "Confirm", "Back", "PrevTab", "NextTab", "PageUp", "PageDown" or "Clear" (another
+    /// is left alone). <c>Hints</c> does it for its own. Its left at x, its text's top at y.
+    /// </summary>
+    /// <returns>The mouse is on it: its words are drawn brighter.</returns>
+    public bool HintArea(string action, float x, float y, float width)
+    {
+        if (KeyAreas == null || Touching || action is not ("Confirm" or "Back" or "PrevTab" or "NextTab" or "PageUp" or "PageDown" or "Clear"))
+            return false;
+        var r = new Rectangle((int)(x - 4 * S), (int)(y - 9 * S), (int)(width + 8 * S), (int)(LineHeight(UiTextSize.Small) + 18 * S));
+        KeyAreas.Add((r, action));
+        return Input.InputDevice.Style == Input.GlyphStyle.Keyboard && r.Contains(UiScreens.Pointer);
     }
 
     // One hint's key or buttons, its left at x; returns its width.
@@ -447,18 +528,30 @@ public sealed class UiPainter
         foreach (var part in action)
         {
             if (w > 0) w += 4 * S;
-            w += style == Input.GlyphStyle.Keyboard ? KeyboardPart(part, x + w, y, draw) : ControllerPart(part, style, x + w, cy, draw);
+            float wide = style == Input.GlyphStyle.Keyboard ? KeyboardPart(part, x + w, y, draw) : ControllerPart(part, style, x + w, cy, draw);
+            if (draw && action.Length > 1)
+                HintArea(part, x + w, y, wide);
+            w += wide;
         }
         return w;
     }
 
     /// <summary>
     /// One menu action's key or button as the player's device shows it ("Confirm", "Back", "PrevTab", "NextTab",
-    /// "PageUp", "PageDown", "Clear", "UpDown", "LeftRight"), its left at x and its text's top at y; returns its width.
+    /// "PageUp", "PageDown", "Clear", "UpDown", "LeftRight", "Cross"), its left at x and its text's top at y; returns its
+    /// width (<paramref name="draw"/> false: only the width). 0 on a screen used with the fingers. For one button where the
+    /// eye looks for it (L and R on each side of a title); a line of help is <c>Hints</c>. The mouse presses it as the key itself.
     /// </summary>
-    internal float Glyph(string action, float x, float y, bool draw = true) =>
-        Touching ? 0 : Input.InputDevice.Style == Input.GlyphStyle.Keyboard ? KeyboardPart(action, x, y, draw)
-        : ControllerPart(action, Input.InputDevice.Style, x, y + LineHeight(UiTextSize.Small) / 2, draw);
+    public float Glyph(string action, float x, float y, bool draw = true)
+    {
+        if (Touching)
+            return 0;
+        float w = Input.InputDevice.Style == Input.GlyphStyle.Keyboard ? KeyboardPart(action, x, y, draw)
+            : ControllerPart(action, Input.InputDevice.Style, x, y + LineHeight(UiTextSize.Small) / 2, draw);
+        if (draw)
+            HintArea(action, x, y, w);
+        return w;
+    }
 
     // The menu actions of an engine key text (null: not one of them).
     private static string[] ActionOf(string key)
@@ -499,6 +592,22 @@ public sealed class UiPainter
         if (Input.TouchPad.Shown)
             return TouchGlyph(snes.Value, x, cy, draw);
         return ControllerGlyph(Input.InputBindings.Controller[(int)snes], style, x, cy, draw);
+    }
+
+    /// <summary>
+    /// What the player presses for a button of the game: the key or the controller's button bound to it, drawn as the
+    /// device used last shows it, or the touch screen's own. Its left at x, centred on cy; returns its width.
+    /// </summary>
+    internal float GameButton(Input.SnesButton b, float x, float cy, bool draw = true)
+    {
+        Input.InputDevice.Poll(Input.InputBindings.WindowActive, 0);   // (no screen is open to follow the device)
+        if (Input.TouchPad.Shown)
+            return TouchGlyph(b, x, cy, draw);
+        var style = Input.InputDevice.Style;
+        if (style != Input.GlyphStyle.Keyboard)
+            return ControllerGlyph(Input.InputBindings.Controller[(int)b], style, x, cy, draw);
+        string name = Input.InputBindings.Keyboard[(int)b].DisplayName;
+        return draw ? Key(name, x, cy - LineHeight(UiTextSize.Small) / 2) : Measure(name, UiTextSize.Small).X + 16 * S;
     }
 
     // A button of the touch screen's pad (Input.TouchPad), in its color, by its own name: no controller's is meant.

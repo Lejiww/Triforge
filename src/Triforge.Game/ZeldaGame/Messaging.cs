@@ -279,6 +279,10 @@ public static partial class Messaging
         0x40, 0x48, 0x48, 0x48, 0x50,
     };
 
+    /// <summary>The health Link comes back with (port: no more than he may have, GameFaults.ThreeHeartsAtLeast).</summary>
+    internal static byte HealthAfterDeath() => link_health_capacity < 0x18 && GameFaults.Corrected(GameFaults.ThreeHeartsAtLeast)
+        ? (byte)(link_health_capacity < 0x10 ? 8 : 0x10) : kHealthAfterDeath[link_health_capacity >> 3];
+
     private static readonly byte[] kLocationMenuStartPos = { 0, 1, 6 };
 
     private static readonly byte[] kDungMap_Tab38 = { 0x39, 0x3b, 0x3d, 0x3b };
@@ -736,7 +740,7 @@ public static partial class Messaging
         MOSAIC_copy = 3;
         for (int i = 0; i != 4; i++)
         {
-            if (Get_link_bottle_info(i) == 6)
+            if (Get_link_bottle_info(i) == 6 && GameHost.Player.FairyRevives(i))   // port: mods
             {
                 Set_link_bottle_info(i, 2);
                 some_menu_ctr = 12;
@@ -845,7 +849,7 @@ public static partial class Messaging
         Player.ResetSomeThingsAfterDeath((byte)dungeon_room_index);
         if (follower_indicator == 6 || follower_indicator == 9 || follower_indicator == 10 || follower_indicator == 13)
             follower_indicator = 0;
-        death_var4 = link_health_current = kHealthAfterDeath[link_health_capacity >> 3];
+        death_var4 = link_health_current = HealthAfterDeath();
         byte i = (byte)cur_palace_index_x2;
         if (DungeonStore.IsMod(i))
             DungeonStore.SetKeys(i, link_num_keys);   // port: a mod's dungeon
@@ -1579,6 +1583,7 @@ public static partial class Messaging
             if (WorldMap_CalculateOamCoordinates(out pt))
                 WorldMap_AddSprite(15, 2, kOverworldMap_Table4[frame_counter >> 1 & 3], 0x6a, pt.x, pt.y);
         }
+        if (WorldMap_HostMarks()) goto out_label;   // port: a mod's (Game.World.Map.MarksNow)
         if ((Get_save_ow_event_info(0x5b) & 0x20) != 0 || ((((savegame_map_icons_indicator >= 6) ? 1 : 0) ^ is_in_dark_world) & 1) != 0)
             goto out_label;
         k = savegame_map_icons_indicator;
@@ -1745,7 +1750,7 @@ public static partial class Messaging
         if ((frame_counter & 0x10) == 0 && ch == 100)
         {
             System.Diagnostics.Debug.Assert(spr >= 8);
-            ch = kOverworldMapData[spr - 8];
+            ch = s_hostNumber is >= 1 and <= 7 ? kCrystalNumbers[s_hostNumber - 1] : kOverworldMapData[spr - 8];   // port: a mod's mark says its number
             flags = 0x32;
             big = 0;
         }
@@ -2313,6 +2318,8 @@ public static partial class Messaging
             if (a >= 0)
                 r3 -= (byte)a;
         }
+        if (GameHost.Menus.DrawsFloorBoss(dung, 0x4c, kDungMap_Tab33[r3]))   // port: a mod's picture of him
+            return spr_pos;
         if ((frame_counter & 0xf) >= 10)
             return spr_pos;
         Oam.SetOamPlain(OamBufAt(spr_pos), 0x4c, kDungMap_Tab33[r3], 0x31, 0x33, 0);
@@ -2751,6 +2758,12 @@ public static partial class Messaging
                 break;
             case kTextCmd_Sound: sound_effect_2 = (byte)TEXTCMD_PARAM(cmd); commandDone = true; break;
             case kTextCmd_Speed: vwf_line_speed = vwf_line_speed_cur = (byte)TEXTCMD_PARAM(cmd); commandDone = true; break;
+            case kTextCmd_Clear:   // port: in none of the game's texts; the box emptied, back to its first line
+                Array.Clear(Ram.g_ram, messaging_buf_offset, 0x7e0);
+                vwf_curline = 0;
+                vwf_flag_next_line = 1;
+                commandDone = true;
+                break;
             case kTextCmd_Waitkey:
                 if (text_wait_countdown2 != 0) { if (--text_wait_countdown2 == 1) sound_effect_2 = 36; }
                 else if (((filtered_joypad_H | filtered_joypad_L) & 0xc0) != 0) { text_wait_countdown2 = 28; commandDone = true; }

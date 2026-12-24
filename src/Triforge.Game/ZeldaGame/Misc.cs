@@ -509,6 +509,7 @@ public static partial class Misc
     // --- Module17_SaveAndQuit ---
     public static void Module17_SaveAndQuit()
     {
+        if (GameFaults.Corrected(GameFaults.LedgeJumpKept)) about_to_jump_off_ledge = 0;
         switch (submodule_index)
         {
             case 0: submodule_index++; goto case 1;
@@ -634,7 +635,7 @@ public static partial class Misc
             if ((byte)(numLit - 1) < 3)
             {
                 TS_copy = 0;
-                overworld_fixed_color_plusminus = Dungeon.kLitTorchesColorPlus[numLit];
+                overworld_fixed_color_plusminus = Dungeon.RoomDarkness(numLit);
                 submodule_index = 10; subsubmodule_index = 0;
             }
         }
@@ -828,7 +829,10 @@ public static partial class Misc
 
         ancilla_item_to_link[ancilla] = (byte)j;
         ancilla_arr1[ancilla] = 0;
-        if (j == 1 && item_receipt_method != 2)
+        // port: GameFaults.CeremonyFollowsSword: the light, the music and the woods' mist are the pedestal's, whatever it gives
+        bool ceremony = GameFaults.Corrected(GameFaults.CeremonyFollowsSword)
+            ? player_is_indoors == 0 && (byte)overworld_screen_index == 0x80 && (byte)overlay_index == 0x97 : j == 1;
+        if (ceremony && item_receipt_method != 2)
         {
             ancilla_timer[ancilla] = 160; submodule_index = 43;
             g_ram[0xC007] = 0; Ancilla.AncillaAdd_MSCutscene(0x35, 4);

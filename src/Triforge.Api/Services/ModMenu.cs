@@ -43,6 +43,7 @@ public sealed class ModMenu
         public Func<int, string> Format { get; internal init; }
         public Action Press { get; internal init; }
         public Func<ModMenu> Open { get; internal init; }
+        public bool Leads { get; internal init; }                // a button that opens a screen: the arrow of a submenu
         public ModImage Image { get; internal init; }
         public int Frame { get; internal init; }
         public Func<bool> Enabled { get; internal init; }
@@ -136,6 +137,13 @@ public sealed class ModMenu
     /// <summary>A button: A / Enter / a click runs the action.</summary>
     public ModMenu Button(string label, Action press, string help = null, Func<bool> enabled = null) =>
         Add(new Line { Kind = Kind.Button, Label = label, Press = Need(press), Help = help, Enabled = enabled });
+
+    /// <summary>
+    /// A line that opens one of the mod's own screens (<c>Game.Ui.Screens.Open</c>), closing it comes back here: a button
+    /// with the arrow of a <see cref="Submenu"/>.
+    /// </summary>
+    public ModMenu Screen(string label, Action open, string help = null, Func<bool> enabled = null) =>
+        Add(new Line { Kind = Kind.Button, Leads = true, Label = label, Press = Need(open), Help = help, Enabled = enabled });
 
     /// <summary>Opens another menu over this one (built when chosen); closing it comes back here.</summary>
     public ModMenu Submenu(string label, Func<ModMenu> open, string help = null, Func<bool> enabled = null) =>

@@ -30,6 +30,25 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
+The Randomizer mod (mods/Randomizer/Gen)
+----------------------------------------
+Its generators (their rules, tables, texts and draws) are ported to C# from these programs, each under the MIT License:
+
+ALttP: Randomizer's generator - https://github.com/sporchia/alttp_vt_randomizer
+  Copyright (c) 2016 sporchia
+A Link to the Past Entrance Randomizer - https://github.com/cassidoxa/ALttPEntranceRandomizer
+  Copyright (c) 2017 LLCoolDave
+Enemizer - https://github.com/Zarby89/Enemizer
+  Copyright (c) 2023 Zarby89
+Archipelago (worlds/alttp) - https://github.com/ArchipelagoMW/Archipelago
+  Copyright (c) 2017 LLCoolDave
+  Copyright (c) 2021 LegendaryLinux
+  Copyright (c) 2022 CaitSith2
+  Copyright (c) 2025 Berserker66
+
+MIT License (the text above)
+
+
 This is the license for Opus:
 
 /* Copyright (c) 2007-2008 CSIRO

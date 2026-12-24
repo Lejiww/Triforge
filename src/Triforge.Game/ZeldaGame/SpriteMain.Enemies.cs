@@ -1166,7 +1166,7 @@ public static partial class SpriteMain
         for (int i = 3; i >= 0; i--)
         {
             int j = i + g;
-            if (type >= 0x46 && (kSoldier_Draw2_Big[j] == 0 || i == 3 && kSoldier_Draw2_Char[j] == 0x20))
+            if ((type >= 0x46 || GameHost.Enemies.IsUnguarded(k)) && (kSoldier_Draw2_Big[j] == 0 || i == 3 && kSoldier_Draw2_Char[j] == 0x20))   // port: IsUnguarded, his shield torn away
                 continue;
             byte flags = (byte)(kSoldier_Draw2_Flags[j] | poc.flags);
             if (kSoldier_Draw2_Char[j] == 0x20)
@@ -2229,8 +2229,8 @@ public static partial class SpriteMain
         if (sprite_G[k] != 16 && sprite_G[k]++ == 15)
         {
             Misc.SpriteSfx_QueueSfx3WithPan(k, 0x4);
-            if (GameHost.Story.WorldStep() == 2 && (byte)overworld_area_index == 24)
-                music_control = 12;
+            if (GameHost.Story.WorldStep() == 2 && (byte)overworld_area_index == 24 && GameHost.World.SongAt(SongMoment.SoldiersAlarm, 12) is not 0 and var song)   // port: mods
+                music_control = (byte)song;
         }
     }
 
@@ -2946,7 +2946,7 @@ public static partial class SpriteMain
                 }
                 break;
             case 4:
-                follower_indicator = 5;
+                follower_indicator = (byte)(GameFaults.Corrected(GameFaults.UncleLeavesZeldasCall) ? 0 : 5);
                 word_7E02CD = 0xdf3;
                 if (GameHost.Story.GameWritesEvent(GameHost.kEvUncleLeftHouse))   // port: story event (mods)
                     sram_progress_flags |= 0x10;
@@ -6055,7 +6055,7 @@ public static partial class SpriteMain
         do {
             byte_7E0FB6 = (byte)(GetRandomNumber() & 3);
             int j;
-            if (byte_7E0FB6 == 1) j = link_num_arrows;
+            if (byte_7E0FB6 == 1) j = GameHost.Items.ArrowRupees != 0 ? 0 : link_num_arrows;   // port: Game.ItemFunctions, no arrows but rupees
             else if (byte_7E0FB6 == 2) j = link_item_bombs;
             else j = link_rupees_goal;
             if (j == 0) return;
@@ -6622,7 +6622,7 @@ public static partial class SpriteMain
                     else
                         sprite_G[k] = 0;
                 } else if (j == 2) {
-                    if (link_num_arrows != 0)
+                    if (link_num_arrows != 0 && GameHost.Items.ArrowRupees == 0)   // port: Game.ItemFunctions, no arrows but rupees
                         link_num_arrows--;
                     else
                         sprite_G[k] = 0;
@@ -7580,6 +7580,7 @@ public static partial class SpriteMain
             sprite_state[j] = 9;
             sprite_type[j] = 0xbe;
             SpritePrep_LoadProperties(j);
+            if (GameHost.Enemies.VitreousEyesEmpty) sprite_die_action[j] = 0;   // port: a mod
             sprite_floor[j] = 0;
             Sprite_SetX(j, (ushort)(info.r0_x + kX[j - 1]));
             Sprite_SetY(j, (ushort)(info.r2_y + kY[j - 1] + 32));
@@ -7775,7 +7776,7 @@ public static partial class SpriteMain
         sbyte[] kXvel = { 0, 32, 0, -32, 24, 24, -24, -24 };
         sbyte[] kYvel = { -32, 0, 32, 0, -24, 24, -24, 24 };
         Misc.SpriteSfx_QueueSfx2WithPan(k, 0x1f);
-        int b = GetRandomNumber() & 4;
+        int b = FightDraws.Draw(FightDraws.Kholdstare) & 4;
         for (int i = 3; i >= 0; i--) {
             int j = Sprite_SpawnDynamically(k, 0xa4, out var info);
             if (j >= 0) {
@@ -8836,6 +8837,11 @@ public static partial class SpriteMain
                     sprite_flags3[k] = 64;
                     if (GameCode.Has(CodeDifference.WallmasterClearsSpeedOnce))
                         link_y_vel = link_x_vel = 0;
+                    if (GameFaults.Corrected(GameFaults.WallmasterMovesCamera))
+                    {
+                        g_ram[0xa7] = 0;   // (quadrant_fullsize_y)
+                        camera_y_coord_scroll_low = camera_y_coord_scroll_hi = 0;
+                    }
                     Misc.SpriteSfx_QueueSfx3WithPan(k, 0x2a);
                 }
                 break;
@@ -9054,7 +9060,8 @@ public static partial class SpriteMain
                 if (sprite_delay_aux4[k] == 0)
                 {
                     sprite_delay_aux4[k] = (byte)((GetRandomNumber() & 31) + 32);
-                    sprite_D[k] = Sprite.Sprite_DirectionToFaceLink(k);
+                    sprite_D[k] = GameHost.Enemies.TerrorpinsWander ? (byte)(sprite_delay_aux4[k] & 3)   // port: a mod
+                        : Sprite.Sprite_DirectionToFaceLink(k);
                 }
                 j = sprite_D[k] + sprite_G[k];
                 sprite_x_vel[k] = (byte)kTerrorpin_Xvel[j];
@@ -9253,6 +9260,7 @@ public static partial class SpriteMain
                     sprite_y_vel[k] = (byte)kKodondo_Yvel[j];
                     if (Sprite.Sprite_CheckTileCollision(k) == 0) break;
                     sprite_D[k] = (byte)((sprite_D[k] + 1) & 3);
+                    if (GameHost.Enemies.KodongosGiveUp && ++sprite_B[k] >= 32) { sprite_state[k] = 0; break; }   // port: a mod
                 }
                 Kodongo_SetDirection(k);
                 break;

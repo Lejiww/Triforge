@@ -116,10 +116,13 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 
 | Event | It gives | When |
 |---|---|---|
+| `Bonked` | [FrameArgs](FrameArgs) | Raised at once when Link running (the Pegasus Boots) runs into something and is thrown back. |
+| `BottleUsing` | [BottleUsingArgs](BottleUsingArgs) | Raised at once when Link uses, on Y, a bottle holding something a mod put in it ([Bottle.Hold](Bottle)). |
 | `BunnyChanged` | [BunnyArgs](BunnyArgs) | Link turned into a bunny (the Dark World without the Moon Pearl) or back. |
 | `Damaged` | [HealthArgs](HealthArgs) | Link lost health. |
 | `Damaging` | [DamageArgs](DamageArgs) | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](DamageArgs) or set [DamageArgs.Cancel](DamageArgs). |
 | `Died` | [FrameArgs](FrameArgs) | Link fell: the game over sequence starts. |
+| `FallHurting` | [FallArgs](FallArgs) | Raised at once as Link comes back from a pit he fell in, about to lose a heart ([PlayerEvents.Damaging](EventHub.PlayerEvents) is not raised for it): change [FallArgs.Amount](FallArgs). |
 | `GearChanged` | [GearArgs](GearArgs) | While Link wore a lesser piece by choice (Game.Link.Wear), the game changed it: a better one given (he wears it), the sword left with the smiths, or the piece worn lost ([GearArgs.Lost](GearArgs): a like like ate it; he wears his best again). |
 | `Healed` | [HealthArgs](HealthArgs) | Link got health back. |
 | `ItemGiving` | [ItemGivingArgs](ItemGivingArgs) | Raised at once (during the frame) when the game is about to give Link an item (a chest, a person, a heart piece, a boss's heart, a prize...): [ItemGivingArgs.Source](ItemGivingArgs) tells where from, and [ItemGivingArgs.Item](ItemGivingArgs) may be changed to give another one (shown over his head, with its text). |
@@ -127,8 +130,10 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `ItemUsing` | [ItemUsingArgs](ItemUsingArgs) | Raised before the frame when the player presses Y to use the item on Y, Link free to use it (playing, not already using one): set [ItemUsingArgs.Cancel](ItemUsingArgs) and the game does not see Y this frame. |
 | `MagicChanged` | [ValueChangedArgs](ValueChangedArgs) | The magic meter changed. |
 | `PushedBack` | [PushBackArgs](PushBackArgs) | Raised at once when a sprite pushes Link back (its touch, a bumper...): change the push ([PushBackArgs.VelocityX](PushBackArgs), Y, Z; 0 none) before he flies. |
+| `Reviving` | [RevivingArgs](RevivingArgs) | Raised at once as the fairy of a bottle is about to bring Link, dead, back to life: with [RevivingArgs.Cancel](RevivingArgs) she stays in it, and the next bottle's fairy is asked, if any. |
 | `RupeesChanged` | [ValueChangedArgs](ValueChangedArgs) | The rupee count changed. |
 | `ShieldChecking` | [ShieldArgs](ShieldArgs) | Raised at once when a sprite checks what Link's shield stops (the game: fireballs from the fire shield (2), magic beams with the mirror shield (3)): set [ShieldArgs.Blocks](ShieldArgs) to the level it stops as (the shield's look and the shops do not change). |
+| `ShieldStopped` | [SpriteArgs](SpriteArgs) | Raised at once when Link's shield stops a projectile (an arrow, a fireball, a beam...): it. |
 
 ## `Game.Events.Program`
 
@@ -136,10 +141,12 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 
 | Event | It gives | When |
 |---|---|---|
+| `FileGiven` | [FileGivenArgs](FileGivenArgs) | The player gave the game a file: dropped on its window, or opened with Triforge from outside (a mod says which kinds it opens: [Mod.Opens](Mod)). The mod that takes it sets [FileGivenArgs.Handled](FileGivenArgs); when none does, the player is told so. A menu may be open, or the title shown. |
 | `Launched` | [FrameArgs](FrameArgs) | The game is started: every mod loaded and its data applied, before the game's first frame (and before the mods' startup screens). Once. |
 | `Paused` | [FrameArgs](FrameArgs) | The game paused for a menu over it (the pause menu, the options, a mod's screen that pauses it): no game frame runs until [ProgramEvents.Resumed](EventHub.ProgramEvents). |
 | `Quitting` | [FrameArgs](FrameArgs) | The game is closing (the player quit): the last moment to write what the mod keeps. The game file is not saved by this (the game's own save points do it). |
 | `Resumed` | [FrameArgs](FrameArgs) | The game runs again after [ProgramEvents.Paused](EventHub.ProgramEvents). |
+| `WhilePaused` | [FrameArgs](FrameArgs) | While the game is paused ([ProgramEvents.Paused](EventHub.ProgramEvents)), each time the program goes round: for what goes on all the same, as what comes by the network (the players' session is read then too). The game's own state must not be changed. |
 
 ## `Game.Events.Sprites`
 
@@ -173,15 +180,6 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `Closed` | [MessageClosedArgs](MessageClosedArgs) | A text box closed, with the answer chosen when it asked something. |
 | `Showing` | [MessageShowingArgs](MessageShowingArgs) | At once, when a text box is about to open (in play, not the cutscenes' texts): change its text for this showing, or set Skip to go on as if it had closed at once; a text that asks something (HasChoice) then gets Answer (0 = the first choice). One text's own: [Message.Showing](Message). |
 | `Shown` | [MessageShowingArgs](MessageShowingArgs) | A text box opened (one text's own: [Message.Shown](Message)). |
-
-## `Game.Events.Text.Closed[...].Message`
-
-[Message](Message)
-
-| Event | It gives | When |
-|---|---|---|
-| `Showing` | [MessageShowingArgs](MessageShowingArgs) | It is about to show (in play): change [MessageShowingArgs.Text](MessageShowingArgs) for this showing only, or skip it. |
-| `Shown` | [MessageShowingArgs](MessageShowingArgs) | Its box opened. |
 
 ## `Game.Events.Time`
 
@@ -226,12 +224,15 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | `DungeonEntered` | [DungeonArgs](DungeonArgs) | Link came into a dungeon (its first room shown). |
 | `DungeonLeft` | [DungeonArgs](DungeonArgs) | Link left a dungeon (out of its door, warped, a game over, Save and Quit). |
 | `EntranceEntering` | [EntranceArgs](EntranceArgs) | Raised at once when Link is about to go in through an overworld door: set [EntranceArgs.Message](EntranceArgs) (a game or mod text) to keep the door shut and show that text, once, as the game does when Link may not take someone in; or [EntranceArgs.WarpTo](EntranceArgs) elsewhere. |
+| `GroundDug` | [DigArgs](DigArgs) | Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where. |
 | `MapOpening` | [MapOpeningArgs](MapOpeningArgs) | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `RoomDrawn` | [RoomArgs](RoomArgs) | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `RoomEntered` | [RoomArgs](RoomArgs) | Link entered a room of a building or dungeon. |
 | `RoomReady` | [RoomArgs](RoomArgs) | The room Link entered is ready to play (the way through a door or an entrance over): the time to put sprites in it (one put during RoomEntered on a door's way is cleared with the old room's). |
+| `SignReading` | [SignArgs](SignArgs) | Raised at once when Link reads a sign outdoors, before its text shows: set [SignArgs.Message](SignArgs) to have another read (an area has one message for all its signs; a large one tells which quarter Link is in). |
 | `StartingPointLoading` | [StartingPointArgs](StartingPointArgs) | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
 | `TerrainBroken` | [TerrainArgs](TerrainArgs) | Raised at once when Link breaks the overworld's ground: cuts grass or a bush, lifts a bush or a rock (to gather something there, for instance). |
+| `WhirlpoolEntering` | [WhirlpoolArgs](WhirlpoolArgs) | Raised at once when a whirlpool is about to swallow Link: set [WhirlpoolArgs.Cancel](WhirlpoolArgs) to keep it from taking him (it asks again once he has left it and come back); [GameMap.TakeWhirlpool](GameMap) then takes him where the mod wants. |
 
 ## `Game.Link.Type`
 
@@ -272,6 +273,15 @@ Everything a mod can listen to, under the object that has it. `Subscribe` a hand
 | Event | It gives | When |
 |---|---|---|
 | `Ended` |  | The replay played came to its end: the player has the game from there. |
+
+## `Game.Rules.Enemies.GroveRabbitSays`
+
+[Message](Message)
+
+| Event | It gives | When |
+|---|---|---|
+| `Showing` | [MessageShowingArgs](MessageShowingArgs) | It is about to show (in play): change [MessageShowingArgs.Text](MessageShowingArgs) for this showing only, or skip it. |
+| `Shown` | [MessageShowingArgs](MessageShowingArgs) | Its box opened. |
 
 ## ModServer
 

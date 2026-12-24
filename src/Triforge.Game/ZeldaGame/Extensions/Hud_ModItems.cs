@@ -182,9 +182,9 @@ public static partial class Hud
     {
         int vs = BG3VOFS_copy2 & 0x3ff;
         if (vs >= 0x200) vs -= 0x400;
-        int t = cell / 32 * 8;
-        const int wrap = 256;   // the menu is in the first 32 rows of the tilemap
-        return ((t - vs) % wrap + wrap) % wrap + vs;
+        const int wrap = 512;   // the tilemap's 64 rows, the menu in its last 32
+        int y = ((wrap / 2 + cell / 32 * 8 - vs) % wrap + wrap) % wrap;
+        return (y > wrap - 16 ? y - wrap : y) + vs;   // (one half out at the top while the menu slides)
     }
 
     // Hud_UpdateItemBox / Hud_UpdateEquippedItem: a mod's item on Y leaves the game's item off.

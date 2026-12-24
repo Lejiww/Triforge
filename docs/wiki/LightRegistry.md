@@ -7,7 +7,7 @@
 public sealed class LightRegistry
 ```
 
-Lights in the world: they light the night ([ScreenGrade.Darkness](ScreenGrade)) around them as Link's own light does around him (a lantern on a post, a camp fire, a glowing crystal...). By day, or anywhere the night is not set, they show nothing. Drawn by the engine in HD (the player's HD effects on); nothing here changes the game. A light belongs to a place: the game's Light or Dark World, a mod's world, or a room. Add one once (at load, or when its place is made) and keep it, or, for something that moves, call [LightRegistry.Glow](LightRegistry) each frame from its Update or Draw. Up to [LightRegistry.MaxShown](LightRegistry) are shown at once (Link's own included), the nearest to the view's middle first.
+Lights in the world: they light the night ([ScreenGrade.Darkness](ScreenGrade)) around them as Link's own light does around him (a lantern on a post, a camp fire, a glowing crystal...), and the dungeons' dark rooms, beside Link's lamp and the torches. By day, or in a lit room, they show nothing. Drawn by the engine in HD (the player's HD effects on); nothing here changes the game. A light belongs to a place: the game's Light or Dark World, a mod's world, or a room. Add one once (at load, or when its place is made) and keep it, or, for something that moves, call [LightRegistry.Glow](LightRegistry) each frame from its Update or Draw. Up to [LightRegistry.MaxShown](LightRegistry) are shown at once (Link's own included), the nearest to the view's middle first.
 
 ```csharp
 var lamp = Game.World.Lights.Outdoors(848, 1664, 36, LightColor.Lantern, flicker: 0.3f);
@@ -22,7 +22,9 @@ Game.World.Lights.Glow(Game.Link.X + 8, Game.Link.Y + 8, 24, LightColor.Fire, fl
 | Member | What it does |
 |---|---|
 | `IReadOnlyList<WorldLight> All { get; }` | Every light added, of every place ([LightRegistry.Glow](LightRegistry)s left out). |
+| `bool DarkRoomsLit { get; set; }` | The dungeons' dark rooms are lit as by all their torches, for as long as it is set: a mod's great light. Set in a dark room, the room brightens at once; otherwise from the next one entered. |
 | `bool GameFires { get; set; }` | The game's own fires light the night too (true by default): the fire rod's shot, the lamp's flame, a bomb's fuse, the explosions, Bombos, the Skull Woods fire, and the enemies' fireballs, fire bars and fire snakes. |
+| `bool InvisibleFloorsShown { get; set; }` | The floors that only show while a torch burns (the invisible paths over the pits) show without one. |
 | `int MaxShown { get; }` | Lights shown at once besides Link's. |
 
 **Methods**

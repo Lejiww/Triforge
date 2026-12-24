@@ -16,11 +16,13 @@ Damage about to be dealt (health units: eighths of a heart for Link); handlers m
 | Member | What it does |
 |---|---|
 | `int Amount { get; set; }` | How much it loses (health units); change it. |
+| `Sprite Attacker { get; }` | The sprite that hurts Link (Game.Events.Player.Damaging), null when it is none (spikes, a trail of fire...). |
 | `bool ByHammer { get; }` | The hammer hit it. |
 | `bool BySword { get; }` | The sword hit it (a slash, a beam, a spin). |
+| `bool ByThrown { get; }` | Something thrown hit it: a pot, a bush, a stone, a stunned enemy. |
 | `bool Cancel { get; set; }` | True: no damage at all. |
-| `bool IsUnknownSource { get; }` | What hit is not known: the sprite's touch on Link, a mod's Hurt. Else [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs) or [DamageArgs.Weapon](DamageArgs) says what. |
+| `bool IsUnknownSource { get; }` | What hit is not known: the sprite's touch on Link, a mod's Hurt. Else [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs), [DamageArgs.ByThrown](DamageArgs) or [DamageArgs.Weapon](DamageArgs) says what. |
 | `Sprite Sprite { get; }` | The sprite being hurt (Game.Events.Sprites.Damaging), null for Link. |
-| `Weapon? Weapon { get; }` | The weapon that hit it (not the sword nor the hammer: [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs)), or null. |
+| `Weapon? Weapon { get; }` | The weapon that hit it (not the sword, the hammer nor a thrown thing: [DamageArgs.BySword](DamageArgs), [DamageArgs.ByHammer](DamageArgs), [DamageArgs.ByThrown](DamageArgs)), or null. |
 
 **Types used here:** [Sprite](Sprite), [Weapon](Weapon)

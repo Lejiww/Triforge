@@ -17,11 +17,17 @@ The game's sound effects and music, and the mods' sounds.
 |---|---|
 | `AmbientSound Ambient { get; }` | The ambient sound loop asked for last: the one waiting to go to the sound chip this frame, else the last one it got ([AmbientSound.Stop](AmbientSound) after a stop). A mod that plays its own loop sees here when the game has put another in its place (a change of place: the Lost Woods' none, an area's own). |
 | `IReadOnlyList<SoundBus> Buses { get; }` | The sound buses open now, every mod's. |
+| `bool KakarikoMusicStays { get; set; }` | With [GameSound.MusicByPlace](GameSound): Kakariko keeps its song once Agahnim is beaten. |
 | `MusicTrack LastMusic { get; }` | The last music command the sound chip got: a track, or a command (fade out, lower, full volume). |
+| `bool MusicByPlace { get; set; }` | The overworld's music goes by places, as in the first version of the game (Japan 1.0), whichever version is played: Kakariko and the woods have their song, the other areas their world's. The other versions read a list of the areas' songs ([StoryWorld.SetMusic](StoryWorld)), which is not looked at then. |
+| `bool MusicOff { get; set; }` | The music is not heard, whatever the player's options say; the game goes on as if it played. |
 | `string MusicPackFilePlaying { get; }` | The music pack's file playing now (null: the game's own music). |
 | `IReadOnlyList<string> MusicPackFormats { get; }` | The music file formats a pack may hold, in the order a pack prefers them for one track. |
 | `Func<MusicTrack, MusicTrack> OverworldMusic { get; set; }` | The music command for the overworld Link arrives in from a room or a special area, the game's choice given ([MusicTrack.FullVolume](MusicTrack): the song that plays goes on at full volume, as when leaving a house). Null: the game's. One mod's answer at a time. |
+| `Func<MusicMoment, MusicTrack, MusicTrack> OverworldMusicAt { get; set; }` | The music at the game's other moments ([MusicMoment](MusicMoment); the areas' ones with [GameSound.MusicByPlace](GameSound)), the game's choice given. [MusicTrack.None](MusicTrack): the music goes on as it is. Null: the game's. One mod's answer at a time. |
 | `MusicTrack QueuedMusic { get; }` | The music command queued before ([MusicTrack.LowerVolume](MusicTrack) when a house turned the music down). |
+| `Func<MusicTrack, IEnumerable<int>> Recordings { get; set; }` | The recordings to look for in the player's music pack when a track starts, the best one first: numbers of files past the game's 34 tracks (a dungeon's own, a boss's own...). The first one the pack has is played, the track's own otherwise. Null: the game's. One mod's answer at a time. |
+| `bool ShortFanfares { get; set; }` | The game does not wait for the end of a pendant's or a crystal's music: Link lowers it at once. |
 
 **Methods**
 
@@ -29,6 +35,7 @@ The game's sound effects and music, and the mods' sounds.
 |---|---|
 | `SoundBus CreateBus(ModContext ctx, string name = null)` | A sound bus for the mod's own processing (reverb, echo...) of chosen game sounds: see [SoundBus](SoundBus). Up to 4 buses are open at once, among all the mods; null when none is left (logged). Its name is for the logs (null: the mod's id). |
 | `void FadeOutMusic()` | The music fades out, as the game's does. |
+| `bool HasRecording(int track)` | The player's music pack has a recording of this number (false without a pack). |
 | `void LowerMusic()` | The music plays at half volume, as in the game's houses. |
 | `void PlayAmbient(AmbientSound ambient)` | The ambient sound loop (rain, wind...). The game sets it again when Link changes place: set it again on Game.Events.World.AreaEntered / RoomEntered. |
 | `void PlayEffect(SoundEffect effect)` | Plays one of the game's sound effects, when its channel is free this frame (as the game asks for it). |
@@ -47,6 +54,7 @@ The game's sound effects and music, and the mods' sounds.
 | `bool ReplaceMusic(MusicTrack track, string path, double? loopSeconds = null, float volume = 1f)` | Replaces one of the game's music tracks with a file given by its full path (a mod's own files: [ModContext.PathOf](ModContext)), at a volume (1 as the file is, up to 2). False: no such file or format. |
 | `void ResetEffect(SoundEffect effect)` | The game's own sound effect again. |
 | `void ResetMusic(MusicTrack track)` | The game's own track again. |
+| `void SetEffectOrder(IReadOnlyDictionary<SoundEffect, (SoundEffect, SoundEffect?)> order)` | The game's sound effects in another order: for an effect, the one heard in its place and the one played along with it (of the same channel as the effect asked for; null: none). An effect that is not given stays the game's. Null: every effect is the game's again. |
 | `void SetMusicPackTransition(MusicTransition transition, double seconds)` | How the music pack goes from one track to the next: [MusicTransition.Cut](MusicTransition) (the game's way), a crossfade, a fade out then in, or a fade in, over `seconds` (0.05-10). Fanfares (tracks played once) always come in at once. |
 | `void SetReplacedEffectVolume(SoundEffect effect, float volume)` | The volume of a replaced sound effect (1 as its file is, 0-2). |
 | `void SetReplacedMusicVolume(MusicTrack track, float volume)` | The volume of a replaced track (1 as its file is, 0-2). |
@@ -54,4 +62,4 @@ The game's sound effects and music, and the mods' sounds.
 | `void StopPreview()` | Stops [GameSound.PreviewMusic](GameSound): the game's music (or the pack's track) comes back. |
 | `void UseMusicPack(Func<int, string> trackFile)` | A music pack (as the randomizer community's MSU-1 packs, in any of [GameSound.MusicPackFormats](GameSound)): `trackFile` gives the full path of each track's file (null: the game's own music for that track). Played like the game's MSU player (loop points, fades, fanfares once, the overworld's track resumed; an MSU Deluxe pack's per-area / per-dungeon tracks 35+), streamed, resampled to the output. Null: no pack. |
 
-**Types used here:** [AmbientSound](AmbientSound), [ModContext](ModContext), [MusicTrack](MusicTrack), [MusicTransition](MusicTransition), [SoundBus](SoundBus), [SoundEffect](SoundEffect), [SoundLoop](SoundLoop)
+**Types used here:** [AmbientSound](AmbientSound), [ModContext](ModContext), [MusicMoment](MusicMoment), [MusicTrack](MusicTrack), [MusicTransition](MusicTransition), [SoundBus](SoundBus), [SoundEffect](SoundEffect), [SoundLoop](SoundLoop)

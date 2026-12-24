@@ -9,28 +9,36 @@
 <p align="center">
   <a href="https://github.com/Lejiww/Triforge/releases"><img alt="Download" src="https://img.shields.io/badge/download-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-e8a33d"></a>
   <a href="docs/wiki/Home.md"><img alt="Documentation" src="https://img.shields.io/badge/docs-wiki-3d8fe8"></a>
-  <a href="docs/wiki/API-Reference.md"><img alt="Modding API 14.0" src="https://img.shields.io/badge/modding%20API-14.0-7a4fd1"></a>
+  <a href="docs/wiki/API-Reference.md"><img alt="Modding API 14.3" src="https://img.shields.io/badge/modding%20API-14.3-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 
 ---
 
-Triforge is a port of the game's code to C#, not an emulator: the game runs as a program of its own, exactly as on
-the Super Nintendo, and around it Triforge adds a launcher, mods, a game editor and network play.
+> [!IMPORTANT]
+> **Triforge is a fan-made project. It has nothing to do with Nintendo**: it is not made, approved, sponsored or supported by
+> Nintendo, nor linked to it in any way.
+>
+> **No file and no asset of the game is here**: no ROM, no graphics, no music, no sound, no map, no text, neither in this
+> repository nor in the files to download. Without your own copy of the game, Triforge plays nothing. Do not ask for a ROM
+> here, and do not post one: such messages are deleted. See [Legal](#legal).
 
-Triforge holds nothing of the original game. You give the launcher your own ROM, and it makes the game's data from it
-on your computer. Every official version is played: USA, Europe, France, Germany, Canada, Japan 1.0, 1.1 and 1.2.
+Triforge is a port of the game's code to C#, not an emulator: the game runs as a program of its own, and around it
+Triforge adds a launcher, mods, a game editor and network play for the mods.
+
+You give the launcher your own ROM, and it makes the game's data from it, on your computer; nothing of it is sent anywhere.
+Eight official versions are played: USA, Europe, France, Germany, Canada (French), Japan 1.0, 1.1 and 1.2.
 
 ## What you get
 
 | | |
 |---|---|
-| **🎮 The original game** | Ported line for line from [zelda3](https://github.com/snesrev/zelda3)'s C code. With no mod, it does what the Super Nintendo does, frame for frame. |
+| **🎮 The original game** | Ported from [zelda3](https://github.com/snesrev/zelda3)'s C code. The two were run side by side on recorded games: with no mod, the game's memory is the same at every frame. |
 | **🚀 A launcher** | Profiles, each with its own game data, mods, options and saves. Your mods in one place, a catalogue to browse and install new ones, news of the project. |
-| **🧩 Mods in C#** | One `using Triforge.Api;` and the whole game is objects: Link, enemies, items, rooms, the overworld, texts, sounds, graphics, events. Every type and member is documented, and every example in the docs is compiled. |
+| **🧩 Mods in C#** | One `using Triforge.Api;` and the whole game is objects: Link, enemies, items, rooms, the overworld, texts, sounds, graphics, events. Every type has its page in the docs, and every example there is compiled. |
 | **🗺️ The GD Editor** | Make a game without code, in the way of RPG Maker: maps, events with commands, the game's database. Test it in one click, share it as one file. |
-| **🌐 Play together** | One player hosts, or a dedicated server runs alone. Every player has the same mods at the same versions; the server never sends a file. |
-| **✨ Modern comfort** | Widescreen, smooth 120 FPS motion, HD effects (lights, water, reflections), any controller, every key rebindable. |
+| **🌐 Online play, by the mods** | A player hosts, or a dedicated server runs alone; everyone has the same mods at the same versions, and the server never sends a file. What is played together comes from a mod: today the [Randomizer](https://github.com/Lejiww/Triforge-mods/blob/main/RANDOMIZER.md) (beta). The mod that shows the other players in the game itself is not released yet. |
+| **✨ Modern comfort** | Widescreen, motion smoothed above 60 pictures per second, HD effects (lights, water, reflections), controllers, keys and buttons to choose. |
 
 ## Play
 
@@ -47,6 +55,14 @@ on your computer. Every official version is played: USA, Europe, France, Germany
 3. Choose a profile and press **Play**.
 
 The [player's guide](docs/wiki/Player-Guide.md) covers profiles, mods, options, controls, saves and playing online.
+
+**What has been tried.** This is a first version. It is played on Windows, and was tried on Linux and on Android. The macOS
+packages were made without a Mac and have never been started on one, and no Steam Deck was at hand: if you have either, tell us
+in the [issues](https://github.com/Lejiww/Triforge/issues) how it goes. The programs are not signed, so Windows and macOS warn
+you the first time.
+
+No mod comes with Triforge: the launcher's **Browse** page installs those of the
+[mod catalogue](https://github.com/Lejiww/Triforge-mods).
 
 ## Make a mod
 
@@ -92,12 +108,15 @@ public sealed class MyMod : Mod
 
 ## Build from source
 
-Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download).
+Requires the [.NET 9 SDK](https://dotnet.microsoft.com/download). On Windows, for the whole solution:
 
 ```
 dotnet build Triforge.sln
 dotnet run --project src/Triforge.Launcher
 ```
+
+On Linux and macOS, the dev panel (a Windows program) does not build: build `src/Triforge` and `src/Triforge.Launcher` instead.
+The Android program is apart from the solution ([how it is built](docs/dev/android.md)).
 
 The game plays a profile, given by the launcher. To work on the engine without the launcher, put a
 `zelda3_assets.dat` made from your ROM in `src/Triforge/Assets/` (see [Assets](#assets) below). The release packages
@@ -136,7 +155,7 @@ src/Triforge.Game         the original game: ZeldaGame/ (the C port, 1:1; its ad
 | `src/` | The projects above |
 | `mods/` | `Mod.props` (what every mod's project takes) and `SmallQuest`, a small complete game written with the API alone |
 | `tools/` | ZeldaDiff (the port against the C), the test probe, the mod template (`ModTemplate`), the API reference generator (`ApiReference`), the documentation site (`site`) |
-| `docs/` | `wiki/` the documentation (guides, then a page per type of the API, generated), `api/` the API reference in three files, `release/` the packages' README |
+| `docs/` | `wiki/` the documentation (guides, then a page per type of the API, generated), `api/` the API reference in three files, `dev/` notes on the engine, `release/` the packages' README |
 
 </details>
 
@@ -149,8 +168,22 @@ launcher, place `zelda3_assets.dat` in `src/Triforge/Assets/`: it is copied to t
 
 ## Legal
 
-Triforge contains no part of the original game: no ROM, no graphics, no music, no text. It needs a ROM of the game,
-which you must own. Triforge is not affiliated with or endorsed by Nintendo.
+**Triforge is made by fans, for free, and has no link with Nintendo.** It is not made, approved, sponsored or supported by
+Nintendo. *The Legend of Zelda*, *A Link to the Past*, their characters and the Super Nintendo are trademarks and works of
+Nintendo: they are named here only to say what the program plays.
+
+**Nothing of the original game is distributed here.** No ROM, no graphics, no music, no sound, no map, no text, no save, and
+nothing extracted from the game, in the code, the documentation or the downloads. The pictures, sounds and fonts of Triforge are
+its own or under free licenses, all listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
+
+**You need your own copy of the game.** The launcher reads the ROM you give it and makes the game's data from it on your
+computer, for you alone. Do not share that data, and do not ask for a ROM: requests, links and files are deleted.
+
+**The same goes for contributions and mods.** Nothing of the game, and nothing that belongs to someone else, is accepted in this
+repository or in the [mod catalogue](https://github.com/Lejiww/Triforge-mods).
+
+If you hold rights and think something here should not be, open an [issue](https://github.com/Lejiww/Triforge/issues): it is
+looked at at once.
 
 Triforge's own code is under the [MIT License](LICENSE). It is a port of [zelda3](https://github.com/snesrev/zelda3)
 (MIT); its notice and those of the other work Triforge is built on are in

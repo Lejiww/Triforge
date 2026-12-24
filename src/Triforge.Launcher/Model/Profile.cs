@@ -173,6 +173,8 @@ public sealed class InstalledMod
     public string Description { get; init; }
     /// <summary>The modding API it was built for (mod.json's api), or null.</summary>
     public string Api { get; init; }
+    /// <summary>The kinds of files it opens (mod.json's opens).</summary>
+    public string[] Opens { get; init; } = Array.Empty<string>();
     public string Folder { get; init; }
     /// <summary>Turned off: in the profile's Mods.off\, not loaded.</summary>
     public bool Off { get; init; }
@@ -189,6 +191,7 @@ public sealed class InstalledMod
         public string Author { get; set; }
         public string Description { get; set; }
         public string Api { get; set; }
+        public string[] Opens { get; set; }
     }
 
     public static IReadOnlyList<InstalledMod> In(string modsFolder, bool off)
@@ -217,7 +220,7 @@ public sealed class InstalledMod
             catch (IOException) { }
             list.Add(new InstalledMod
             {
-                Id = m?.Id ?? name, Name = m?.Name ?? name, Version = m?.Version, Author = m?.Author, Description = m?.Description, Api = m?.Api, Folder = dir, Off = off, Bytes = bytes,
+                Id = m?.Id ?? name, Name = m?.Name ?? name, Version = m?.Version, Author = m?.Author, Description = m?.Description, Api = m?.Api, Opens = m?.Opens ?? Array.Empty<string>(), Folder = dir, Off = off, Bytes = bytes,
             });
         }
         return list;

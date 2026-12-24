@@ -10,6 +10,10 @@ public interface IGameEvents
     void OnSpriteKilled(int k);
     /// <summary>Overworld ground broken (kind: 1 grass cut, 2 bush cut or lifted, 3 dark bush, 4 small rock lifted, 6 big rock lifted; world x, y).</summary>
     void OnTerrainBroken(int kind, int x, int y);
+    /// <summary>Link's shovel turned the earth over (not stone nor a floor), at world x, y.</summary>
+    void OnGroundDug(int x, int y);
+    /// <summary>Link running ran into something (RepelDash).</summary>
+    void OnBonk();
     /// <summary>A state was loaded from this file (save state or replay): the whole game state was replaced.</summary>
     void OnStateLoaded(string file);
     /// <summary>A state was saved to this file.</summary>

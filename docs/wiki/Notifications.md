@@ -11,6 +11,12 @@ Notifications, in HD at the right edge of the game's picture under the hearts: a
 
 **Reached with** `Game.Ui.Notifications`
 
+**Properties**
+
+| Member | What it does |
+|---|---|
+| `float Bottom { get; }` | Where the cards shown end, down the screen (HD pixels; 0: none shown): what a mod draws at the right edge can go under them. |
+
 **Methods**
 
 | Member | What it does |

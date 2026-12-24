@@ -9,21 +9,25 @@ using Triforge.ZeldaGame;
 namespace Triforge.Host.DevTools;
 
 /// <summary>
-/// The automated test runs, set by environment variables:
+/// The automated test runs, set by launch arguments (--NAME=value):
 /// TF_SHOT="SLOT (-1: title screen),FRAME;FRAME...,DIR" loads a state slot, saves the final picture (after every shader
 /// pass) as DIR/shot_FRAME.png at those game frames after the load, then quits;
 /// TF_HOLD="FROM-TO:BUTTONS;..." holds joypad buttons (<see cref="JoypadButtons"/> bits) during those frames;
 /// TF_REPLAY=FILE plays a state file's recorded play instead of loading the slot;
 /// TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2;..." touches the screen (window pixels): a tap at that frame, or a finger down
 /// there, sliding to the second place (with TF_TOUCH=density, a computer's run as on a phone of that density);
+/// TF_MOUSE="FRAME:X,Y;FRAME:X,Y:L;FRAME:X,Y:R;FROM-TO:X,Y:L;FRAME:X,Y:W-3;..." moves the mouse (window pixels) from that frame on, presses
+/// its left or right button, turns its wheel by so many steps (+ up);
 /// TF_OPEN=pause / quit / options opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
-/// ("pause:N1,N2,...": at each of those frames).
+/// ("pause:N1,N2,...": at each of those frames);
+/// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>).
 /// </summary>
 public sealed class TestRun
 {
     private readonly List<uint> _shotFrames = new();
     private readonly List<(uint From, uint To, int Buttons)> _hold = new();
     private string _shotDir;
+    private ReachTest _reach;
     private int _openAt = -1;
     private readonly System.Collections.Generic.Queue<int> _openMore = new();   // "pause:N1,N2...": the later ones
     private string _openAsk;
@@ -63,6 +67,7 @@ public sealed class TestRun
     public void Start(Func<uint> frame)
     {
         ReadFingers(frame);
+        ReadMouse(frame);
         string shot = Triforge.LaunchArgs.Get("TF_SHOT");
         if (string.IsNullOrEmpty(shot))
             return;
@@ -74,6 +79,7 @@ public sealed class TestRun
         foreach (var f in parts[1].Split(';'))
             _shotFrames.Add(uint.Parse(f));
         _shotDir = parts.Length > 2 ? parts[2] : AppDomain.CurrentDomain.BaseDirectory;
+        _reach = ReachTest.Asked(_shotDir);
         foreach (var pr in (Triforge.LaunchArgs.Get("TF_PRESS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
             var q = pr.Split(':', 3);
@@ -125,20 +131,59 @@ public sealed class TestRun
         };
     }
 
+    // TF_MOUSE's moves, as the system's mouse at that frame.
+    private static void ReadMouse(Func<uint> frame)
+    {
+        var steps = new List<(uint From, uint To, int X, int Y, char What, int Wheel)>();
+        foreach (var f in (Triforge.LaunchArgs.Get("TF_MOUSE") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var r = f.Split(':');
+            var ft = r[0].Split('-');
+            var at = r[1].Split(',');
+            uint from = uint.Parse(ft[0]);
+            string what = r.Length > 2 ? r[2] : " ";
+            steps.Add((from, ft.Length > 1 ? uint.Parse(ft[1]) : from + 3, int.Parse(at[0]), int.Parse(at[1]), what[0], what[0] == 'W' ? int.Parse(what[1..]) : 0));
+        }
+        if (steps.Count == 0)
+            return;
+        Presentation.Input.InputDevice.ScriptedMouse = () =>
+        {
+            uint now = frame();
+            int x = 0, y = 0, wheel = 0;
+            bool left = false, right = false;
+            foreach (var s in steps)
+            {
+                if (now < s.From)
+                    break;
+                (x, y) = (s.X, s.Y);
+                wheel += s.Wheel * 120;
+                left = s.What == 'L' && now <= s.To;
+                right = s.What == 'R' && now <= s.To;
+            }
+            return new(x, y, wheel, left ? Microsoft.Xna.Framework.Input.ButtonState.Pressed : default, default,
+                right ? Microsoft.Xna.Framework.Input.ButtonState.Pressed : default, default, default);
+        };
+    }
+
     /// <summary>TF_HOLD: the buttons held at this frame.</summary>
     private readonly List<(uint Frame, bool Keyboard, string Name)> _presses = new();
+    private uint _pressUntil;
 
     /// <summary>
     /// TF_PRESS="FRAME:key:NAME;FRAME:pad:NAME...": at those frames an input is reported as just pressed to the screens
-    /// that wait for one (the buttons' screen), by its settings name (a key "F", "Escape"; a controller "Lb", "L2", "A").
+    /// that wait for one (the buttons' screen), by its settings name (a key "F", "Escape"; a controller "Lb", "L2", "A"),
+    /// and as held for the 4 frames after to what looks at the inputs themselves (a mod's key).
     /// </summary>
     public void InjectPresses(uint frame)
     {
+        if (_pressUntil != 0 && frame >= _pressUntil)
+            (_pressUntil, Presentation.Input.InputBindings.Injected) = (0, default);
         for (int i = _presses.Count - 1; i >= 0; i--)
             if (frame >= _presses[i].Frame)
             {
                 var b = Presentation.Input.InputBinding.Parse(_presses[i].Name, _presses[i].Keyboard);
                 Presentation.Input.InputBindings.InjectPress(b);
+                (_pressUntil, Presentation.Input.InputBindings.Injected) = (frame + 4, b);
                 Triforge.Diagnostics.GameLog.Log($"TF_PRESS: {_presses[i].Name} at frame {frame} ({(b.IsNone ? "unknown" : b.DisplayName)})");
                 _presses.RemoveAt(i);
             }
@@ -150,12 +195,14 @@ public sealed class TestRun
         foreach (var h in _hold)
             if (frame >= h.From && frame <= h.To)
                 buttons |= h.Buttons;
-        return buttons;
+        return buttons | (_reach?.Buttons(frame) ?? 0);
     }
 
     /// <summary>After the picture is drawn: saves it when its frame has come. True once the last one is saved.</summary>
     public bool SaveShot(GraphicsDevice gd, uint frame)
     {
+        if (_reach?.Drawn(gd) == true)
+            return true;
         if (_shotFrames.Count == 0 || frame < _shotFrames[0])
             return false;
         uint f = _shotFrames[0];

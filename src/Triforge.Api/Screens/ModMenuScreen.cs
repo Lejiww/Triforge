@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Triforge.Presentation.Ui;
 
@@ -74,8 +75,10 @@ internal sealed class ModMenuScreen : UiScreen
             Close();
             return;
         }
-        if (input.Up && _sel >= 0) _sel = Next(_sel, -1);
-        if (input.Down && _sel >= 0) _sel = Next(_sel, 1);
+        // (texts past the lines that can be chosen, or before them: the page goes there before the choice does)
+        bool turned = input.Up && Turn(-1) || input.Down && Turn(1);
+        if (input.Up && _sel >= 0 && !turned) _sel = Next(_sel, -1);
+        if (input.Down && _sel >= 0 && !turned) _sel = Next(_sel, 1);
         if (_sel >= 0 && !Usable(_sel)) _sel = Next(_sel, 1);
         if (_sel >= 0)
         {
@@ -110,8 +113,25 @@ internal sealed class ModMenuScreen : UiScreen
                         Change(l, 1, true);
                 }
             }
-        _keepSelectedInView = input.Up || input.Down;
+        _keepSelectedInView = (input.Up || input.Down) && !turned;
     }
+
+    // Up and Down where no other line can be chosen that way, or the chosen one is out of sight: the page itself moves.
+    private bool Turn(int way)
+    {
+        float last = Math.Max(0, _contentH - _listRect.Height);
+        int next = _sel < 0 ? -1 : Next(_sel, way);
+        bool away = _sel >= 0 && (way > 0 ? _selY + _selH < _scroll : _selY > _scroll + _listRect.Height);
+        if (_sel >= 0 && !away && (way > 0 ? next > _sel : next >= 0 && next < _sel) && !(way < 0 && _selY < _scroll - 1))
+            return false;
+        float to = Math.Clamp(_scroll + way * _listRect.Height * 0.3f, 0, last);
+        if (Math.Abs(to - _scroll) < 1)
+            return false;
+        _scroll = to;
+        return true;
+    }
+
+    private float _selY, _selH;   // the chosen line in the page
 
     private bool _keepSelectedInView = true;
     private readonly Dictionary<int, Rectangle> _sliderBars = new();
@@ -189,6 +209,7 @@ internal sealed class ModMenuScreen : UiScreen
             heights[i] = l.Kind switch
             {
                 ModMenu.Kind.Header => p.LineHeight(UiTextSize.Large) + 18 * S,
+                ModMenu.Kind.Text when Read(l.Value) is null or "" => 0,
                 ModMenu.Kind.Text => p.Wrap(Read(l.Value), inner - 20 * S, UiTextSize.Normal).Count * p.LineHeight(UiTextSize.Normal) + 10 * S,
                 ModMenu.Kind.Image => l.Image == null ? 0 : Math.Min(l.Min * S, l.Image.FrameHeight * 8 * S) + 14 * S,
                 _ => 50 * S,
@@ -196,10 +217,10 @@ internal sealed class ModMenuScreen : UiScreen
             total += heights[i];
         }
         _contentH = total;
+        (_selY, _selH) = _sel >= 0 ? (heights.Take(_sel).Sum(), heights[_sel]) : (0, 0);
         if (_keepSelectedInView && _sel >= 0)
         {
-            float y0 = 0;
-            for (int i = 0; i < _sel; i++) y0 += heights[i];
+            float y0 = _selY;
             if (y0 < _scroll) _scroll = y0;
             if (y0 + heights[_sel] > _scroll + _listRect.Height) _scroll = y0 + heights[_sel] - _listRect.Height;
         }
@@ -326,7 +347,7 @@ internal sealed class ModMenuScreen : UiScreen
             case ModMenu.Kind.Button:
             case ModMenu.Kind.Submenu:
             {
-                if (l.Kind == ModMenu.Kind.Submenu)
+                if (l.Kind == ModMenu.Kind.Submenu || l.Leads)
                     p.Arrow(new Vector2(right - 8 * S, cy), 1, 12 * S, sel && on ? UiTheme.Gold : UiTheme.Faint);
                 else
                 {

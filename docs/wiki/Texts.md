@@ -35,6 +35,7 @@ Texts are written as the game writes them, with commands in square brackets:
 | `[2]`, `[3]` | Go to the second or third line. |
 | `[Scroll]` | Scroll the box up one line. |
 | `[Waitkey]` | Wait for a button. |
+| `[Clear]` | Empty the box and go back to its first line. |
 | `[Choose]`, `[Choose2]`, `[Choose3]` | The game's choices between lines. |
 | `[A]`... | A button's picture. |
 

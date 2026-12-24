@@ -174,6 +174,13 @@ public static partial class Dungeon
     private static readonly ushort[] kDoor_BlastWallUp_Dsts = { 0xd8a, 0xdaa, 0xdca, 0x2b6, 0xab6, 0x12b6 };
 
     public static readonly byte[] kLitTorchesColorPlus = { 31, 8, 4, 0 };
+    // port: what a dark room takes from every color with these many torches lit; never more than leaves the light a mod
+    // gives such rooms (taking away as much as half leaves next to nothing of a dungeon's dim colors: hence the cube)
+    public static byte RoomDarkness(int torches)
+    {
+        float light = GameHost.World.DarkRoomLight, dark = 1 - light;
+        return light <= 0 ? kLitTorchesColorPlus[torches] : (byte)Math.Min(kLitTorchesColorPlus[torches], 31 * dark * dark * dark);
+    }
 
     public static readonly byte[] kDungAnimatedTiles = {
         0x5d, 0x5d, 0x5d, 0x5d, 0x5d, 0x5d, 0x5d, 0x5f, 0x5d, 0x5f, 0x5f, 0x5e,
@@ -378,7 +385,7 @@ public static partial class Dungeon
             CGADSUB_copy = dung_hdr_bg2_properties == 7 ? (byte)0x32 :
                 dung_hdr_bg2_properties == 4 ? (byte)0x62 : (byte)0x20;
         }
-        overworld_fixed_color_plusminus = kLitTorchesColorPlus[x];
+        overworld_fixed_color_plusminus = RoomDarkness(x);
         Dungeon_ApproachFixedColor_variable(overworld_fixed_color_plusminus);
         g_ram[0xC007] = 0x1f; // BYTE(palette_filter_countdown)
         mosaic_target_level = 0;

@@ -2,10 +2,10 @@
 
 Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of the game, on Windows, Linux, macOS and
 Android. It is a port of the game's code, not an emulator. Around the game it adds a launcher with profiles, mods, online
-play and the GD Editor, a tool for making games of your own. With no mod, the game stays the original, frame for frame.
+play and the GD Editor, a tool for making games of your own. With no mod, it plays as the original does.
 
-Triforge ships nothing of the original game. You give your own ROM, and the launcher builds the game data from it on
-your computer. Triforge is not affiliated with Nintendo.
+Triforge is a fan-made project: it has nothing to do with Nintendo, and ships nothing of the original game. You give your own
+ROM, and the launcher builds the game data from it on your computer.
 
 ## From download to playing
 
@@ -18,7 +18,8 @@ your computer. Triforge is not affiliated with Nintendo.
    own mods, saves and settings. See [Profiles](Profiles).
 4. **Set the game up.** Display, sound and buttons are in [Game options](Game-Options) and [Controls](Controls).
 5. **Add mods**, if you want any. A mod is one `.tfmod` file, added in the launcher and installed into the profiles
-   you choose. See [Installing and updating mods](Installing-Mods).
+   you choose. See [Installing and updating mods](Installing-Mods); a file made for a mod opens with Triforge too
+   ([Files a mod opens](Installing-Mods#files-a-mod-opens)).
 6. **Play with others.** See [Playing online](Playing-Online).
 
 ## Every page
@@ -30,7 +31,7 @@ your computer. Triforge is not affiliated with Nintendo.
 | [Supported game versions](Supported-Game-Versions) | The versions of the game that can be played, with their language and SHA-1, and the versions that are only recognised. |
 | [Profiles](Profiles) | Creating, renaming, duplicating, sharing and deleting profiles; a profile's page, its picture, its game data. |
 | [Game data](Game-Data) | The game data made from your ROMs: adding one, keeping several versions, choosing which profile plays which, projects and shared games. |
-| [Installing and updating mods](Installing-Mods) | The `.tfmod` file, the library (My mods), installing into profiles, turning off, updating, removing, the catalogue. |
+| [Installing and updating mods](Installing-Mods) | The `.tfmod` file, the library (My mods), installing into profiles, turning off, updating, removing, the files a mod opens, the catalogue. |
 | [Game options](Game-Options) | The game's options, in the game and in a profile's page. |
 | [Controls](Controls) | Keyboard and controller. |
 | [Saves and backups](Saves-and-Backups) | Game files, the copies the launcher makes, bringing one back, exporting and importing. |

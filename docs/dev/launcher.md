@@ -195,6 +195,33 @@ name, author, owner, description, license, website, tags and picture addresses f
   waiting. `rom.add`, `rom.recognise` and `data.addShared` only take a file the player picked in the system's dialog
   during this session, of a sensible size and extension; a dropped file is refused past 200 MB.
 
+## The controller
+
+`ui/pad.js` (computers; a phone gives its page a controller as keys, `Assets.Page(phone: true)` leaves it out): the cross or the
+left stick moves the ring to the nearest control, the right button presses, the bottom one goes back, the shoulders turn the
+menu's pages or a dialog's tabs, the right stick scrolls. A field opens a keyboard on the screen; a slider or a number is one
+control, changed by left and right. The buttons are named as the controller names them (Xbox, PlayStation, Nintendo) in a line at
+the foot of the page. It listens only while the launcher has the focus, once every button is released.
+The rule for every page added: **what can be clicked can be reached with the cross, then pressed; what the controller does, the
+mouse does too.** The system's own file window (choosing the ROM) is not the launcher's: it needs the mouse or the keyboard.
+
+## Files opened with Triforge
+
+A file given to the launcher ("Open with", its icon, a drop on its window; on Android "Open with" and "Share", `OpenActivity`):
+
+- a **.tfmod** is offered as one added by hand (My mods);
+- **the game's own ROM** is added to the game data (a profile keeps the one it plays);
+- **anything else is for a mod**: `Mod.Opens` says which kinds (`opens` in the package's mod.json). The page asks which profile
+  (only those with a mod turned on that opens it), leaves the file in that profile's `Opened\` (`Model/OpenedFiles`; written as
+  `.part`, then renamed) and plays it. The game empties that folder every second (`Input/GivenFiles`): a file given while it runs
+  is there at once (`Game.Events.Program.FileGiven`). 64 MB at most.
+- **One launcher**: it holds `LauncherData\launcher.lock`; a second start with files leaves their names in `LauncherData\asked\`
+  for the first one, brings it forward and ends. With no file, a second launcher opens as before.
+- **Said to the systems**: the Windows setup lists Triforge under "Open with" for these kinds, without taking them from another
+  program (only .tfmod opens with it); the Flatpak knows .tfmod and .aplttp; macOS: the drop on the window only (its "Open with"
+  goes through events the window library does not give).
+- Tests: `--TF_SELFTEST` (given, two launchers), and a file as the launcher's argument with `--DEVPORT` for the real page.
+
 ## Accessibility
 The page has its landmarks (the menu, the page), tabs with their roles and the arrow keys, every action a real
 button, dialogs announced as such (the keyboard kept inside, Escape, the focus given back to what opened them), a

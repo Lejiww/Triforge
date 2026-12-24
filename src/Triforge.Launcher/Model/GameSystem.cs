@@ -13,6 +13,9 @@ public interface IGameRun
 
     /// <summary>Calls that once the game is over (at once when it is already).</summary>
     void WhenOver(Action then);
+
+    /// <summary>Its window in front, where the system lets a program do that.</summary>
+    void Show() { }
 }
 
 /// <summary>
@@ -94,6 +97,12 @@ public class GameSystem
         {
             process.EnableRaisingEvents = true;
             process.Exited += (_, _) => then();
+        }
+
+        public void Show()
+        {
+            if (OperatingSystem.IsWindows())
+                WindowsFront.Show(process);
         }
     }
 }

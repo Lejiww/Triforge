@@ -18,3 +18,6 @@ A ware of the game's shops (the shopkeeper's subtype, [ShopPlace.Ware](ShopPlace
 | `Arrows` | 11 |  |
 | `Bombs` | 12 |  |
 | `Bee` | 13 |  |
+| `WitchRedPotion` | 14 | The witch's red potion (120 rupees), left of her. |
+| `WitchGreenPotion` | 15 | The witch's green potion (60 rupees), in the middle. |
+| `WitchBluePotion` | 16 | The witch's blue potion (160 rupees), right of her. |

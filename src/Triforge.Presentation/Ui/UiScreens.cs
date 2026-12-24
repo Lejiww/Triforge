@@ -26,7 +26,7 @@ public sealed class UiInput
     public bool Right { get; internal set; }
     /// <summary>Confirm pressed this frame (A, Enter, Space).</summary>
     public bool Confirm { get; internal set; }
-    /// <summary>Back pressed this frame (B, Escape, Backspace).</summary>
+    /// <summary>Back pressed this frame (B, Escape, Backspace, the right mouse button).</summary>
     public bool Back { get; internal set; }
     /// <summary>The previous tab asked for this frame (L, Q).</summary>
     public bool PrevTab { get; internal set; }
@@ -36,6 +36,11 @@ public sealed class UiInput
     public bool PageUp { get; internal set; }
     /// <summary>A page down asked for this frame (X, Page down).</summary>
     public bool PageDown { get; internal set; }
+    /// <summary>Y or Page up is down now, since this frame or before (for what shows only while it is held).</summary>
+    public bool HoldsPageUp { get; internal set; }
+    /// <summary>Where the left mouse button or a finger is down now, in window pixels; null: nowhere. A finger that moves is
+    /// where it is now.</summary>
+    public Point? PressedAt { get; internal set; }
     /// <summary>Select pressed (as the player bound it, or a test script's).</summary>
     public bool Select { get; internal set; }
     /// <summary>The mouse's position, in window pixels.</summary>
@@ -46,7 +51,7 @@ public sealed class UiInput
     public bool Click { get; internal set; }
     /// <summary>The wheel's steps this frame (+ up).</summary>
     public int Wheel { get; internal set; }
-    /// <summary>The right mouse button pressed this frame.</summary>
+    /// <summary>The right mouse button pressed this frame (<see cref="Back"/> says it too: a right click goes back).</summary>
     public bool RightClick { get; internal set; }
     /// <summary>The left mouse button held down.</summary>
     public bool MouseDown { get; internal set; }
@@ -57,6 +62,11 @@ public sealed class UiInput
     /// touch, take them from its scroll (<c>_scroll -= input.Drag</c>). 0 without a finger.
     /// </summary>
     public float Drag { get; internal set; }
+    /// <summary>
+    /// A finger swept the screen sideways and was let go this frame: -1 to the left (the next page comes from the right), 1 to
+    /// the right, 0 none. The mouse and the keys have the tabs (<see cref="PrevTab"/>, <see cref="NextTab"/>).
+    /// </summary>
+    public int Swipe { get; internal set; }
     /// <summary>The characters typed this frame (the system's keyboard layout, accents included; no control character).</summary>
     public string Text { get; internal set; } = "";
     /// <summary>The keyboard's whole state, for screens that need more (a key to bind, a shortcut).</summary>
@@ -281,6 +291,7 @@ internal static class UiScreens
     public static void Draw(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
     {
         WindowSize = new Point(gd.Viewport.Width, gd.Viewport.Height);
+        s_keyAreas.Clear();
         if (s_stack.Count == 0)
             return;
         var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight, TextZoom = TextZoom };
@@ -301,6 +312,8 @@ internal static class UiScreens
                 p.S = s.TouchSized ? design * TouchZoom(design) : design;
             Scale = p.S;
             p.Touching = s.TouchSized && Input.TouchPad.Touching;
+            s_keyAreas.Clear();
+            p.KeyAreas = s_keyAreas;
             try
             {
                 s.Draw(p);
@@ -436,7 +449,7 @@ internal static class UiScreens
             s_held = -2;
             s_speed = 0;
         }
-        var mouse = active ? Mouse.GetState() : s_prevMouse;
+        var mouse = Input.InputDevice.ScriptedMouse?.Invoke() ?? (active ? Mouse.GetState() : s_prevMouse);
         bool K(Keys k) => kb.IsKeyDown(k) && !s_prevKb.IsKeyDown(k);
         bool Held(Input.SnesButton b) => (bits & 1 << Input.InputBindings.Bit[(int)b]) != 0;
         bool P(Input.SnesButton b) => Held(b) && (s_prevBits & 1 << Input.InputBindings.Bit[(int)b]) == 0;
@@ -469,10 +482,13 @@ internal static class UiScreens
         {
             Up = fire && dir == 0, Down = fire && dir == 1, Left = fire && dir == 2, Right = fire && dir == 3,
             PageUp = fire && dir == 4, PageDown = fire && dir == 5,
+            HoldsPageUp = kb.IsKeyDown(Keys.PageUp) || Held(Input.SnesButton.Y),
+            PressedAt = mouse.LeftButton == ButtonState.Pressed ? mouse.Position : null,
             // SNES A confirms, B goes back, L / R switch tabs; Enter / Space, Escape / Backspace and Q / E always do.
             Confirm = K(Keys.Enter) || K(Keys.Space) || P(Input.SnesButton.A),
             Select = P(Input.SnesButton.Select),
-            Back = K(Keys.Escape) || K(Keys.Back) || P(Input.SnesButton.B) || menu && !s_prevMenu,
+            Back = K(Keys.Escape) || K(Keys.Back) || P(Input.SnesButton.B) || menu && !s_prevMenu
+                || mouse.RightButton == ButtonState.Pressed && s_prevMouse.RightButton == ButtonState.Released,
             PrevTab = K(Keys.Q) || P(Input.SnesButton.L),
             NextTab = K(Keys.E) || P(Input.SnesButton.R),
             Mouse = mouse.Position,
@@ -489,10 +505,51 @@ internal static class UiScreens
         s_prevBits = bits;
         s_prevMenu = menu;
         s_prevMouse = mouse;
+        Pointed(input);
         if (Input.TouchPad.Exists && (active || Input.TouchPad.Scripted != null))
             Fingers(input, seconds);
         return input;
     }
+
+    /// <summary>Where the mouse is, window pixels.</summary>
+    internal static Point Pointer => s_prevMouse.Position;
+
+    private static string s_pointed;   // the action whose help the mouse button is down on
+
+    // The help of the keys is pressed with the mouse as the key itself is: the screen sees the key, not the click.
+    private static void Pointed(UiInput input)
+    {
+        if (input.Click)
+            foreach (var (r, action) in s_keyAreas)
+                if (r.Contains(input.Mouse))
+                {
+                    s_pointed = action;
+                    input.Click = false;
+                    switch (action)
+                    {
+                        case "Confirm": input.Confirm = true; break;
+                        case "Back": input.Back = true; break;
+                        case "PrevTab": input.PrevTab = true; break;
+                        case "NextTab": input.NextTab = true; break;
+                        case "PageUp" or "Clear": input.PageUp = true; break;
+                        case "PageDown": input.PageDown = true; break;
+                    }
+                    break;
+                }
+        if (s_pointed == null)
+            return;
+        if (!input.MouseDown)
+        {
+            s_pointed = null;
+            return;
+        }
+        input.HoldsPageUp |= s_pointed is "PageUp" or "Clear";
+        input.MouseDown = false;
+        input.PressedAt = null;
+    }
+
+    // Where the top screen last drew the help of a key that can be pressed there.
+    private static readonly List<(Rectangle At, string Action)> s_keyAreas = new();
 
     private static float s_lastY, s_dragged, s_speed;
     private static bool s_stopped;   // this touch only stopped the page running on
@@ -507,6 +564,8 @@ internal static class UiScreens
             s_touched = top;
         if ((f.Down || f.Released) && s_touched != top)
             return;
+        if (f.Down)
+            input.PressedAt = f.At.ToPoint();
         if (top.TakesDrag)
         {
             if (f.Down || f.Released)
@@ -517,6 +576,16 @@ internal static class UiScreens
                 input.Click = f.Pressed;
             }
             return;
+        }
+        if (f.Released && f.Moved)
+        {
+            // sideways for good, not a scroll that leans
+            var way = f.At - f.Start;
+            if (Math.Abs(way.X) > 48 * Input.TouchPad.Density && Math.Abs(way.X) > 1.6f * Math.Abs(way.Y))
+            {
+                input.Swipe = way.X < 0 ? -1 : 1;
+                s_speed = 0;
+            }
         }
         float moved = 0;
         if (f.Pressed)

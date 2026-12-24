@@ -485,6 +485,16 @@ public static partial class PlayerOam
     private static ushort PrioWord(int i) =>
         (ushort)(kPlayerOam_Prio[i] | (i + 1 < kPlayerOam_Prio.Length ? kPlayerOam_Prio[i + 1] : 0) << 8);
 
+    /// <summary>Port (modding, Game.Link.Pose): how many steps row <paramref name="row"/> of the poses holds (up to where another starts).</summary>
+    public static int StepsOfPose(int row)
+    {
+        if (row is < 0 or > 39) return 1;
+        int from = kPlayerOamOtherOffs[row], next = 511;
+        foreach (ushort o in kPlayerOamOtherOffs)
+            if (o > from && o < next) next = o;
+        return next - from;
+    }
+
     public static void LinkOam_Main()
     {
         OamOwners.Begin();   // port: the OAM entries Link writes are his (motion smoothing)
@@ -506,6 +516,14 @@ public static partial class PlayerOam
             link_y_coord = (ushort)(link_y_coord + kPlayerOam_StairsOffsY[t]);
         }
 
+        // port (Items.Functions.SwordWhileSwimming): striking, he rises out of the water in his sword's pose, the water around him
+        bool strikesInWater = false;
+        if (GameHost.Items.SwordWhileSwimming && link_player_handler_state == kPlayerState_Swimming)
+        {
+            strikesInWater = (button_mask_b_y & 0x80) != 0;
+            draw_water_ripples_or_grass = (byte)(strikesInWater ? 1 : 0);
+        }
+
         byte xcoord = (byte)(link_x_coord - BG2HOFS_copy2);
         byte ycoord = (byte)(link_y_coord - BG2VOFS_copy2);
         player_oam_x_offset = player_oam_y_offset = 0x80;
@@ -515,6 +533,12 @@ public static partial class PlayerOam
 
         byte yt, rt = 0;
 
+        if (GameHost.Player.LinkPose is >= 0 and var pose)   // port (modding, Game.Link.Pose)
+        {
+            yt = (byte)(pose >> 8); rt = (byte)pose;
+            link_direction_facing_mirror = link_direction_facing;
+            goto continue_after_set;
+        }
         if (link_player_handler_state == kPlayerState_AsleepInBed && link_pose_during_opening != 2)
         {
             yt = 0x1f; rt = link_pose_during_opening;
@@ -565,7 +589,7 @@ public static partial class PlayerOam
         link_direction_facing_mirror = link_direction_facing;
         if (link_is_in_deep_water != 0) oam_priority_value = 0x2000;
 
-        if (link_player_handler_state == kPlayerState_Swimming)
+        if (link_player_handler_state == kPlayerState_Swimming && !strikesInWater)
         {
             yt = 0x11; rt = (byte)(rt & 1);
             if ((submodule_index == 0 && (joypad1H_last & 0xf) != 0) || (Get_swimcoll_var7(0) | Get_swimcoll_var7(1)) != 0)

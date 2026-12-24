@@ -199,6 +199,9 @@ float DarkRoom;
 float2 LightPos, LightFace;
 float4 LightParams;   // r1, r2, i1, ambient
 float Flicker;
+// The mods' lights in a dark room (Api's Lights): x, y of the middle, the radius, the strength; the rest unused (radius 0).
+#define MAX_ROOM_LIGHTS 8
+float4 RoomLights[MAX_ROOM_LIGHTS];
 // The house's windows by day (HdScene.Windows): x, y where the light comes in, its way (dx, dy); WindowCount of them,
 // the rest unused (w 0). SunLight: the sun's light, 0 night .. 1 day.
 #define MAX_WINDOWS 12
@@ -310,7 +313,14 @@ float4 LightMapPS(QuadOutput input) : COLOR
         // Link's light: his lamp's cone only (none without the lamp: LightParams.y 0)
         float lamp = LampCone(p - LightPos, LightFace, LightParams.y) * LightParams.z;
         // (up to 1.5 by a flame: its light warmer and brighter than the room's; G holds light / 1.5)
-        light = min(LightParams.w + lamp * Flicker + glow * 1.6, 1.0) + pool * 0.7 + Daylight(p) * 0.8;
+        float lit = 0;
+        for (int k = 0; k < MAX_ROOM_LIGHTS; k++)
+        {
+            float4 l = RoomLights[k];
+            if (l.z > 0.0)
+                lit = max(lit, l.w * (1.0 - smoothstep(l.z * 0.30, l.z, length((p + 0.5 - l.xy) * float2(1.0, 1.15)))));
+        }
+        light = min(LightParams.w + max(lamp * Flicker, lit) + glow * 1.6, 1.0) + pool * 0.7 + Daylight(p) * 0.8;
         light = min(light, 1.5) / 1.5;
     }
 

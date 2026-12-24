@@ -17,6 +17,14 @@ public static partial class SpriteMain
     // Main dispatch - called from Sprite.SpriteActive_Main
     public static void SpriteActive_Main(int k)
     {
+        if (GameHost.Enemies.LosesLink(k))
+            LostLink.Run(k, SpriteActive_Behave);   // port: a mod's sprite that does not know where Link is
+        else
+            SpriteActive_Behave(k);
+    }
+
+    private static void SpriteActive_Behave(int k)
+    {
         if (k >= ExtSpriteSlots.First && ExtSpriteSlots.ActiveRoutine != null && ExtSpriteSlots.IsGame[k] == 0)
         {
             ExtSpriteSlots.ActiveRoutine(k);   // port: a mod's sprite (only in the extra slots; game types there run below)

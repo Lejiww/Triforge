@@ -62,7 +62,7 @@ public static partial class Dungeon
             CGADSUB_copy = a;
             torch = 3;
         }
-        overworld_fixed_color_plusminus = kLitTorchesColorPlus[torch < kLitTorchesColorPlus.Length ? torch : 0];
+        overworld_fixed_color_plusminus = RoomDarkness(torch < kLitTorchesColorPlus.Length ? torch : 0);
         palette_filter_countdown = 31;
         mosaic_target_level = 0;
         darkening_or_lightening_screen = 2;
@@ -261,7 +261,7 @@ public static partial class Dungeon
     public static void LayerEffect_Agahnim2()
     {
         int j = frame_counter & 0x7f;
-        if (j == 3 || j == 36)
+        if ((j == 3 || j == 36) && !GameHost.World.FlashesOff)   // port
         {
             Set_main_palette_buffer(0x6d, 0x1d59);
             Set_main_palette_buffer(0x6e, 0x25ff);
@@ -288,7 +288,7 @@ public static partial class Dungeon
             count += (Get_dung_object_tilemap_pos(i) & 0x8000) != 0 ? 1 : 0;
 
         ushort x = 0x2940, y = 0x4e60;
-        if (count == 0) x = y = 0;
+        if (count == 0 && !GameHost.World.InvisibleFloorsShown) x = y = 0;   // port: a mod that sees them
 
         if (Get_aux_palette_buffer(0x7b) != x)
         {

@@ -40,7 +40,7 @@ public static class ExtCamera
         get
         {
             int x = link_x_coord - BG2HOFS_copy2, y = link_y_coord - BG2VOFS_copy2;
-            return x < -32 - Snes.Ppu.kPpuExtraLeftRight || x > 256 + Snes.Ppu.kPpuExtraLeftRight || y < -48 || y > 232;
+            return x < -32 - Snes.Ppu.kPpuExtraLeftRight || x > 256 + Snes.Ppu.kPpuExtraLeftRight || y < -20 || y > 232;   // (his body is 24 high)
         }
     }
 

@@ -173,8 +173,8 @@ internal static class ActorTable
         return Previous(k);
     }
 
-    // The actor of the slot's life as last seen (made from what the slot held then if no one asked for it yet).
-    private static Sprite Previous(int k) =>
+    /// <summary>The actor of the slot's life as last seen (made from what the slot held then if no one asked for it yet).</summary>
+    public static Sprite Previous(int k) =>
         !s_on[k] ? null : s_actor[k] ??= Make(k, s_life[k], TypeOf(s_type[k], s_mod[k]));
 
     private static Sprite Make(int slot, int life, ActorType type) => type.Kind switch

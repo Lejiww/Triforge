@@ -112,6 +112,8 @@ public sealed class ControlSettings
     public float Deadzone { get; set; } = 0.3f;
     /// <summary>The left stick moves as the cross does.</summary>
     public bool StickAsDpad { get; set; } = true;
+    /// <summary>The controller shakes when a mod asks (the game itself never does).</summary>
+    public bool Vibration { get; set; } = true;
     /// <summary>1 the SNES's speed, 2 twice as fast.</summary>
     public int GameSpeed { get; set; } = 1;
     public bool TurboKey { get; set; } = true;

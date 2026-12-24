@@ -15,7 +15,10 @@ A mod's wares in the game's shops. [GameShops.Wares](GameShops) is asked as a sh
 
 | Member | What it does |
 |---|---|
+| `bool HappinessPondSells { get; set; }` | The pond of happiness is a shop (the randomizers'): its fairy stays over it and [GameShops.Wares](GameShops) are put out before it (its three places; null or [ShopWare.Nothing](ShopWare): an empty place) instead of the rupees thrown in for more bombs and arrows. |
+| `Func<RoomId, AreaId, bool?> KeeperDark { get; set; }` | The shopkeeper of a shop: the Dark World's (true) or the Light World's (false) whatever the world Link is in, null the game's own, from its room and the overworld area Link came in from. One mod's answer at a time. |
 | `Func<RoomId, AreaId, bool> KeeperHidden { get; set; }` | The shopkeeper not there in a shop, from its room and the overworld area Link came in from: not drawn, silent, not in Link's way (a mod puts its own person there: [ActorQuery.Spawn](ActorQuery)); his items are still put out. Null: always there. One mod's answer at a time. |
+| `Func<RoomId, AreaId, bool> KeeperSilent { get; set; }` | The shopkeeper says nothing in a shop, neither as Link comes in nor when he is asked (the randomizers'), from its room and the overworld area Link came in from. Null: he speaks. One mod's answer at a time. |
 | `string NotEnoughText { get; set; }` | What the shopkeeper says when Link has not enough rupees. |
 | `int[] Prices { get; set; }` | The price of each of the game's wares (index: [ShopWareKind](ShopWareKind) - 7: red potion, fighter's shield, fire shield, heart, arrows, bombs, bee), null or 0: the game's (150, 50, 500, 10, 30, 50, 10), -1: free (no price under it). A price changed is drawn under the ware in the HUD's digits. |
 | `string SoldOutText { get; set; }` | What the shopkeeper says when a ware cannot be bought now ([ShopOffer.CanBuy](ShopOffer)). |

@@ -283,6 +283,28 @@ internal static class TouchPad
             s_ended.Enqueue((at, down));
     }
 
+    /// <summary>The fingers on the screen and on nothing of the pad: number, place (window pixels), in the order they came.
+    /// A tap shorter than a frame of the game stays as long as one.</summary>
+    public static IReadOnlyList<(int Id, Vector2 At)> Free => s_freeNow;
+    private static (int Id, Vector2 At)[] s_freeNow = Array.Empty<(int, Vector2)>();
+    private static readonly List<(int Id, Vector2 At, long From)> s_freeSeen = new();
+    private static int s_tapId = -1;   // (a tap over before an update saw it has no number: its own, below 0)
+
+    private static void SeeFree(int id, Vector2 at)
+    {
+        int i = s_freeSeen.FindIndex(f => f.Id == id);
+        if (i >= 0) s_freeSeen[i] = s_freeSeen[i] with { At = at };
+        else s_freeSeen.Add((id, at, Environment.TickCount64));
+    }
+
+    private static void EndFree(HashSet<int> down)
+    {
+        long now = Environment.TickCount64;
+        s_freeSeen.RemoveAll(f => !down.Contains(f.Id) && now - f.From >= kBriefMs);
+        if (s_freeSeen.Count != 0 || s_freeNow.Length != 0)
+            s_freeNow = s_freeSeen.Select(f => (f.Id, f.At)).ToArray();
+    }
+
     // What was pressed stays held until the game has read it: its frames follow its own clock, not each update has one.
     private const int kBriefMs = 34;
     private static int s_brief, s_briefUpdates;
@@ -349,6 +371,7 @@ internal static class TouchPad
             bits |= best;
         }
 
+        var freeDown = new HashSet<int>();
         var touches = Scripted?.Invoke() ?? TouchPanel.GetState();
         foreach (var t in touches)
         {
@@ -374,6 +397,11 @@ internal static class TouchPad
                     finger = new FingerState(true, true, false, p, p, false);
                 }
                 s_fingers[t.Id] = role;
+            }
+            if (role == Role.Free && !up)
+            {
+                SeeFree(t.Id, p);
+                freeDown.Add(t.Id);
             }
             if (up)
                 s_fingers.Remove(t.Id);
@@ -405,12 +433,17 @@ internal static class TouchPad
                 Tapped(p);
                 Hold(p);
             }
-            else if (s_free < 0)
+            else
             {
-                finger = new FingerState(true, true, false, p, p, false);
-                s_letGo = true;
+                SeeFree(--s_tapId, p);
+                if (s_free < 0)
+                {
+                    finger = new FingerState(true, true, false, p, p, false);
+                    s_letGo = true;
+                }
             }
         }
+        EndFree(freeDown);
         if (touches.Count == 0)
             s_fingers.Clear();
         if (s_free >= 0 && !sawFree)

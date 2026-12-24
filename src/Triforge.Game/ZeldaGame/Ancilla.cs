@@ -1069,14 +1069,14 @@ public static partial class Ancilla
         if (a == 0) goto label_a;
         if (a == 1)
         {
-            if (ancilla_item_to_link[k] != 0x37 && ancilla_item_to_link[k] != 0x38 && ancilla_item_to_link[k] != 0x39 || zelda_read_apui00() == 0)
+            if (ancilla_item_to_link[k] != 0x37 && ancilla_item_to_link[k] != 0x38 && ancilla_item_to_link[k] != 0x39 || zelda_read_apui00() == 0 || GameHost.Sound.FanfaresAreShort)   // port: the host's word
                 goto endif_6;
             ancilla_aux_timer[k] = (byte)(a + 1);
         }
         goto endif_1;
 
     label_a:
-        if (ancilla_item_to_link[k] == 1 && ancilla_step[k] == 0)
+        if ((GameFaults.Corrected(GameFaults.CeremonyFollowsSword) ? (byte)overworld_screen_index == 0x80 && link_x_coord < 0x100 : ancilla_item_to_link[k] == 1) && ancilla_step[k] == 0)
         {
             sound_effect_ambient = 5;
             music_control = 2;
@@ -1170,7 +1170,7 @@ public static partial class Ancilla
             if (msg != -1)
             {
                 dialogue_message_index = (ushort)msg;
-                if (msg == 0x70)
+                if (msg == 0x70 && !GameFaults.Corrected(GameFaults.MasterSwordTelepathy))
                     sound_effect_ambient = 9;
                 Misc.Main_ShowTextMessage();
             }
@@ -1190,7 +1190,7 @@ public static partial class Ancilla
         {
             ancilla_z[k] = 0;
             AncillaAdd_OccasionalSparkle(k);
-            if (zelda_read_apui00() == 0)
+            if (zelda_read_apui00() == 0 || GameHost.Sound.FanfaresAreShort)   // port: the host's word
             {
                 music_control = 0x1a;
                 ItemReceipt_TransmuteToRisingCrystal(k);

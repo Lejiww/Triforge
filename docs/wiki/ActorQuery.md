@@ -17,6 +17,7 @@ The actors there now ([Game.Actors](Game)): every sprite and ancilla, the game's
 
 | Member | What it does |
 |---|---|
+| `bool AreHeld { get; set; }` | Every sprite waits, the game's and the mods': drawn, but its own code does not run and it hurts nobody, as while Link holds up what he found. Link himself still plays: take his buttons away in Game.Events.Input.Read. False again once what needs it is over (it also ends when a game file starts or a state is loaded). |
 | `int MaxModSprites { get; }` | Most mods' sprites at the same time (the game itself keeps its 16). |
 | `ActorQuery<Sprite> ModSprites { get; }` | The mods' sprites there now (alive, dying...). |
 | `IEnumerable<Person> People { get; }` | The game's people the mods have put, there now. |

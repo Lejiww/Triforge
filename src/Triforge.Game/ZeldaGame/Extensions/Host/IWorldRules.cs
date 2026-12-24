@@ -2,9 +2,28 @@ using System.Collections.Generic;
 
 namespace Triforge.ZeldaGame;
 
+/// <summary>When the overworld's music is chosen, besides Link's arrival from a room (<see cref="IWorldRules.SongAt"/>).</summary>
+public enum SongMoment
+{
+    /// <summary>The picture breaks up before another area (the woods, the special areas): the music fades out (0xF1).</summary>
+    AreaDissolving,
+    /// <summary>The mirror's warp ends.</summary>
+    MirrorArrival,
+    /// <summary>The flute's bird put Link down.</summary>
+    FluteArrival,
+    /// <summary>Soldiers with bolts see Link in Kakariko (0x0C).</summary>
+    SoldiersAlarm,
+    /// <summary>Zelda speaks to Link in her cell (0x19).</summary>
+    ZeldaRescue,
+}
+
 /// <summary>The world: its areas' sprites, tiles and graphics, its dungeons' prizes and locks, the inverted world.</summary>
 public interface IWorldRules
 {
+    /// <summary>The dark rooms of the dungeons are lit as by all their torches.</summary>
+    bool DarkRoomsLit { get; }
+    /// <summary>The floors that only show by a lit torch show without one.</summary>
+    bool InvisibleFloorsShown { get; }
     /// <summary>A sprite of the game's own list for overworld area <paramref name="area"/> at (x, y) is not placed.</summary>
     bool HidesGameSprite(int area, int x, int y);
     /// <summary>The sprites placed in a game's overworld area besides its own (x, y, type), null for none.</summary>
@@ -54,6 +73,32 @@ public interface IWorldRules
     bool FloodgateStays { get; }
     /// <summary>The potion shop's powder is there without leaving the area first.</summary>
     bool PowderAnyTime { get; }
+    /// <summary>A dark room shows the lamp's cone of light, <paramref name="game"/> telling whether Link has the lamp.</summary>
+    bool LampLights(bool game);
+    /// <summary>The castle's mantle gives way to Link's push (the game: Zelda with him, and the lamp).</summary>
+    bool MantleMoves(bool game);
+    /// <summary>Link reads a sign of area <paramref name="area"/>: the message shown, the game's being <paramref name="message"/>.</summary>
+    ushort SignMessage(int area, ushort message);
+    /// <summary>The music back in the Tower of Hera's room under its boss (the game: 0x11, its entrance's).</summary>
+    byte HeraMusic { get; }
+    /// <summary>The marks of a world's map now, [x, y, icon, number] each (as Messaging.MapMarks; the number that blinks with a crystal, 0: the game's), up to 7; null: the game's, by the story.</summary>
+    IReadOnlyList<int[]> MapMarks(bool darkWorld);
+    /// <summary>The menu opens again once a boss's heart is taken, before the prize falls.</summary>
+    bool MenuAfterBoss { get; }
+    /// <summary>The dig that gives the digging game's prize, always; -1: the game's draw.</summary>
+    int DigsForPrize { get; }
+    /// <summary>The chest game's prize is in the last chest opened, and in no other.</summary>
+    bool ChestGameLastWins { get; }
+    /// <summary>The smiths keep no sword: true, they give what they are paid for at once; false, they gave it already; null: the game's.</summary>
+    bool? SmithsGive();
+    /// <summary>The wishing pond's fairy only takes the bottles.</summary>
+    bool PondsTakeBottles { get; }
+    /// <summary>What Link's uncle holds: 1 his sword, 2 his shield.</summary>
+    int UncleHolds { get; }
+    /// <summary>The spiked floor hurts Link: the health he loses (eighths of a heart; the game's given).</summary>
+    byte SpikeFloorDamage(byte game);
+    /// <summary>A number drawn by a boss (<see cref="FightDraws"/>), 0-255; -1: the game draws it.</summary>
+    int Draw(int who);
     /// <summary>The song (music command) for the overworld Link arrives in, the game's choice being <paramref name="game"/> (0xF3: the song playing goes on).</summary>
     int SongFor(int game);
     /// <summary>
@@ -61,6 +106,12 @@ public interface IWorldRules
     /// its own rules (CodeDifference.OverworldMusicByRules): a mod gave the areas their songs. The game: false.
     /// </summary>
     bool PlaysSongList { get; }
+    /// <summary>The overworld's music goes by places, as the first version of the game has it (CodeDifference.OverworldMusicByRules), whichever version is played. The game: false.</summary>
+    bool SongsByPlace { get; }
+    /// <summary>With the music by places: Kakariko keeps its song once Agahnim is beaten. The game: false.</summary>
+    bool VillageSongStays { get; }
+    /// <summary>The song (music command) at a moment (the areas' ones: with the music by places), the game's choice being <paramref name="game"/>; 0: the music goes on as it is.</summary>
+    int SongAt(SongMoment moment, int game);
 
     /// <summary>
     /// The open world (docs/dev/open-world.md): how differently the cells of game area <paramref name="seen"/> next to
@@ -69,6 +120,31 @@ public interface IWorldRules
     /// (the border is then a fade).
     /// </summary>
     int AreaLookDifference(int from, int seen);
+
+    /// <summary>Link touches whirlpool <paramref name="k"/> (a sprite slot), about to be swallowed: true, it does not
+    /// take him (it asks again once he has left it and come back).</summary>
+    bool HoldsWhirlpool(int k);
+    /// <summary>Where the whirlpool swallowing Link leads: a row of the bird's places (kBirdTravel_*), in either world;
+    /// -1: the partner of the area's own.</summary>
+    int WhirlpoolRow { get; }
+    /// <summary>The passage of <see cref="WhirlpoolRow"/> is over: Link is out, in his place.</summary>
+    void OnWhirlpoolOver();
+
+    /// <summary>The game's faults put right (<see cref="GameFaults"/>' bits); the game: none.</summary>
+    long Corrected { get; }
+    /// <summary>The bird comes for Link after Agahnim, the second time (the game: when the pyramid's hole is not dug).</summary>
+    bool BirdComes(bool game);
+
+    /// <summary>
+    /// The screen never flashes: no lightning, neither over the areas in the rain or on the Dark World's mountain nor from
+    /// a spell or a boss, no blinking colours of a Link shocked or of Agahnim's room, the tower's door without its glow.
+    /// </summary>
+    bool FlashesOff { get; }
+    /// <summary>The ground's colour behind an area (15 bits), the game's given.</summary>
+    ushort GroundColor(ushort game);
+
+    /// <summary>How much is seen of a dark room without a torch nor the lamp: 0 (the game: nothing) .. 1.</summary>
+    float DarkRoomLight { get; }
 
     /// <summary>The worlds besides the game's own, null without them.</summary>
     IModWorldHost ModWorld { get; }

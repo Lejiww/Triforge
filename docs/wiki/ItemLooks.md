@@ -7,7 +7,7 @@
 public sealed class ItemLooks
 ```
 
-A game sprite lying there that gives an item when Link touches it (a heart piece, a boss's heart container, a key) shown as the item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
+A game sprite lying there that gives an item when Link touches it (a heart piece, a boss's heart container, a key, the library's book, the mushroom, the witch's powder, what the catfish and King Zora throw) shown as the item it will give (the randomizers': the item a mod gives instead, Game.Events.Player.ItemGiving).
 
 **Reached with** `Game.Items.Looks`
 
@@ -15,6 +15,7 @@ A game sprite lying there that gives an item when Link touches it (a heart piece
 
 | Member | What it does |
 |---|---|
-| `Func<ItemSource, ReceiptId, ReceiptId?> Standing { get; set; }` | The item a heart piece, a boss's heart container or a key lying there shows instead of its own look, from where it lies (an ItemSource as Game.Events.Player.ItemGiving's) and the item the game gives there (a piece of heart, a boss's heart container, a small key, a big key); null or that item: its own look. The item's picture is drawn in its place (Game.Items.ReceiptIcon), its shadow kept. Null: the game's looks. |
+| `Func<ItemSource, ReceiptId, ReceiptId?> Standing { get; set; }` | The item one of the game's lying there shows instead of its own look (a heart piece, a boss's heart container, a key, on the ground or up a torch, the library's book, the mushroom, the powder in the witch's shop, what the catfish and King Zora throw), from where it lies (an ItemSource as Game.Events.Player.ItemGiving's) and the item the game gives there; null or that item: its own look. The item's picture is drawn in its place (Game.Items.ReceiptIcon), its shadow kept. Null: the game's looks. |
+| `Func<ItemSource, ReceiptId, ModImage> StandingPicture { get; set; }` | The same with a picture of the mod's own (16 x 16 at most), for what the game has no item for: asked first, null leaves the look to [ItemLooks.Standing](ItemLooks). |
 
-**Types used here:** [ItemSource](ItemSource), [ReceiptId](ReceiptId)
+**Types used here:** [ItemSource](ItemSource), [ModImage](ModImage), [ReceiptId](ReceiptId)

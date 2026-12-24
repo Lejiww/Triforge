@@ -263,7 +263,7 @@ public static partial class SelectFile
         int row = 10;
         do
         {
-            WriteU16(dst, 0x520);
+            WriteU16(dst, GameHost.Menus.FileHeart(k, 0x520));   // port: the host's own colour
             dst += 2;
             if (--row == 0)
                 dst = dst_org + 21 * 2;

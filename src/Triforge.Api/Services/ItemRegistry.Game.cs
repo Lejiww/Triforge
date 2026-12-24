@@ -16,8 +16,16 @@ public enum ItemId
 /// <summary>Link's equipment (not on Y): <c>Game.Items[Equipment.Sword]</c>.</summary>
 public enum Equipment { Sword, Shield, Armor, Gloves, Boots, Flippers, MoonPearl }
 
+/// <summary>The item menu's pictures that are no item's (<see cref="ItemRegistry.MenuIcon"/>): the pendants, a dungeon's map, compass and big key, a whole heart.</summary>
+public enum MenuPicture { GreenPendant, BluePendant, RedPendant, Map, Compass, BigKey, Heart }
+
 /// <summary>What a bottle holds (<see cref="Bottle.Content"/>).</summary>
-public enum BottleContent { None, Mushroom, Empty, RedPotion, GreenPotion, BluePotion, Fairy, Bee, GoodBee }
+public enum BottleContent
+{
+    None, Mushroom, Empty, RedPotion, GreenPotion, BluePotion, Fairy, Bee, GoodBee,
+    /// <summary>Something a mod put in it (<see cref="Bottle.Hold"/>).</summary>
+    Held,
+}
 
 // The game's own items and equipment as the game file holds them, their names and the item menu's pictures, and the
 // Y item: for a mod that shows them its own way (a menu of its own). The pictures are the game's (its HUD tiles and
@@ -201,6 +209,13 @@ public sealed partial class ItemRegistry
     /// <summary>The HUD's small key, as by the key counter. 8 x 8.</summary>
     public ModImage KeyIcon => Picture(Hud.KeyTiles, 1, 1);
 
+    /// <summary>One of Link's hearts as at the top of the screen, whole or empty, in the color asked. 8 x 8.</summary>
+    /// <param name="color">Its color.</param>
+    /// <param name="full">Whole; else empty.</param>
+    /// <param name="fromGameData">In the colors of the game's own data, whatever the screen shows now.</param>
+    public ModImage HeartIcon(HeartColor color = HeartColor.Red, bool full = true, bool fromGameData = false) => Picture(new[]
+        { (ushort)(0x2000 | (color switch { HeartColor.Blue => 3, HeartColor.Green => 7, HeartColor.Yellow => 2, _ => 1 }) << 10 | (full ? 0xa0 : 0xa2)) }, 1, 1, fromGameData);
+
     /// <summary>A digit of the HUD's counters (rupees, bombs, arrows, keys), 0-9. 8 x 8.</summary>
     public ModImage DigitIcon(int digit) => Picture(new[] { (ushort)(0x2490 + Math.Clamp(digit, 0, 9)) }, 1, 1);
 
@@ -210,12 +225,17 @@ public sealed partial class ItemRegistry
     /// Decoded from the game's data (ItemReceipt's graphics), the game's own buffers untouched. Swords and shields,
     /// held up from graphics of their own, are not drawn.
     /// </summary>
-    public ModImage ReceiptIcon(ReceiptId receipt)
+    public ModImage ReceiptIcon(ReceiptId receipt) => ReceiptIcon(receipt, false);
+
+    /// <param name="receipt">The item.</param>
+    /// <param name="fromGameData">In the colors of the game's own data, whatever the screen shows now (the file select, a mod's
+    /// screen before play).</param>
+    public ModImage ReceiptIcon(ReceiptId receipt, bool fromGameData)
     {
         int item = (int)receipt;
         if (item < 0 || item >= Misc.kReceiveItemGfx.Length)
             return null;
-        var cgram = ZeldaRtl.Env.ppu.cgram;
+        ushort[] cgram = fromGameData ? ReceiptColors(item) : ZeldaRtl.Env.ppu.cgram;
         int pal = SpriteMain.kWishPond2_OamFlags[item];
         if ((pal & 0x80) != 0)
             pal = 5;   // animated items (kReceiveItem_Tab0): their first colors
@@ -270,6 +290,35 @@ public sealed partial class ItemRegistry
     }
 
     private readonly Dictionary<int, (ModImage image, ulong colors)> s_receipts = new();
+
+    // The sprites' colors a receipt is held up in (Palette_Load_SpriteMain; the crystal's, Palette_Load_SpriteEnvironment_Dungeon).
+    private static ushort[] ReceiptColors(int item)
+    {
+        var colors = new ushort[256];
+        for (int pal = 0; pal < 4; pal++)
+            for (int i = 0; i < 15; i++)
+                colors[128 + (pal + 1) * 16 + 1 + i] = Assets.GetAssetU16(Assets.kPalette_MainSpr_idx, pal * 15 + i);
+        for (int i = 0; i < 7; i++)
+            colors[128 + 6 * 16 + 9 + i] = Assets.GetAssetU16(Assets.kPalette_MiscSprite_Indoors_idx, 4 * 7 + i);
+        return colors;
+    }
+
+    /// <summary>
+    /// One of the item menu's pictures that are no item's (16 x 16), drawn from the game's own data whatever the screen
+    /// shows now (the file select, a mod's screen before play).
+    /// </summary>
+    public ModImage MenuIcon(MenuPicture picture)
+    {
+        ushort[] tiles = picture switch
+        {
+            MenuPicture.RedPendant => Hud.PendantTiles(0, true), MenuPicture.BluePendant => Hud.PendantTiles(1, true), MenuPicture.GreenPendant => Hud.PendantTiles(2, true),
+            MenuPicture.Map => new ushort[] { 0x28de, 0x28df, 0x28ee, 0x28ef }, MenuPicture.Compass => new ushort[] { 0x24bf, 0x64bf, 0x2ccf, 0x6ccf },
+            MenuPicture.BigKey => new ushort[] { 0x28d6, 0x68d6, 0x28e6, 0x28e7 }, _ => Hud.HeartPieceTiles(3).ToArray(),
+        };
+        if (picture == MenuPicture.Heart)
+            tiles[3] = (ushort)(tiles[2] ^ 0x4000);   // (its fourth quarter as the third, turned round)
+        return Picture(tiles, fromData: true);
+    }
 
     /// <summary>The item menu's heart, with the pieces of heart held now (Game.Link.HeartPieces, 0-3). 16 x 16.</summary>
     public ModImage HeartPieceIcon => Picture(Hud.HeartPieceTiles(PlayerCharacter.Instance.HeartPieces));

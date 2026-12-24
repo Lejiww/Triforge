@@ -45,7 +45,6 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     /// <summary>The game's own colors.</summary>
     public uint[] Original => _original ??= Read(GameData.Instance.Assets.Get(Asset), restoreFirst: IsChanged);
 
-    /// <summary>Several colors at once, from color <paramref name="first"/>.</summary>
     /// <summary>
     /// The 8 colors of a sprite palette row as <see cref="GraphicsSheet.Picture"/> takes them: [0] transparent, then the
     /// 7 colors from color <paramref name="first"/> (the game stores the sprites' rows as 7).
@@ -66,6 +65,7 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
     {
         GameData.Instance.Assets.Restore(Asset);
         IsChanged = false;
+        GraphicsRegistry.Instance.ForgetColors();
     }
 
     /// <summary>Walks its colors (RGBA, 0xAABBGGRR), first to last.</summary>
@@ -89,6 +89,7 @@ public sealed class GamePalette : IGraphic, IReadOnlyList<uint>
         }
         GameData.Instance.Assets.Replace(Asset, b);
         IsChanged = true;
+        GraphicsRegistry.Instance.ForgetColors();
     }
 
     private byte[] Raw() => GameData.Instance.Assets.Get(Asset);
@@ -150,6 +151,16 @@ public sealed class PaletteRegistry : IReadOnlyList<GamePalette>
     public int Count => _all.Count;
     /// <summary>A palette by its name as a data file writes it (<see cref="PaletteId"/>'s), or null.</summary>
     public GamePalette Find(string name) => _byName.TryGetValue(name, out var p) ? p : null;
+
+    /// <summary>
+    /// The ground's color behind the areas (the light world's, the dark world's, the special areas'), which the game has
+    /// in its code and not in a palette: asked with the game's when an area is shown. Null: the game's.
+    /// </summary>
+    public Func<uint, uint> GroundColor
+    {
+        get => Triforge.Modding.ModHost.World.OwnGroundColor;
+        set => Triforge.Modding.ModHost.World.OwnGroundColor = value;
+    }
     /// <summary>Walks the game's palettes in <see cref="PaletteId"/>'s order.</summary>
     public IEnumerator<GamePalette> GetEnumerator() => _all.GetEnumerator();
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

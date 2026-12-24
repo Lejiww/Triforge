@@ -21,7 +21,7 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 | `FontGraphics Font { get; }` | The text box's letters. |
 | `ScreenGrade Grade { get; }` | The color grade over the game's picture: tint, night, fog, seasons. |
 | `int HudVScroll { get; }` | The HUD layer's (BG3's) vertical scroll the PPU draws with now (the item menu slides by it). |
-| `bool IsHudShown { get; }` | The game shows its HUD now (Link playing indoors or out, its menus and texts, the transitions, Link's death, the mirror's warp, a boss's prize; the spotlight masks it as the game's own does): what a mod adds to the HUD with [GraphicsRegistry.DrawHud](GraphicsRegistry) is drawn while this is true, to show and hide with it. |
+| `bool IsHudShown { get; }` | The game shows its HUD now (Link playing indoors or out, its menus and texts, the transitions, Link's death, the mirror's warp, a boss's prize; not behind the maps; the spotlight masks it as the game's own does): what a mod adds to the HUD with [GraphicsRegistry.DrawHud](GraphicsRegistry) is drawn while this is true, to show and hide with it. |
 | `LinkGraphics Link { get; }` | Link's look (his sheet and palettes, .zspr files). |
 | `PaletteRegistry Palettes { get; }` | The game's palettes by name. |
 | `ScreenColors ScreenColors { get; }` | The 256 colors on the screen now. |
@@ -35,7 +35,8 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 
 | Member | What it does |
 |---|---|
-| `ModImage Background(int x, int y, int w, int h)` | Background layers 2 then 1 (1 over 2, their color 0 left out) of a rectangle of the view, in pixels from the view's top left (as the game draws it now: its scroll). Black where neither draws. |
+| `ModImage AreaPicture(AreaId area, int x, int y, int width, int height)` | A part of a game area as the game's data draws it, whatever is loaded now: its ground and what is built on it, no sprite. In 16 x 16 tiles from the area's top left (32 x 32, a large one 64 x 64). |
+| `ModImage Background(int x, int y, int w, int h)` | Background layers 2 then 1 (1 over 2, their color 0 left out) of a rectangle of the view, in pixels from the view's top left (as the game draws it now: its scroll; a layer the game does not show is left out). Black where neither draws. |
 | `ushort[] Colors(AreaId area)` | The 256 colors (the game's 15-bit BGR) an area draws its background with (a copy). |
 | `void DrawBackdrop(ModImage image, int frame, int x, int y, bool flipX = false, bool flipY = false)` | Draws a frame of a picture behind everything the game draws, at a position on the screen (0, 0 = top left of the game's view): it shows wherever the game shows its backdrop color (nothing of its layers there), e.g. a sky, or under a room or an area made without floor. Pictures drawn later this frame are in front. |
 | `void DrawBackdropTiled(ModImage image, int frame, int offsetX, int offsetY)` | Fills the whole view's backdrop with a frame of a picture repeated, shifted by (offsetX, offsetY): e.g. a sky moving at half the camera's speed for depth (offsetX = -Game.Camera.X / 2). |
@@ -57,6 +58,7 @@ Every graphic of the game and the engine ([Game.Graphics](Game)): the graphics s
 | `bool PersonHasDirections(PersonId kind)` | A person has the game's four directions (else only his front view, whatever his facing). |
 | `PersonPicture PersonPicture(PersonId kind, Facing facing = Facing.Down, int frame = 0)` | A person's picture facing `facing`, frame 0 or 1, and where its top left is from his place. |
 | `void ResetAll()` | Every change of every graphic away. |
+| `ModImage RoomPicture(RoomId room, int x, int y, int width, int height)` | A part of a game room as the game's data draws it, whatever is loaded now: its floor, its walls and its objects, no sprite. In 8 x 8 tiles from the room's top left (a room: 64 x 64). |
 | `ModImage SpriteChars(int ch, int size, int palette, bool flipX = false)` | Sprite graphics loaded now: a square of 8 x 8 chars (`size` 8 or 16 pixels) from char `ch` (0-511, as an OAM entry gives it: + 0x100 for the second name table), in sprite palette `palette` (0-7), turned left to right if asked. Color 0 is see-through. |
 | `ModImage Tile(AreaId area, int tile, bool transparent = true)` | The tile as a picture (see [GraphicsRegistry.TilePixels](GraphicsRegistry)). |
 | `uint[] TilePixels(AreaId area, int tile, bool transparent = true)` | The pixels (RGBA 0xAABBGGRR, 16 x 16) of map16 tile `tile` as game area `area` (0x00-0x7F, + 0x40 the Dark World) draws it; `transparent`: its color 0 (the ground's backdrop) left out (alpha 0), else the area's backdrop color. |

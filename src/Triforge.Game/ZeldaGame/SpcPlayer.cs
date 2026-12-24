@@ -1304,7 +1304,7 @@ namespace Triforge.ZeldaGame
                         SfxChannelIndex = (byte)(c.Index * 2);
                         if (--c.SfxArrCountdown == 0)
                         {
-                            SfxSoundPtrCur = c.SfxSoundPtr = ReadWord(Ram, 0x1820 + (c.SfxWhichSound - 1) * 2);
+                            SfxSoundPtrCur = c.SfxSoundPtr = EffectTables.Sound(Ram, 2, c.SfxWhichSound);
                             Sfx_ChannelTick(c, false);
                         }
                     }
@@ -1363,7 +1363,7 @@ namespace Triforge.ZeldaGame
                 c.PitchEnvelopeNumTicks = 0;
                 Port2Active |= CurrentBit;
                 Dsp_Write(KOF, CurrentBit);
-                NewValueFromSnes[2] = Ram[0x189e + c.SfxWhichSound - 1];
+                NewValueFromSnes[2] = EffectTables.Next(Ram, 2, c.SfxWhichSound);
             }
         }
 
@@ -1391,7 +1391,7 @@ namespace Triforge.ZeldaGame
                         SfxChannelIndex = (byte)(c.Index * 2);
                         if (--c.SfxArrCountdown == 0)
                         {
-                            SfxSoundPtrCur = c.SfxSoundPtr = ReadWord(Ram, 0x191C + (c.SfxWhichSound - 1) * 2);
+                            SfxSoundPtrCur = c.SfxSoundPtr = EffectTables.Sound(Ram, 3, c.SfxWhichSound);
                             Sfx_ChannelTick(c, false);
                         }
                     }
@@ -1440,7 +1440,7 @@ namespace Triforge.ZeldaGame
                 c.PitchEnvelopeNumTicks = 0;
                 Port3Active |= CurrentBit;
                 Dsp_Write(KOF, CurrentBit);
-                NewValueFromSnes[3] = Ram[0x199a + c.SfxWhichSound - 1];
+                NewValueFromSnes[3] = EffectTables.Next(Ram, 3, c.SfxWhichSound);
             }
         }
 

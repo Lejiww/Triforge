@@ -124,7 +124,7 @@ internal static class GameSettings
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
         ("CONTROLS", "Buttons", new[] { "Buttons" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
-        ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone" }),
+        ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone", "Vibration" }),
         ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress" }),
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
         ("SYSTEM", "Making mods", new[] { "DebugMode" }),
@@ -442,6 +442,9 @@ internal static class GameSettings
             () => (int)Math.Clamp(Math.Round(G.Controls.Deadzone * 10) * 10, 10, 50),
             v => { G.Controls.Deadzone = v / 100f; Triforge.Presentation.Input.InputBindings.Deadzone = v / 100f; },
             "How far a stick must be pushed before it counts. More if Link moves on his own with a worn stick; less for a light touch.", original: 2),
+        Toggle("CONTROLS", "Vibration", "Vibration", () => G.Controls.Vibration, v => G.Controls.Vibration = v,
+            Input.TouchPad.Exists ? "The controller or the phone shakes when a mod asks for it, such as a fish biting. The game itself has no vibration."
+                : "The controller shakes when a mod asks for it, such as a fish biting. The game itself has no vibration.", original: 1),
 
         // ---- SYSTEM ----
         Toggle("SYSTEM", "Autosave", "Autosave", () => G.System.Autosave, v => G.System.Autosave = v,

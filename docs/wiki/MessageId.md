@@ -9,7 +9,7 @@ public enum MessageId
 
 The game's messages ([TextRegistry](TextRegistry): `Game.Texts[MessageId.SignLostWoods]`), named after who says them and what they say in the game's English text. The same message in every version of the game; a mod's own messages are the [Message](Message) that [TextRegistry.Add](TextRegistry) gives.
 
-**Reached with** `Game.Events.Text.Closed[...].Message.Id`
+**Reached with** `Game.Rules.Enemies.GroveRabbitSays.Id`
 
 | Value | Number | What it is |
 |---|---|---|

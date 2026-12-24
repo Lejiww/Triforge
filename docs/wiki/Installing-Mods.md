@@ -129,6 +129,28 @@ there.
 Either way the files are moved to the launcher's removed things, not erased: see
 [Removed things](Profiles#removed-things).
 
+## Files a mod opens
+
+Some mods open files of their own: a seed or settings for a randomizer, for example. Give such a file to the launcher in
+one of these ways:
+
+| System | How |
+|---|---|
+| Every system | Drop the file on the launcher's window, or on the game's window while you play. |
+| Windows | Right-click the file, **Open with**, then Triforge. Triforge is offered there but stays the program of `.tfmod` files only. |
+| Linux (Flatpak) | Open the file with Triforge from the file manager. |
+| Android | In another app, **Open with** or **Share**, then Triforge. |
+
+The launcher answers "Open … ?" and names the profile that will play. When several profiles have a mod for the file, it
+asks which one. The game then starts and the mod shows the file. If that profile is already being played, the game takes
+the file at once.
+
+"No profile opens …" means that none of your profiles has a mod for this kind of file: add the mod it was made for, then
+open the file again.
+
+Two kinds are for the launcher itself: a `.tfmod` is added to the library, and your ROM of the game is added to the
+[game data](Game-Data).
+
 ## A mod's settings
 
 A mod's own settings are in the game, not in the launcher: the **MODS** tab of the game's options lists the mods of

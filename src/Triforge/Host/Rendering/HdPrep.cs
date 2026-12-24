@@ -38,6 +38,7 @@ public sealed class HdPrep
     private static readonly short[] kQuadIndices = { 0, 1, 2, 2, 1, 3 };
     private readonly Vector4[] _shadows = new Vector4[HdScene.kMaxShadows];
     private readonly Vector4[] _windows = new Vector4[HdScene.kMaxWindows], _glass = new Vector4[HdScene.kMaxWindows];
+    private readonly Vector4[] _roomLights = new Vector4[8];   // (HdPrep.fx MAX_ROOM_LIGHTS)
     private readonly Vector4[] _waterColors = new Vector4[HdScene.kMaxWaterColors];
     private readonly Vector4[] _mirrors = new Vector4[HdScene.kMaxMirrors];
     private readonly float[] _mirrorGaps = new float[HdScene.kMaxMirrors];
@@ -230,6 +231,19 @@ public sealed class HdPrep
         p["LightPos"]?.SetValue(new Vector2(HdScene.LightX, HdScene.LightY));
         p["LightFace"]?.SetValue(new Vector2(HdScene.FaceX, HdScene.FaceY));
         p["LightParams"]?.SetValue(new Vector4(HdScene.LightR1, HdScene.LightR2, HdScene.LightStrength, HdScene.Ambient));
+        // the mods' lights, where it is really dark
+        Array.Clear(_roomLights);
+        if (HdScene.DarkRoom)
+        {
+            var lights = Api.LightRegistry.Instance.InView((int)HdScene.WorldLeft, (int)HdScene.WorldTop, w, h, fires: false);
+            for (int i = 0; i < lights.Count && i < _roomLights.Length; i++)
+            {
+                var l = lights[i];
+                float wave = 1f + Math.Clamp(l.Flicker, 0f, 1f) * 0.1f * (float)Math.Sin(HdScene.Frame * 0.18 + i * 1.7);
+                _roomLights[i] = new Vector4(l.X - HdScene.WorldLeft, l.Y - HdScene.WorldTop, l.Radius * wave, Math.Clamp(l.Strength, 0f, 1f));
+            }
+        }
+        p["RoomLights"]?.SetValue(_roomLights);
         Array.Clear(_windows);
         for (int i = 0; i < HdScene.Windows.Count && i < _windows.Length; i++)
             _windows[i] = new Vector4(HdScene.Windows[i].X, HdScene.Windows[i].Y, HdScene.Windows[i].Dx, HdScene.Windows[i].Dy);

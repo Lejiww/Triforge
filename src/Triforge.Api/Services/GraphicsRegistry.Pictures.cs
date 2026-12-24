@@ -126,10 +126,11 @@ public sealed partial class GraphicsRegistry
 
     /// <summary>
     /// The game shows its HUD now (Link playing indoors or out, its menus and texts, the transitions, Link's death, the
-    /// mirror's warp, a boss's prize; the spotlight masks it as the game's own does): what a mod adds to the HUD with
+    /// mirror's warp, a boss's prize; not behind the maps; the spotlight masks it as the game's own does): what a mod adds to the HUD with
     /// <see cref="DrawHud"/> is drawn while this is true, to show and hide with it.
     /// </summary>
-    public bool IsHudShown => main_module_index is 0x06 or 0x07 or 0x08 or 0x09 or 0x0a or 0x0b or 0x0e or 0x0f or 0x10
+    public bool IsHudShown => !(main_module_index == 0x0e && submodule_index is 3 or 7 or 10 && overworld_map_state is >= 1 and <= 6)   // (behind a map)
+        && main_module_index is 0x06 or 0x07 or 0x08 or 0x09 or 0x0a or 0x0b or 0x0e or 0x0f or 0x10
         or 0x11 or 0x12 or 0x13 or 0x15 or 0x16;
 
     /// <summary>

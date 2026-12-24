@@ -37,6 +37,11 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
     private TaskCompletionSource<Intent> _dialog;
     private readonly Dictionary<string, Android.Net.Uri> _saving = new();
 
+    /// <summary>The launcher's screen while there is one: files came for it (<see cref="OpenActivity"/>).</summary>
+    internal static LauncherActivity Open { get; private set; }
+
+    internal void FilesCame() => System.Threading.Tasks.Task.Run(_bridge.FilesCame);
+
     protected override void OnCreate(Bundle bundle)
     {
         base.OnCreate(bundle);
@@ -50,6 +55,7 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         ProfileStore.Load();
         Library.FirstTime();
         _bridge = new Bridge(this);
+        Open = this;
 
         _web = new WebView(this);
         var s = _web.Settings;
@@ -251,6 +257,13 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
         using (var to = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new IOException("This file could not be written."))
             from.CopyTo(to);
         File.Delete(file);
+    }
+
+    protected override void OnDestroy()
+    {
+        base.OnDestroy();
+        if (Open == this)
+            Open = null;
     }
 
     // ---------------------------------------------------------------- the game

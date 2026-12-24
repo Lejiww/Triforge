@@ -245,10 +245,17 @@ public static partial class Audio
         mp.resume_info.Clear();
     }
 
+    private static string MsuFileOf(MsuPlayer mp, int track) => $"{Config.Instance.MsuPath}{track}.{((mp.enabled & kMsuEnabled_Opuz) != 0 ? "opuz" : "pcm")}";
+
+    /// <summary>Port: the music pack played (the player's MSU folder, or a mod's pack) has a recording of this number.</summary>
+    public static bool HasRecording(int track) =>
+        s_packTrack != null ? PackFile(track) != null : g_msu_player.enabled != 0 && File.Exists(MsuFileOf(g_msu_player, track));
+
     private static void MsuPlayer_Open(MsuPlayer mp, int orig_track, bool resume_from_snapshot)
     {
         MsuPlayerResumeInfo resume = new MsuPlayerResumeInfo();
-        int actual_track = RemapMsuDeluxeTrack(mp, (byte)orig_track);
+        int actual_track = (mp.enabled & kMsuEnabled_MsuDeluxe) != 0 ? RemapMsuDeluxeTrack(mp, (byte)orig_track)
+            : GameHost.Sound.RecordingFor(orig_track, t => File.Exists(MsuFileOf(mp, t)));   // port: mods
 
         if (!resume_from_snapshot)
         {
@@ -275,7 +282,7 @@ public static partial class Audio
         if (actual_track == 0)
             return;
         byte[] buf = new byte[8];
-        string fname = $"{(Config.Instance.MsuPath != null ? Config.Instance.MsuPath : "")}{actual_track}.{((mp.enabled & kMsuEnabled_Opuz) != 0 ? "opuz" : "pcm")}";
+        string fname = MsuFileOf(mp, actual_track);
         Console.Write($"Loading MSU {fname}\n");
         try { mp.f = new FileStream(fname, FileMode.Open, FileAccess.Read, FileShare.Read, 16384); } catch (Exception) { mp.f = null; }
         if (mp.f == null)

@@ -42,8 +42,8 @@ public static class ExtStats
     public static int PendingHeal;
 
     public static int RupeeMax => RupeeLimit > 0 ? RupeeLimit : Hud.MaxRupees();
-    public static int BombMax => BombLimit >= 0 ? BombLimit : Hud.kMaxBombsForLevel[link_bomb_upgrades & 7];
-    public static int ArrowMax => ArrowLimit >= 0 ? ArrowLimit : Hud.kMaxArrowsForLevel[link_arrow_upgrades & 7];
+    public static int BombMax => BombLimit >= 0 ? BombLimit : Hud.BombCapacity();
+    public static int ArrowMax => ArrowLimit >= 0 ? ArrowLimit : Hud.ArrowCapacity();
 
     /// <summary>The game's "full" for bombs / arrows (what its upgrade table would say).</summary>
     public static int ProxyBombMax => Math.Min(BombMax, 250);

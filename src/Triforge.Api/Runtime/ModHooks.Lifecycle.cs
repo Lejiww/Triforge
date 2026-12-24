@@ -52,6 +52,18 @@ internal static partial class ModHooks
         else EventHub.Instance.Program.Resumed.Raise(f);
     }
 
+    /// <summary>The program goes round, the game paused or not: the files the player gave, the system's answers about files (the program).</summary>
+    internal static void Around(string profile)
+    {
+        while (Presentation.Input.SystemFiles.Answers.TryDequeue(out var answer))
+            answer();
+        while (Presentation.Input.GivenFiles.TryTake(profile, out var given))
+            PlayerFiles.Given(given);
+    }
+
+    /// <summary>The program goes round, the game paused (the program).</summary>
+    internal static void WhilePaused() => EventHub.Instance.Program.WhilePaused.Raise(new FrameArgs(s_frame));
+
     // ---------------------------------------------------------------- the title
 
     // Intro_WaitPlayer's wait ran out: kept up by Game.Ui.Title.Stays or a mod cancelling the attract mode.

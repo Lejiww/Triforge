@@ -14,7 +14,7 @@ namespace Triforge.Api;
 // Plain text is cut into lines for the box: 3 lines, then it scrolls a line at a time, waiting for a button
 // every 3 lines. The game's commands can be written in brackets like in the game's own texts (zelda3
 // assets/dialogue.txt): [Name] (the player's name), [Waitkey], [Scroll], [2], [3] (line 2 / 3),
-// [Speed nn], [Wait nn], [Color nn], [Window nn], [Choose] and [Choose2] / [Choose3] (answers), and the
+// [Clear] (the box emptied), [Speed nn], [Wait nn], [Color nn], [Window nn], [Choose] and [Choose2] / [Choose3] (answers), and the
 // symbols [A] [B] [X] [Y] [Up] [Down] [Left] [Right] [...] [Ankh] [Waves] [Snake] [LinkL] [LinkR] [1HeartL]...
 // When a text holds [2], [3] or [Scroll] itself, it is used as written (no automatic lines).
 // Texts use the letters of the game's language (its data's: the USA's, or a European version's with its accents);
@@ -40,7 +40,7 @@ public sealed partial class TextRegistry
     {
         "NextPic", "Choose", "Item", "Name", "Window", "Number", "Position", "ScrollSpd", "Selchg", "Unused_Crash",
         "Choose3", "Choose2", "Scroll", "1", "2", "3", "Color", "Wait", "Sound", "Speed", "Unused_Mark",
-        "Unused_Mark2", "Unused_Clear", "Waitkey",
+        "Unused_Mark2", "Clear", "Waitkey",
     };
     private readonly bool[] kCommandHasParam =
     {
@@ -185,6 +185,7 @@ public sealed partial class TextRegistry
         {
             "Scroll" => new byte[] { 0x80 },
             "Waitkey" => new byte[] { 0x81 },
+            "Clear" => new byte[] { 0x80, 0x80, 0x80, 0x82 },   // (no such command there: its three lines gone up)
             "1" => new byte[] { 0x82 },
             "2" => new byte[] { 0x83 },
             "3" => new byte[] { 0x84 },
@@ -412,15 +413,26 @@ public sealed partial class TextRegistry
 
     // Plain text into the box's lines: line 1, [2], [3], then [Scroll] for each next line and [Waitkey] before
     // every third one, like the game's long texts. "[Name]" counts as 6 letters.
-    private string Layout(string text)
+    private string Layout(string text) => InBox(CutInLines(text));
+
+    // A text's lines as Encode cuts them.
+    private List<string> LinesOf(string text)
+    {
+        text = Prepare(text);
+        return CutInLines(JapaneseMessages.InUse ? JapaneseMessages.ToFont(text) : System.Text.RegularExpressions.Regex.Replace(text, " ([?!:;])", "\u00a0$1"));
+    }
+
+    private List<string> CutInLines(string text)
     {
         var lines = new List<string>();
         foreach (string para in text.Replace("\r", "").Split('\n'))
         {
             var line = new StringBuilder();
             int len = 0;
-            foreach (string word in para.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+            // (a command's own space, "[Position 01]", does not cut it in two words)
+            foreach (string word in System.Text.RegularExpressions.Regex.Split(para, @" +(?![^\[\]]*\])"))
             {
+                if (word.Length == 0) continue;
                 int w = VisibleLength(word);
                 if (len != 0 && len + 1 + w > LineLength)
                 {
@@ -434,6 +446,11 @@ public sealed partial class TextRegistry
             }
             lines.Add(line.ToString());
         }
+        return lines;
+    }
+
+    private static string InBox(List<string> lines)
+    {
         var sb = new StringBuilder();
         for (int i = 0; i < lines.Count; i++)
         {

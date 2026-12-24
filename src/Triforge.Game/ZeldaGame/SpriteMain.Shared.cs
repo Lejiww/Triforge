@@ -572,6 +572,28 @@ public static partial class SpriteMain
     private static readonly byte[] kUncleDraw_Dma3 = { 8, 8, 0, 0, 6, 6, 0, 0 };
     private static readonly byte[] kUncleDraw_Dma4 = { 0, 0, 0, 0, 4, 4, 0, 0x8b };
 
+    // port: Game.Rules.World.UncleHolds: his sword or his shield left out (the row's first tile, his head, drawn again)
+    private static DrawMultipleData[] Uncle_Table()
+    {
+        int holds = GameHost.World.UncleHolds & 3;
+        if (holds == 3)
+            return kUncleDraw_Table;
+        if (s_uncleHolds == holds)
+            return s_uncleTable;
+        s_uncleTable = (DrawMultipleData[])kUncleDraw_Table.Clone();
+        for (int i = 0; i < s_uncleTable.Length; i++)
+        {
+            int tile = s_uncleTable[i].char_flags & 0xfff & ~0x0f00;
+            bool sword = (s_uncleTable[i].char_flags >> 8) == 0x8d, shield = tile == 0x07;
+            if (sword && (holds & 1) == 0 || shield && (holds & 2) == 0)
+                s_uncleTable[i] = System.Array.Find(kUncleDraw_Table[(i / 6 * 6)..(i / 6 * 6 + 6)], t => (t.char_flags >> 8) == 0x0e);
+        }
+        s_uncleHolds = holds;
+        return s_uncleTable;
+    }
+    private static DrawMultipleData[] s_uncleTable;
+    private static int s_uncleHolds = -1;
+
     private static void Uncle_Draw(int k)
     {
         Sprite.Oam_AllocateFromRegionB(0x18);
@@ -580,7 +602,7 @@ public static partial class SpriteMain
         link_dma_var3 = kUncleDraw_Dma3[j];
         link_dma_var4 = kUncleDraw_Dma4[j];
         PrepOamCoordsRet info = default;
-        Sprite.Sprite_DrawMultiple(k, kUncleDraw_Table, srcIdx, 6, ref info);
+        Sprite.Sprite_DrawMultiple(k, Uncle_Table(), srcIdx, 6, ref info);
         if (sprite_D[k] != 0 && sprite_D[k] != 3)
             Sprite.SpriteDraw_Shadow(k, ref info);
     }
@@ -2287,6 +2309,27 @@ public static partial class SpriteMain
     // C: sprite_main.c:10076
     private static readonly byte[] kSmithy_Gfx = { 0, 1, 2, 3, 3, 2, 1, 0 };
     private static readonly byte[] kSmithy_B = { 24, 4, 1, 16, 16, 5, 10, 16 };
+    // port: Game.Rules.World.SmithsGive: ten rupees, and what they made is Link's (gives), or it is already
+    private static void Smithy_GivesAtOnce(int k, bool gives)
+    {
+        if (gives && link_rupees_goal < 10)
+        {
+            Sprite_ShowMessageUnconditional(0x17c);
+            sound_effect_1 = 0x3c;
+        }
+        else
+        {
+            if (gives)
+            {
+                item_receipt_method = 0;
+                Player.Link_ReceiveItem(2, 0);
+                link_rupees_goal -= 10;
+            }
+            Sprite_ShowMessageUnconditional(0xdb);
+        }
+        sprite_ai_state[k] = 0;
+    }
+
     private static void Smithy_Main(int k)  // 86b34e
     {
         Smithy_Draw(k);
@@ -2348,7 +2391,9 @@ public static partial class SpriteMain
             break;
         case 2:  // HandleTemperingChoice
             if (choice_in_multiselect_box == 0) {
-                if (GearStory.Sword < 3) {
+                if (GameHost.World.SmithsGive() is { } gives)   // port: Game.Rules.World
+                    Smithy_GivesAtOnce(k, gives);
+                else if (GearStory.Sword < 3) {
                     Sprite_ShowMessageUnconditional(0xda);
                     sprite_ai_state[k] = 3;
                 } else {

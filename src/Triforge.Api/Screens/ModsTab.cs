@@ -24,7 +24,7 @@ internal static class ModsTab
                 continue;   // a mod lacking its id, name... is only on the loading screen and in the log
             var entry = m;
             var own = all.FindAll(e => e.Mod == entry.Mod);
-            string help = $"{m.Mod.Description}\nVersion {m.Mod.Version} by {m.Mod.Author}."
+            string help = $"{ModPageScreen.Lead(m.Mod.Description).Lead}\nVersion {m.Mod.Version} by {m.Mod.Author}."
                         + (m.Problem.Length != 0 ? $"\nCannot run: {m.Problem}." : "");
             lines.Add(new Setting
             {

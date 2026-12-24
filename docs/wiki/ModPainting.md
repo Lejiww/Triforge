@@ -13,6 +13,7 @@ What the mods draw on the HD screens with their own pictures and the controller'
 
 | Member | What it does |
 |---|---|
+| `static float GameButton(UiPainter p, Buttons button, float x, float cy, bool draw = true)` | A button of the game as the player presses it: the key or the controller's button bound to it, drawn as the device used last shows it (Xbox, PlayStation, Nintendo, a key cap), or the button of a touch screen's pad. Its left at `x`, centred on `cy`; returns its width (`draw` false: only that). |
 | `static void Image(UiPainter p, ModImage image, int frame, Rectangle dest, bool flipX = false)` | A frame of a mod's picture drawn into a rectangle (sharp pixels when enlarged). |
 | `static float PadHints(UiPainter p, float x, float y, params (Buttons[], string)[] hints)` | Control hints with the controller's own buttons ([ButtonGraphics](ButtonGraphics), whole pixels), then what they do: `p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))`. Returns the width used: 0 on a screen used with the fingers ([UiPainter.Touching](UiPainter)), where nothing is drawn. |
 

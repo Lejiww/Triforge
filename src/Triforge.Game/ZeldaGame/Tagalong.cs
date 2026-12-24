@@ -574,7 +574,7 @@ public static partial class Tagalong
         if (player_is_indoors != 0)
         {
             int j = FindInWordArrayLocal(kTagalong_IndoorRooms, (ushort)dungeon_room_index, 7);
-            if (j < 0) return;
+            if (j < 0 || GameFaults.Corrected(GameFaults.FollowersTalkIndoors)) return;   // port: they keep silent (mods)
             tmiStart = kTagalong_IndoorOffsets[j];
             tmiEnd = kTagalong_IndoorOffsets[j + 1];
             int st = (tagalong_var2 + 1 >= 20) ? 0 : tagalong_var2 + 1;

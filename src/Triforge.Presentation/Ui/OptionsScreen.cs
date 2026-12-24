@@ -580,7 +580,8 @@ internal sealed class OptionsScreen : UiScreen
             p.Fill(new Rectangle((int)hx, (int)(hy), (int)hw, Math.Max(1, (int)(1 * S))), UiTheme.SectionLine);
             hy += 12 * S;
             if (s.NeedsRestart)
-                p.Text("◆  " + EngineTexts.OptionsNextStart, hx, hy, UiTheme.Warn, UiTextSize.Normal);
+                p.Text(p.Ellipsis("◆  " + EngineTexts.OptionsNextStart, hw, p.Measure("◆  " + EngineTexts.OptionsNextStart, UiTextSize.Normal).X > hw ? UiTextSize.Small : UiTextSize.Normal), hx, hy, UiTheme.Warn,
+                    p.Measure("◆  " + EngineTexts.OptionsNextStart, UiTextSize.Normal).X > hw ? UiTextSize.Small : UiTextSize.Normal);
             else
                 p.Text(EngineTexts.OptionsAtOnce, hx, hy, UiTheme.Dim, UiTextSize.Small);
         }

@@ -48,6 +48,16 @@ public sealed partial class RoomRegistry
         return (RoomId)id;
     }
 
+    /// <summary>
+    /// How much is seen of a dark room without a torch lit nor the lamp's light: 0 nothing (the game) .. 1 as in any other
+    /// room. It holds from the next room Link comes into, or the next torch lit or gone out in this one.
+    /// </summary>
+    public double DarkRoomLight
+    {
+        get => ModHost.World.DarkRoomLight;
+        set => ModHost.World.DarkRoomLight = (float)Math.Clamp(value, 0, 1);
+    }
+
     /// <summary>World X of the pixel x (0-511) of a room (what Game.Link.X, Sprite.X... use indoors).</summary>
     public int WorldX(RoomId room, int x) => WorldX((int)room, x);
     internal int WorldX(int room, int x) => (room & 15) * 512 + x;

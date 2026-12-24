@@ -62,6 +62,12 @@ public abstract class Mod
     /// </summary>
     public virtual string[] Dependencies => Array.Empty<string>();
 
+    /// <summary>
+    /// The kinds of files this mod opens (".aplttp"): a player who opens one with Triforge from their computer or their phone
+    /// is offered the profiles that have this mod, and the game gives it the file (<c>Game.Events.Program.FileGiven</c>).
+    /// </summary>
+    public virtual string[] Opens => Array.Empty<string>();
+
     /// <summary>The mod's context (folder, log, settings, registration), set before <see cref="Load"/>.</summary>
     public ModContext Context { get; internal set; }
 

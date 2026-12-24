@@ -108,6 +108,7 @@ public static partial class Hud
         new(0x2855, 0x6855, 0x2c57, 0x2c5a),
         new(0x2837, 0x2838, 0x2839, 0x283a),
         new(0x2837, 0x2838, 0x2839, 0x283a),
+        new(0x2837, 0x2838, 0x2c39, 0x2c3a),   // port: something a mod put in it (BottleContent.Held), in blue water
     };
     private static readonly ItemBoxGfx[] kHudItemBow = {
         new(0x20f5, 0x20f5, 0x20f5, 0x20f5),
@@ -620,6 +621,8 @@ public static partial class Hud
 
     internal static int MaxRupees()
     {
+        if (GameHost.Items.RupeeCapacity is >= 0 and var own)   // port: the host's own
+            return own;
         return (Features.enhanced_features0 & kFeatures0_CarryMoreRupees) != 0 ? 9999 : 999;
     }
 
@@ -679,14 +682,14 @@ public static partial class Hud
         if (link_bomb_filler != 0)
         {
             link_bomb_filler--;
-            if (link_item_bombs != kMaxBombsForLevel[link_bomb_upgrades])
+            if (link_item_bombs != BombCapacity())   // port: the host's own
                 link_item_bombs++;
         }
 
         if (link_arrow_filler != 0)
         {
             link_arrow_filler--;
-            if (link_num_arrows != kMaxArrowsForLevel[link_arrow_upgrades])
+            if (link_num_arrows != ArrowCapacity())   // port: the host's own
                 link_num_arrows++;
             if (link_item_bow != 0 && (link_item_bow & 1) == 1)
             {
@@ -696,7 +699,8 @@ public static partial class Hud
         }
 
         if (flag_is_link_immobilized == 0 && link_hearts_filler == 0 &&
-            link_health_current < kMaxHealthForLevel[link_health_capacity >> 3])
+            link_health_current < kMaxHealthForLevel[link_health_capacity >> 3]
+            && (link_health_capacity > 8 || !GameFaults.Corrected(GameFaults.OneHeartBeeps)))
         {
             if (link_lowlife_countdown_timer_beep != 0)
             {
@@ -704,9 +708,10 @@ public static partial class Hud
             }
             else if (sound_effect_1 == 0)
             {
-                if ((Features.enhanced_features0 & kFeatures0_DisableLowHealthBeep) == 0)
+                int beep = GameHost.Menus.HeartBeep;   // port: the host's own rate
+                if (beep < 0 ? (Features.enhanced_features0 & kFeatures0_DisableLowHealthBeep) == 0 : beep > 0)
                     sound_effect_1 = 43;
-                link_lowlife_countdown_timer_beep = 32 - 1;
+                link_lowlife_countdown_timer_beep = beep > 0 ? (byte)(beep - 1) : (byte)(32 - 1);
             }
         }
 
@@ -768,7 +773,7 @@ public static partial class Hud
     {
         for (int i = 0; i < 1024; i++)
             BitConverter.GetBytes((ushort)0x207f).CopyTo(g_ram, 0x1000 + i * 2);
-        sound_effect_2 = 17;
+        sound_effect_2 = MenuSound(17);
         nmi_subroutine_index = 1;
         g_ram[0x116] = 0x22; // BYTE(nmi_load_target_addr)
         overworld_map_state++;
@@ -818,8 +823,10 @@ public static partial class Hud
 
     private static void Hud_BringMenuDown()
     {
-        BG3VOFS_copy2 -= VersionTables.Byte("kHud_MenuDownStep", 8);
-        if (BG3VOFS_copy2 == unchecked((ushort)(0xff00 | VersionTables.Byte("kHud_MenuDownEnd", 0x18))))
+        ushort end = unchecked((ushort)(0xff00 | VersionTables.Byte("kHud_MenuDownEnd", 0x18)));
+        BG3VOFS_copy2 -= GameHost.Menus.MenuStep is > 0 and var step ? (ushort)Math.Min(step, (ushort)(BG3VOFS_copy2 - end))   // port: the host's own speed
+            : VersionTables.Byte("kHud_MenuDownStep", 8);
+        if (BG3VOFS_copy2 == end)
             overworld_map_state++;
     }
 
@@ -896,6 +903,9 @@ public static partial class Hud
         } while (!Hud_DoWeHaveThisItem(GetItemByIndex(itemIdx)));
     }
 
+    // port: a menu there at once has the cursor's sound, not the one of its way down or up
+    private static byte MenuSound(byte game) => GameHost.Menus.MenuStep >= 232 ? (byte)32 : game;
+
     internal static int GetCurrentItemButtonIndex()
     {
         if ((Features.enhanced_features0 & kFeatures0_SwitchLR) != 0)
@@ -926,7 +936,7 @@ public static partial class Hud
         if ((filtered_joypad_H & kJoypadH_Start) != 0)
         {
             overworld_map_state = 5;
-            sound_effect_2 = 18;
+            sound_effect_2 = MenuSound(18);
             return;
         }
 
@@ -1033,7 +1043,8 @@ public static partial class Hud
 
     internal static void Hud_CloseMenu()
     {
-        BG3VOFS_copy2 += VersionTables.Byte("kHud_MenuUpStep", 8);
+        BG3VOFS_copy2 += GameHost.Menus.MenuStep is > 0 and var step ? (ushort)Math.Min(step, (ushort)-BG3VOFS_copy2)   // port: the host's own speed
+            : VersionTables.Byte("kHud_MenuUpStep", 8);
         if (BG3VOFS_copy2 != 0)
             return;
         Hud_Rebuild();
@@ -1103,7 +1114,7 @@ public static partial class Hud
         timer_for_flashing_circle++;
         if ((filtered_joypad_H & kJoypadH_Start) != 0)
         {
-            sound_effect_2 = 18;
+            sound_effect_2 = MenuSound(18);
             overworld_map_state = 5;
         }
         else if ((filtered_joypad_H & (kJoypadH_Left | kJoypadH_Right)) != 0)
@@ -1524,6 +1535,7 @@ public static partial class Hud
         {
             src_p = kHudBottlesItemText;
             src_offset = (get_link_bottle_info(link_item_bottle_index - 1) - 1) * 16;
+            if (get_link_bottle_info(link_item_bottle_index - 1) == 9) { src_p = HeldBottleText(link_item_bottle_index - 1); src_offset = 0; }   // port: a mod's
         }
         else if (item == 5 && link_item_mushroom != 1)
         {
@@ -1549,6 +1561,7 @@ public static partial class Hud
         {
             src_p = kHudBottlesItemText;
             src_offset = (get_link_bottle_info(item - kHudItem_Bottle1) - 1) * 16;
+            if (get_link_bottle_info(item - kHudItem_Bottle1) == 9) { src_p = HeldBottleText(item - kHudItem_Bottle1); src_offset = 0; }   // port: a mod's
         }
         else if (item == kHudItem_Shovel)
         {
@@ -1693,7 +1706,7 @@ public static partial class Hud
 
     public static void Hud_RestoreTorchBackground()
     {
-        if (link_item_torch == 0 || dung_want_lights_out == 0 || hdr_dungeon_dark_with_lantern != 0 ||
+        if (!GameHost.World.LampLights(link_item_torch != 0) || dung_want_lights_out == 0 || hdr_dungeon_dark_with_lantern != 0 ||   // port: Game.Rules.World
             dung_num_lit_torches != 0)
             return;
         hdr_dungeon_dark_with_lantern = 1;
@@ -1766,7 +1779,7 @@ public static partial class Hud
         ushort base_tile_normal = 0x2400;
         ushort base_tile_max = (Features.enhanced_features0 & kFeatures0_ShowMaxItemsInYellow) != 0 ? (ushort)0x3400 : (ushort)0x2400;
 
-        int inv_offs = (d[0] == 0x90) ? 1 : 0;
+        int inv_offs = (d[0] == 0x90 && !WideCounters) ? 1 : 0;   // port: the host's capacity of four digits always shows them
 
         ushort[] kHudInventoryBg = {
             0x207f, 0x207f, 0x3ca8, 0x207f, 0x207f, 0x2c88, 0x2c89, 0x207f, 0x20a7, 0x20a9, 0x207f, 0x2871, 0x207f,
@@ -1804,12 +1817,12 @@ public static partial class Hud
         hud_write(dstIdx + HUDXY(2, 1), (ushort)(base_tile | d[3]));
 
         Hud_IntToDecimal(link_item_bombs, d);
-        base_tile = (link_item_bombs == kMaxBombsForLevel[link_bomb_upgrades]) ? base_tile_max : base_tile_normal;
+        base_tile = (link_item_bombs == BombCapacity()) ? base_tile_max : base_tile_normal;
         hud_write(dstIdx + HUDXY(4, 1), (ushort)(base_tile | d[2]));
         hud_write(dstIdx + HUDXY(5, 1), (ushort)(base_tile | d[3]));
 
         Hud_IntToDecimal(link_num_arrows, d);
-        base_tile = (link_num_arrows == kMaxArrowsForLevel[link_arrow_upgrades]) ? base_tile_max : base_tile_normal;
+        base_tile = (link_num_arrows == ArrowCapacity()) ? base_tile_max : base_tile_normal;
         hud_write(dstIdx + HUDXY(7, 1), (ushort)(base_tile | d[2]));
         hud_write(dstIdx + HUDXY(8, 1), (ushort)(base_tile | d[3]));
 
@@ -1817,6 +1830,8 @@ public static partial class Hud
         if (link_num_keys != 0xff)
             Hud_IntToDecimal(link_num_keys, d);
         hud_write(dstIdx + HUDXY(10, 1), (ushort)(0x2400 | d[3]));
+        if (WideCounters && link_num_keys != 0xff && link_num_keys >= 10)   // port: ten keys and more
+            hud_write(dstIdx + HUDXY(9, 1), (ushort)(0x2400 | d[2]));
         if (hud_read(dstIdx + HUDXY(10, 1)) == 0x247f || GameHost.Menus.HideHudKeyIcon)   // port: a mod draws its own key
             hud_write(dstIdx + HUDXY(10, 0), 0x247f);
     }
@@ -1870,7 +1885,7 @@ public static partial class Hud
 
     public static void Hud_HandleItemSwitchInputs()
     {
-        if ((Features.enhanced_features0 & kFeatures0_SwitchLR) == 0)
+        if (!(GameHost.Menus.LRSwapItems ?? (Features.enhanced_features0 & kFeatures0_SwitchLR) != 0))   // port: the host's word first
             return;
 
         bool direction;

@@ -112,6 +112,8 @@ public static class OwExtTilemap
             m16 = BitConverter.ToUInt16(prevMap, prev.Map16Offset(wx, wy));
         else
             return -1;
+        if (m16 * 8 >= Assets.GetAssetSize(Assets.kMap16ToMap8_idx))
+            return -1;   // the area buffer holds something else while the area changes: nothing known there
         // As Overworld_GetTileAttributeAtLocation (the game's tile detection): the 8x8 tile's behavior.
         int m8 = Assets.GetAssetU16(Assets.kMap16ToMap8_idx, m16 * 4 + ((wy & 8) >> 2) + ((wx >> 3) & 1));
         return Assets.GetAssetU8(Assets.kMap8DataToTileAttr_idx, m8 & 0x1ff);
@@ -133,6 +135,8 @@ public static class OwExtTilemap
             m16 = BitConverter.ToUInt16(prevMap, prev.Map16Offset(wx, wy));
         else
             return -1;
+        if (m16 * 8 >= Assets.GetAssetSize(Assets.kMap16ToMap8_idx))
+            return -1;   // the area buffer holds something else while the area changes: nothing known there
         return Assets.GetAssetU16(Assets.kMap16ToMap8_idx, m16 * 4 + ((wy & 8) >> 2) + ((wx >> 3) & 1));
     }
 }

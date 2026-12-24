@@ -24,11 +24,18 @@ rewritten in C# from zelda3, a reimplementation of the game in C. The ROM is use
 
 ### Is it identical to the original?
 
-With no mod, the game stays the original, frame for frame. What mods add exists only for them.
+Its rules are. The port was run beside zelda3 on recorded games: with no mod and the options of the GAME FILE tab off, the
+game's memory is the same at every frame. The picture can differ: the world map is drawn anew at first (**World map**,
+**Original** gives the Super Nintendo's back), and the HD effects are yours to turn on. What mods add exists only for them.
 
 ### Is Triforge affiliated with Nintendo?
 
-No. Triforge is not affiliated with Nintendo.
+No. Triforge is a fan-made project. It is not made, approved, sponsored or supported by Nintendo, and holds no file and no asset
+of theirs.
+
+### Can someone give me a ROM?
+
+No. Never ask for one, nor post one: such messages are deleted. Use your own copy of the game.
 
 ## Triforge itself
 

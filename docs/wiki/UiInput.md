@@ -14,11 +14,12 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | Member | What it does |
 |---|---|
 | `bool Any { get; }` | Anything pressed this frame (a direction, a button, a click, the wheel). |
-| `bool Back { get; }` | Back pressed this frame (B, Escape, Backspace). |
+| `bool Back { get; }` | Back pressed this frame (B, Escape, Backspace, the right mouse button). |
 | `bool Click { get; }` | The left mouse button pressed this frame. |
 | `bool Confirm { get; }` | Confirm pressed this frame (A, Enter, Space). |
 | `bool Down { get; }` | Down pressed this frame, or repeating while held. |
 | `float Drag { get; }` | The pixels a finger dragged the page this frame (+ down), and those it runs on when let go: on a screen made for touch, take them from its scroll (`_scroll -= input.Drag`). 0 without a finger. |
+| `bool HoldsPageUp { get; }` | Y or Page up is down now, since this frame or before (for what shows only while it is held). |
 | `KeyboardState Keyboard { get; }` | The keyboard's whole state, for screens that need more (a key to bind, a shortcut). |
 | `bool Left { get; }` | Left pressed this frame, or repeating while held. |
 | `Point Mouse { get; }` | The mouse's position, in window pixels. |
@@ -28,10 +29,12 @@ What the player did this frame, from the keyboard, the controllers and the mouse
 | `GamePadState Pad { get; }` | The first controller's whole state, for screens that need more. |
 | `bool PageDown { get; }` | A page down asked for this frame (X, Page down). |
 | `bool PageUp { get; }` | A page up asked for this frame (Y, Page up). |
+| `Point? PressedAt { get; }` | Where the left mouse button or a finger is down now, in window pixels; null: nowhere. A finger that moves is where it is now. |
 | `bool PrevTab { get; }` | The previous tab asked for this frame (L, Q). |
 | `bool Right { get; }` | Right pressed this frame, or repeating while held. |
-| `bool RightClick { get; }` | The right mouse button pressed this frame. |
+| `bool RightClick { get; }` | The right mouse button pressed this frame ([UiInput.Back](UiInput) says it too: a right click goes back). |
 | `bool Select { get; }` | Select pressed (as the player bound it, or a test script's). |
+| `int Swipe { get; }` | A finger swept the screen sideways and was let go this frame: -1 to the left (the next page comes from the right), 1 to the right, 0 none. The mouse and the keys have the tabs ([UiInput.PrevTab](UiInput), [UiInput.NextTab](UiInput)). |
 | `string Text { get; }` | The characters typed this frame (the system's keyboard layout, accents included; no control character). |
 | `bool Touch { get; }` | What [UiInput.Click](UiInput) says came from a finger: it points at nothing between two touches. |
 | `bool Up { get; }` | Up pressed this frame, or repeating while held. |

@@ -126,6 +126,12 @@ public enum ShopWareKind
     Arrows = 11,
     Bombs = 12,
     Bee = 13,
+    /// <summary>The witch's red potion (120 rupees), left of her.</summary>
+    WitchRedPotion = 14,
+    /// <summary>The witch's green potion (60 rupees), in the middle.</summary>
+    WitchGreenPotion = 15,
+    /// <summary>The witch's blue potion (160 rupees), right of her.</summary>
+    WitchBluePotion = 16,
 }
 
 /// <summary>How a room's lower layer (BG2) is drawn: its header's (<see cref="RoomDefinition.Background"/>).</summary>

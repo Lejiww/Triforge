@@ -20,7 +20,7 @@ internal static partial class ModHooks
     private static readonly InputArgs s_input = new();
     private static readonly List<(int Item, ItemSource Source)> s_items = new();
     private static ItemSource? s_givingSource;   // where the item the game is giving comes from (ItemGiving, then ItemReceived)
-    private static readonly Dictionary<int, (int cls, bool hammer)> s_hitClass = new();   // the last hit of each sprite slot (ModHost.Enemies.SpriteHit)
+    private static readonly Dictionary<int, (int cls, bool hammer, bool thrown)> s_hitClass = new();   // the last hit of each sprite slot (ModHost.Enemies.SpriteHit)
 
     // State seen at the end of the previous frame.
     private static bool s_started;
@@ -67,6 +67,9 @@ internal static partial class ModHooks
 
     private static bool s_exactRestore;
 
+    // the sprite that last touched Link, and when
+    private static (int slot, long frame) s_linkHitBy = (-1, -10);
+
     // A state was loaded or put back: at once, before the next frame runs, the mods' sprites and data of that moment
     // (withMods: the state had them), or those of its game file as last saved.
     private static void StateReplaced(bool withMods)
@@ -85,12 +88,25 @@ internal static partial class ModHooks
             LinkBonusHealth.Instance.FileStarted();
             LinkWornGear.Instance.FileStarted();
             GameRandom.Instance.FileStarted();
+            BottleHolds.Instance.FromFileData();
             RoomStore.EntranceHi = 0;
         }
         TextRegistry.Instance.Clear();
         GameCutscenes.Instance.Reset();
+        LetGo();
         LinkGraphics.Instance.OnStateLoaded();
         s_stateLoaded = true;
+    }
+
+    // what a mod holds of the game for a moment (the sprites waiting, Link's pose): never into another game file or state
+    private static void LetGo()
+    {
+        ModHost.Enemies.AllHeld = false;
+        ModHost.World.WhirlpoolRow = -1;   // (a passage cut short by a save state)
+        ModHost.Player.LinkPose = -1;
+        System.Array.Clear(ModHost.Enemies.Unguarded);
+        System.Array.Clear(ModHost.Enemies.PulledFromAfar);
+        System.Array.Clear(ModHost.Enemies.Untouchable);
     }
 
     /// <summary>Called once the mods are loaded.</summary>
@@ -119,11 +135,18 @@ internal static partial class ModHooks
             if (EventHub.Instance.World.TerrainBroken.HasHandlers)
                 EventHub.Instance.World.TerrainBroken.Raise(new TerrainArgs((Terrain)kind, x, y));
         };
+        ModHost.Events.GroundDug = (x, y) =>
+        {
+            if (EventHub.Instance.World.GroundDug.HasHandlers)
+                EventHub.Instance.World.GroundDug.Raise(new DigArgs(x, y));
+        };
+        ModHost.Events.Bonk = () => EventHub.Instance.Player.Bonked.Raise(new FrameArgs(s_frame));
         ModHost.Player.LinkDamage = dmg =>
         {
             if (!EventHub.Instance.Player.Damaging.HasHandlers)
                 return dmg;
-            var a = new DamageArgs { Amount = dmg };
+            var a = new DamageArgs { Amount = dmg, Attacker = s_linkHitBy.frame >= s_frame - 1 ? ActorTable.At(s_linkHitBy.slot) : null };
+            s_linkHitBy = (-1, -10);
             EventHub.Instance.Player.Damaging.Raise(a);
             return a.Cancel ? (byte)0 : (byte)System.Math.Clamp(a.Amount, 0, 0xa0);
         };
@@ -131,13 +154,12 @@ internal static partial class ModHooks
         {
             if (!EventHub.Instance.Sprites.Damaging.HasHandlers || dmg == 0)
                 return dmg;
-            var a = new DamageArgs { Sprite = ActorTable.At(k), Amount = dmg, DamageClass = s_hitClass.TryGetValue(k, out var hc) ? hc.cls : -1,
-                ByHammer = s_hitClass.TryGetValue(k, out var hh) && hh.hammer };
-            s_hitClass.Remove(k);
+            var hit = s_hitClass.Remove(k, out var h) ? h : (cls: -1, hammer: false, thrown: false);
+            var a = new DamageArgs { Sprite = ActorTable.At(k), Amount = dmg, DamageClass = hit.cls, ByHammer = hit.hammer && !hit.thrown, ByThrown = hit.thrown };
             EventHub.Instance.Sprites.Damaging.Raise(a);
             return a.Cancel ? (byte)0 : (byte)System.Math.Clamp(a.Amount, 0, 250);
         };
-        ModHost.Enemies.SpriteHit = (k, cls, hammer) => s_hitClass[k] = (cls, hammer);
+        ModHost.Enemies.SpriteHit = (k, cls, hammer, thrown) => s_hitClass[k] = (cls, hammer, thrown);
         ModHost.Events.StateSaved = ModStates.Save;
         ModHost.Story.StoryEvent = GameStory.Instance.OnEvent;   // story events reach Game.Events.Story; the game writes unless taken over
         ModHost.Enemies.RespawnModSprite = (id, x, y) =>
@@ -156,7 +178,7 @@ internal static partial class ModHooks
             }
         };
         ModHost.Events.FileChoosing = SaveMods.Choosing;
-        ModHost.Events.FileWriting = before => { LinkBonusHealth.Instance.Writing(before); LinkWornGear.Instance.Writing(before); };
+        ModHost.Events.FileWriting = before => { LinkBonusHealth.Instance.Writing(before); LinkWornGear.Instance.Writing(before); BottleHolds.Instance.Writing(before); };
         ModHost.Events.FileSaved = file =>
         {
             EventHub.Instance.Game.Saving.Raise(new FrameArgs(s_frame));   // the mods put their latest state in, before it is written
@@ -171,6 +193,7 @@ internal static partial class ModHooks
             LinkLimits.Instance.ToFileData();
             GameMap.Instance.ToFileData();
             GameRandom.Instance.ToFileData();
+            BottleHolds.Instance.ToFileData();
             SaveMods.Record();   // which mods (and versions) this file was saved with
             foreach (var d in ModLoader.FileStores)
                 d.Save(file);
@@ -209,8 +232,32 @@ internal static partial class ModHooks
             EventHub.Instance.FileSelect.FileErased.Raise(new FileArgs(file));
         };
         ModHost.Events.FileSelectLink = LinkGraphics.Instance.DrawFileSelect;
+        ModHost.Player.LinkFall = game =>
+        {
+            if (!EventHub.Instance.Player.FallHurting.HasHandlers)
+                return game;
+            var a = new FallArgs { Amount = game };
+            EventHub.Instance.Player.FallHurting.Raise(a);
+            return (byte)System.Math.Clamp(a.Amount, 0, 0xa0);
+        };
+        ModHost.Player.FairyComes = bottle =>
+        {
+            if (!EventHub.Instance.Player.Reviving.HasHandlers)
+                return true;
+            var a = new RevivingArgs(bottle + 1);
+            EventHub.Instance.Player.Reviving.Raise(a);
+            return !a.Cancel;
+        };
+        ModHost.Player.ShieldStopped = k =>
+        {
+            if (EventHub.Instance.Player.ShieldStopped.HasHandlers && ActorTable.Previous(k) is { } stopped)   // (the game has emptied its slot already)
+                EventHub.Instance.Player.ShieldStopped.Raise(new SpriteArgs(stopped));
+        };
+        ModHost.Items.HeldBottleUsed = BottleHolds.Instance.Use;
+        ModHost.Items.HeldBottle = BottleHolds.Instance.NameOf;
         ModHost.Player.LinkRecoil = k =>
         {
+            s_linkHitBy = (k, s_frame);   // (the damage comes with Link's own turn, this frame or the next)
             if (!EventHub.Instance.Player.PushedBack.HasHandlers)
                 return;
             var a = new PushBackArgs
@@ -270,6 +317,23 @@ internal static partial class ModHooks
             EventHub.Instance.Sprites.Loading.Raise(a);
             return !a.Cancel;
         };
+        ModHost.World.SignRead = (area, message) =>
+        {
+            if (!EventHub.Instance.World.SignReading.HasHandlers || TextRegistry.Instance.Find(message) is not { } text)
+                return message;
+            bool large = overworld_area_is_big != 0;
+            var a = new SignArgs(WorldRegistry.Instance.Areas[(AreaId)area], large && ((link_y_coord >> 9 ^ area >> 3) & 1) != 0, large && ((link_x_coord >> 9 ^ area) & 1) != 0) { Message = text };
+            EventHub.Instance.World.SignReading.Raise(a);
+            return (ushort)a.Message.Number;
+        };
+        ModHost.World.WhirlpoolTouched = k =>
+        {
+            if (!EventHub.Instance.World.WhirlpoolEntering.HasHandlers)
+                return false;
+            var a = new WhirlpoolArgs(ActorTable.At(k) as Triforge.Api.Sprite, WorldRegistry.Instance.Areas[(AreaId)overworld_screen_index]);
+            EventHub.Instance.World.WhirlpoolEntering.Raise(a);
+            return a.Cancel;
+        };
         ModHost.ItemFlow.PickingUp = k =>
         {
             if (!EventHub.Instance.Sprites.PickingUp.HasHandlers)
@@ -298,6 +362,7 @@ internal static partial class ModHooks
             EventHub.Instance.Player.ItemGiving.Raise(a);
             ChestGiven(source, (byte)System.Math.Clamp((int)a.Item, 0, 0x4b));
             if (a.ModItem != null) return ModItemRegistry.HoldUp(a.ModItem);
+            if (a.GivesNothing && a.Picture != null) return ModItemRegistry.HoldUp(a.Picture, a.PictureFrame);
             if (a.PicturePhoto != null) PlayerCharacter.Instance.HoldPhoto(a.PicturePhoto);                         // 3.7: held up in the item's place
             else if (a.Picture != null) PlayerCharacter.Instance.HoldPicture(a.Picture, a.PictureFrame, a.PictureHd);
             else if (ModHost.ItemFlow.ItemPictures?.GetValueOrDefault(System.Math.Clamp((int)a.Item, 0, 0x4b)) is { } own) PlayerCharacter.Instance.HoldPhoto(own);
@@ -381,6 +446,7 @@ internal static partial class ModHooks
                 LinkBonusHealth.Instance.FileStarted();
                 LinkWornGear.Instance.FileStarted();
                 GameRandom.Instance.FileStarted();
+                BottleHolds.Instance.FromFileData();
                 EventHub.Instance.Game.FileStarted.Raise(f);
             }
             else if (module == 0x00 && s_module != 0x00)
@@ -388,6 +454,7 @@ internal static partial class ModHooks
                 ModSpriteRunner.Instance.Clear();
                 LinkLimits.Instance.Stop();
                 GameCutscenes.Instance.Reset();
+                LetGo();
                 EventHub.Instance.Game.Reset.Raise(f);
             }
             else if (module == 0x12)
@@ -524,6 +591,9 @@ internal static partial class ModHooks
         else if (!messageOpen && s_messageOpen)
             TextClosed();
         s_messageOpen = messageOpen;
+
+        if (module == 0x1a)
+            CreditsMarks.Draw();
 
         LinkGraphics.Instance.AfterFrame();
         GameReplay.Instance.AfterFrame();   // Link's track recorded, a replay's track shown

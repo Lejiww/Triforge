@@ -22,11 +22,14 @@ Where Link is.
 | `GameEvent<DungeonArgs> DungeonEntered { get; }` | Link came into a dungeon (its first room shown). |
 | `GameEvent<DungeonArgs> DungeonLeft { get; }` | Link left a dungeon (out of its door, warped, a game over, Save and Quit). |
 | `GameEvent<EntranceArgs> EntranceEntering { get; }` | Raised at once when Link is about to go in through an overworld door: set [EntranceArgs.Message](EntranceArgs) (a game or mod text) to keep the door shut and show that text, once, as the game does when Link may not take someone in; or [EntranceArgs.WarpTo](EntranceArgs) elsewhere. |
+| `GameEvent<DigArgs> GroundDug { get; }` | Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where. |
 | `GameEvent<MapOpeningArgs> MapOpening { get; }` | Raised at once when the player presses X for the map outdoors, before the game's map (or a mod world's own map screen) opens: set [MapOpeningArgs.Cancel](MapOpeningArgs) to keep it from opening and show something else instead (a mod's screen, another map...). |
 | `GameEvent<RoomArgs> RoomDrawn { get; }` | A room has just been drawn, before the game works out where Link can walk from its tiles ([Room.SetDrawnTile](Room)). |
 | `GameEvent<RoomArgs> RoomEntered { get; }` | Link entered a room of a building or dungeon. |
 | `GameEvent<RoomArgs> RoomReady { get; }` | The room Link entered is ready to play (the way through a door or an entrance over): the time to put sprites in it (one put during RoomEntered on a door's way is cleared with the old room's). |
+| `GameEvent<SignArgs> SignReading { get; }` | Raised at once when Link reads a sign outdoors, before its text shows: set [SignArgs.Message](SignArgs) to have another read (an area has one message for all its signs; a large one tells which quarter Link is in). |
 | `GameEvent<StartingPointArgs> StartingPointLoading { get; }` | A starting point is loaded (a death, a save and quit, the spawn menu): which one. |
 | `GameEvent<TerrainArgs> TerrainBroken { get; }` | Raised at once when Link breaks the overworld's ground: cuts grass or a bush, lifts a bush or a rock (to gather something there, for instance). |
+| `GameEvent<WhirlpoolArgs> WhirlpoolEntering { get; }` | Raised at once when a whirlpool is about to swallow Link: set [WhirlpoolArgs.Cancel](WhirlpoolArgs) to keep it from taking him (it asks again once he has left it and come back); [GameMap.TakeWhirlpool](GameMap) then takes him where the mod wants. |
 
-**Types used here:** [AreaArgs](AreaArgs), [ChestArgs](ChestArgs), [DoorArgs](DoorArgs), [DungeonArgs](DungeonArgs), [EntranceArgs](EntranceArgs), [GameEvent&lt;T&gt;](GameEvent-T), [MapOpeningArgs](MapOpeningArgs), [RoomArgs](RoomArgs), [StartingPointArgs](StartingPointArgs), [TerrainArgs](TerrainArgs)
+**Types used here:** [AreaArgs](AreaArgs), [ChestArgs](ChestArgs), [DigArgs](DigArgs), [DoorArgs](DoorArgs), [DungeonArgs](DungeonArgs), [EntranceArgs](EntranceArgs), [GameEvent&lt;T&gt;](GameEvent-T), [MapOpeningArgs](MapOpeningArgs), [RoomArgs](RoomArgs), [SignArgs](SignArgs), [StartingPointArgs](StartingPointArgs), [TerrainArgs](TerrainArgs), [WhirlpoolArgs](WhirlpoolArgs)

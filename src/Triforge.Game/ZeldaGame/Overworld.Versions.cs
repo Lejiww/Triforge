@@ -11,7 +11,7 @@ public static partial class Overworld
     /// The music chosen by the version's rules (<see cref="CodeDifference.OverworldMusicByRules"/>), unless the layers
     /// above play the areas' song list (a mod gave the areas their songs: <see cref="IWorldRules.PlaysSongList"/>).
     /// </summary>
-    internal static bool MusicByRules => GameCode.Has(CodeDifference.OverworldMusicByRules) && !GameHost.World.PlaysSongList;
+    internal static bool MusicByRules => (GameCode.Has(CodeDifference.OverworldMusicByRules) || GameHost.World.SongsByPlace) && !GameHost.World.PlaysSongList;
 
     /// <summary>
     /// port: an area's entry of the song list for a version that keeps none in RAM ($7F5B00 holds its font's offsets):
@@ -55,7 +55,7 @@ public static partial class Overworld
     }
 
     /// <summary>Kakariko (0x18) before Agahnim is beaten: its song is 7, and crossing its edge fades the music.</summary>
-    private static bool IsKakarikoBeforeAgahnim(byte screen) => screen == 0x18 && GameHost.Story.WorldStep() < 3;
+    private static bool IsKakarikoBeforeAgahnim(byte screen) => screen == 0x18 && (GameHost.Story.WorldStep() < 3 || GameHost.World.VillageSongStays);
 
     /// <summary>The dark Death Mountain's screens (their wind, ambient 9).</summary>
     internal static bool IsDarkDeathMountain(byte screen) => screen == 0x43 || screen == 0x45 || screen == 0x47;
@@ -67,11 +67,11 @@ public static partial class Overworld
     /// <summary>The flute's arrival: the same song, the light world's screen of the dark one counted.
     /// Japan 1.0: 0A:B949.</summary>
     internal static byte FluteSongByRules() =>
-        (byte)(IsKakarikoBeforeAgahnim((byte)(overworld_screen_index & 0xbf)) ? 7 : 2);
+        (byte)GameHost.World.SongAt(SongMoment.FluteArrival, IsKakarikoBeforeAgahnim((byte)(overworld_screen_index & 0xbf)) ? 7 : 2);   // port: mods
 
     /// <summary>Crossing a screen's edge: leaving 0x68 while song 0x0E plays brings song 9 back; Kakariko before
     /// Agahnim, left or entered, fades the music (no ambient, no moon pearl test). Japan 1.0: 02:A968.</summary>
-    private static void OverworldTransition_SongByRules(byte oldScreen, byte newScreen)
+    internal static void OverworldTransition_SongByRules(byte oldScreen, byte newScreen)
     {
         if (oldScreen == 0x68 && music_unk1 == 0x0e)
             music_control = 9;
@@ -92,7 +92,8 @@ public static partial class Overworld
             return;
         if ((sc == 0x80 || sc == 0x11 || sc == 0x10 || sc == 0x02 || sc == 0x00) && (savegame_has_master_sword_flags & 0x40) != 0)
             return;
-        music_control = 0xf1;
+        if (GameHost.World.SongAt(SongMoment.AreaDissolving, 0xf1) is not 0 and var song)   // port: mods
+            music_control = (byte)song;
     }
 
     /// <summary>A mosaic transition's end: song 2 (light world) or 9 (dark); in the woods 0x0D (dark), 5 before the
@@ -103,7 +104,7 @@ public static partial class Overworld
         byte sc = (byte)overworld_screen_index;
         if (sc == 0x80)
             return;
-        if ((sc == 0x2a || sc == 0x0f) && GameCode.Has(CodeDifference.MosaicKeepsSongOnGroveAndFalls))
+        if ((sc == 0x2a || sc == 0x0f) && GameCode.Has(CodeDifference.MosaicKeepsSongOnGroveAndFalls) && !GameHost.World.SongsByPlace)
             return;
         music_control = (byte)(sc < 0x40 ? 2 : 9);
         if ((sc & 0x3f) != 0)
@@ -133,5 +134,6 @@ public static partial class Overworld
             sound_effect_ambient = 9;
         if (sc == 0x40 || IsDarkDeathMountain(sc))
             music_control = (byte)(pearl ? 0x0d : 4);
+        music_control = (byte)GameHost.World.SongAt(SongMoment.MirrorArrival, music_control);   // port: mods
     }
 }

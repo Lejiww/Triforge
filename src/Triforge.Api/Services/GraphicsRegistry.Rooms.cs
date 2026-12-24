@@ -70,6 +70,31 @@ public sealed partial class GraphicsRegistry
     /// (0 the main one, 1 the second) of game room <paramref name="room"/>'s look.</summary>
     public RoomObjectPicture Object(RoomId room, RoomSpecialObject id, int layer = 0) => Object((int)room, 3, (int)id, 0, 0, layer);
 
+    /// <summary>
+    /// A part of a game room as the game's data draws it, whatever is loaded now: its floor, its walls and its objects, no
+    /// sprite. In 8 x 8 tiles from the room's top left (a room: 64 x 64).
+    /// </summary>
+    public ModImage RoomPicture(RoomId room, int x, int y, int width, int height)
+    {
+        if (x < 0 || y < 0 || width < 1 || height < 1 || x + width > 64 || y + height > 64)
+            throw new ArgumentOutOfRangeException(nameof(width), "a part of the room's 64 x 64 tiles");
+        var look = RoomRegistry.Instance.Original((int)room);
+        var (main, upper, _) = Draw(look);
+        var (vram, cg) = Look(look);
+        var px = new uint[width * 8 * height * 8];
+        var tile = new uint[64];
+        for (int ty = 0; ty < height; ty++)
+            for (int tx = 0; tx < width; tx++)
+            {
+                Array.Fill(tile, 0xff000000u);
+                Char(vram, cg, main[(y + ty) * 64 + x + tx], tile);
+                Char(vram, cg, upper[(y + ty) * 64 + x + tx], tile);
+                for (int row = 0; row < 8; row++)
+                    Array.Copy(tile, row * 8, px, (ty * 8 + row) * width * 8 + tx * 8, 8);
+            }
+        return new ModImage(width * 8, height * 8, px);
+    }
+
     // the GD Editor's form: family 1 stretchable, 2 single pieces, 3 special
     internal RoomObjectPicture Object(RoomId room, int family, int id, int sx = 0, int sy = 0, int layer = 0) => Object((int)room, family, id, sx, sy, layer);
     internal RoomObjectPicture Object(int room, int family, int id, int sx = 0, int sy = 0, int layer = 0)

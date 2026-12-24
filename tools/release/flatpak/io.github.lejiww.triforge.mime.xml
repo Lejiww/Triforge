@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-triforge-mod">
+    <comment>Triforge mod</comment>
+    <comment xml:lang="fr">Mod de Triforge</comment>
+    <glob pattern="*.tfmod"/>
+  </mime-type>
+  <mime-type type="application/x-archipelago-alttp">
+    <comment>A Link to the Past seed</comment>
+    <comment xml:lang="fr">Seed de A Link to the Past</comment>
+    <glob pattern="*.aplttp"/>
+  </mime-type>
+</mime-info>

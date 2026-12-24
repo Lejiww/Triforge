@@ -174,6 +174,20 @@ public class SpriteType : CreatureType
     /// <summary>The game's own damage group of the type.</summary>
     public int OriginalContactDamage => EnemyRules.OriginalBump((int)Id) & 0x0f;
 
+    /// <summary>What the game keeps for the type beside its <see cref="ContactDamage"/>.</summary>
+    public ContactTraits ContactTraits
+    {
+        get => (ContactTraits)(Bump & 0xf0);
+        set
+        {
+            _bump = Bump & 0x0f | (int)value & 0xf0;
+            EnemyRules.Bump = With(EnemyRules.Bump, EnemyRules.OriginalBump, _bump.Value);
+        }
+    }
+
+    /// <summary>The game's own <see cref="ContactTraits"/> of the type.</summary>
+    public ContactTraits OriginalContactTraits => (ContactTraits)(EnemyRules.OriginalBump((int)Id) & 0xf0);
+
     private int Bump => _bump ?? EnemyRules.Bump?[(int)Id] ?? EnemyRules.OriginalBump((int)Id);
 
     /// <summary>
@@ -190,25 +204,62 @@ public class SpriteType : CreatureType
     public int OriginalPrizePack => Triforge.ZeldaGame.Sprite.kSpriteInit_Flags5[(int)Id] & 0x0f;
     private int? _prize;
 
-    /// <summary>The game's own numbers (health, contact damage) back for this type (its behavior: <see cref="ActorType.Behavior"/> = null).</summary>
+    /// <summary>
+    /// The sprite type whose wounds it takes: what each weapon does to it is what it does to that one (itself: the
+    /// game's; a thief hurt like a green eyegore can be beaten).
+    /// </summary>
+    public SpriteId HurtLike
+    {
+        get => (SpriteId)Triforge.Modding.ModHost.Enemies.HurtLike((int)Id);
+        set
+        {
+            var t = Triforge.Modding.ModHost.Enemies.HurtLikeTypes ?? Enumerable.Range(0, 256).Select(i => (byte)i).ToArray();
+            t[(int)Id] = (byte)value;
+            Triforge.Modding.ModHost.Enemies.HurtLikeTypes = Enumerable.Range(0, 256).All(i => t[i] == i) ? null : t;
+        }
+    }
+
+    /// <summary>The game's own numbers (health, contact damage) and wounds back for this type (its behavior: <see cref="ActorType.Behavior"/> = null).</summary>
     public void Reset()
     {
         if (EnemyRules.Health != null) Health = OriginalHealth;
         if (EnemyRules.Bump != null) EnemyRules.Bump = With(EnemyRules.Bump, EnemyRules.OriginalBump, EnemyRules.OriginalBump((int)Id));
         _health = _bump = _prize = null;
+        HurtLike = Id;
     }
 
     // A sprite of this type just set up by the game: the numbers changed here.
     internal void ApplyNumbers(int slot)
     {
-        if (_health is int h) Triforge.ZeldaGame.Ram.sprite_health[slot] = (byte)h;
-        if (_bump is int d) Triforge.ZeldaGame.Ram.sprite_bump_damage[slot] = (byte)d;
+        if (!EnemyRules.Instance.SetUpNumbersStay)
+        {
+            if (_health is int h) Triforge.ZeldaGame.Ram.sprite_health[slot] = (byte)h;
+            if (_bump is int d) Triforge.ZeldaGame.Ram.sprite_bump_damage[slot] = (byte)d;
+        }
         if (_prize is int p) Triforge.ZeldaGame.Ram.sprite_flags5[slot] = (byte)(Triforge.ZeldaGame.Ram.sprite_flags5[slot] & 0xf0 | p);
     }
 
     /// <inheritdoc/>
     public override Sprite Spawn(int x, int y, Action<Sprite> onReady = null) =>
-        ActorQuery.SpawnGameSprite((int)Id, x, y) is int k and >= 0 ? ActorTable.Adopt(k, onReady) : null;
+        ActorQuery.SpawnGameSprite((int)Id, x, y) is int k and >= 0 ? ActorTable.Adopt(k, Kind == ActorKind.Pickup ? s => { Show(s); onReady?.Invoke(s); } : onReady) : null;
+
+    // The game sets up a pick-up outdoors as one hidden under a bush, unseen and out of reach until the bush goes: a spawned one is
+    // there to be taken.
+    private static void Show(Sprite s)
+    {
+        if (Triforge.ZeldaGame.Ram.player_is_indoors == 0) Triforge.ZeldaGame.Ram.sprite_E[s.Slot] = 0;
+    }
+
+    /// <summary>
+    /// <see cref="Spawn"/>, even when the game's own set-up would take it away at once: King Zora when Link has his
+    /// flippers already, a person whose part of the story is over...
+    /// </summary>
+    public Sprite SpawnAnyway(int x, int y, Action<Sprite> onReady = null)
+    {
+        if (ActorQuery.SpawnGameSprite((int)Id, x, y) is not (int k and >= 0)) return null;
+        Triforge.Modding.ModHost.Enemies.KeepOnceSetUp(k, (int)Id);
+        return ActorTable.Adopt(k, onReady);
+    }
 
     // One of the per-type tables (the mods' if changed, else the game's) with this type's number changed: the
     // modding layer keeps a copy of the table it is given.

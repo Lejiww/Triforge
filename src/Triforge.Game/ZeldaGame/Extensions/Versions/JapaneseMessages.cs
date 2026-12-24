@@ -24,7 +24,7 @@ public static partial class JapaneseMessages
     private static readonly string[] kCommands = {
         "NextPic", "Choose", "Item", "Name", "Window", "Number", "Position", "ScrollSpd", "Selchg", "Unused_Crash",
         "Choose3", "Choose2", "Scroll", "1", "2", "3", "Color", "Wait", "Sound", "Speed", "Unused_Mark", "Unused_Mark2",
-        "Unused_Clear", "Waitkey",
+        "Clear", "Waitkey",
     };
 
     private static bool HasParameter(int xx) => xx is >= 0x6b and <= 0x6e or >= 0x77 and <= 0x7a;

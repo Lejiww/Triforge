@@ -85,6 +85,10 @@ public static class ViewReach
         }
     }
 
+    /// <summary>A sprite there lives only because the whole screen does: off the SNES picture, past where the C freezes or removes one.</summary>
+    public static bool IsPastTheC(ushort x, ushort y) =>
+        ((ushort)(x - Ram.BG2HOFS_copy2 + 0x40) >= 0x170 || (ushort)(y - Ram.BG2VOFS_copy2 + 0x40) >= 0x170) && KeepsAlive(x, y);
+
     /// <summary>
     /// True when world pixel (x, y) is in the screen Link is on (the overworld area, the dungeon room or big room)
     /// and <see cref="WholeScreen"/> is on: a sprite there stays alive and active off the view.

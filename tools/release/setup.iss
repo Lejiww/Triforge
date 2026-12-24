@@ -35,6 +35,7 @@ WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=yes
+ChangesAssociations=yes
 RestartApplications=no
 OutputDir={#Out}
 OutputBaseFilename=Triforge-{#Version}-win-{#Arch}-setup
@@ -68,6 +69,28 @@ Source: "{#Source}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 [Icons]
 Name: "{group}\Triforge"; Filename: "{app}\Launcher\TriforgeLauncher.exe"
 Name: "{autodesktop}\Triforge"; Filename: "{app}\Launcher\TriforgeLauncher.exe"; Tasks: desktopicon
+
+; A mod's file opens with Triforge; the files the mods open (seeds, settings) only list it under "Open with": what the player
+; opens them with now stays
+[Registry]
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe"; ValueType: string; ValueName: "FriendlyAppName"; ValueData: "Triforge"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\shell\open\command"; ValueType: string; ValueData: """{app}\Launcher\TriforgeLauncher.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".tfmod"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".aplttp"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".bps"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".sfc"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".smc"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".archipelago"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".yaml"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".yml"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".json"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".txt"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Applications\TriforgeLauncher.exe\SupportedTypes"; ValueType: string; ValueName: ".zip"; ValueData: ""
+Root: HKA; Subkey: "Software\Classes\Triforge.Mod"; ValueType: string; ValueData: "Triforge mod"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\Triforge.Mod\DefaultIcon"; ValueType: string; ValueData: "{app}\Launcher\Icon.ico"
+Root: HKA; Subkey: "Software\Classes\Triforge.Mod\shell\open\command"; ValueType: string; ValueData: """{app}\Launcher\TriforgeLauncher.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.tfmod\OpenWithProgids"; ValueType: string; ValueName: "Triforge.Mod"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.tfmod"; ValueType: string; ValueData: "Triforge.Mod"; Flags: uninsdeletevalue
 
 [Run]
 Filename: "{app}\Launcher\TriforgeLauncher.exe"; Description: "{cm:LaunchProgram,Triforge}"; Flags: nowait postinstall skipifsilent

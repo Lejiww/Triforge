@@ -12,7 +12,9 @@ public static partial class Dungeon
 
     public static void Module07_00_PlayerControl()
     {
-        if ((flag_custom_spell_anim_active | flag_is_link_immobilized | flag_block_link_menu) == 0)
+        if ((flag_custom_spell_anim_active | flag_is_link_immobilized | flag_block_link_menu) == 0
+            // port: Game.Rules.World, a boss's heart taken
+            || GameHost.World.MenuAfterBoss && (dung_savegame_state_bits & 0x8000) != 0 && (flag_custom_spell_anim_active | flag_is_link_immobilized) == 0)
         {
             if ((filtered_joypad_H & 0x10) != 0)
             {  // start
@@ -659,8 +661,8 @@ public static partial class Dungeon
             x = 0x15;
             if (dungeon_room_index != 7)
             {
-                x = 0x11;
-                if (dungeon_room_index != 23 || Audio.ZeldaIsPlayingMusicTrack(17))
+                x = GameHost.World.HeraMusic;   // port: a mod's (the game: 0x11)
+                if (dungeon_room_index != 23 || Audio.ZeldaIsPlayingMusicTrack(x))
                     return;
             }
             if (music_unk1 != 0xf1 && (link_which_pendants & 1) != 0)

@@ -1161,9 +1161,12 @@ public static partial class ZeldaRtl
                     StateRecorder_RecordPatchByte(state_recorder, Ram.kRam_BugsFixed, g_ram, Ram.kRam_BugsFixed, 1);
                 }
 
-                if (Ram.enhanced_features0 != g_wanted_zelda_features)
+                uint wanted = g_wanted_zelda_features;
+                if (GameHost.Menus.LRSwapItems == false)   // port: the host has no item on L, R and X
+                    wanted &= ~Features.kFeatures0_SwitchLR;
+                if (Ram.enhanced_features0 != wanted)
                 {
-                    Ram.enhanced_features0 = g_wanted_zelda_features;
+                    Ram.enhanced_features0 = wanted;
                     EmuSyncMemoryRegion(Ram.kRam_Features0, 4);
                     StateRecorder_RecordPatchByte(state_recorder, Ram.kRam_Features0, g_ram, Ram.kRam_Features0, 4);
                 }

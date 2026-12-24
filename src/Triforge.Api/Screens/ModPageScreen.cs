@@ -50,7 +50,8 @@ internal sealed class ModPageScreen : UiScreen
             return;
         }
         float max = System.Math.Max(0, _pageH - _view.Height);
-        _scroll = System.Math.Clamp(_scroll - input.Wheel * 60 - input.Drag, 0, max);
+        float page = _view.Height * 0.8f;   // (a page longer than the window: all of it read without a mouse too)
+        _scroll = System.Math.Clamp(_scroll - input.Wheel * 60 - input.Drag + (input.PageDown ? page : 0) - (input.PageUp ? page : 0), 0, max);
         if (_screens.Count == 0 || !_entry.Loaded)
         {
             if (input.Up || input.Down)
@@ -131,11 +132,12 @@ internal sealed class ModPageScreen : UiScreen
         }
         y = System.Math.Max(y + isz, ty + p.LineHeight(UiTextSize.Normal)) + 18 * S;
 
-        // ---- its description (a phone: under the settings, all of it)
+        // ---- its description: the first paragraph, the others under the settings (a phone: all of it there)
+        var (lead, more) = Lead(mod.Description);
         p.Fill(new Rectangle((int)x, (int)y, (int)w, 1), UiTheme.PanelLine);
         y += 14 * S;
         if (!p.Touching)
-            y += p.Paragraph(mod.Description, x, y, w, UiTheme.Text, UiTextSize.Normal, 6) + 22 * S;
+            y += p.Paragraph(lead, x, y, w, UiTheme.Text, UiTextSize.Normal, 6) + 22 * S;
 
         // ---- its settings: buttons that say so, or plainly none
         _rects.Clear();
@@ -165,7 +167,9 @@ internal sealed class ModPageScreen : UiScreen
             }
         _reveal = false;
         if (p.Touching)
-            y += 10 * S + p.Paragraph(mod.Description, x, y + 10 * S, w, UiTheme.Text, UiTextSize.Normal, 40);
+            y += 10 * S + p.Paragraph(mod.Description, x, y + 10 * S, w, UiTheme.Text, UiTextSize.Normal);
+        else if (more.Length != 0)
+            y += 10 * S + p.Paragraph(more, x, y + 10 * S, w, UiTheme.Text, UiTextSize.Normal);
 
         // ---- on the right: what its package says
         var about = new Rectangle((int)(panel.Right - pad - aboutW), (int)start, (int)aboutW, (int)System.Math.Max(panel.Height - 48 * S, _aboutH));
@@ -223,10 +227,21 @@ internal sealed class ModPageScreen : UiScreen
             p.Fill(new Rectangle((int)(panel.Right - 12 * S), (int)thumbY, (int)(4 * S), (int)thumbH), UiTheme.Gold * 0.8f);
         }
 
+        var hints = new List<(string, string)>();
         if (_rects.Count > 0)
-            p.Hints(M, p.Height - 42 * S, (EngineTexts.KeysUpDown, EngineTexts.HintChoose), (EngineTexts.KeysConfirm, EngineTexts.HintOpen), (EngineTexts.KeysBack, EngineTexts.HintBack));
-        else
-            p.Hints(M, p.Height - 42 * S, (EngineTexts.KeysBack, EngineTexts.HintBack));
+            hints.AddRange(new (string, string)[] { (EngineTexts.KeysUpDown, EngineTexts.HintChoose), (EngineTexts.KeysConfirm, EngineTexts.HintOpen) });
+        if (_pageH > _view.Height + 1)
+            hints.Add((EngineTexts.KeysPages, EngineTexts.HintScroll));
+        hints.Add((EngineTexts.KeysBack, EngineTexts.HintBack));
+        p.Hints(M, p.Height - 42 * S, hints.ToArray());
+    }
+
+    /// <summary>A mod's description cut in two: its first paragraph (what the mod is), and all that follows the first empty line.</summary>
+    internal static (string Lead, string More) Lead(string description)
+    {
+        string all = (description ?? "").Replace("\r\n", "\n");
+        int cut = all.IndexOf("\n\n", System.StringComparison.Ordinal);
+        return cut < 0 ? (all, "") : (all[..cut], all[(cut + 2)..].TrimStart('\n'));
     }
 
     // No settings: a quiet box that says so, its sliders greyed.

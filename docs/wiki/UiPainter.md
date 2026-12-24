@@ -14,6 +14,9 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | Member | What it does |
 |---|---|
 | `float Alpha { get; set; }` | The opacity everything is drawn with, 0 to 1 (1: opaque); the screens' fades set it. |
+| `Vector2 Corner { get; }` | The top right corner left free over the game (window pixels): under the signs the game shows there itself (the time played, the frames per second, the sound off, the game sped up) and beside the touch screen's buttons. What a mod keeps in that corner is drawn left of this point and down from it. |
+| `float FingerHeight { get; }` | How high what is drawn over the game must be to be tapped with a finger (window pixels), about the height of the buttons drawn on the touch screen; 0 when the game is not played by touch. |
+| `float Foot { get; set; }` | The bottom left corner over the game, where what is said is written: the height its lines start from, going up (window pixels: the window's foot until something is written there). A mod that writes there does it above this height, then puts it at the top of its own lines: those of the next mod stand over them. |
 | `float GameScale { get; }` | Window pixels per game pixel. |
 | `Rectangle GameView { get; }` | Where the game's picture is in the window (window pixels). |
 | `int Height { get; }` | The window's height, pixels. |
@@ -40,6 +43,8 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `bool FreshPhoto(string path, Rectangle dest)` | A picture file that may change while the game runs (a preview taken during play): loaded again when its file is newer, smoothed, cut to fill `dest` (its middle kept). False: no file there. |
 | `Vector2 GamePoint(float x, float y)` | A point of the game's 256-wide view (game pixels: the wide sides are negative / past 256, as Game.Link.ScreenX) in window pixels, e.g. to draw around Link. |
 | `void Glow(Vector2 c, float rx, float ry, Color color)` | A soft glow (an ellipse fading out) centerd at c. |
+| `float Glyph(string action, float x, float y, bool draw = true)` | One menu action's key or button as the player's device shows it ("Confirm", "Back", "PrevTab", "NextTab", "PageUp", "PageDown", "Clear", "UpDown", "LeftRight", "Cross"), its left at x and its text's top at y; returns its width (`draw` false: only the width). 0 on a screen used with the fingers. For one button where the eye looks for it (L and R on each side of a title); a line of help is `Hints`. The mouse presses it as the key itself. |
+| `bool HintArea(string action, float x, float y, float width)` | A line of help of the screen's own ([UiPainter.Glyph](UiPainter), then its words) that the mouse presses as the key itself, the screen seeing that key and no click: "Confirm", "Back", "PrevTab", "NextTab", "PageUp", "PageDown" or "Clear" (another is left alone). `Hints` does it for its own. Its left at x, its text's top at y. Returns The mouse is on it: its words are drawn brighter. |
 | `float Hints(float x, float y, params (string, string)[] hints)` | Control hints along a line: pairs of a key and what it does. The engine's keys (`EngineTexts.Keys...`: confirm, back, the directions, the tabs, the pages) are drawn as the device the player used last presses them: the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's bindings); any other key as a key cap. Returns the width used. |
 | `float HintsWidth(params (string, string)[] hints)` | The width `Hints` takes. |
 | `float Key(string key, float x, float y)` | A key or button name in a little box (control hints); returns its width. |
@@ -56,12 +61,14 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `void Round(Rectangle r, Color c, float radius)` | A rounded rectangle filled with `c` (corners of radius `radius`). |
 | `void RoundFrame(Rectangle r, Color c, float radius)` | A rounded rectangle's frame (about 1.5 pixels at the UI's scale). |
 | `float Scale(UiTextSize size)` | How much a size's font is scaled when drawn (the design's scale times the size's own factor). |
+| `float Text(string text, float x, float y, Color color, UiTextSize size, float zoom)` | Text with its top left at (x, y), `zoom` times its size's letters (a line that must fit); returns its width. |
 | `float Text(string text, float x, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text with its top left at (x, y); returns its width. |
 | `float TextCentered(string text, float cx, float y, Color color, UiTextSize size, float zoom)` | Text centerd on x, `zoom` times its size's letters (a big title); returns its height. |
 | `void TextCentered(string text, float cx, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text centerd on x. |
 | `void TextRight(string text, float right, float y, Color color, UiTextSize size = UiTextSize.Normal)` | Text with its top right at (right, y). |
 | `Rectangle Toggle(float right, float y, bool on, bool focused)` | An on / off switch with its knob, its right edge at x, centerd on y. |
 | `void Triangle(Vector2 c, int dir, float size, Color color)` | A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows). |
+| `float UnderAchievement(float y)` | The height `y`, or lower while the card of an achievement shows at the top of the picture: what a mod draws there over the game goes down under that card as it comes, and back. |
 | `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that, a folder's path, goes on over the next lines); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
 
 **Types used here:** [UiTextSize](UiTextSize)

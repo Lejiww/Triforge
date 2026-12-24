@@ -90,3 +90,42 @@ In the debug mode, the inspector's Data tab lists the files and their problems (
 
 A mod reads its own files as it likes: `context.PathOf("Data/levels.txt")` gives the full path of a file of the
 mod's folder.
+
+## Files of the player
+
+A mod asks the player for a file, or offers them one to keep, with [Game.Ui.Files](PlayerFiles). On a computer the
+game shows the folders on a screen of its own, for the controller as for the mouse; on a phone the system's screen
+opens. The mod only gets the file the player chose.
+
+```csharp
+Game.Ui.Files.Choose("Choose a map", new[] { ".map" }, (name, bytes) => context.Log($"{name}: {bytes.Length} bytes"));
+Game.Ui.Files.Keep("my level.map", new byte[] { 1, 2, 3 }, name => context.Log($"kept as {name}"));
+```
+
+A mod that names the kinds of files it opens gets those the player opens with Triforge from outside, or drops on
+the window. The launcher offers the profiles that have the mod, starts the game, and the game gives the file:
+
+```csharp
+public sealed class MapsMod : Mod
+{
+    public override string Id => "Maps";
+    public override string Name => "Maps";
+    public override Version Version => new(1, 0, 0);
+    public override string Author => "You";
+    public override string[] Opens => new[] { ".map" };
+
+    public override void Load(ModContext context) =>
+        Game.Events.Program.FileGiven.Subscribe(e =>
+        {
+            if (e.Kind != ".map")
+                return;
+            e.Handled = true;   // taken: the other mods leave it alone
+            context.Log($"{e.Name}: {e.Bytes.Length} bytes");
+        });
+
+    public override void LoadServer(ModServer server) { }
+}
+```
+
+Treat such a file as anything from outside: check it before using it, and say on the screen what is wrong with one that
+cannot be read. A file of more than 64 MB is not given.

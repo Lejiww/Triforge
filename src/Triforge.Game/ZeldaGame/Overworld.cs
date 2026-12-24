@@ -625,6 +625,14 @@ public static partial class Overworld
             ForceNonbunnyStatus();
     }
 
+    // port: what PreOverworld_LoadProperties does to Link in the dark world without the pearl (asked by the mods, and there)
+    public static void ForceBunnyStatus()
+    {
+        link_is_bunny = link_is_bunny_mirror = 1;
+        link_player_handler_state = kPlayerState_PermaBunny;
+        LoadGearPalettes_bunny();
+    }
+
     public static void ForceNonbunnyStatus()
     {
         link_player_handler_state = kPlayerState_Ground;
@@ -1346,6 +1354,7 @@ public static partial class Overworld
                 }
                 music_control = 8;
                 flag_overworld_area_did_change = 8;
+                if (GameFaults.Corrected(GameFaults.RaceSharesItsFlag)) SpriteMain.RaceLeft = 8;
                 countdown_for_blink = 0x90;
                 InitializeMirrorHDMA();
                 GameHost.World.ModWorld?.Leave();   // port: the mirror goes between the game's own worlds
@@ -1654,6 +1663,7 @@ public static partial class Overworld
                 if (!Overworld.MusicByRules)
                     sound_effect_ambient = (byte)(Get_overworld_music((byte)overworld_screen_index) >> 4);
                 music_control = (byte)(savegame_is_darkworld != 0 ? 9 : 2);
+                if (GameHost.World.WhirlpoolRow >= 0) SettleAfterOwnWhirlpool();   // port: Game.World.Map.TakeWhirlpool
                 submodule_index = 0;
                 subsubmodule_index = 0;
                 overworld_map_state = 0;
@@ -1668,8 +1678,26 @@ public static partial class Overworld
         switch (subsubmodule_index)
         {
             case 0: Module09_2A_00_ScrollToLand(); break;
-            default: RecoverPositionAfterDrowning(); break;
+            default:
+                RecoverPositionAfterDrowning();
+                if (GameFaults.Corrected(GameFaults.DrownedElsewhere) && !InCurrentArea())
+                {
+                    // port: put back on the shore of another area than the one shown: nothing moves on from there
+                    link_player_handler_state = Player.kPlayerState_HoldUpItem;
+                    link_animation_steps = 0; g_ram[0x67] = 0; link_direction_facing = 2;
+                    flag_custom_spell_anim_active = 0; flag_is_link_immobilized = 0; flag_block_link_menu = 0;
+                }
+                break;
         }
+    }
+
+    // port: Link's coordinates are in the area the game has loaded (a large one's other quarters too).
+    private static bool InCurrentArea()
+    {
+        int at = (link_y_coord & 0x1e00) >> 6 | (link_x_coord & 0x1e00) >> 9;
+        byte here = (byte)overworld_screen_index;
+        return here >= 0x80 ? (at & 0x3f) == 0 && here == 0x80 || (at & 0x3f) is 1 or 2 or 9 or 10 && here == 0x81
+            : kOverworldAreaHeads[at & 0x3f] == (here & 0x3f);
     }
 
     public static void Module09_2A_00_ScrollToLand()
@@ -1775,8 +1803,9 @@ public static partial class Overworld
     {
         link_visibility_status = 12;
         submodule_index = (byte)(player_is_indoors != 0 ? 20 : 42);
-        if (ExtStats.On) { link_health_current = ExtStats.Damage(8); return; }   // port: Link's counters past the game's limits (mods)
-        link_health_current -= 8;
+        byte fall = GameHost.Player.DamageFromFall(8);   // port: mods
+        if (ExtStats.On) { link_health_current = ExtStats.Damage(fall); return; }   // port: Link's counters past the game's limits (mods)
+        link_health_current -= fall;
         if (link_health_current >= 0xa8)
             link_health_current = 0;
     }
@@ -1991,6 +2020,7 @@ public static partial class Overworld
         Overworld_SetCameraBoundaries(overworld_area_is_big != 0 ? 1 : 0, (current_area_of_player >> 1) + kOverworld_Func6B_AreaDelta[y]);
 
         flag_overworld_area_did_change = 1;
+        if (GameFaults.Corrected(GameFaults.RaceSharesItsFlag)) SpriteMain.RaceLeft = 1;
         submodule_index += 1;
         subsubmodule_index = 0;
         transition_counter = 0;
@@ -2177,6 +2207,8 @@ public static partial class Overworld
             if (si != 0x5b && (si & 0xbf) != 3 && (si & 0xbf) != 5 && (si & 0xbf) != 7)
                 p = (si & 0x40) != 0 ? dark : light;
         }
+        if (p != 0)
+            p = GameHost.World.GroundColor(p);   // port: the host's own colour
         Set_main_palette_buffer(0, p);
         Set_aux_palette_buffer(0, p);
         Set_main_palette_buffer(32, p);
@@ -3094,16 +3126,17 @@ public static partial class Overworld
     {
         byte[] kX = { 1, 0, 1, 0 };
         byte[] kY = { 0, 17, 0, 17 };
+        byte bright = GameHost.World.FlashesOff ? (byte)0x72 : (byte)0x32;   // port
         if ((byte)overworld_screen_index != 0x70 && !GameHost.StoryAnswer(GameHost.kStoryRain, GameHost.Story.WorldStep() < 2) || (Get_save_ow_event_info(0x70) & 0x20) != 0)
             return;
         if (frame_counter == 3 || frame_counter == 88)
-            CGADSUB_copy = 0x32;
+            CGADSUB_copy = bright;
         else if (frame_counter == 5 || frame_counter == 44 || frame_counter == 90)
             CGADSUB_copy = 0x72;
         else if (frame_counter == 36)
         {
             sound_effect_1 = 54;
-            CGADSUB_copy = 0x32;
+            CGADSUB_copy = bright;
         }
         if ((frame_counter & 3) != 0) return;
         int i = (move_overlay_ctr + 1) & 3;
@@ -3118,6 +3151,7 @@ public static partial class Overworld
         player_is_indoors = 0;
         hdr_dungeon_dark_with_lantern = 0;
         BitConverter.GetBytes((ushort)0).CopyTo(g_ram, 0xC017); // WORD(overworld_fixed_color_plusminus)
+        if (GameFaults.Corrected(GameFaults.LedgeJumpKept)) about_to_jump_off_ledge = 0;
         cur_palace_index_x2 = 0xff;
         num_memorized_tiles = 0;
 
@@ -3398,6 +3432,11 @@ public static partial class Overworld
     public static void FindPartnerWhirlpoolExit()
     {
         GameHost.World.ModWorld?.Leave();   // port: whirlpools join the game's own lakes
+        if (GameHost.World.WhirlpoolRow >= 0)
+        {
+            FollowOwnWhirlpool(GameHost.World.WhirlpoolRow);   // port: Game.World.Map.TakeWhirlpool
+            return;
+        }
         byte[] wpData = GetAssetPtr(kWhirlpoolAreas_idx);
         int wpOff = GetAssetOffset(kWhirlpoolAreas_idx);
         int wpSize = (int)(GetAssetSize(kWhirlpoolAreas_idx) / 2);
@@ -3407,6 +3446,34 @@ public static partial class Overworld
             num_memorized_tiles = 0;
             Overworld_LoadBirdTravelPos(j + 9);
         }
+    }
+
+    // port: a whirlpool leading anywhere (Game.World.Map.TakeWhirlpool), to the other world too: what the mirror and the
+    // flute change on the way (the world, its songs and its graphics).
+    private static void FollowOwnWhirlpool(int row)
+    {
+        byte world = (byte)(GetAssetU16(kBirdTravel_ScreenIndex_idx, row) & 0x40);
+        bool crosses = world != savegame_is_darkworld;
+        savegame_is_darkworld = world;
+        num_memorized_tiles = 0;
+        Overworld_LoadBirdTravelPos(row);
+        byte t = (byte)((byte)overworld_screen_index & 0xbf);
+        LoadGfx.DecompressAnimatedOverworldTiles((byte)(t is 3 or 5 or 7 ? 0x58 : 0x5a));
+        if (!crosses)
+            return;
+        Overworld_SetSongList();
+        LoadGfx.InitializeTilesets();
+        Player.HandleFollowersAfterMirroring();
+    }
+
+    // port: its end: Link may be on a bank as well as in the water (the game's own whirlpools always lead from water to
+    // water): the state he comes out of the mirror in makes him stand or swim as the ground under him says.
+    private static void SettleAfterOwnWhirlpool()
+    {
+        Player.Link_ItemReset_FromOverworldThings();
+        last_light_vs_dark_world = (byte)(overworld_screen_index & 0x40);   // (his own choice: never sent back)
+        link_player_handler_state = kPlayerState_Mirror;
+        GameHost.World.OnWhirlpoolOver();
     }
 
     // ========== Secrets ==========
@@ -3559,7 +3626,7 @@ public static partial class Overworld
         else if (fc == 3 || fc == 36 || fc == 88)
         {
             if (fc == 36) sound_effect_1 = 54;
-            for (int i = 1; i < 8; i++)
+            for (int i = 1; i < 8 && !GameHost.World.FlashesOff; i++)   // port: the thunder without its light
             {
                 Set_main_palette_buffer(0x30 + i, kDwPaletteAnim[i - 1 + 0]);
                 Set_main_palette_buffer(0x38 + i, kDwPaletteAnim[i - 1 + 7]);
@@ -3575,7 +3642,7 @@ public static partial class Overworld
             if ((Get_save_ow_event_info(0x43) & 0x20) != 0) return;
             yy = (frame_counter & 0xc) * 2;
         }
-        for (int i = 0; i < 8; i++)
+        for (int i = 0; i < 8 && !GameHost.World.FlashesOff; i++)   // port
             Set_main_palette_buffer(0x68 + i, kDwPaletteAnim2[yy + i]);
     }
 
@@ -4755,8 +4822,8 @@ public static partial class Overworld
             // port: the inverted world's hole is in the castle's court (z3randomizer's Overworld_CreatePyramidHoleModified)
             (int Pos, int Tile)[] hole =
             {
-                (0x440, 0xe39), (0x4bc, 0xe3a), (0x4be, 0xe3b), (0x4c0, 0xe3c), (0x4c2, 0xe3d),
-                (0x53c, 0xe3e), (0x53e, 0xe3f), (0x540, 0xe40), (0x542, 0xe41), (0x5be, 0x490), (0x5c0, 0x491),
+                (0x440, 0xe3f), (0x4bc, 0xe40), (0x4be, 0xe41), (0x4c0, 0xe42), (0x4c2, 0xe43),
+                (0x53c, 0xe44), (0x53e, 0xe45), (0x540, 0xe46), (0x542, 0xe47), (0x5be, 0x493), (0x5c0, 0x494),
             };
             foreach (var (pos, tile) in hole)
                 Overworld_DrawMap16_Persist((ushort)pos, (ushort)tile);

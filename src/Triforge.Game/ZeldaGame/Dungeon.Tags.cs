@@ -173,7 +173,7 @@ public static partial class Dungeon
             dung_cur_door_pos = 0;
             door_animation_step_indicator = 0;
             sound_effect_2 = 0x1b;
-            submodule_index = 5;
+            OperateDoors();
         }
     }
 
@@ -220,7 +220,7 @@ public static partial class Dungeon
             dung_flag_trapdoors_down = 0;
             dung_cur_door_pos = 0;
             door_animation_step_indicator = 0;
-            submodule_index = 5;
+            OperateDoors();
             Set_dung_hdr_tag(k, 0);
         }
     }
@@ -251,7 +251,7 @@ public static partial class Dungeon
             door_animation_step_indicator = 0;
             if (v == 0)
                 sound_effect_2 = 0x25;
-            submodule_index = 5;
+            OperateDoors();
         }
     }
 
@@ -290,7 +290,7 @@ public static partial class Dungeon
             dung_cur_door_pos = 0;
             door_animation_step_indicator = 0;
             sound_effect_2 = 0x1b;
-            submodule_index = 5;
+            OperateDoors();
         }
     }
 
@@ -377,7 +377,7 @@ public static partial class Dungeon
 
     public static void RoomTag_Agahnim(int k)
     {
-        if ((Get_save_ow_event_info(0x5b) & 0x20) == 0 && (dung_savegame_state_bits & 0x8000) != 0)
+        if (GameHost.World.BirdComes((Get_save_ow_event_info(0x5b) & 0x20) == 0) && (dung_savegame_state_bits & 0x8000) != 0)
         {
             LoadGfx.Palette_RevertTranslucencySwap();
             Set_dung_hdr_tag(0, 0);
@@ -809,6 +809,13 @@ public static partial class Dungeon
         return true;
     }
 
+    // The trap doors move, over anything the dungeon was doing (port: not with GameFaults.DoorsBreakIn).
+    private static void OperateDoors()
+    {
+        if (submodule_index == 0 || !GameFaults.Corrected(GameFaults.DoorsBreakIn))
+            submodule_index = 5;
+    }
+
     public static void Dungeon_HandleRoomTags()
     {
         if (flag_skip_call_tag_routines == 0)
@@ -932,7 +939,7 @@ public static partial class Dungeon
                 bool has_key_for_door = false;
                 if (door_type == kDoorType_BreakableWall)
                 {
-                    if (link_is_running != 0 && link_dash_ctr < 63)
+                    if (link_is_running != 0 && link_dash_ctr < 63 && !Player.BonksInVain)
                     {
                         dung_cur_door_pos = (ushort)pos;
 

@@ -598,6 +598,7 @@ public static partial class Dungeon
         ushort r16val = some_menu_ctr;
 
         int t = Misc.GetRandomNumber();
+        bool lastWins = GameHost.World.ChestGameLastWins;   // port: Game.Rules.World
         if (RoomStore.RoomByte(dungeon_room_index, 0))
         {
             t = t & 0xf;
@@ -611,8 +612,13 @@ public static partial class Dungeon
         else
         {
             t &= 7;
-            if (t >= 2 && t == r16val)
+            if (lastWins)
+                t = minigame_credits == 0 && (dung_savegame_state_bits & 0x4000) == 0 ? 7
+                    : t == 7 && (t = Misc.GetRandomNumber() & 7) == 7 ? 0 : t;
+            if (t >= 2 && t == r16val && !(lastWins && t == 7))
                 t = (t + 1) & 7;
+            if (lastWins && t == 7 && minigame_credits != 0)
+                t = 0;
             if (t == 7)
             {
                 if ((dung_savegame_state_bits & 0x4000) != 0)
@@ -624,7 +630,7 @@ public static partial class Dungeon
         }
         some_menu_ctr = (byte)t;
         nmi_load_bg_from_vram = 1;
-        sound_effect_2 = 14;
+        sound_effect_2 = (byte)(lastWins && t == 7 ? 0x1b : 14);   // port: Game.Rules.World
         return rv;
     }
     public static ushort RoomTag_BuildChestStripes(ushort pos, ushort y)
@@ -1624,8 +1630,8 @@ public static partial class Dungeon
         if (dung_want_lights_out != 0 && dung_num_lit_torches != 0 && --dung_num_lit_torches < 3)
         {
             if (dung_num_lit_torches == 0)
-                TS_copy = 1;
-            overworld_fixed_color_plusminus = kLitTorchesColorPlus[dung_num_lit_torches];
+                TS_copy = (byte)(GameHost.World.LampLights(true) ? 1 : 0);   // port: Game.Rules.World (the game: the cone, lamp or not)
+            overworld_fixed_color_plusminus = RoomDarkness(dung_num_lit_torches);
             submodule_index = 10;
             subsubmodule_index = 0;
         }

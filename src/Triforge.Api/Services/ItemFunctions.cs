@@ -68,6 +68,17 @@ public sealed partial class ItemFunctions
             : throw new ArgumentException("three timers: normal, half and quarter magic");
     }
 
+    /// <summary>Link strikes with his sword while he swims: B swings it, without the charge nor the spin attack, and the
+    /// fast stroke stays on A and Y (the game: no, B is a stroke too).</summary>
+    public bool SwordWhileSwimming { get => ModHost.Items.SwordWhileSwimming; set => ModHost.Items.SwordWhileSwimming = value; }
+
+    /// <summary>Link dashes without the Pegasus Boots, but not from the edge of a pit (the game: no).</summary>
+    public bool DashWithoutBoots { get => ModHost.Items.DashWithoutBoots; set => ModHost.Items.DashWithoutBoots = value; }
+
+    /// <summary>Running into something without the Pegasus Boots neither shakes nor breaks anything (cracked walls, piles of
+    /// rocks, graves, what hangs in the trees), and Link bounces back lower (the game: the boots make no difference).</summary>
+    public bool BonksNeedBoots { get => ModHost.Items.BonksNeedBoots; set => ModHost.Items.BonksNeedBoots = value; }
+
     /// <summary>The Cane of Byrna's sparks protect Link from enemies and spikes (the game: yes).</summary>
     public bool ByrnaProtects { get => !ModHost.Items.ByrnaNoProtection; set => ModHost.Items.ByrnaNoProtection = !value; }
 
@@ -109,6 +120,24 @@ public sealed partial class ItemFunctions
         get => ModHost.Items.TreePullPrizes;
         set => ModHost.Items.TreePullPrizes = value == null ? null : value.Length == 3 ? (byte[])value.Clone() : throw new ArgumentException("3 prizes");
     }
+    /// <summary>
+    /// What lies under the pots and in the grass, and what the bottle seller gives for the fish: the game's sprite given,
+    /// the one that comes instead returned; null: as <see cref="Prizes"/> says.
+    /// </summary>
+    public Func<byte, byte> HiddenPrizes { get => ModHost.Items.HiddenPrizeReplace; set => ModHost.Items.HiddenPrizeReplace = value; }
+    /// <summary>
+    /// The magic the cane of Byrna takes at each turn: three values, for Link's full, half and quarter magic (the game: 4, 2,
+    /// 1); null: the game's.
+    /// </summary>
+    public byte[] ByrnaDepletion
+    {
+        get => ModHost.Items.ByrnaDepletion;
+        set => ModHost.Items.ByrnaDepletion = value is null or { Length: 3 } ? value : throw new ArgumentException("three values");
+    }
+    /// <summary>Link never runs out of bombs: he lays them even with none, and his count does not go down.</summary>
+    public bool EndlessBombs { get => (ModHost.Items.Endless & 2) != 0; set => ModHost.Items.Endless = ModHost.Items.Endless & ~2 | (value ? 2 : 0); }
+    /// <summary>Link never runs out of arrows: he shoots even with none, and nothing is taken for them.</summary>
+    public bool EndlessArrows { get => (ModHost.Items.Endless & 1) != 0; set => ModHost.Items.Endless = ModHost.Items.Endless & ~1 | (value ? 1 : 0); }
     /// <summary>The crab's prizes (a sprite: a rupee, a heart...), null: the game's.</summary>
     public SpriteId? CrabPrize { get => Prize(ModHost.Items.CrabPrize); set => ModHost.Items.CrabPrize = Prize(value); }
     /// <summary>The last prize of the crab under the bush, null: the game's.</summary>
@@ -120,6 +149,20 @@ public sealed partial class ItemFunctions
 
     private static SpriteId? Prize(int v) => v < 0 ? null : (SpriteId)v;
     private static int Prize(SpriteId? v) => v is { } s ? (int)s : -1;
+
+    /// <summary>The bombs Link can carry (0-99), null: the game's (10, more by the fairy's upgrades).</summary>
+    public int? BombCapacity { get => Capacity(ModHost.Items.BombCapacity); set => ModHost.Items.BombCapacity = Capacity(value); }
+    /// <summary>The arrows Link can carry (0-99), null: the game's (30, more by the fairy's upgrades).</summary>
+    public int? ArrowCapacity { get => Capacity(ModHost.Items.ArrowCapacity); set => ModHost.Items.ArrowCapacity = Capacity(value); }
+
+    /// <summary>
+    /// The rupees Link can carry (0-9999), null: the game's (999, or 9999 with the player's "Big wallet"). From 1000 on the
+    /// HUD always shows four digits, and two for the small keys when he has ten or more.
+    /// </summary>
+    public int? RupeeCapacity { get => Capacity(ModHost.Items.RupeeCapacity); set => ModHost.Items.RupeeCapacity = value is { } n ? Math.Clamp(n, 0, 9999) : -1; }
+
+    private static int? Capacity(int v) => v < 0 ? null : v;
+    private static int Capacity(int? v) => v is { } n ? Math.Clamp(n, 0, 99) : -1;
 
     /// <summary>
     /// The bow shooting rupees (the randomizers' "retro" bow): what an arrow and a silver arrow cost (0:
@@ -137,12 +180,16 @@ public sealed partial class ItemFunctions
         PotionHealth = 0xa0;
         PotionMagic = 0x80;
         CapeDepletion = null;
+        SwordWhileSwimming = DashWithoutBoots = BonksNeedBoots = false;
         ByrnaProtects = CatchFairies = BoomerangStuns = HookshotStuns = true;
         PowderedBubble = (SpriteId)0xe3;
         SilverArrowsOnlyOnGanon = false;
-        Prizes = null;
+        Prizes = HiddenPrizes = null;
+        ByrnaDepletion = null;
+        EndlessBombs = EndlessArrows = false;
         PrizePacks = TreePullPrizes = null;
         CrabPrize = CrabLastPrize = StunPrize = FishPrize = null;
+        BombCapacity = ArrowCapacity = RupeeCapacity = null;
         ArrowRupees = SilverArrowRupees = 0;
         RupeeQuiver = false;
         WeaponDamages = null;

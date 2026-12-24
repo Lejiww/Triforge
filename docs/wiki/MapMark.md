@@ -14,11 +14,13 @@ A mark of the world map (X outdoors) at a step of the story: its place (world pi
 | Member | What it does |
 |---|---|
 | `MapMark(int X, int Y, int Icon)` | A mark of the world map (X outdoors) at a step of the story: its place (world pixels) and its icon. `X`: Its place, x (world pixels). `Y`: Its place, y (world pixels). `Icon`: Its icon as the game's mark tables hold it (0: the blinking X; the game's: [GameMap.OriginalMarks](GameMap)). |
+| `MapMark(int x, int y, MapIcon icon)` | A mark with one of the game's icons. |
 
 **Properties**
 
 | Member | What it does |
 |---|---|
 | `int Icon { get; init; }` | Its icon as the game's mark tables hold it (0: the blinking X; the game's: [GameMap.OriginalMarks](GameMap)). |
+| `int Number { get; init; }` | The number that blinks with a crystal (1-7; [GameMap.MarksNow](GameMap)), 0: the game's, by the mark's place in the list. |
 | `int X { get; init; }` | Its place, x (world pixels). |
 | `int Y { get; init; }` | Its place, y (world pixels). |

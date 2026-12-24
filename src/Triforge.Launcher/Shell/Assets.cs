@@ -35,7 +35,7 @@ internal static class Assets
 
     /// <summary>
     /// index.html with app.css, app.js and the logo inside it (the tests' mock.js left out). phone: a touch screen's
-    /// pages (phone.css, phone.js) with them.
+    /// pages (phone.css, phone.js) with them; a computer's has the controller (pad.js: Android gives one as keys).
     /// </summary>
     public static string Page(bool phone = false)
     {
@@ -47,6 +47,7 @@ internal static class Assets
             .Replace("<html lang=\"en\">", phone ? "<html lang=\"en\" class=\"android\">" : "<html lang=\"en\">")
             .Replace("<script src=\"mock.js\" onerror=\"this.remove()\"></script>", "")
             .Replace("<script src=\"app.js\"></script>", "<script>\n" + Text("app.js").Replace("</script", "<\\/script") + "\n</script>")
+            .Replace("<script src=\"pad.js\"></script>", phone ? "" : "<script>\n" + Text("pad.js").Replace("</script", "<\\/script") + "\n</script>")
             .Replace("__LOGO__", logo);
     }
 

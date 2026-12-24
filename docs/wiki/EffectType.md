@@ -12,7 +12,7 @@ A sprite type of the game whose sprites have no body of their own ([ActorKind.Ef
 **Is a** [SpriteType](SpriteType) › [CreatureType](CreatureType) › [ActorType](ActorType)
 
 
-**From [SpriteType](SpriteType):** `ContactDamage`, `Health`, `Id`, `Kind`, `Name`, `OriginalContactDamage`, `OriginalHealth`, `OriginalPrizePack`, `Pictures`, `PrizePack`, `Reset()`, `Spawn()`, `Speed`
+**From [SpriteType](SpriteType):** `ContactDamage`, `ContactTraits`, `Health`, `HurtLike`, `Id`, `Kind`, `Name`, `OriginalContactDamage`, `OriginalContactTraits`, `OriginalHealth`, `OriginalPrizePack`, `Pictures`, `PrizePack`, `Reset()`, `Spawn()`, `SpawnAnyway()`, `Speed`
 
 **From [CreatureType](CreatureType):** `Damaged`, `Died`, `Spawn()`
 

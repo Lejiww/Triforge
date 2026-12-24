@@ -4,8 +4,8 @@ Triforge plays *The Legend of Zelda: A Link to the Past* from your own copy of t
 It is a port of the game's code with a launcher, mods, a game editor and play over the network. This documentation
 has three parts: playing, creating a game with the GD Editor, and writing mods.
 
-Triforge ships nothing of the original game. You give your own ROM, and the launcher builds the game data from it on
-your computer. Triforge is not affiliated with Nintendo.
+Triforge is a fan-made project: it has nothing to do with Nintendo, and ships nothing of the original game. You give your own
+ROM, and the launcher builds the game data from it on your computer.
 
 ## Play
 

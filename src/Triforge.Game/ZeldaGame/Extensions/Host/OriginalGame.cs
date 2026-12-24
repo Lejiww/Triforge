@@ -17,23 +17,33 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public int MagicCost(int x, int consumption, int game) => game;
     public byte WeaponDamage(int index, byte game) => game;
     public bool SwordBeam(int sword, bool healthy, bool game) => game;
+    public bool SwordWhileSwimming => false;
+    public bool DashWithoutBoots => false;
+    public bool BonksNeedBoots => false;
     public bool MedallionsWithoutSword => false;
     public bool TabletsWithHammer => false;
     public bool CurtainsOpen => false;
     public bool HammerBreaksBarrier => false;
     public bool HammerHurtsGanon => false;
+    public bool UseHeldBottle(int bottle) => false;
+    public string HeldBottleName(int bottle) => null;
     public int PotionHealth => 0xa0;
     public int PotionMagic => 0x80;
     public int Stuns => 3;
     public byte[] CapeDepletion => null;
     public bool ByrnaNoProtection => false;
+    public byte[] ByrnaDepletion => null;
+    public int Endless => 0;
     public bool NoFairyCatching => false;
     public bool SilverArrowsOnlyOnGanon => false;
     public byte PowderFairy => 0xe3;
     public byte Prize(byte type) => type;
+    public byte HiddenPrize(byte type) => type;
     public byte[] PrizePacks => null;
     public byte[] PrizeMasks => null;
     public byte[] SecretItems => null;
+    public int SecretSprite(int code) => -1;
+    public byte[] BushSecrets => null;
     public int SecretOutdoorMask => 8;
     public byte[] DigPrizes => null;
     public byte[] TreePullPrizes => null;
@@ -41,6 +51,9 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public int CrabLastPrize => -1;
     public int StunPrize => -1;
     public int FishPrize => -1;
+    public int BombCapacity => -1;
+    public int ArrowCapacity => -1;
+    public int RupeeCapacity => -1;
     public int ArrowRupees => 0;
     public int SilverArrowRupees => 0;
     public bool RupeeQuiver => false;
@@ -72,6 +85,14 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public bool ArrghusOnGround => false;
     public bool TrinexxNoIceFloor => false;
     public bool MothulaHasNoSpikes() => false;
+    public int HurtLike(int type) => type;
+    public bool CopyingEyegores => false;
+    public bool TerrorpinsWander => false;
+    public bool KodongosGiveUp => false;
+    public int GroveRabbitSays => 0;
+    public int MoldormEyes => 2;
+    public bool VitreousEyesEmpty => false;
+    public byte[] FlyingTiles => null;
     public bool Wades(int k) => false;
     public int PalettesFrom(int palette) => -1;
     public int TrinexxShellRow => 4;
@@ -83,15 +104,26 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public bool RunsOwnBehavior(int k) => false;
     public void SpriteDrawn(int k, int oamStart, int oamBytes) { }
     public bool IsRemoved(int k) => false;
-    public void OnSpriteHit(int k, int damageClass, bool hammer) { }
+    public void OnSpriteHit(int k, int damageClass, bool hammer, bool thrown) { }
     public int RespawnSprite(string type, int x, int y) => -1;
+    public bool IsUnguarded(int k) => false;
+    public bool IsUntouchable(int k) => false;
+    public bool IsPulledFromAfar(int k) => false;
+    public bool AllHeld => false;
+    public bool LosesLink(int k) => false;
 
     // IPlayerHost
     public bool LinkHidden => false;
+    public int LinkPose => -1;
     public byte? DamageToLink(byte damage) => null;
     public void OnLinkRecoil(int k) { }
+    public byte DamageFromFall(byte game) => game;
+    public bool FairyRevives(int bottle) => true;
+    public void OnShieldStopped(int k) { }
 
     // IWorldRules
+    public bool DarkRoomsLit => false;
+    public bool InvisibleFloorsShown => false;
     public bool HidesGameSprite(int area, int x, int y) => false;
     public IReadOnlyList<(int X, int Y, byte Type)> ExtraSpritesIn(int area) => null;
     public bool SpriteLoadsNow(int type, int x, int y) => true;
@@ -110,10 +142,34 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public bool MirrorBonksAt(int x, int y) => false;
     public bool SmithEntersAnyDoor => false;
     public bool FloodgateStays => false;
+    public bool FlashesOff => false;
+    public ushort GroundColor(ushort game) => game;
+    public float DarkRoomLight => 0;
     public bool PowderAnyTime => false;
+    public bool LampLights(bool game) => game;
+    public bool MantleMoves(bool game) => game;
+    public ushort SignMessage(int area, ushort message) => message;
+    public byte HeraMusic => 0x11;
+    public IReadOnlyList<int[]> MapMarks(bool darkWorld) => null;
+    public bool MenuAfterBoss => false;
+    public int DigsForPrize => -1;
+    public bool ChestGameLastWins => false;
+    public bool? SmithsGive() => null;
+    public bool PondsTakeBottles => false;
+    public int UncleHolds => 3;
+    public byte SpikeFloorDamage(byte game) => game;
+    public int Draw(int who) => -1;
     public int SongFor(int game) => game;
     public bool PlaysSongList => false;
+    public bool SongsByPlace => false;
+    public bool VillageSongStays => false;
+    public int SongAt(SongMoment moment, int game) => game;
+    public long Corrected => 0;
+    public bool BirdComes(bool game) => game;
     public int AreaLookDifference(int from, int seen) => -1;
+    public bool HoldsWhirlpool(int k) => false;
+    public int WhirlpoolRow => -1;
+    public void OnWhirlpoolOver() { }
     public IModWorldHost ModWorld => null;
 
     // IDoorRules
@@ -140,6 +196,8 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public bool StartsOutdoors() => false;
     public int FortuneFor(int message) => message;
     public bool SkipsCreditsScene(int scene) => false;
+    public bool CreditsAreFast() => false;
+    public bool CreditsTellDeaths => true;
     public int AnswerBeforeText(int message) => -1;
     public byte[] CustomMessageText(int message) => null;
     public void NewFileMade(byte[] sram, int offset) { }
@@ -155,11 +213,19 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public IModItemHost ModItems => null;
     public bool HideHudKeyIcon => false;
     public bool HideMenuBigKey => false;
+    public int MenuStep => 0;
+    public int HeartBeep => -1;
+    public bool? LRSwapItems => null;
+    public ushort FileHeart(int file, ushort game) => game;
     public bool MapOpens() => true;
     public void OpenModDungeonMap() { }
+    public bool DrawsFloorBoss(int dungeon, int x, int y) => false;
     public IShopWare WareAt(int place, int item) => null;
     public int ShopItem(int place, int item) => item;
+    public bool HappinessPondSells => false;
     public bool IsShopKeeperHidden() => false;
+    public bool IsShopKeeperSilent() => false;
+    public bool IsShopKeeperDark(bool game) => game;
     public bool TitleStays() => false;
     public void OnSpriteKilled(int k) { }
     public int HitBoxScale(int k) => 1000;
@@ -168,6 +234,8 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     // IGameEvents
     public void OnItemReceived(byte item) { }
     public void OnTerrainBroken(int kind, int x, int y) { }
+    public void OnGroundDug(int x, int y) { }
+    public void OnBonk() { }
     public void OnStateLoaded(string file) { }
     public void OnStateSaved(string file) { }
     public byte[] CaptureState() => null;
@@ -180,5 +248,9 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public void OnFileSelectLinkDrawn(int file, int oam) { }
 
     // ISoundHost
+    public int RecordingFor(int track, System.Func<int, bool> isThere) => track;
+    public bool MusicOff => false;
+    public bool FanfaresAreShort => false;
+    public EffectTables Effects => null;
     public void ProcessBuses(int samples, int sampleRate) { }
 }

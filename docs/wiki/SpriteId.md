@@ -9,7 +9,7 @@ public enum SpriteId
 
 Every sprite type of the game (0x00-0xF2) by name.
 
-**Reached with** `Game.Bosses[...].Id`, `Game.Enemies[...].Id`, `Game.Hazards[...].Id`
+**Reached with** `Game.Bosses[...].HurtLike`, `Game.Bosses[...].Id`, `Game.Enemies[...].HurtLike`
 
 | Value | Number | What it is |
 |---|---|---|

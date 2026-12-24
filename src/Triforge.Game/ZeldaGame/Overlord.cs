@@ -319,7 +319,7 @@ public static partial class Overlord
         }
         byte g1 = (byte)(Get_overlord_gen1(k) + 1);
         Set_overlord_gen1(k, g1);
-        if (g1 != 22)
+        if (g1 != (GameHost.Enemies.FlyingTiles?.Length / 2 ?? 22))   // port: a mod's own places
             Set_overlord_gen2(k, 0xE0);
         else
             Set_overlord_type(k, 0);
@@ -340,8 +340,9 @@ public static partial class Overlord
         if (j < 0) return j;
         Set_sprite_E(j, 1);
         int i = Get_overlord_gen1(k);
-        Set_sprite_x_lo(j, kSpawnFlyingTile_X[i]);
-        Set_sprite_y_lo(j, (byte)(kSpawnFlyingTile_Y[i] - 8));
+        byte[] own = GameHost.Enemies.FlyingTiles;   // port: a mod's own places
+        Set_sprite_x_lo(j, own != null ? own[i] : kSpawnFlyingTile_X[i]);
+        Set_sprite_y_lo(j, (byte)((own != null ? own[own.Length / 2 + i] : kSpawnFlyingTile_Y[i]) - 8));
         Set_sprite_y_hi(j, Get_overlord_y_hi(k));
         Set_sprite_x_hi(j, Get_overlord_x_hi(k));
         Set_sprite_floor(j, Get_overlord_floor(k));

@@ -41,6 +41,7 @@ cp -L "$W/deb/usr/lib/x86_64-linux-gnu/libnotify.so.4" "$A/files/lib/"
 mkdir -p "$A/files/share/licenses/libnotify"; cp "$W/deb/usr/share/doc/libnotify4/copyright" "$A/files/share/licenses/libnotify/"
 
 tr -d '\r' < "$FILES/$ID.desktop" > "$A/files/share/applications/$ID.desktop"
+mkdir -p "$A/files/share/mime/packages"; tr -d '\r' < "$FILES/$ID.mime.xml" > "$A/files/share/mime/packages/$ID.xml"
 tr -d '\r' < "$FILES/$ID.metainfo.xml" | sed "s/@VERSION@/$V/; s/@DATE@/$(date +%F)/" > "$A/files/share/metainfo/$ID.metainfo.xml"
 python3 - "$A/files" "$ID" "$G/Launcher/Icon.ico" <<'PY'
 import gzip, os, re, sys

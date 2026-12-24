@@ -15,6 +15,7 @@ An item about to be given to Link: [PlayerEvents.ItemGiving](EventHub.PlayerEven
 
 | Member | What it does |
 |---|---|
+| `bool GivesNothing { get; set; }` | [ItemGivingArgs.Picture](ItemGivingArgs) alone: Link holds it up with the fanfare, nothing of the game's is given and no text comes (the mod gives what it stands for). Without a picture: the game's item all the same. |
 | `ReceiptId Item { get; set; }` | The item; set another one to give it instead. |
 | `ModItemType ModItem { get; set; }` | A mod's item given instead of any of the game's: Link holds up its icon with the fanfare and gets it (nothing of the game's is given). Null: the game's item. |
 | `ReceiptId Original { get; }` | The item the game was giving. |

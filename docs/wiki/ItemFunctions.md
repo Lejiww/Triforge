@@ -15,16 +15,25 @@ How strong the items are (the randomizers' "item functionality"). Everything is 
 
 | Member | What it does |
 |---|---|
+| `int? ArrowCapacity { get; set; }` | The arrows Link can carry (0-99), null: the game's (30, more by the fairy's upgrades). |
 | `int ArrowRupees { get; set; }` | The bow shooting rupees (the randomizers' "retro" bow): what an arrow and a silver arrow cost (0: the game's arrows). The bow shoots only once [ItemFunctions.RupeeQuiver](ItemFunctions) is had (a mod sells it). |
+| `int? BombCapacity { get; set; }` | The bombs Link can carry (0-99), null: the game's (10, more by the fairy's upgrades). |
+| `bool BonksNeedBoots { get; set; }` | Running into something without the Pegasus Boots neither shakes nor breaks anything (cracked walls, piles of rocks, graves, what hangs in the trees), and Link bounces back lower (the game: the boots make no difference). |
 | `bool BoomerangStuns { get; set; }` | The boomerang stuns enemies (the game: yes). |
+| `RoomSecretKind[] BushSecrets { get; set; }` | What a bush that hides nothing may hide all the same (16, taken in turn: eight in the light world, then eight in the dark one; half the time, where the area allows it). Null: the game's (rupees mostly, few enemies). |
+| `byte[] ByrnaDepletion { get; set; }` | The magic the cane of Byrna takes at each turn: three values, for Link's full, half and quarter magic (the game: 4, 2, 1); null: the game's. |
 | `bool ByrnaProtects { get; set; }` | The Cane of Byrna's sparks protect Link from enemies and spikes (the game: yes). |
 | `byte[] CapeDepletion { get; set; }` | The cape's frames per point of magic with normal, half and quarter consumption (null: the game's 4, 8, 8); smaller drains faster. |
 | `bool CatchFairies { get; set; }` | Fairies are caught with the bug net (the game: yes). |
 | `SpriteId? CrabLastPrize { get; set; }` | The last prize of the crab under the bush, null: the game's. |
 | `SpriteId? CrabPrize { get; set; }` | The crab's prizes (a sprite: a rupee, a heart...), null: the game's. |
+| `bool DashWithoutBoots { get; set; }` | Link dashes without the Pegasus Boots, but not from the edge of a pit (the game: no). |
 | `byte[] DigPrizes { get; set; }` | What the digging game's man has Link find (4 prizes, sprite types). Null: the game's. |
 | `byte[] DropChances { get; set; }` | The chance an enemy of each prize pack (7, by [ItemFunctions.PrizePacks](ItemFunctions)' order) drops something when beaten: the mask of a random number (1: one chance in two, the game's; 0: always; 3: one in four; 255: never). Null: the game's. |
+| `bool EndlessArrows { get; set; }` | Link never runs out of arrows: he shoots even with none, and nothing is taken for them. |
+| `bool EndlessBombs { get; set; }` | Link never runs out of bombs: he lays them even with none, and his count does not go down. |
 | `SpriteId? FishPrize { get; set; }` | What the fish thrown back gives, null: the game's. |
+| `Func<byte, byte> HiddenPrizes { get; set; }` | What lies under the pots and in the grass, and what the bottle seller gives for the fish: the game's sprite given, the one that comes instead returned; null: as [ItemFunctions.Prizes](ItemFunctions) says. |
 | `bool HookshotStuns { get; set; }` | The hookshot stuns enemies (the game: yes). |
 | `int[] MagicCosts { get; set; }` | The magic each kind of item takes with the full magic meter (128 full), by the game's rows: 0 the rods, 1 the medallions, 2 the powder, 4 the Cane of Somaria, 6 the lamp, 8 the Cane of Byrna (9 rows; 0: the game's). Half and quarter magic take a half and a quarter of it. |
 | `int OutdoorSecretChance { get; set; }` | The chance a bush or a rock outdoors gives its secret: the mask of a random number (8, the game's: seven times in eight it gives nothing... 0: always; -1: never). |
@@ -33,13 +42,16 @@ How strong the items are (the randomizers' "item functionality"). Everything is 
 | `SpriteId PowderedBubble { get; set; }` | What the magic powder turns a bubble (anti-fairy) into (the game: a fairy). |
 | `byte[] PrizePacks { get; set; }` | The prizes' tables (null / -1: the game's; [ItemFunctions.Prizes](ItemFunctions) still changes what they give): the enemies' packs (56: 7 packs of 8 by the enemy's kind, the game's order), a pulled tree's three (few enemies beaten, beaten while hurt, beaten unhurt), the rupee crab's each prize and last one, a stunned enemy's, the saved fish's. |
 | `Func<byte, byte> Prizes { get; set; }` | The prizes enemies drop and bushes / rocks hide (and trees, the crab, the fish... give), changed: the sprite type the game drops (0xD8 heart... 0xE0 full magic, 0xE3 fairy) to the one dropped instead (null: the game's). |
+| `int? RupeeCapacity { get; set; }` | The rupees Link can carry (0-9999), null: the game's (999, or 9999 with the player's "Big wallet"). From 1000 on the HUD always shows four digits, and two for the small keys when he has ten or more. |
 | `bool RupeeQuiver { get; set; }` | The quiver takes rupees: each arrow shot costs [ItemFunctions.ArrowRupees](ItemFunctions) (the randomizers' "retro"). |
+| `Func<RoomSecretKind, SpriteId?[]> SecretGives { get; set; }` | What a secret gives, each time one comes out of a pot, a bush or a rock: the sprites it may give, one drawn by chance (a null among them: nothing); null: the game's ([ItemFunctions.SecretItems](ItemFunctions)). `Game.Items.Functions.SecretGives = kind => kind == RoomSecretKind.Stal ? new SpriteId?[] { SpriteId.Octorok } : null;` |
 | `byte[] SecretItems { get; set; }` | What each secret code of a pot, a bush or a rock gives (22: [RoomSecretKind](RoomSecretKind) 1-21 and 22 nothing; the sprite type: 0xD8 heart, 0xD9 green rupee, 0x79 a bee...; 0: nothing). Null: the game's. |
 | `int SilverArrowRupees { get; set; }` | What a silver arrow costs with [ItemFunctions.RupeeQuiver](ItemFunctions). |
 | `bool SilverArrowsOnlyOnGanon { get; set; }` | The silver arrows do their damage to Ganon only, normal arrows' to the others (the game: to all). |
 | `SpriteId? StunPrize { get; set; }` | What a stunned enemy drops, null: the game's. |
 | `bool SwordBeamAtAnyHealth { get; set; }` | The beam whatever Link's hearts (the game's: only with his hearts full, but half a heart). |
 | `int? SwordBeamFrom { get; set; }` | The first sword whose swing sends a beam (1 the fighter's, 2 the Master Sword - the game's -, 3, 4; 0 none; null: the game's). |
+| `bool SwordWhileSwimming { get; set; }` | Link strikes with his sword while he swims: B swings it, without the charge nor the spin attack, and the fast stroke stays on A and Y (the game: no, B is a stroke too). |
 | `byte[] TreePullPrizes { get; set; }` | The prizes of the trees Link pulls with the boots (the game's table's values; null: the game's). |
 | `int[] WeaponDamages { get; set; }` | What each weapon's damage class does to the enemies of each row (128: class * 8 + row - the class: 0 boomerang, 1-4 the swords, 5 thrown things, 6 arrows, 7 hookshot, 8 bombs, 9 silver arrows, 10 powder, 11 fire rod, 12 ice rod, 13 Bombos, 14 Ether, 15 Quake; the row: each enemy type's for that class, kEnemyDamageData): hit points, or 249 a fairy, 250 a slime, 251/252/255 stun, 253 burn, 254 freeze. -1 (or null): the game's. |
 
@@ -53,4 +65,4 @@ How strong the items are (the randomizers' "item functionality"). Everything is 
 | `int OriginalWeaponDamage(int index)` | The game's own [ItemFunctions.WeaponDamages](ItemFunctions) (class * 8 + row). |
 | `void Reset()` | Everything back to the game's own. |
 
-**Types used here:** [SpriteId](SpriteId)
+**Types used here:** [RoomSecretKind](RoomSecretKind), [SpriteId](SpriteId)

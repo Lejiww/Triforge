@@ -246,6 +246,7 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Stick moves Link | Off, On | On | A controller's left stick moves Link as the cross does. Off: only the cross moves him. |
 | Stick dead zone | 10%, 20%, 30%, 40%, 50% | 30% | How far a stick must be pushed before it counts. |
+| Vibration | Off, On | On | The controller shakes when a mod asks for it, such as a fish biting. The game itself has no vibration. |
 
 ## SYSTEM
 

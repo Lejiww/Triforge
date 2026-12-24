@@ -22,3 +22,4 @@ What a bottle holds ([Bottle.Content](Bottle)).
 | `Fairy` | 6 |  |
 | `Bee` | 7 |  |
 | `GoodBee` | 8 |  |
+| `Held` | 9 | Something a mod put in it ([Bottle.Hold](Bottle)). |

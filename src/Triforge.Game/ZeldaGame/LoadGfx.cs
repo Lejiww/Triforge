@@ -617,13 +617,17 @@ public static partial class LoadGfx
     /// Load palette data into both aux and main palette buffers.
     /// C: Palette_LoadMultiple_Arbitrary(const uint16 *src, int dst, int x_ents)
     /// </summary>
-    private static void Palette_LoadMultiple_Arbitrary(int assetIdx, int srcWordOffset, int dst, int x_ents)
+    // port: as a map opens, Link's colours are the map's only: the ones he comes back with stay the bunny's (mods)
+    private static bool ForMapOnly => main_module_index == 14 && submodule_index is 3 or 7 && GameFaults.Corrected(GameFaults.MapsTakeBunnyColors);
+
+    private static void Palette_LoadMultiple_Arbitrary(int assetIdx, int srcWordOffset, int dst, int x_ents, bool shownOnly = false)
     {
         int dstIdx = dst >> 1;
         for (int i = 0; i <= x_ents; i++)
         {
             ushort val = Assets.GetAssetU16(assetIdx, srcWordOffset + i);
-            aux_palette_buffer[dstIdx + i] = val;
+            if (!shownOnly)
+                aux_palette_buffer[dstIdx + i] = val;
             main_palette_buffer[dstIdx + i] = val;
         }
     }
@@ -648,7 +652,9 @@ public static partial class LoadGfx
         COLDATA_copy2 = 0x80;
     }
 
-    public static ushort Palette_GetOwBgColor()
+    public static ushort Palette_GetOwBgColor() => GameHost.World.GroundColor(OwBgColor());   // port: the host's own colour
+
+    private static ushort OwBgColor()
     {
         // (the backdrop's colours: a version's own, VersionTables)
         if (overworld_screen_index < 0x80)
@@ -818,7 +824,7 @@ public static partial class LoadGfx
     public static void LoadActualGearPalettes()
     {
         LoadGearPalettes(link_sword_type, link_shield_type, link_armor);
-        if ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0)
+        if ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0 || GameFaults.Corrected(GameFaults.GlovesLoseColor))
             Palette_UpdateGlovesColor();
     }
 
@@ -830,18 +836,20 @@ public static partial class LoadGfx
     public static void LoadGearPalettes(byte sword, byte shield, byte armor)
     {
         int swordIdx = (sword != 0 && sword != 255) ? sword - 1 : 0;
-        Palette_LoadMultiple_Arbitrary(Assets.kPalette_Sword_idx, swordIdx * 3, kPal_Sword, 2);
+        Palette_LoadMultiple_Arbitrary(Assets.kPalette_Sword_idx, swordIdx * 3, kPal_Sword, 2, ForMapOnly);
 
         int shieldIdx = shield != 0 ? shield - 1 : 0;
-        Palette_LoadMultiple_Arbitrary(Assets.kPalette_Shield_idx, shieldIdx * 4, kPal_Shield, 3);
+        Palette_LoadMultiple_Arbitrary(Assets.kPalette_Shield_idx, shieldIdx * 4, kPal_Shield, 3, ForMapOnly);
 
-        Palette_LoadMultiple_Arbitrary(Assets.kPalette_ArmorAndGloves_idx, armor * 15, kPal_ArmorGloves, 14);
-        LinkHair.Loaded((kPal_ArmorGloves >> 1) + LinkHair.kHairColor, armor);   // port: the hair color chosen
+        Palette_LoadMultiple_Arbitrary(Assets.kPalette_ArmorAndGloves_idx, armor * 15, kPal_ArmorGloves, 14, ForMapOnly);
+        LinkHair.Loaded((kPal_ArmorGloves >> 1) + LinkHair.kHairColor, armor, ForMapOnly);   // port: the hair color chosen
         flag_update_cgram_in_nmi++;
     }
 
     public static void Palette_ElectroThemedGear()
     {
+        if (GameHost.World.FlashesOff)   // port
+            return;
         LoadGearPalettes(2, 2, 4);
     }
 
@@ -1454,6 +1462,14 @@ public static partial class LoadGfx
 
     public static void Filter_Majorly_Whiten_Bg()
     {
+        if (GameHost.World.FlashesOff)
+        {
+            // port: nothing lights up but the floor only seen in a flash, in the four rooms that have one
+            if (main_module_index == 7 && dungeon_room_index is 0x3c or 0x9c or 0x9d or 0xa5)
+                for (int i = 0x7b; i <= 0x7c; i++)
+                    main_palette_buffer[i] = Filter_Majorly_Whiten_Color(aux_palette_buffer[i]);
+            return;
+        }
         for (int i = 32; i < 128; i++)
             main_palette_buffer[i] = Filter_Majorly_Whiten_Color(aux_palette_buffer[i]);
         main_palette_buffer[0] = aux_palette_buffer[0] != 0 ? main_palette_buffer[32] : (ushort)0;

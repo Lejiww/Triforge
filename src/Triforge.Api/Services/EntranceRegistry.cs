@@ -92,6 +92,45 @@ public sealed partial class EntranceRegistry : IReadOnlyList<Entrance>
         return (EntranceId)n;
     }
 
+    // ---- in a save state: the entrance Link came by, when a mod made it. Its number is only worth for the session (a mod may add some
+    // as the game goes): the state keeps what it says, and it is found, or added, again.
+
+    /// <summary>What the entrance says, field by field; null for one of the game's own.</summary>
+    internal Dictionary<string, byte[]> Record(int entrance)
+    {
+        if (entrance < GameEntrances || entrance >= Count) return null;
+        var d = new Dictionary<string, byte[]>();
+        foreach (var (asset, size) in kFields) d[asset] = GameData.Instance.Assets.Get(asset).AsSpan(entrance * size, size).ToArray();
+        return d;
+    }
+
+    /// <summary>The number, in this session, of the entrance a state came by: the same, another that says the same, or a new one. Without its
+    /// record (a state made before), a number nobody has becomes an entrance into the room.</summary>
+    internal int Find(int entrance, Dictionary<string, byte[]> record, int room)
+    {
+        if (record == null) return entrance < Count ? entrance : (int)RoomArrival.MakeFor(room);
+        bool Same(int n)
+        {
+            foreach (var (asset, size) in kFields)
+                if (!record.TryGetValue(asset, out var v) || !GameData.Instance.Assets.Get(asset).AsSpan(n * size, size).SequenceEqual(v)) return false;
+            return true;
+        }
+        if (entrance < Count && Same(entrance)) return entrance;
+        for (int n = GameEntrances; n < Count; n++) if (Same(n)) return n;
+        foreach (var (asset, size) in kFields) if (!record.TryGetValue(asset, out var v) || v.Length != size) return (int)RoomArrival.MakeFor(room);
+        int added = Count;
+        foreach (var (asset, _) in kFields)
+        {
+            var a = GameData.Instance.Assets.Get(asset);
+            var b = new byte[a.Length + record[asset].Length];
+            a.CopyTo(b, 0);
+            record[asset].CopyTo(b, a.Length);
+            GameData.Instance.Assets.Replace(asset, b);
+        }
+        return added;
+    }
+    private const int GameEntrances = 133;
+
     /// <summary>
     /// Adds an entrance into a room onto a tile (16 pixels; Link's feet there, the view on him): made like the game's
     /// entrance into that room nearest the tile, else like a house's door (a room of a mod's or of one's own) or its

@@ -212,7 +212,7 @@ public static partial class TileDetect
                     Ram.link_is_bunny = 0;
                     Ram.link_is_bunny_mirror = 0;
                 }
-                Ram.link_give_damage = 8;
+                Ram.link_give_damage = GameHost.World.SpikeFloorDamage(8);   // port: Game.Rules.World
                 Player.Link_CancelDash();
                 return;
             }

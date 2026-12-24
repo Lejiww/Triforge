@@ -56,6 +56,13 @@ public sealed partial class BossRules
     }
     private Func<RoomId, bool> s_mothula;
 
+    /// <summary>How many eyes Moldorm has (1-8; the game's 2).</summary>
+    public int MoldormEyes { get => ModHost.Enemies.MoldormEyes; set => ModHost.Enemies.MoldormEyes = Math.Clamp(value, 1, 8); }
+
+    /// <summary>Vitreous's small eyes hold nothing when beaten (the game: what the room Link comes from left there, a
+    /// guard's key maybe; the Enemizer empties them).</summary>
+    public bool VitreousEyesEmpty { get => ModHost.Enemies.VitreousEyesEmpty; set => ModHost.Enemies.VitreousEyesEmpty = value; }
+
     /// <summary>The rooms where the bosses (and the parts they send: Moldorm's tail, Lanmolas' rocks...) go through
     /// water as on the floor (the game: water stops them, Arrghus aside; the Swamp Palace's arena is all water); null:
     /// the game's.</summary>
@@ -98,6 +105,8 @@ public sealed partial class BossRules
         TrinexxNoIceFloor = false;
         MothulaNoSpikes = null;
         BossesWade = null;
+        MoldormEyes = 2;
+        VitreousEyesEmpty = false;
         SpriteColorsOf = null;
     }
 }

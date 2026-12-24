@@ -1,5 +1,6 @@
 using System;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Views;
@@ -42,6 +43,7 @@ public sealed class GameActivity : AndroidGameActivity
             SetContentView(view);
             WholeScreen();
             Fingers(view);
+            Files();
             BackPress.Listen(this, Presentation.Input.TouchPad.PressMenu);
             _engine.Run();
         }
@@ -81,6 +83,23 @@ public sealed class GameActivity : AndroidGameActivity
             if (Engine.Settings.SettingsStore.General.Touch.Vibration)
                 RunOnUiThread(() => view.PerformHapticFeedback(FeedbackConstants.VirtualKey));
         };
+        // the mods' vibration (Game.Controls.Vibrate) while the phone itself is the controller
+        if (GetSystemService(VibratorService) is Vibrator { HasVibrator: true } motor)
+            Presentation.Input.Rumble.Phone = (power, ms) =>
+            {
+                try { motor.Vibrate(VibrationEffect.CreateOneShot(ms, Math.Clamp((int)(power * 255), 1, 255))); }
+                catch (Java.Lang.Exception) { }
+            };
+        // what the player copied in another app (Game.Ui.ClipboardText)
+        if (GetSystemService(ClipboardService) is ClipboardManager clipboard)
+            Presentation.Input.Clipboard.Phone = () =>
+            {
+                try { return clipboard.PrimaryClip is { ItemCount: > 0 } clip ? clip.GetItemAt(0)?.CoerceToText(this) ?? "" : ""; }
+                catch (Java.Lang.Exception) { return ""; }
+            };
+        // ... and what the game gives to paste there
+        if (GetSystemService(ClipboardService) is ClipboardManager copied)
+            Presentation.Input.Clipboard.PhoneSet = text => RunOnUiThread(() => copied.PrimaryClip = ClipData.NewPlainText("Triforge", text));
         if (OperatingSystem.IsAndroidVersionAtLeast(29))
             Presentation.Input.TouchPad.Placed += () =>
             {
@@ -90,6 +109,71 @@ public sealed class GameActivity : AndroidGameActivity
                         parts.Add(new Android.Graphics.Rect(box.X, box.Y, box.Right, box.Bottom));
                 RunOnUiThread(() => view.SystemGestureExclusionRects = parts);
             };
+    }
+
+    // The system's own screens to choose a file and to keep one (Game.Ui.Files): the answer comes in OnActivityResult.
+    private const int kChoose = 1, kKeep = 2;
+    private Action<Android.Net.Uri> _answer;
+
+    private void Files()
+    {
+        Presentation.Input.SystemFiles.Choose = (kinds, then) => Ask(new Intent(Intent.ActionOpenDocument).AddCategory(Intent.CategoryOpenable)!.SetType("*/*")!, kChoose, uri =>
+        {
+            if (uri == null)
+            {
+                then(null, null);
+                return;
+            }
+            using var from = ContentResolver!.OpenInputStream(uri) ?? throw new System.IO.IOException("no stream");
+            using var bytes = new System.IO.MemoryStream();
+            from.CopyTo(bytes);
+            then(NameOf(uri) ?? "file", bytes.ToArray());
+        }, () => then(null, null));
+        Presentation.Input.SystemFiles.Keep = (name, bytes, then) => Ask(new Intent(Intent.ActionCreateDocument).AddCategory(Intent.CategoryOpenable)!.SetType("application/octet-stream")!
+            .PutExtra(Intent.ExtraTitle, name), kKeep, uri =>
+        {
+            if (uri == null)
+            {
+                then(null);
+                return;
+            }
+            using (var to = ContentResolver!.OpenOutputStream(uri, "wt") ?? throw new System.IO.IOException("no stream"))
+                to.Write(bytes);
+            then(NameOf(uri) ?? name);
+        }, () => then(null));
+    }
+
+    private void Ask(Intent what, int request, Action<Android.Net.Uri> answer, Action failed) => RunOnUiThread(() =>
+    {
+        void Failed(string why)
+        {
+            Android.Widget.Toast.MakeText(this, why, Android.Widget.ToastLength.Long)!.Show();
+            failed();
+        }
+        _answer = uri => System.Threading.Tasks.Task.Run(() =>
+        {
+            try { answer(uri); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or Java.Lang.Exception)
+            {
+                RunOnUiThread(() => Failed(request == kChoose ? "This file could not be read." : "This file could not be written."));
+            }
+        });
+        try { StartActivityForResult(what, request); }
+        catch (ActivityNotFoundException) { Failed("There is no app to choose files on this device."); }
+    });
+
+    private string NameOf(Android.Net.Uri uri)
+    {
+        using var c = ContentResolver!.Query(uri, new[] { Android.Provider.IOpenableColumns.DisplayName }, null, null, null);
+        return c != null && c.MoveToFirst() ? c.GetString(0) : null;
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        var answer = _answer;
+        _answer = null;
+        answer?.Invoke(resultCode == Result.Ok ? data?.Data : null);
     }
 
     private sealed class Holes : Java.Lang.Object, View.IOnApplyWindowInsetsListener

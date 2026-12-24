@@ -33,6 +33,8 @@ internal sealed class ModManifest
     public string Api { get; set; }
     /// <summary>The mods it needs, as its code gives them ("ExtendedPlus", "ExtendedPlus>=1.2").</summary>
     public string[] Dependencies { get; set; } = Array.Empty<string>();
+    /// <summary>The kinds of files it opens (".aplttp"), as its code gives them.</summary>
+    public string[] Opens { get; set; }
     /// <summary>Its library (the file with its Mod class); null: a pack with no code.</summary>
     public string Entry { get; set; }
     // for the players and the catalog
@@ -384,6 +386,12 @@ internal static class ModPackages
             else if (string.Equals(ModDependency.Parse(d)!.Value.Id, id, StringComparison.OrdinalIgnoreCase))
                 r.Errors.Add("the mod depends on itself");
 
+        string[] opens;
+        try { opens = (mod.Opens ?? Array.Empty<string>()).Select(k => k.Trim().ToLowerInvariant()).Distinct().ToArray(); }
+        catch (Exception ex) { r.Errors.Add(ex.Message); opens = Array.Empty<string>(); }
+        foreach (string k in opens.Where(k => k.Length < 2 || k[0] != '.' || !k.Skip(1).All(char.IsAsciiLetterOrDigit)))
+            r.Errors.Add($"a kind of file it opens, '{k}': write its ending (\".json\")");
+
         var info = PackageInfo.Read(assetsDir);
         if (tags is { Length: > 0 }) info.Tags = tags;
         if (!string.IsNullOrWhiteSpace(license)) info.License = license;
@@ -398,6 +406,7 @@ internal static class ModPackages
             Website = NullIfEmpty(info.Website?.Trim()) ?? r.CodeWebsite,
             Api = api == null ? null : $"{api.Major}.{api.Minor}",
             Dependencies = deps.Select(d => d.Trim()).ToArray(),
+            Opens = opens.Length == 0 ? null : opens,
             Entry = Path.GetFileName(entry.Assembly.Location),
             Tags = (info.Tags ?? Array.Empty<string>()).Select(t => t.Trim().ToLowerInvariant()).Where(t => t.Length > 0).Distinct().ToArray(),
             License = NullIfEmpty(info.License?.Trim()),

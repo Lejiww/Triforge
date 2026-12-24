@@ -19,6 +19,7 @@ How fast Link moves (Game.Link.Speeds), in pixels a frame: walking, dashing with
 | `float? DashingSlowed { get; set; }` | Dashing in grass or shallow water, pixels a frame. |
 | `int[] Original { get; }` | The version's own table (kSpeedMod, 1/16 pixel a frame). |
 | `float? Slowed { get; set; }` | Slowed: lifting, the sword charged, in grass or shallow water, pixels a frame. |
+| `float? Swimming { get; set; }` | Swimming, in pixels a frame at the usual stroke (the game's: 15/16); the fast strokes (the button pressed) and the water's own pull on him follow in proportion. Up to 4. |
 | `int[] Table { get; set; }` | The whole table as the game reads it (kSpeedMod: 1/16 pixel a frame by the game's speed setting, each followed by its diagonal); -1 an entry's own; null: the version's. For the speeds the four properties don't name. |
 | `float? Walking { get; set; }` | Walking on the ground, pixels a frame (the game's: 1.5). |
 

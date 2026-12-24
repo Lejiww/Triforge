@@ -32,9 +32,11 @@ public static partial class SpriteMain
         PullSwitch_HandleUpPulling(k);
         int j = sprite_graphics[k];
         if (j != 0 && j != 11) {
-            link_unk_master_sword = kBadPullSwitch_Tab0[j - 1];
-            link_y_coord = (ushort)(Sprite_GetY(k) - 19);
-            link_x_coord = Sprite_GetX(k);
+            if (!GameHost.Enemies.IsPulledFromAfar(k)) {   // port: Sprite.PullLever
+                link_unk_master_sword = kBadPullSwitch_Tab0[j - 1];
+                link_y_coord = (ushort)(Sprite_GetY(k) - 19);
+                link_x_coord = Sprite_GetX(k);
+            }
             if (sprite_delay_main[k] == 0) {
                 sprite_graphics[k] = (byte)++j;
                 if (j == 11) {
@@ -58,9 +60,11 @@ public static partial class SpriteMain
         PullSwitch_HandleDownPulling(k);
         int j = sprite_graphics[k];
         if (j != 0 && j != 13) {
-            link_unk_master_sword = kGoodPullSwitch_Tab0[j - 1];
-            link_y_coord = (ushort)(Sprite_GetY(k) + kGoodPullSwitch_YOffs[j - 1]);
-            link_x_coord = Sprite_GetX(k);
+            if (!GameHost.Enemies.IsPulledFromAfar(k)) {   // port: Sprite.PullLever
+                link_unk_master_sword = kGoodPullSwitch_Tab0[j - 1];
+                link_y_coord = (ushort)(Sprite_GetY(k) + kGoodPullSwitch_YOffs[j - 1]);
+                link_x_coord = Sprite_GetX(k);
+            }
             if (sprite_delay_main[k] == 0) {
                 sprite_graphics[k] = (byte)++j;
                 if (j == 13) {
@@ -89,7 +93,7 @@ public static partial class SpriteMain
         if (!Sprite_CheckDamageToLink_same_layer(k)) return;
         Sprite_NullifyHookshotDrag();
         Player.Sprite_RepelDash();
-        if (follower_indicator != 1 || link_item_torch == 0 || link_is_running != 0 ||
+        if (!GameHost.World.MantleMoves(follower_indicator == 1 && link_item_torch != 0) || link_is_running != 0 ||   // port: Game.Rules.World
             sprite_G[k] == 0x90 || sign8((byte)(link_actual_vel_x - 24)))
             return;
         if (GameHost.Story.GameWritesEvent(GameHost.kEvMantlePushed))   // port: story event (mods)
@@ -515,6 +519,8 @@ public static partial class SpriteMain
     private static void Sprite_E7_Mushroom(int k)
     {
         Sprite.SpriteDraw_SingleLarge(k);
+        if (GameHost.ItemFlow.DrawsItemLook(k))   // port: a mod's item shown instead
+            g_ram[oam_cur_ptr + 1] = 0xf0;
         if (Sprite.Sprite_CheckIfLinkIsBusy()) return;
         if ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0 && submodule_index != 0) return;
         if (Sprite.Sprite_CheckDamageToLink_same_layer(k))
@@ -853,6 +859,14 @@ public static partial class SpriteMain
     private static void Sprite_BonkKey(int k)  // 85fc04
     {
         Sprite.Sprite_DrawThinAndTall(k);
+        if (GameHost.ItemFlow.DrawsItemLook(k)) {   // port: a mod's item shown instead (the key's two halves), its shadow under it once it falls
+            int shadow = oam_cur_ptr + (sprite_flags2[k] & 0x1f) * 4;
+            g_ram[oam_cur_ptr + 1] = g_ram[oam_cur_ptr + 5] = 0xf0;
+            if (sprite_ai_state[k] == 0)
+                g_ram[shadow + 1] = 0xf0;
+            else if (g_ram[shadow] < 0xfc)
+                g_ram[shadow] += 4;
+        }
         if (Sprite.Sprite_ReturnIfInactive(k))
             return;
         if (Sprite.Sprite_CheckDamageToLink_same_layer(k))
@@ -904,6 +918,8 @@ public static partial class SpriteMain
     private static void Sprite_BookOfMudora(int k)  // 85fc9e
     {
         Sprite.SpriteDraw_SingleLarge(k);
+        if (GameHost.ItemFlow.DrawsItemLook(k))   // port: a mod's item shown instead
+            g_ram[oam_cur_ptr + 1] = 0xf0;
         if (Sprite.Sprite_ReturnIfInactive(k))
             return;
         if (Sprite.Sprite_CheckDamageToLink_same_layer(k))
@@ -1678,6 +1694,8 @@ public static partial class SpriteMain
         if (Sprite.Sprite_ReturnIfInactive(k)) return;
         if (!RoomStore.RoomByte(dungeon_room_index, 21))
             Sprite_WishPond3(k);
+        else if (GameHost.Menus.HappinessPondSells)
+            HappinessPond_PutOutWares(k);   // port: a shop there (Api.Shops)
         else
             Sprite_HappinessPond(k);
     }
@@ -1697,6 +1715,32 @@ public static partial class SpriteMain
     // These are complex WishPond state machines - minimal stubs for now
     // that handle the core state transitions without crashing.
     private static readonly byte[] kWishPondMsgs = { 0x8f, 0x90, 0x92, 0x91, 0x93 };
+    // port: Game.Rules.World.PondsTakeBottles: no question asked, Link's first empty bottle thrown in when he comes near
+    private static void WishPond_TakesBottles(int k)
+    {
+        if (!Sprite_CheckDamageToLink_same_layer(k))
+            return;
+        Player.Link_CancelDash();
+        for (int bottle = 0; bottle < 4; bottle++)
+            if (g_ram[0xF35C + bottle] == 2)
+            {
+                Player.Link_ResetProperties_A();
+                sprite_ai_state[k] = 2;
+                link_direction_facing = 0;
+                flag_is_link_immobilized = 1;
+                choice_in_multiselect_box = (byte)(0x1c + bottle);
+                sprite_head_dir[k] = 0;
+                return;
+            }
+        Sprite.Sprite_ShowMessageOnContact(k, 0x153);
+        sprite_ai_state[k] = 10;
+        sprite_head_dir[k] = 0;
+    }
+
+    // port: GameFaults.SlowPondFairies: the wait before the fairy, and one step of her light every so many frames
+    private static byte PondWait => (byte)(GameFaults.Corrected(GameFaults.SlowPondFairies) ? 0x30 : 255);
+    private static int PondFade => GameFaults.Corrected(GameFaults.SlowPondFairies) ? 3 : 7;
+
     public static void Sprite_WishPond3(int k)
     {
         int j;
@@ -1706,6 +1750,10 @@ public static partial class SpriteMain
             flag_is_link_immobilized = 0;
             if (sprite_delay_main[k] != 0 || Sprite.Sprite_CheckIfLinkIsBusy())
                 return;
+            if (GameHost.World.PondsTakeBottles) {   // port: Game.Rules.World
+                WishPond_TakesBottles(k);
+                return;
+            }
             if ((Sprite.Sprite_ShowMessageOnContact(k, 0x14a) & 0x100) != 0) {
                 sprite_ai_state[k] = 1;
                 Player.Link_ResetProperties_A();
@@ -1735,7 +1783,7 @@ public static partial class SpriteMain
             Hud.Hud_RefreshIcon();
             sprite_graphics[k] = t;
             sprite_D[k] = item;
-            sprite_delay_main[k] = 255;
+            sprite_delay_main[k] = PondWait;
             break;
         }
         case 3:
@@ -1754,7 +1802,7 @@ public static partial class SpriteMain
             }
             break;
         case 4:
-            if ((frame_counter & 7) == 0) {
+            if ((frame_counter & PondFade) == 0) {
                 LoadGfx.PaletteFilter_SP5F();
                 if ((byte)palette_filter_countdown == 0) {
                     Sprite.Sprite_ShowMessageUnconditional(0x8b);
@@ -1818,7 +1866,7 @@ public static partial class SpriteMain
             sprite_ai_state[k] = 8;
             break;
         case 8:
-            if ((frame_counter & 7) == 0) {
+            if ((frame_counter & PondFade) == 0) {
                 LoadGfx.PaletteFilter_SP5F();
                 if ((byte)palette_filter_countdown == 30) {
                     sprite_state[sprite_E[k]] = 0;
@@ -2776,7 +2824,8 @@ public static partial class SpriteMain
             Oam.SetOamPlain(oam, (byte)(info.x + sinval * (i + 1) / 4), (byte)(info.y + cosval * (i + 1) / 4), 0x28, flags, 2);
         }
         Sprite.Sprite_CorrectOamEntries(k, 3, 0xff);
-        if (((k ^ frame_counter) & 3 | submodule_index | flag_unk1) == 0)
+        if (((k ^ frame_counter) & 3 | submodule_index | flag_unk1) == 0
+            && (link_is_on_lower_level == sprite_floor[k] || !GameFaults.Corrected(GameFaults.FirebarsReachBothFloors)))
         {
             oam = Oam.GetOamCurPtr();
             for (int i = 0; i < 4; i++, oam += 4)
@@ -3006,7 +3055,11 @@ public static partial class SpriteMain
             if (Sprite.Sprite_ReturnIfInactive(k)) return;
             if (Sprite.Sprite_CheckDamageToLink_same_layer(k))
             {
-                if (sprite_A[k] == 0) { submodule_index = 46; subsubmodule_index = 0; }
+                if (sprite_A[k] == 0)
+                {
+                    if (GameHost.World.HoldsWhirlpool(k)) sprite_A[k] = 1;   // port: a mod answers it (WhirlpoolEntering): nothing more until Link has left it
+                    else { submodule_index = 46; subsubmodule_index = 0; }
+                }
             }
             else
             {

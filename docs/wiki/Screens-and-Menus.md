@@ -201,6 +201,17 @@ Game.Events.Frame.Ended.Subscribe(e =>
 });
 ```
 
+## The mouse and the fingers
+
+- A right click goes back, as B and Escape do: `input.Back` says it.
+- The help of the keys drawn with `p.Hints` (or `p.Glyph`) can be clicked: the screen then sees the key, not the
+  click. A screen that writes the words itself gives their place with `p.HintArea`.
+- `input.Click` with `input.Mouse` is a click or a tap; `input.Wheel` and `input.Drag` scroll.
+- On a phone or a tablet, `p.Touching` is true for a screen with `MadeForTouch`: make what is tapped 44 × `p.S`
+  high or more.
+- On the HUD, `p.FingerHeight` is the height a finger needs (0 when the game is not played by touch), and
+  `Game.Controls.Fingers` gives the fingers that are on none of the game's buttons.
+
 ## Good to know
 
 - A function of a menu or a screen that throws is written to `Mods/mods.log`; the screen closes, the game goes on.

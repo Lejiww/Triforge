@@ -1604,9 +1604,9 @@ public static partial class Ending
         if (R16 >= 0x40 && Credits_ScrollsThisFrame())
         {
             if (BG2VOFS_copy2 != kEnding1_TargetScrollY[i])
-                link_y_vel = (byte)kEnding1_Yvel[i];
+                link_y_vel = (byte)Credits_Step(BG2VOFS_copy2, kEnding1_TargetScrollY[i], (sbyte)kEnding1_Yvel[i]);
             if (BG2HOFS_copy2 != kEnding1_TargetScrollX[i])
-                link_x_vel = (byte)kEnding1_Xvel[i];
+                link_x_vel = (byte)Credits_Step(BG2HOFS_copy2, kEnding1_TargetScrollX[i], (sbyte)kEnding1_Xvel[i]);
         }
         Credits_OperateScrollingAndTileMap();
         Credits_HandleSceneFade();
@@ -1624,9 +1624,9 @@ public static partial class Ending
         if (R16 >= 0x40 && Credits_ScrollsThisFrame())
         {
             if (BG2VOFS_copy2 != kEnding1_TargetScrollY[i])
-                BG2VOFS_copy2 = (ushort)(BG2VOFS_copy2 + kEnding1_Yvel[i]);
+                BG2VOFS_copy2 = (ushort)(BG2VOFS_copy2 + Credits_Step(BG2VOFS_copy2, kEnding1_TargetScrollY[i], (sbyte)kEnding1_Yvel[i]));
             if (BG2HOFS_copy2 != kEnding1_TargetScrollX[i])
-                BG2HOFS_copy2 = (ushort)(BG2HOFS_copy2 + kEnding1_Xvel[i]);
+                BG2HOFS_copy2 = (ushort)(BG2HOFS_copy2 + Credits_Step(BG2HOFS_copy2, kEnding1_TargetScrollX[i], (sbyte)kEnding1_Xvel[i]));
         }
         Credits_HandleSceneFade();
     }
@@ -2133,13 +2133,13 @@ public static partial class Ending
             if ((R16 & 1) == 0 && --INIDISP_copy == 0)
                 submodule_index++;
             else
-                R16++;
+                Credits_CountFrame();
         }
         else
         {
             if ((R16 & 1) == 0 && INIDISP_copy != 15)
                 INIDISP_copy++;
-            R16++;
+            Credits_CountFrame();
         }
         BG2HOFS_copy = BG2HOFS_copy2;
         BG2VOFS_copy = BG2VOFS_copy2;
@@ -2720,7 +2720,7 @@ public static partial class Ending
         for (int i = 12; i >= 0; i--) sum += Get_deaths_per_palace(i);
         death_var2 = (ushort)sum;
         death_save_counter = 0;
-        link_health_current = kHealthAfterDeath[link_health_capacity >> 3];
+        link_health_current = Messaging.HealthAfterDeath();
         savegame_is_darkworld = 0x40;
         SaveGameFile();
         if (GameCode.Has(CodeDifference.CreditsPalFadeCounters))
@@ -2757,6 +2757,12 @@ public static partial class Ending
     private static bool Credits_ScrollsThisFrame() =>
         GameCode.Has(CodeDifference.CreditsScrollPalCadence) ? (R16 & 7) == 0 || (R16 & 1) != 0 : (R16 & 1) == 0;
 
+    // port: the credits four times as fast (mods): what a scene's view moves in a frame, never past its end; a scene's frames
+    private static int Credits_Step(ushort at, ushort end, int step) => !GameHost.Story.CreditsAreFast() ? step
+        : Math.Abs((short)(end - at)) < Math.Abs(step * 4) ? (short)(end - at) : step * 4;
+
+    private static void Credits_CountFrame() => R16 = (ushort)(GameHost.Story.CreditsAreFast() ? R16 + 4 & ~1 : R16 + 1);
+
     public static void Credits_FadeOutFixedCol()
     {
         if (--subsubmodule_index == 0)
@@ -2773,7 +2779,7 @@ public static partial class Ending
         Credits_FadeOutFixedCol();
         nmi_disable_core_updates = 1;
         Credits_AnimateTheTriangles();
-        if (GameCode.Has(CodeDifference.CreditsPalFadeCounters) ? Credits_PalScrollStep() : (frame_counter & 3) == 0)
+        if (GameHost.Story.CreditsAreFast() || (GameCode.Has(CodeDifference.CreditsPalFadeCounters) ? Credits_PalScrollStep() : (frame_counter & 3) == 0))
         {
             if (++BG2HOFS_copy2 == 0xc00)
                 PpuWrite(0x08, 0x13); // BG2SC
@@ -2839,7 +2845,7 @@ public static partial class Ending
                 } while (--n != 0);
             }
 
-            if ((ending_which_dung & 1) != 0 || R18 * 2 == kEnding_Digits_ScrollY[ending_which_dung >> 1])
+            if (GameHost.Story.CreditsTellDeaths && ((ending_which_dung & 1) != 0 || R18 * 2 == kEnding_Digits_ScrollY[ending_which_dung >> 1]))
             {
                 int t = VersionTables.Words("kEnding_Credits_DigitChar", kEnding_Credits_DigitChar)[ending_which_dung & 1];   // (a version's own digits)
                 BitConverter.GetBytes((ushort)t).CopyTo(Ram.g_ram, 0xce);  // WORD(g_ram[0xce]) = t

@@ -28,7 +28,7 @@ One of the game's palettes as it stores them ([PaletteId](PaletteId): the sprite
 | `IEnumerator<uint> GetEnumerator()` | Walks its colors (RGBA, 0xAABBGGRR), first to last. |
 | `void Reset()` | The game's own colors back; like any change, shown from the next place loaded. |
 | `void Set(int first, params uint[] colors)` | Changes colors from color `first` on (RGBA, 0xAABBGGRR). |
-| `uint[] SpriteRow(int first)` | Several colors at once, from color `first`. |
+| `uint[] SpriteRow(int first)` | The 8 colors of a sprite palette row as [GraphicsSheet.Picture](GraphicsSheet) takes them: [0] transparent, then the 7 colors from color `first` (the game stores the sprites' rows as 7). |
 | `override string ToString()` | Its name and how many colors it holds, for logs. |
 
 **Types used here:** [PaletteId](PaletteId)

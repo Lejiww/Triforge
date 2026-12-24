@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Triforge.Modding;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Api;
@@ -9,7 +10,35 @@ namespace Triforge.Api;
 /// <param name="X">Its place, x (world pixels).</param>
 /// <param name="Y">Its place, y (world pixels).</param>
 /// <param name="Icon">Its icon as the game's mark tables hold it (0: the blinking X; the game's: <see cref="GameMap.OriginalMarks"/>).</param>
-public readonly record struct MapMark(int X, int Y, int Icon);
+public readonly record struct MapMark(int X, int Y, int Icon)
+{
+    /// <summary>A mark with one of the game's icons.</summary>
+    public MapMark(int x, int y, MapIcon icon) : this(x, y, (int)icon) { }
+
+    /// <summary>The number that blinks with a crystal (1-7; <see cref="GameMap.MarksNow"/>), 0: the game's, by the mark's place in the list.</summary>
+    public int Number { get; init; }
+}
+
+/// <summary>The icons of the world map's marks.</summary>
+public enum MapIcon
+{
+    /// <summary>The red X that blinks.</summary>
+    BlinkingCross = 0,
+    /// <summary>The green pendant (it blinks, as the other two).</summary>
+    GreenPendant = 0x6038,
+    /// <summary>The blue pendant.</summary>
+    BluePendant = 0x6034,
+    /// <summary>The red pendant.</summary>
+    RedPendant = 0x6032,
+    /// <summary>The Master Sword.</summary>
+    MasterSword = 0x6234,
+    /// <summary>A crystal.</summary>
+    Crystal = 0x6434,
+    /// <summary>A red crystal.</summary>
+    RedCrystal = 0x6432,
+    /// <summary>The castle's tower and the pyramid's mark.</summary>
+    Skull = 0x6632,
+}
 
 /// <summary>A place's name on the world map (the Place names effect): the middle of the name (world pixels) and the name.</summary>
 /// <param name="X">The name's middle, x (world pixels).</param>
@@ -100,6 +129,24 @@ public sealed partial class GameMap
     public (AreaId Area, int X, int Y)? WhirlpoolDestination(AreaId from) =>
         Whirlpools.ToList().IndexOf(from) is var j and >= 0 ? BirdRow(kWhirlpoolFirstRow + j) : null;
 
+    /// <summary>
+    /// A whirlpool swallows Link here and now (outdoors, in play) and leaves him at (x, y), world pixels, of area
+    /// <paramref name="to"/>, in either world: in the water he swims (with the flippers), on a bank he stands. The
+    /// passage is the game's own (the whirl's sound, all blue, the other place). What whirlpools do when he touches
+    /// them: <see cref="EventHub.WorldEvents.WhirlpoolEntering"/>. False: not now (indoors, a text, a transition).
+    /// </summary>
+    public bool TakeWhirlpool(AreaId to, int x, int y)
+    {
+        if (!WorldRegistry.Instance.IsPlaying || WorldRegistry.Instance.IsIndoors) return false;
+        int row = kWhirlpoolFirstRow + Whirlpools.Count;   // the first row no whirlpool of the list uses
+        while (BirdRows <= row) AddBirdRow();
+        PlaceBirdAt(row, to, x, y);
+        ModHost.World.WhirlpoolRow = row;
+        Ram.submodule_index = 46;
+        Ram.subsubmodule_index = 0;
+        return true;
+    }
+
     // ---- the world map's marks and names
 
     /// <summary>The steps of the story the world map has marks for (savegame_map_icons_indicator 0-8).</summary>
@@ -123,6 +170,26 @@ public sealed partial class GameMap
 
     /// <summary>The world map's marks back to the game's.</summary>
     public void ResetMarks() => Messaging.MapMarks = null;
+
+    /// <summary>
+    /// The marks a world's map shows, asked each time it is drawn (true: the Dark World's; up to 7), whatever the step of
+    /// the story; null, or an answer of null: those of the story (<see cref="Marks"/>).
+    /// </summary>
+    public Func<bool, IEnumerable<MapMark>> MarksNow
+    {
+        get => ModHost.World.MapMarksNow;
+        set => ModHost.World.MapMarksNow = value;
+    }
+
+    /// <summary>
+    /// The picture of a dungeon's boss beside his floor on the dungeon's map, asked while it shows (Link has the compass
+    /// and the boss is not beaten); null, or an answer of null: the game's blinking skull.
+    /// </summary>
+    public Func<DungeonId, ModImage> BossPicture
+    {
+        get => ModHost.Menus.FloorBoss;
+        set => ModHost.Menus.FloorBoss = value;
+    }
 
     private static IReadOnlyList<MapMark> ToMarks(int[][] step) =>
         step.Where(m => m is { Length: 3 } && m[0] >= 0).Select(m => new MapMark(m[0], m[1], m[2])).ToList();
@@ -173,11 +240,18 @@ public sealed partial class GameMap
     // Link on a tile of an area and the view around him inside it, as the game's own rows place it.
     private static void PlaceBird(int row, AreaId area, int tileX, int tileY)
     {
+        int a = (int)area, last = (WorldRegistry.Instance.Areas[area].IsLarge ? 1024 : 512) / 16 - 1;
+        PlaceBirdAt(row, area, (a & 7) * 512 + Math.Clamp(tileX, 0, last) * 16, (a >> 3 & 7) * 512 + Math.Clamp(tileY, 0, last) * 16);
+    }
+
+    // The same, Link at world pixel (x, y).
+    private static void PlaceBirdAt(int row, AreaId area, int x, int y)
+    {
         int a = (int)area;
-        bool large = WorldRegistry.Instance.Areas[area].IsLarge;
-        int size = large ? 1024 : 512;
+        int size = WorldRegistry.Instance.Areas[area].IsLarge ? 1024 : 512;
         int ox = (a & 7) * 512, oy = (a >> 3 & 7) * 512;
-        int x = ox + Math.Clamp(tileX, 0, size / 16 - 1) * 16, y = oy + Math.Clamp(tileY, 0, size / 16 - 1) * 16;
+        x = Math.Clamp(x, ox, ox + size - 16);
+        y = Math.Clamp(y, oy, oy + size - 16);
         int sx = Math.Clamp(x - 0x78, ox, ox + size - 0x100) & ~15;
         int sy = Math.Clamp(y - 0x70, oy, oy + size - 0xe2) & ~15;   // (0xe2: the lowest view the game knows; below it, a walk south would never end)
         int src = (sy - oy) / 16 * 0x80 + (sx - ox) / 16 * 2;

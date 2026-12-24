@@ -48,6 +48,10 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   page opened from another has its way back at the top (`phOpen`, `phBack`: the phone's Back too), a choice comes up from the
   bottom (`phSheet`). The app gives the page the system bar's height (`--sb`).
 - **The files, for the player**: `FilesProvider` shows the profiles, and nothing else, in the phone's Files app.
+- **Files from the other apps**: `OpenActivity` ("Open with", "Share"; content addresses only) copies them in the app's cache and
+  leaves them to the launcher, brought in front as the icon does it: a game being played stays on top and takes them itself
+  (docs/dev/launcher.md, "Files opened with Triforge"). In the game, `Game.Ui.Files` shows the phone's own screens
+  (`GameActivity.Files`).
 - **The icon**: `python tools/scripts/make_android_icon.py` (an adaptive icon: background, foreground, monochrome).
 - **Leaving**: a game has no window to close there. `TriforgeEngine.Ended` closes the screen once everything is saved.
 - Not there: the GD Editor, the server, the dev panel, the filmed title screens and the options' live pictures (both
@@ -63,6 +67,9 @@ adb exec-out screencap -p > screen.png
 ```
 
 A phone's shape is given to it with `adb shell wm size 1272x2772` and `wm density 620` (`reset` puts them back).
+
+With the published app already there, build another beside it: `-p:ApplicationId=io.github.lejiww.triforge.trial` (and another
+`FilesProvider.Authority` for that build); `-read-only` on the emulator's command line leaves it as it was.
 
 A debug build may be looked into: `adb shell run-as io.github.lejiww.triforge ls files`, and its launcher takes the
 launch arguments of the tests from its intent (`args`).

@@ -25,6 +25,8 @@ public sealed class ModInfo
     public string Banner { get; set; }
     public string[] Screenshots { get; set; } = Array.Empty<string>();
     public string[] Tags { get; set; } = Array.Empty<string>();
+    /// <summary>The kinds of files it opens (".aplttp"): a file opened with Triforge goes to a profile that has it.</summary>
+    public string[] Opens { get; set; } = Array.Empty<string>();
     public string License { get; set; }
     public string Changes { get; set; }
     public Dictionary<string, string> Files { get; set; } = new();

@@ -46,16 +46,21 @@ public sealed partial class ModItemRegistry
     // Link holds up the item's icon (as a mod's picture: the heart's receipt, nothing of the game's given) and gets it.
     internal static byte HoldUp(ModItemType type)
     {
-        var icon = type.Icon;
+        Instance.Give(type);
+        return HoldUp(type.Icon, 0);
+    }
+
+    // Link holds up a picture alone, nothing given.
+    internal static byte HoldUp(ModImage picture, int frame)
+    {
         ModHost.ItemFlow.DrawReceiptPicture = (x, y) =>
         {
-            if (icon == null) return;
-            GraphicsRegistry.Instance.DrawScreen(icon, 0, x - (icon.FrameWidth - 8) / 2, y, 3);
+            if (picture == null) return;
+            GraphicsRegistry.Instance.DrawScreen(picture, frame, x - (picture.FrameWidth - 8) / 2, y, 3);
         };
         HeldItem.ModPicture = true;
         HeldItem.TextShown = false;
         HoldingUp = true;   // (the receipt that follows is this heart: its picture kept)
-        Instance.Give(type);
         return 0x42;
     }
 }

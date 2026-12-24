@@ -33,6 +33,17 @@ public sealed partial class UiLayer
     /// <summary>The game over: its choice, a screen of one's own over it.</summary>
     public GameOverScreen GameOver => GameOverScreen.Instance;
 
+    /// <summary>The text the player copied elsewhere (the system's clipboard), "" when there is none: for a screen where it can
+    /// be pasted. Only read when the player asks for it; set only when they ask for a copy (they may paste it elsewhere).</summary>
+    public string ClipboardText
+    {
+        get => Presentation.Input.Clipboard.Text;
+        set => Presentation.Input.Clipboard.Text = value;
+    }
+
+    /// <summary>The files of the player's device: one they choose, one they keep where they want.</summary>
+    public PlayerFiles Files => PlayerFiles.Instance;
+
     /// <summary>Opens the engine's options (over the paused game), as the file select's OPTIONS does.</summary>
     public void OpenOptions() => Triforge.ZeldaGame.GameHost.Services.OpenOptions();
 

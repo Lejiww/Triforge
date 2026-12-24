@@ -21,9 +21,13 @@ A mod's ware in a shop: its picture (16 x 16 at most, as the game's), its price,
 |---|---|
 | `Action Bought { get; init; }` | What buying it does (the mod gives the item). |
 | `Func<bool> CanBuy { get; init; }` | When it may be bought (null: always). |
+| `ShopCost Cost { get; init; }` | What it costs when it is not rupees ([ShopWare.Price](ShopWare) then left out), null: rupees. |
 | `Func<bool> Gone { get; init; }` | Not there (any more): the place stays empty (null: always there). |
 | `ModImage Picture { get; init; }` | Its picture (16 x 16 at most). |
 | `int Price { get; init; }` | Its price in rupees (0: free, no price shown). |
+| `MessageId? Refusal { get; init; }` | What the shop says when it may not be bought ([ShopWare.CanBuy](ShopWare)), null: its beep alone. |
+| `Func<ModImage> Shown { get; init; }` | Its picture asked each frame, over [ShopWare.Picture](ShopWare) (one in the colors of the place Link is in). |
+| `bool Stays { get; init; }` | Still there once bought, as often as Link wants; false: its place is empty until he comes back. |
 
 **Fields**
 
@@ -31,4 +35,4 @@ A mod's ware in a shop: its picture (16 x 16 at most, as the game's), its price,
 |---|---|
 | `public static readonly ShopWare Nothing` | An empty place (the other items centered without it: one in the middle, two side by side). |
 
-**Types used here:** [ModImage](ModImage)
+**Types used here:** [MessageId](MessageId), [ModImage](ModImage), [ShopCost](ShopCost)

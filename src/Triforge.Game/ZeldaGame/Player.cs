@@ -326,6 +326,13 @@ public static partial class Player
     public static void PlayerHandler_17_Bunny()
     {
         CacheCameraPropertiesIfOutdoors(); fallhole_var2 = 0;
+        if (GameFaults.Corrected(GameFaults.BunnyCannotRead) && Link_CheckNewAPress())   // port: the signs, and nothing else
+        {
+            byte action = Link_HandleLiftables();
+            bitfield_for_a_button &= 0x7f;
+            if (action == 4)
+                Link_PerformRead();
+        }
         if (link_is_in_deep_water == 0) { if (link_auxiliary_state == 0) { Link_TempBunny_Func2(); return; } if (GameHost.StoryAnswer(GameHost.kStoryMoonPearl, link_item_moon_pearl != 0)) link_is_bunny_mirror = 0; }
         LinkState_Bunny_recache();
     }
@@ -1075,6 +1082,7 @@ public static partial class Player
         {
             Misc.Ancilla_Sfx2_Near(32);
             LinkHop_FindTileToLandOnSouth();
+            if (BonksInVain && player_near_pit_state == 1) player_near_pit_state = 0;   // port
             if (player_is_indoors == 0) link_is_on_lower_level = 2;
         }
         link_actual_vel_z = link_actual_vel_z_mirror;
@@ -1664,10 +1672,13 @@ public static partial class Player
         {
             link_player_handler_state = kPlayerState_RecoilWall; link_z_coord &= 0xff;
             ResetAllAcceleration(); link_maybe_swim_faster = 0; link_swim_hard_stroke = 0;
+            if (GameHost.Items.SwordWhileSwimming) Link_ResetSwordAndItemUsage();   // port
             link_cant_change_direction &= unchecked((byte)~1); LinkState_Recoil(); return;
         }
-        button_mask_b_y = 0; button_b_frames = 0; link_delay_timer_spin_attack = 0;
+        bool sword = GameHost.Items.SwordWhileSwimming && link_sword_type != 0 && link_sword_type != 0xff && link_is_bunny_mirror == 0;   // port
+        if (!sword) { button_mask_b_y = 0; button_b_frames = 0; link_delay_timer_spin_attack = 0; }
         link_spin_attack_step_counter = 0; link_state_bits = 0; link_picking_throw_state = 0;
+        if (sword) Link_SwingSwordInWater();   // port
         if (link_item_flippers == 0 && !GameCode.Has(CodeDifference.FakeFlippers)) return;
         if ((swimcoll_var7[0] | swimcoll_var7[1]) == 0)
         {
@@ -1682,7 +1693,7 @@ public static partial class Player
         if (link_swim_hard_stroke == 0)
         {
             byte t = 0;
-            if ((swimcoll_var7[0] | swimcoll_var7[1]) == 0 || (t = (byte)(((filtered_joypad_L & kJoypadL_A) | filtered_joypad_H) & 0xc0)) == 0)
+            if ((swimcoll_var7[0] | swimcoll_var7[1]) == 0 || (t = (byte)(((filtered_joypad_L & kJoypadL_A) | filtered_joypad_H & (sword ? 0x7f : 0xff)) & 0xc0)) == 0)   // port: B is the sword's
             { Link_HandleSwimMovements(); return; }
             link_swim_hard_stroke = t; Misc.Ancilla_Sfx2_Near(37);
             link_maybe_swim_faster = 1; swimming_countdown = 7; Link_HandleSwimAccels();
@@ -1693,6 +1704,17 @@ public static partial class Player
             if (++link_maybe_swim_faster == 5) { link_maybe_swim_faster = 0; link_swim_hard_stroke &= unchecked((byte)~0xC0); }
         }
         Link_HandleSwimMovements();
+    }
+
+    // port: Game.Items.Functions.SwordWhileSwimming: the swing of the ground (Link_HandleSwordCooldown), without what comes
+    // after it when B is held (the charge, the spin attack, the pokes at the walls): the swing over, the sword goes back.
+    private static void Link_SwingSwordInWater()
+    {
+        button_mask_b_y &= 0x81;
+        if (!sign8(--link_sword_delay_timer)) return;
+        link_sword_delay_timer = 0;
+        if (button_b_frames < 9) Link_CheckForSwordSwing();
+        if (button_b_frames >= 9) { Link_ResetSwordAndItemUsage(); link_spin_attack_step_counter = 0; }
     }
 
     // C: player.c:1704
@@ -2039,7 +2061,8 @@ public static partial class Player
             }
         attempt_action:
             // C: kAbilityBitmasks check - prevents dash without boots, etc.
-            if ((kAbilityBitmasks[action] & link_ability_flags) == 0)
+            bool dashes = GameHost.Items.DashWithoutBoots && (player_near_pit_state == 0 || tiledetect_pit_tile == 0);   // port
+            if ((kAbilityBitmasks[action] & (link_ability_flags | (dashes ? 4 : 0))) == 0)
             {
                 bitfield_for_a_button = 0;
                 return;
@@ -2117,7 +2140,8 @@ public static partial class Player
                 archery_game_arrows_left--;
                 link_num_arrows += 2;
             }
-            if (GameHost.Items.ArrowRupees != 0 && archery_game_arrows_left == 0 && archery_game_out_of_arrows == 0)
+            if ((GameHost.Items.Endless & 1) != 0 && archery_game_out_of_arrows == 0) { }   // port: Game.ItemFunctions
+            else if (GameHost.Items.ArrowRupees != 0 && archery_game_arrows_left == 0 && archery_game_out_of_arrows == 0)
             {
                 // port: Game.ItemFunctions, the rupee bow: paid in rupees, once the quiver is had
                 int cost = link_item_bow >= 3 ? GameHost.Items.SilverArrowRupees : GameHost.Items.ArrowRupees;
@@ -2233,6 +2257,12 @@ public static partial class Player
             Ram.Set_link_bottle_info(btidx, 2);
             Hud.Hud_Rebuild();
         }
+        else if (b == 9)
+        {  // port: something a mod put in it
+            link_item_in_hand = 0;
+            if (!GameHost.Items.UseHeldBottle(btidx))
+                goto fail;
+        }
         else if (b == 7 || b == 8)
         {  // bad/good bee
             if (SpriteMain.ReleaseBeeFromBottle(btidx) == 0)
@@ -2330,6 +2360,7 @@ public static partial class Player
             else
             {
                 AncillaAdd_ShovelDirt(23, 0); // shovel dirt
+                GameHost.Events.OnGroundDug(link_x_coord + 8, link_y_coord + 20);   // port: mods
                 if (is_archer_or_shovel_game != 0)
                     DiggingGameGuy_AttemptPrizeSpawn();
                 Misc.Ancilla_Sfx2_Near(18);
@@ -2646,6 +2677,8 @@ public static partial class Player
     public static byte[] GameSpeeds => VersionTables.BytesPrefix("kSpeedMod", kSpeedMod_C);   // (a version's own: tools/RomData/code_operands.txt)
     // port: the game data's own speeds (the editor's database; -1 the version's), null: the version's
     public static int[] OwnSpeeds;
+    /// <summary>Port (modding): his swimming's speed in thousandths of the game's (0: the game's).</summary>
+    public static int OwnSwimSpeed;
     private static byte[] s_speedsBase, s_speedsMade;
     private static int[] s_speedsOwn;
     private static byte[] kSpeedMod
@@ -3701,7 +3734,7 @@ public static partial class Player
     private static readonly byte[] kLink_Lift_tab = { 0x54, 0x52, 0x50, 0xFF, 0x51, 0x53, 0x55, 0x56, 0x57 };
     public static void Link_BonkAndSmash()
     {
-        if (link_is_running == 0 || link_dash_ctr == 64 || (bitmask_for_dashable_tiles & 0x70) == 0)
+        if (link_is_running == 0 || link_dash_ctr == 64 || (bitmask_for_dashable_tiles & 0x70) == 0 || BonksInVain)
             return;
         for (int i = 0; i < 2; i++)
         {
@@ -3810,7 +3843,7 @@ public static partial class Player
         link_moving_against_diag_tile = 0;
         if ((tiledetect_key_lock_gravestones & 2) != 0 && link_last_direction_moved_towards == 0)
         {
-            if (link_is_running != 0 || sign8(--gravestone_push_timeout))
+            if (link_is_running != 0 && !BonksInVain || sign8(--gravestone_push_timeout))
             { ushort bak = R14; Ancilla.AncillaAdd_GraveStone(0x24, 4); R14 = bak; gravestone_push_timeout = 52; }
         }
         else gravestone_push_timeout = 52;
@@ -4522,7 +4555,7 @@ public static partial class Player
         if (player_is_indoors != 0)
             dialogue_message_index = Dungeon.Dungeon_GetTeleMsg(dungeon_room_index);
         else
-            dialogue_message_index = (ushort)(GameHost.Story.WorldStep() < 2 ? 0x3A : Overworld.Overworld_GetSignText(overworld_screen_index));
+            dialogue_message_index = (ushort)(GameHost.Story.WorldStep() < 2 ? 0x3A : GameHost.World.SignMessage(overworld_screen_index, Overworld.Overworld_GetSignText(overworld_screen_index)));   // port: a mod may choose
         Misc.Main_ShowTextMessage(); bitfield_for_a_button = 0;
     }
 
@@ -4789,8 +4822,9 @@ public static partial class Player
             link_player_handler_state = (byte)((tiledetect_pit_tile & 0xf) != 0 ? kPlayerState_FallingIntoHole : kPlayerState_Ground);
         }
     }
-    public static void DungeonPitDoDamage() { submodule_index = 20; if (ExtStats.On) { link_health_current = ExtStats.Damage(8); return; }   // port: Link's counters past the game's limits (mods)
-        link_health_current -= 8; if (link_health_current >= 0xa8) link_health_current = 0; }
+    public static void DungeonPitDoDamage() { submodule_index = (byte)(main_module_index == 18 && GameFaults.Corrected(GameFaults.PitAfterDeath) ? 0 : 20); byte fall = GameHost.Player.DamageFromFall(8);   // port: mods
+        if (ExtStats.On) { link_health_current = ExtStats.Damage(fall); return; }   // port: Link's counters past the game's limits (mods)
+        link_health_current -= fall; if (link_health_current >= 0xa8) link_health_current = 0; }
     public static void HandleLayerOfDestination() { link_is_on_lower_level_mirror = (byte)(dung_hdr_hole_teleporter_plane >= 1 ? 1 : 0); link_is_on_lower_level = (byte)(dung_hdr_hole_teleporter_plane >= 2 ? 1 : 0); }
     public static void ResetSomeThingsAfterDeath(byte a)
     {  // 8bffbf
@@ -5095,7 +5129,9 @@ public static partial class Player
         beamos_x_hi[1]++;
         if (link_y_coord >= 0xb18)
             return;
-        int j = Misc.GetRandomNumber() & 7;
+        int last = GameHost.World.DigsForPrize;   // port: Game.Rules.World
+        bool sure = last >= 0 && beamos_x_hi[1] >= last && beamos_x_hi[0] == 0;
+        int j = sure ? 4 : Misc.GetRandomNumber() & 7;
         byte item_to_spawn;
         switch (j)
         {
@@ -5103,9 +5139,11 @@ public static partial class Player
                 item_to_spawn = (GameHost.Items.DigPrizes ?? kDiggingGameGuy_Items)[j];   // port: the game data's own
                 break;
             case 4:
-                if (beamos_x_hi[1] < 25 || beamos_x_hi[0] != 0 || (Misc.GetRandomNumber() & 3) != 0)
+                if (last >= 0 ? !sure : beamos_x_hi[1] < 25 || beamos_x_hi[0] != 0 || (Misc.GetRandomNumber() & 3) != 0)
                     return;
                 item_to_spawn = beamos_x_hi[0] = 0xeb;
+                if (last >= 0)
+                    sound_effect_2 = 0x1b;   // port: a prize known beforehand is told by a riddle's sound (mods)
                 break;
             default:
                 return;
@@ -5126,13 +5164,21 @@ public static partial class Player
             Misc.SpriteSfx_QueueSfx3WithPan(j, 0x30);
         }
     }
+    // port: Items.BonksNeedBoots, and Link has none
+    internal static bool BonksInVain => GameHost.Items.BonksNeedBoots && link_item_boots == 0;
+
     public static void RepelDash()
     {
         if (link_is_running != 0 && link_dash_ctr != 64)
         {
+            if (link_incapacitated_timer == 0)
+                GameHost.Events.OnBonk();   // port: modding event
             Link_ResetSwimmingState();
-            Ancilla.AncillaAdd_DashTremor(29, 1);
-            Sprite.Prepare_ApplyRumbleToSprites();
+            if (!BonksInVain)   // port
+            {
+                Ancilla.AncillaAdd_DashTremor(29, 1);
+                Sprite.Prepare_ApplyRumbleToSprites();
+            }
             if ((sound_effect_2 & 0x3f) != 27 && (sound_effect_2 & 0x3f) != 50)
                 Misc.Ancilla_Sfx3_Near(3);
             LinkApplyTileRebound();
@@ -5151,7 +5197,7 @@ public static partial class Player
         link_actual_vel_y = (byte)kDashTab6Y[link_last_direction_moved_towards];
         link_actual_vel_x = (byte)kDashTab6X[link_last_direction_moved_towards];
         link_incapacitated_timer = 24;
-        link_actual_vel_z = link_actual_vel_z_copy = 36;
+        link_actual_vel_z = link_actual_vel_z_copy = (byte)(BonksInVain ? 22 : 36);   // port
         if (link_flag_moving != 0)
         {
             link_some_direction_bits = link_direction = kDashTabDir[link_last_direction_moved_towards];
@@ -5354,6 +5400,8 @@ public static partial class Player
             if ((link_num_orthogonal_directions | link_moving_against_diag_tile) != 0) S[i] -= (ushort)(S[i] >> 2);
             if (swimcoll_var11[i] == 0) S[i] = (ushort)(-S[i]);
         }
+        if (OwnSwimSpeed != 0 && link_player_handler_state == kPlayerState_Swimming)   // port (modding, Game.Link.Speeds.Swimming)
+            for (int i = 0; i < 2; i++) S[i] = (ushort)(short)((short)S[i] * OwnSwimSpeed / 1000);
         Player_SomethingWithVelocity_TiredOrSwim(S[1], S[0]);
     }
 

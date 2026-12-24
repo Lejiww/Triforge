@@ -5,6 +5,20 @@ using Triforge.Modding;
 
 namespace Triforge.Api;
 
+/// <summary>
+/// The poses the game draws Link's body in (<see cref="PlayerCharacter.Pose"/>), each with its own number of steps
+/// (<see cref="PlayerCharacter.StepsOf"/>). His sword, his shield and his shadow come with those that have them.
+/// </summary>
+public enum BodyPose : byte
+{
+    Walking = 0, SwordOut = 2, SwordPoking = 3, FallingIntoHole = 4, Recoiling = 5, UsingRod = 6, DrawingBow = 7,
+    SprinklingPowder = 8, ThrowingBoomerang = 9, Wading = 10, Digging = 12, Carrying = 13, Throwing = 14, SpinAttacking = 15,
+    Lifting = 16, TreadingWater = 17, SwimmingFast = 18, Swimming = 19, Electrocuted = 20, CastingMedallion = 21, Pushing = 22,
+    PullingMasterSword = 23, Pulling = 24, ClimbingUp = 25, ClimbingDown = 26, Dying = 27, HoldingUpOneHand = 29,
+    HoldingUpBothHands = 30, InBed = 31, FiringHookshot = 32, Bunny = 33, UsingCane = 34, SwingingNet = 35, HoldingSwordUp = 36,
+    SwingingSword = 39,
+}
+
 /// <summary>The game's player states (what Link is doing), for Game.Link.State.</summary>
 public enum LinkState : byte
 {
@@ -79,6 +93,30 @@ public sealed partial class PlayerCharacter
     /// below. Any size, any number of poses and frames.
     /// </summary>
     public bool IsHidden { get => ModHost.Player.LinkHidden; set => ModHost.Player.LinkHidden = value; }
+    /// <summary>
+    /// The body pose the game draws him in, chosen by the mod in place of the game's (he faces <see cref="Facing"/>); null: the
+    /// game's own again. It stays until set back. His step in it: <see cref="PoseStep"/>.
+    /// </summary>
+    public BodyPose? Pose
+    {
+        get => ModHost.Player.LinkPose >= 0 ? (BodyPose)(ModHost.Player.LinkPose >> 8) : null;
+        set => ModHost.Player.LinkPose = value is BodyPose p ? (int)p << 8 : -1;
+    }
+
+    /// <summary>The step of <see cref="Pose"/>'s animation, from 0 (0 again each time the pose is set).</summary>
+    public int PoseStep
+    {
+        get => ModHost.Player.LinkPose >= 0 ? ModHost.Player.LinkPose & 0xff : 0;
+        set
+        {
+            if (Pose is BodyPose p)
+                ModHost.Player.LinkPose = (int)p << 8 | Math.Clamp(value, 0, StepsOf(p) - 1);
+        }
+    }
+
+    /// <summary>How many steps a pose has.</summary>
+    public static int StepsOf(BodyPose pose) => PlayerOam.StepsOfPose((int)pose);
+
     /// <summary>The game's step of Link's walk / action animation (0-8).</summary>
     public int AnimationStep => link_animation_steps;
     /// <summary>He is walking (a direction held and moving).</summary>
@@ -105,6 +143,8 @@ public sealed partial class PlayerCharacter
 
     /// <summary>He is no longer a bunny, at once (the game's own way out of it).</summary>
     public void ForceNotBunny() => ZeldaGame.Overworld.ForceNonbunnyStatus();
+    /// <summary>He is a bunny at once, as he is in the Dark World without the Moon Pearl, and until something ends it.</summary>
+    public void ForceBunny() => ZeldaGame.Overworld.ForceBunnyStatus();
     /// <summary>The item Link is using now (<see cref="ItemId.None"/>: none; the shovel is the flute's place).</summary>
     public ItemId ItemInUse => link_item_in_hand != 0 || link_position_mode != 0 ? kItemInHand[Math.Min((int)current_item_active, 21)] : ItemId.None;
 

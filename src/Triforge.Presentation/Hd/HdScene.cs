@@ -112,7 +112,7 @@ internal static class HdScene
         // between two rooms (a door, stairs), the lantern on, the room left dark: the game keeps its darkness and cone
         // through the transition (hdr_dungeon_dark_with_lantern cleared as the next room loads), so the HD light too. A
         // room the game shows lit (its header asking for darkness or not) stays lit through it.
-        return s_wasDark && link_item_torch != 0 && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
+        return s_wasDark && GameHost.World.LampLights(link_item_torch != 0) && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
     }
 
     // The room was dark when last played (the game's hdr_dungeon_dark_with_lantern).
@@ -771,8 +771,8 @@ internal static class HdScene
     private static void UpdateLantern(Ppu ppu, int frame)
     {
         int e = ppu.extraLeftRight;
-        Ambient = System.Math.Min(0.06f + 0.22f * LitTorches, 0.95f);
-        bool lamp = link_item_torch != 0;
+        Ambient = System.Math.Min(System.Math.Max(0.06f + 0.22f * LitTorches, GameHost.World.DarkRoomLight), 0.95f);
+        bool lamp = GameHost.World.LampLights(link_item_torch != 0);
         Flicker = 1f + 0.04f * (float)System.Math.Sin(frame * 0.21) + 0.03f * (float)System.Math.Sin(frame * 0.123 + 1.7);
         LightX = link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX - ppu.viewShiftX + e + 8;
         LightY = link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY + ppu.viewShiftY + 12;

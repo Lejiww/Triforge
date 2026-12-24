@@ -49,6 +49,9 @@ public sealed partial class Notifications
     private readonly List<Notification> s_cards = new();
     private bool s_hooked;
 
+    /// <summary>Where the cards shown end, down the screen (HD pixels; 0: none shown): what a mod draws at the right edge can go under them.</summary>
+    public float Bottom { get; private set; }
+
     /// <summary>
     /// Shows a card: <paramref name="image"/>'s frame <paramref name="frame"/> as its icon (null: none), the title in
     /// <paramref name="rgba"/> (0xAABBGGRR), <paramref name="big"/> a glow around it (great news).
@@ -106,17 +109,25 @@ public sealed partial class Notifications
 
     private void Draw(UiPainter p)
     {
+        Bottom = 0;
         if (s_cards.Count == 0 || !HudShown)
             return;
         float s = p.S, right = p.GameView.Right - 10 * s, y = p.GamePoint(0, 46).Y;
         // a narrow picture (4:3, a phone's): the card of an achievement reaches these; they go down under it as it comes, and back
         var ach = AchievementToast.Place;
         if (!ach.IsEmpty && right - 310 * s < ach.Right + 8 * s)
-            y = MathHelper.Lerp(y, Math.Max(y, ach.Bottom + 10 * s), AchievementToast.Presence);
+            y = p.UnderAchievement(y);
         foreach (var c in s_cards.ToArray())
         {
             float two = 18 * s + p.LineHeight(UiTextSize.Normal) + p.LineHeight(UiTextSize.Small);
             float w = 310 * s, h = c.Subtitle != null ? two : Math.Max(44 * s, 16 * s + p.LineHeight(UiTextSize.Normal)) + (c.Big ? 10 * s : 0);
+            // a title alone too long for its card: on two lines, smaller
+            bool folded = c.Subtitle == null && p.Measure(c.Title, UiTextSize.Normal).X > w - 16 * s - h;
+            if (folded) h = Math.Max(h, 16 * s + 2 * p.LineHeight(UiTextSize.Small));
+            // its second line too long: on two lines as well, three at most, the picture beside it no larger
+            float art = h - 14 * s;
+            int lines = c.Subtitle == null ? 1 : Math.Max(1, p.Wrap(c.Subtitle, w - 30 * s - (c.Image != null ? art : -8 * s), UiTextSize.Small, 3).Count);
+            h += (lines - 1) * p.LineHeight(UiTextSize.Small);
             float slide = 1 - MathF.Pow(1 - Math.Min(1f, c.Age / 12f), 3);   // eased in from the right
             p.Alpha = Math.Min(1f, c.Time / 24f);
             var r = new Rectangle((int)(right - w + (1 - slide) * (w + 20 * s)), (int)y, (int)w, (int)h);
@@ -126,20 +137,26 @@ public sealed partial class Notifications
             float tx = r.X + 12 * s;
             if (c.Image != null)
             {
-                float icon = (h - 14 * s) * (1 + c.BumpTime * 0.02f), iy = r.Y + (h - icon) / 2;
+                float icon = art * (1 + c.BumpTime * 0.02f), iy = r.Y + (h - icon) / 2;
                 p.Image(c.Image, c.Frame, new Rectangle((int)tx, (int)iy, (int)icon, (int)icon));
-                tx = r.X + 20 * s + (h - 14 * s);
+                tx = r.X + 20 * s + art;
             }
             float tw = r.Right - tx - 10 * s;
-            if (c.Subtitle == null)
+            if (folded)
+                p.Paragraph(c.Title, tx, r.Y + (h - p.Wrap(c.Title, tw, UiTextSize.Small, 2).Count * p.LineHeight(UiTextSize.Small)) / 2, tw, c.Color, UiTextSize.Small, 2);
+            else if (c.Subtitle == null)
                 p.Text(p.Ellipsis(c.Title, tw, UiTextSize.Normal), tx, r.Y + (h - p.LineHeight(UiTextSize.Normal)) / 2, c.Color, UiTextSize.Normal);
             else
             {
-                p.Text(p.Ellipsis(c.Title, tw, UiTextSize.Normal), tx, r.Y + 8 * s, c.Color, UiTextSize.Normal);
-                p.Text(p.Ellipsis(c.Subtitle, tw, UiTextSize.Small), tx, r.Y + 10 * s + p.LineHeight(UiTextSize.Normal), UiTheme.Dim, UiTextSize.Small);
+                var size = p.Measure(c.Title, UiTextSize.Normal).X > tw ? UiTextSize.Small : UiTextSize.Normal;   // too long: smaller, not cut
+                p.Text(p.Ellipsis(c.Title, tw, size), tx, r.Y + 8 * s + (p.LineHeight(UiTextSize.Normal) - p.LineHeight(size)) / 2, c.Color, size);
+                float sy = r.Y + 10 * s + p.LineHeight(UiTextSize.Normal);
+                if (lines > 1) p.Paragraph(c.Subtitle, tx, sy, tw, UiTheme.Dim, UiTextSize.Small, 3);
+                else p.Text(p.Ellipsis(c.Subtitle, tw, UiTextSize.Small), tx, sy, UiTheme.Dim, UiTextSize.Small);
             }
             y += (h + 6 * s) * Math.Min(1f, 0.3f + slide);
         }
+        Bottom = y;
         p.Alpha = 1f;
     }
 }

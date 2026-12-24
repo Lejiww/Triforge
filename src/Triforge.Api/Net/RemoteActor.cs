@@ -197,12 +197,18 @@ public sealed class GameNet
         s_started = true;
         EventHub.Instance.Frame.Ended.Subscribe(_ =>
         {
-            foreach (var s in s_sessions.ToList())
-            {
-                try { s.Pump(); }
-                catch (Exception ex) { ModLog.Error(null, "api: a network session", ex); }
-            }
+            Pump();
             RemoteActors.Draw();
         });
+        EventHub.Instance.Program.WhilePaused.Subscribe(_ => Pump());   // (a player in a menu still hears the others)
+    }
+
+    private void Pump()
+    {
+        foreach (var s in s_sessions.ToList())
+        {
+            try { s.Pump(); }
+            catch (Exception ex) { ModLog.Error(null, "api: a network session", ex); }
+        }
     }
 }

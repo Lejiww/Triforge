@@ -311,6 +311,18 @@ public sealed class ProbeMod : Mod
                 ctx.Log($"state saved f{sf} room {Game.Memory.dungeon_room_index:x} link {Game.Link.X:x} {Game.Link.Y:x}");
             });
         }
+        // PSTATELOAD=N[,N...]: that save state (slot 9) loaded back at frame N: what a mod keeps must follow
+        if (Game.Launch.Get("PSTATELOAD") is string psl)
+        {
+            int lf = 0;
+            var at = psl.Split(',').Select(int.Parse).ToHashSet();
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!at.Contains(++lf)) return;
+                Triforge.ZeldaGame.ZeldaRtl.SaveLoadSlot(Triforge.ZeldaGame.ZeldaRtl.kSaveLoad_Load, 9);
+                ctx.Log($"state loaded f{lf} link {Game.Link.X:x} {Game.Link.Y:x}");
+            });
+        }
         // PTILES=N: at frame N, the 8 x 8 tiles (tile numbers) the room's two tile maps use, and Kholdstare's shell's
         if (Game.Launch.Get("PTILES") is string ptl)
         {
@@ -1639,11 +1651,11 @@ public sealed class ProbeMod : Mod
                 " { \"Id\": \"Probe\", \"Name\": \"Probe\", \"Version\": \"0.0.1\" } ] }");
             ctx.Log("PSAVEMODS: file 1's record written");
         }
-        // PSAVEAT=N: at the N-th frame of play the game saves the file played (as its save menu does); the hearts in
+        // PSAVEAT=N (N:E: then every E frames too): at the N-th frame of play the game saves the file played (as its save menu does); the hearts in
         // play and in the save (SRAM 0x36C capacity, 0x36D health) are logged before, then and 60 frames later.
-        if (int.TryParse(Game.Launch.Get("PSAVEAT"), out int psaveAt))
+        if (Game.Launch.Get("PSAVEAT")?.Split(':') is { } savings && int.TryParse(savings[0], out int psaveAt))
         {
-            int st = 0;
+            int st = 0, again = savings.Length > 1 ? int.Parse(savings[1]) : 0;
             Game.Events.Frame.Ended.Subscribe(_ =>
             {
                 if (!Game.World.IsPlaying && st == 0) return;
@@ -1651,8 +1663,9 @@ public sealed class ProbeMod : Mod
                 int offs = ((Game.Memory.srm_var1 >> 1) - 1) * 0x500;
                 string Line() => $"play {Game.Link.Health}/{Game.Link.MaxHealth} bonus {Game.Link.BonusHealth} sword {Game.Items[Equipment.Sword].Level}/{Game.Items[Equipment.Sword].OwnedLevel} sram-sword {Triforge.ZeldaGame.ZeldaRtl.Env.sram[offs + 0x359]} sram {Triforge.ZeldaGame.ZeldaRtl.Env.sram[offs + 0x36d]}/{Triforge.ZeldaGame.ZeldaRtl.Env.sram[offs + 0x36c]}";
                 if (st == psaveAt - 1) ctx.Log("save: before " + Line());
-                if (st == psaveAt) { Triforge.ZeldaGame.Messaging.SaveGameFile(); ctx.Log("save: saved " + Line()); }
+                if (st == psaveAt) { Triforge.Engine.GameSave.Save(); ctx.Log("save: saved " + Line()); }
                 if (st == psaveAt + 60) ctx.Log("save: after " + Line());
+                if (again > 0 && st == psaveAt + again) st = psaveAt - 2;
             });
         }
         // PDIE=N: at the N-th frame of play, Link takes a deadly blow (the game over, any scenario).

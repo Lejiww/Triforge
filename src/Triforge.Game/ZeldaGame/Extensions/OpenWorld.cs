@@ -693,13 +693,21 @@ public static class OpenWorld
         // dash, his bombs, his boomerang, his block... go on with him. Only what belongs to the area left ends.
         is_archer_or_shovel_game = 0;
         tagalong_event_flags = 0;
+        // (OverworldScrollTransition's) what waits for Link to have been elsewhere: the witch's powder, the smiths' sword, the maze race
+        flag_overworld_area_did_change = 1;
+        if (GameFaults.Corrected(GameFaults.RaceSharesItsFlag)) SpriteMain.RaceLeft = 1;
         WalkedInto = to;
         byte oldScreen = (byte)overworld_screen_index;
         if (oldScreen == 0x2a)
             sound_effect_ambient = 0x80;
         g_ram[0x8A] = (byte)to;    // BYTE(overworld_screen_index)
         g_ram[0x40A] = (byte)to;   // BYTE(overworld_area_index)
-        if (!GameHost.IsBunnyWorld(savegame_is_darkworld != 0) || GameHost.StoryAnswer(GameHost.kStoryMoonPearl, link_item_moon_pearl != 0))
+        if (GameHost.World.SongsByPlace && Overworld.MusicByRules)
+        {
+            Overworld.OverworldTransition_SongByRules(oldScreen, (byte)to);
+            s_musicIn = music_control == 0xf1 ? 48 : s_musicIn;
+        }
+        else if (!GameHost.IsBunnyWorld(savegame_is_darkworld != 0) || GameHost.StoryAnswer(GameHost.kStoryMoonPearl, link_item_moon_pearl != 0))
         {
             byte music = Get_overworld_music(to);
             if ((music & 0xf0) == 0)
@@ -767,6 +775,12 @@ public static class OpenWorld
         if (s_musicIn < 0 || --s_musicIn > 0)
             return;
         s_musicIn = -1;
+        if (GameHost.World.SongsByPlace && Overworld.MusicByRules)
+        {
+            if (music_unk1 == 0xf1)
+                music_control = Overworld.OverworldSongByRules();
+            return;
+        }
         byte m = Get_overworld_music((byte)overworld_screen_index);
         sound_effect_ambient = (byte)(m >> 4);
         if (music_unk1 == 0xf1)

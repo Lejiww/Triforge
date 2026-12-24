@@ -29,6 +29,10 @@ public interface IStoryRules
     int FortuneFor(int message);
     /// <summary>The credits are about to load scene n (0-15): true when it is skipped.</summary>
     bool SkipsCreditsScene(int scene);
+    /// <summary>The credits go four times as fast now (their scenes and the staff roll).</summary>
+    bool CreditsAreFast();
+    /// <summary>The staff roll ends with the deaths of each dungeon.</summary>
+    bool CreditsTellDeaths { get; }
     /// <summary>The text module is about to show message n: -1 to show it, else skip it with that answer (choice_in_multiselect_box).</summary>
     int AnswerBeforeText(int message);
     /// <summary>Text_LoadCharacterBuffer: the encoded text of message n (ids the game has none for), else null.</summary>

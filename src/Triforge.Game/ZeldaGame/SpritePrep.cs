@@ -227,7 +227,7 @@ public static partial class SpritePrep
         kSpritePrep_Main[0xB5] = Prep_BombShoppe;
         kSpritePrep_Main[0xB6] = Prep_Kiki;
         kSpritePrep_Main[0xB7] = Prep_BlindMaiden;
-        // 0xB8 = DoNothingA
+        kSpritePrep_Main[0xB8] = Prep_CopyingEyegore;   // port: nothing in the game
         kSpritePrep_Main[0xB9] = Prep_BullyAndVictim;
         kSpritePrep_Main[0xBA] = Prep_Whirlpool;
         kSpritePrep_Main[0xBB] = Prep_Shopkeeper;
@@ -415,9 +415,10 @@ public static partial class SpritePrep
         if (roomLo == 18) // 0x12 = Sanctuary
         {
             SpriteMain.Priest_SpawnMantle(k);
-            if (sram_progress_indicator >= 3)
+            bool stays = GameFaults.Corrected(GameFaults.MasterSwordEndsEscape);   // port: he is always there (mods)
+            if (sram_progress_indicator >= 3 && !stays)
                 sram_progress_flags |= 0x02;
-            if ((sram_progress_flags & 0x02) != 0)
+            if ((sram_progress_flags & 0x02) != 0 && !stays)
             {
                 sprite_state[k] = 0;
                 return;
@@ -426,7 +427,7 @@ public static partial class SpritePrep
             sprite_flags2[k] = (byte)((sprite_flags2[k] & 0xf0) | 0x02);
             sprite_flags4[k] = 3;
             int j;
-            if (GearStory.Sword >= 2)
+            if (GearStory.Sword >= 2 && !stays)
             {
                 sprite_D[k] = 4;
                 sprite_graphics[k] = 0;
@@ -486,7 +487,7 @@ public static partial class SpritePrep
     // C: sprite_main.c:11124
     private static void Prep_Zelda_bounce(int k)  // 86c06c
     {
-        if (GearStory.Sword >= 2) {
+        if (GameFaults.Corrected(GameFaults.MasterSwordEndsEscape) ? follower_indicator is 7 or 8 or 12 : GearStory.Sword >= 2) {   // port: she is there whatever his sword, unless he leads a smith or carries the chest (mods)
             sprite_state[k] = 0;
             return;
         }
@@ -1013,7 +1014,10 @@ public static partial class SpritePrep
     // C: sprite_main.c:7281
     private static void Prep_Rope(int k) { byte[] kBD = { 1, 5 }; byte[] kHP = { 4, 8 }; byte[] kF5 = { 1, 7 }; int j = is_in_dark_world; sprite_bump_damage[k] = kBD[j]; sprite_health[k] = kHP[j]; sprite_flags5[k] = kF5[j]; }
     // C: sprite_main.c:7271
-    private static void Prep_Keese(int k) { byte[] kBD = { 0x80, 0x85 }; byte[] kHP = { 1, 4 }; byte[] kF5 = { 0, 7 }; int j = is_in_dark_world; sprite_bump_damage[k] = kBD[j]; sprite_health[k] = kHP[j]; sprite_flags5[k] = kF5[j]; }
+    // port: GameFaults.DarkBatsInTowers: the caves of Death Mountain and the castle's tower keep the light world's bats
+    private static bool LightBats => (byte)dungeon_room_index is 0xb0 or 0xd0 or 0xf0 or 0xf1 && GameFaults.Corrected(GameFaults.DarkBatsInTowers);
+
+    private static void Prep_Keese(int k) { byte[] kBD = { 0x80, 0x85 }; byte[] kHP = { 1, 4 }; byte[] kF5 = { 0, 7 }; int j = is_in_dark_world, l = j != 0 && LightBats ? 0 : j; sprite_bump_damage[k] = kBD[l]; sprite_health[k] = kHP[l]; sprite_flags5[k] = kF5[j]; }
     // C: sprite_main.c:7811
     private static readonly byte[] kLeever_OamFlags = { 10, 2 };
     private static void Prep_FairyPond(int k)  // 868de9
@@ -1080,7 +1084,14 @@ public static partial class SpritePrep
             }
         } while ((sbyte)--tmp_counter >= 0);
     }
-    private static void Prep_Eyegore(int k) { byte t = (byte)dungeon_room_index2; if (t == 12 || t == 27 || t == 75 || t == 107) { sprite_B[k]++; if (sprite_type[k] == 0x83) sprite_defl_bits[k] = 0; } }
+    // port: a mod's: the green eyegore that copies Link's steps wherever it is (the C: 0xB8 is never used)
+    private static void Prep_CopyingEyegore(int k)
+    {
+        if (!GameHost.Enemies.CopyingEyegores) return;
+        sprite_type[k] = 0x83; Sprite.SpritePrep_LoadProperties(k); sprite_type[k] = 0xb8;
+        sprite_defl_bits[k] = (byte)(sprite_defl_bits[k] & 0xfb | 0x80); sprite_B[k]++;
+    }
+    private static void Prep_Eyegore(int k) { if (GameHost.Enemies.CopyingEyegores) return; byte t = (byte)dungeon_room_index2; if (t == 12 || t == 27 || t == 75 || t == 107) { sprite_B[k]++; if (sprite_type[k] == 0x83) sprite_defl_bits[k] = 0; } }
     private static void Prep_Kodongo(int k) { sprite_x_lo[k] += 4; Sprite.Sprite_SetY(k, Sprite.Sprite_GetY(k) - 5); sprite_subtype[k]--; }
     // C: sprite_main.c:8222
     private static void Prep_Mothula(int k)  // 86922f
@@ -1194,7 +1205,7 @@ public static partial class SpritePrep
             sprite_subtype2[k] = 2;
             return;
         }
-        if (follower_indicator == 0) {
+        if (GameFaults.Corrected(GameFaults.FollowerHidesOthers) ? follower_indicator != 4 : follower_indicator == 0) {
             if (link_item_mirror == 2)
                 sprite_state[k] = 0;
             follower_indicator = 4;
@@ -1239,7 +1250,7 @@ public static partial class SpritePrep
             sprite_subtype2[j] = 1;
             sprite_ignore_projectile[j] = 1;
         }
-        if ((link_has_crystals & 5) == 5 && (sram_progress_indicator_3 & 32) != 0) {
+        if ((link_has_crystals & 5) == 5 && ((sram_progress_indicator_3 & 32) != 0 || GameFaults.Corrected(GameFaults.BigBombNeedsSmiths))) {
             int j2 = Sprite.Sprite_SpawnDynamically(k, 0xb5, out info);
             if (j2 >= 0) {
                 Sprite.Sprite_SetX(j2, (ushort)(info.r0_x - 56));
@@ -1261,7 +1272,7 @@ public static partial class SpritePrep
     {
         if ((Ram.Get_save_dung_info(0xac) & 0x800) == 0) {
             sprite_ignore_projectile[k]++;
-            if (GameCode.Has(CodeDifference.FakeMaidenAnyFollower) ? follower_indicator == 0 : follower_indicator != 6) {
+            if (GameCode.Has(CodeDifference.FakeMaidenAnyFollower) && !GameFaults.Corrected(GameFaults.FollowerHidesOthers) ? follower_indicator == 0 : follower_indicator != 6) {
                 follower_indicator = 6; if (!GameCode.Has(CodeDifference.FakeMaidenAnyFollower)) follower_dropped = 0; tagalong_var5 = 0;
                 LoadGfx.LoadFollowerGraphics(); Tagalong.Follower_Initialize();
                 follower_indicator = 0; return;
@@ -1448,9 +1459,12 @@ public static partial class SpritePrep
     private static void Prep_PotionShop(int k)  // 85f529
     {
         SpriteMain.MagicShopAssistant_SpawnPowder(k);
-        SpriteMain.MagicShopAssistant_SpawnGreenCauldron(k);
-        SpriteMain.MagicShopAssistant_SpawnBlueCauldron(k);
-        SpriteMain.MagicShopAssistant_SpawnRedCauldron(k);
+        if (!SpriteMain.MagicShop_SpawnWare(k, 1, 15))   // port: a mod's wares there (Api.Shops)
+            SpriteMain.MagicShopAssistant_SpawnGreenCauldron(k);
+        if (!SpriteMain.MagicShop_SpawnWare(k, 2, 16))
+            SpriteMain.MagicShopAssistant_SpawnBlueCauldron(k);
+        if (!SpriteMain.MagicShop_SpawnWare(k, 0, 14))
+            SpriteMain.MagicShopAssistant_SpawnRedCauldron(k);
         sprite_ignore_projectile[k]++;
     }
     // C: confirmed empty in reference

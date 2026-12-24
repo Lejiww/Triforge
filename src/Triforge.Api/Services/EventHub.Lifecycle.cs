@@ -22,6 +22,19 @@ public sealed partial class EventHub
         /// no game frame runs until <see cref="Resumed"/>.</summary>
         public GameEvent<FrameArgs> Paused { get; } = new("Program.Paused");
 
+        /// <summary>
+        /// While the game is paused (<see cref="Paused"/>), each time the program goes round: for what goes on all the same,
+        /// as what comes by the network (the players' session is read then too). The game's own state must not be changed.
+        /// </summary>
+        public GameEvent<FrameArgs> WhilePaused { get; } = new("Program.WhilePaused");
+
+        /// <summary>
+        /// The player gave the game a file: dropped on its window, or opened with Triforge from outside (a mod says which kinds
+        /// it opens: <see cref="Mod.Opens"/>). The mod that takes it sets <see cref="FileGivenArgs.Handled"/>; when none does,
+        /// the player is told so. A menu may be open, or the title shown.
+        /// </summary>
+        public GameEvent<FileGivenArgs> FileGiven { get; } = new("Program.FileGiven");
+
         /// <summary>The game runs again after <see cref="Paused"/>.</summary>
         public GameEvent<FrameArgs> Resumed { get; } = new("Program.Resumed");
     }
@@ -122,6 +135,21 @@ public sealed class CancelArgs
     public bool Cancel { get; set; }
 }
 
+/// <summary>A whirlpool about to swallow Link (<see cref="EventHub.WorldEvents.WhirlpoolEntering"/>).</summary>
+public sealed class WhirlpoolArgs
+{
+    internal WhirlpoolArgs(Sprite whirlpool, Area area) => (Whirlpool, Area) = (whirlpool, area);
+
+    /// <summary>The whirlpool.</summary>
+    public Sprite Whirlpool { get; }
+
+    /// <summary>The area Link is in.</summary>
+    public Area Area { get; }
+
+    /// <summary>True: it does not take him.</summary>
+    public bool Cancel { get; set; }
+}
+
 /// <summary>A game file (1-3).</summary>
 /// <param name="File">The game file, 1-3.</param>
 public readonly record struct FileArgs(int File);
@@ -190,6 +218,42 @@ public sealed class ItemUsingArgs
     public ItemId Item { get; }
 
     /// <summary>True: Y is not pressed for the game this frame (the item not used; the mod may do something else).</summary>
+    public bool Cancel { get; set; }
+}
+
+/// <summary>Link uses a bottle holding something a mod put in it (<see cref="EventHub.PlayerEvents.BottleUsing"/>).</summary>
+public sealed class BottleUsingArgs
+{
+    internal BottleUsingArgs(Bottle bottle, string mod, string what) => (Bottle, Mod, What) = (bottle, mod, what);
+
+    /// <summary>The bottle.</summary>
+    public Bottle Bottle { get; }
+    /// <summary>The id of the mod that filled it.</summary>
+    public string Mod { get; }
+    /// <summary>What it put in (<see cref="Bottle.Hold"/>).</summary>
+    public string What { get; }
+    /// <summary>True: used (empty the bottle: <see cref="Bottle.Content"/>). Left false, the game plays its refusal.</summary>
+    public bool Used { get; set; }
+}
+
+/// <summary>Link about to lose health to a fall in a pit (<see cref="EventHub.PlayerEvents.FallHurting"/>).</summary>
+public sealed class FallArgs
+{
+    internal FallArgs() { }
+
+    /// <summary>The health lost, eighths of a heart (the game's: 8); 0: none.</summary>
+    public int Amount { get; set; }
+}
+
+/// <summary>A bottle's fairy about to bring Link back to life (<see cref="EventHub.PlayerEvents.Reviving"/>).</summary>
+public sealed class RevivingArgs
+{
+    internal RevivingArgs(int bottle) => Bottle = bottle;
+
+    /// <summary>Which of Link's bottles she is in (1 to 4).</summary>
+    public int Bottle { get; }
+
+    /// <summary>True: she does not come.</summary>
     public bool Cancel { get; set; }
 }
 

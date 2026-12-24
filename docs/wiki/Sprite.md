@@ -40,6 +40,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `int Frame { get; set; }` | The picture of its animation shown now. |
 | `SpriteId GameType { get; }` | The game's sprite type it runs as (a mod's sprite: the type it borrows its rules from). |
 | `bool Harmless { get; set; }` | Its touch does not hurt Link (people, the friendly ones): the touch is only noticed. |
+| `bool HasLostLink { get; }` | It does not know where Link is ([Sprite.LoseLink](Sprite)). |
 | `bool HasShadow { get; set; }` | It draws a shadow under it. |
 | `int HeadDirection { get; set; }` | The way its head faces, for the sprites that turn it apart from the body (soldiers); scratch for others. |
 | `override int Health { get; set; }` | Its health in hit points, 0-255. Setting 0 does not kill it by itself: see [Sprite.Kill](Sprite) and [Sprite.Damage](Sprite). |
@@ -56,6 +57,7 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `bool IsBossPart { get; set; }` | Part of a boss of several bodies, or a boss: a boss dying does not kill it with the others, the arrows do not stick in it, the boomerang and hookshot are given to it. |
 | `bool IsFrozen { get; set; }` | It is frozen in ice (stunned by the ice rod): the hammer shatters it. |
 | `bool IsHit { get; }` | It was just hit and flashes. |
+| `bool IsLookout { get; }` | No enemy, though of a soldier's type: what a soldier sends ahead of him to look for Link. It is never seen and flies through the room; what goes through the enemies one by one leaves it out. |
 | `bool IsOffScreen { get; }` | It is off the screen this frame (its behavior waits unless [Sprite.AlwaysActive](Sprite)). |
 | `bool IsSmall { get; set; }` | It is a small (8 x 8) sprite: a small shadow, its puff and ripples moved to fit. |
 | `int this[SpriteField field] { get; set; }` | The game's own numbers of the slot, by their C names (sprite_flags... - each bit is a property above), for what a property does not cover. Reading and writing the game's RAM: Game.Memory for the rest. |
@@ -102,6 +104,8 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `int Timer4 { get; set; }` | The game's fourth timer of the sprite (sprite_delay_aux3). |
 | `int Timer5 { get; set; }` | The game's fifth timer of the sprite (sprite_delay_aux4: a hit's cool-down, a lift's wait). |
 | `override ActorType Type { get; }` | What it is: a game sprite type ([SpriteType](SpriteType)) or a mod's ([ModActorType](ModActorType)). |
+| `bool Unguarded { get; set; }` | What guarded it was taken away: a soldier's shield (he parries the sword no more and is drawn without it; he fights on), a mini helmasaur's mask (the sword hurts it from the front too). For as long as it lives. |
+| `bool Untouchable { get; set; }` | Link's sword and hammer go through it: no blow, no push back, no sound (what he shoots or throws still reaches it: [SpriteEvents.Damaging](EventHub.SpriteEvents)). Until set back, or for as long as it lives. |
 | `int VarA { get; set; }` | Its own numbers kept by its behavior (the game's sprite_A, B, C, E, G: a different use by each type): read and set them to steer the game's behavior. |
 | `int VarB { get; set; }` |  |
 | `int VarC { get; set; }` |  |
@@ -129,10 +133,13 @@ A sprite: every enemy, boss, person, pickup, prop, trap and projectile of the ga
 | `void DrawShadow()` | Draws the game's small round shadow under it. |
 | `void Hurt(Weapon weapon)` | Hit with one of the game's weapons: what that weapon does to this kind of enemy (damage, stun, freeze, no effect...) as the game decides it, with the hit flash and recoil. Nothing while it flashes. |
 | `override void Kill()` | Defeated: death animation, sound and maybe a drop, like the game's enemies. |
+| `void LoseLink(int frames)` | For the next `frames` frames it does not know where Link is: it wanders, looks for him in other places, cannot touch him; his blows still reach it. Its own behavior runs as usual otherwise (a guard walks on, a skeleton hops about). Renew it for as long as it should last; 0: it sees him again. |
 | `override void Move()` | Moves by its velocities (x, y). |
 | `void MoveZ()` | Moves up or down by [Sprite.VelocityZ](Sprite) with gravity; lands on the ground. |
 | `ModImage Picture(int reach = 20)` | Its picture as the game draws it now (its pieces of the sprite layer within `reach` pixels of it), to show it elsewhere: a trophy, a portrait. Null when nothing is drawn. |
 | `void PlaySound(SoundEffect effect)` | Plays one of the game's sound effects, panned to the sprite's side of the screen, as the game's sprites do. |
+| `bool PullLever()` | A lever in a wall is pulled without Link's hands: it goes through its whole movement and does what it does, Link stays where he is. False when it is no lever, or one that is moving or was pulled already. |
+| `bool Push(int dx, int dy, bool intoPits = true)` | Moved by something else than itself (a wave, a wind, a line pulled in), whenever a mod likes: that many pixels, or as far as the game's walls let it. As when it is knocked back, it falls into a pit it comes over ([Sprite.FallsInPits](Sprite)) and spikes hurt it; with `intoPits` false pits stop it. Its own speed is left as it was. True when something stopped it (it is still at the place before it). |
 | `void Remove()` | Gone at once, with no death (no animation, no drop). |
 | `override bool Step()` | Moves by its x and y speed, then checks the walls as the game's sprites do (pushed back out of the one ahead). True when it ran into one. |
 | `void Stop()` | Stops moving on the ground. |

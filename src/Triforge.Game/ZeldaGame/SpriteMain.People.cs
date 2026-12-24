@@ -652,6 +652,9 @@ public static partial class SpriteMain
         new(0, -10, 0x0002, 2), new(0,   0, 0x0020, 2),
     };
 
+    /// <summary>Port: the maze race's own mark of having gone elsewhere (GameFaults.RaceSharesItsFlag), a byte the game has no use for.</summary>
+    internal static byte RaceLeft { get => g_ram[0x21b]; set => g_ram[0x21b] = value; }
+
     static void Sprite_MazeGameGuy(int k)
     {
         MazeGameGuy_Draw(k);
@@ -660,7 +663,7 @@ public static partial class SpriteMain
         sprite_head_dir[k] = 0;
         Sprite.Sprite_BehaveAsBarrier(k);
         sprite_graphics[k] = (byte)(frame_counter >> 3 & 1);
-        if (flag_overworld_area_did_change != 0) {
+        if ((GameFaults.Corrected(GameFaults.RaceSharesItsFlag) ? RaceLeft : flag_overworld_area_did_change) != 0) {
             Sprite.Sprite_ShowMessageOnContact(k, 0xd0);
             return;
         }
@@ -1266,7 +1269,7 @@ public static partial class SpriteMain
         Misc.SpriteSfx_QueueSfx3WithPan(k, 0x13);
         tmp_counter = 4;
         do {
-            int j = Sprite.Sprite_SpawnDynamically(k, kBottleVendor_FishRewardType[tmp_counter], out Sprite.SpriteSpawnInfo info);
+            int j = Sprite.Sprite_SpawnDynamically(k, GameHost.Items.HiddenPrize(kBottleVendor_FishRewardType[tmp_counter]), out Sprite.SpriteSpawnInfo info);
             if (j < 0)
                 return;
             Sprite.Sprite_SetSpawnedCoordinates(j, ref info);
@@ -1323,7 +1326,8 @@ public static partial class SpriteMain
                     Sprite.Sprite_ShowMessageUnconditional(0x1c);
                     sprite_x_vel[k] = 0;
                     sprite_y_vel[k] = 0;
-                    music_control = 25;
+                    if (GameHost.World.SongAt(SongMoment.ZeldaRescue, 25) is not 0 and var song)   // port: mods
+                        music_control = (byte)song;
                 }
                 sprite_graphics[k] = (byte)(frame_counter >> 3 & 1);
                 break;
@@ -1458,6 +1462,8 @@ public static partial class SpriteMain
     private static void MagicPowderItem_Draw(int k)  // 85f67b
     {
         Sprite.Sprite_DrawMultiplePlayerDeferred(k, kMagicPowder_Dmd, 0, 2);
+        if (GameHost.ItemFlow.DrawsItemLook(k))   // port: a mod's item shown instead
+            g_ram[oam_cur_ptr + 1] = g_ram[oam_cur_ptr + 5] = 0xf0;
     }
 
     private static void Sprite_GreenCauldron(int k)  // 85f68e
@@ -2670,6 +2676,8 @@ public static partial class SpriteMain
         if (sprite_delay_aux3[k] != 0)
             Sprite.Oam_AllocateFromRegionC(8);
         SpriteDraw_SingleLarge(k);
+        if (GameHost.ItemFlow.DrawsItemLook(k))   // port: a mod's item shown instead
+            g_ram[oam_cur_ptr + 1] = 0xf0;
         if (Sprite_ReturnIfInactive(k))
             return;
         Sprite_MoveXYZ(k);
@@ -2997,8 +3005,9 @@ public static partial class SpriteMain
         SpriteDraw_SingleLarge(k);
         switch (sprite_ai_state[k]) {
         case 0:
-            sprite_graphics[k] = 3;
-            if (byte_7E0FDD != 0) {
+            int says = GameHost.Enemies.GroveRabbitSays;   // port: a mod's (0: the game's)
+            if (says == 0) sprite_graphics[k] = 3;
+            if (says != 0 ? (Sprite.Sprite_ShowMessageOnContact(k, (ushort)says) & 0x100) != 0 : byte_7E0FDD != 0) {
                 sprite_ai_state[k] = 1;
                 sprite_D[k] ^= 1;
                 sprite_x_vel[k] = (byte)kFluteBoyAnimal_Xvel[sprite_D[k]];
@@ -3195,7 +3204,7 @@ public static partial class SpriteMain
                 Misc.SpriteSfx_QueueSfx3WithPan(k, 0x12);
             }
         }
-        bool flag = (link_has_crystals & 5) == 5 && (sram_progress_indicator_3 & 32) != 0;
+        bool flag = (link_has_crystals & 5) == 5 && ((sram_progress_indicator_3 & 32) != 0 || GameFaults.Corrected(GameFaults.BigBombNeedsSmiths));
         Sprite.Sprite_ShowSolicitedMessage(k, (ushort)(flag ? 0x118 : 0x117));
         Sprite.Sprite_BehaveAsBarrier(k);
     }
@@ -3320,7 +3329,7 @@ public static partial class SpriteMain
             return;
         if (Sprite.Sprite_CheckDamageToLink_same_layer(k)) {
             // Kiki Big Bomb Fix
-            if ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0)
+            if ((enhanced_features0 & Features.kFeatures0_MiscBugFixes) != 0 || GameFaults.Corrected(GameFaults.KikiKeepsBomb))
                 follower_dropped = 0;  // defuse bomb
 
             follower_indicator = 10;
@@ -3614,7 +3623,10 @@ public static partial class SpriteMain
     // -----------------------------------------------------------------------
     // Sprite_B8_DialogueTester
     // -----------------------------------------------------------------------
-    static void Sprite_B8_DialogueTester(int k) { /* assert(0) in original */ }
+    static void Sprite_B8_DialogueTester(int k)
+    {
+        if (GameHost.Enemies.CopyingEyegores) Sprite_83_GreenEyegore(k);   // port: a mod's (assert(0) in the original)
+    }
 
     // -----------------------------------------------------------------------
     // Sprite_B9_BullyAndPinkBall (line 24739)
@@ -3846,7 +3858,7 @@ public static partial class SpriteMain
     {
         if (GameHost.Menus.IsShopKeeperHidden())
             return;   // port: a mod's person in his place (Api.Shops)
-        if (is_in_dark_world != 0)
+        if (GameHost.Menus.IsShopKeeperDark(is_in_dark_world != 0))   // port: the look a mod gives him (Api.Shops)
         {
             Sprite.Oam_AllocateDeferToPlayer(k);
             Sprite.SpriteDraw_SingleLarge(k);
@@ -3861,9 +3873,12 @@ public static partial class SpriteMain
             sprite_graphics[k] = (byte)(frame_counter >> 4 & 1);
         }
         Sprite.Sprite_BehaveAsBarrier(k);
+        if (GameHost.Menus.IsShopKeeperSilent())
+            return;   // port: a mod's shop where he does not speak (Api.Shops)
         int msg = is_in_dark_world == 0 ? 0x165 : 0x15f;
         Sprite.Sprite_ShowSolicitedMessage(k, (ushort)msg);
-        if (sprite_ai_state[k] == 0 && (ushort)(cur_sprite_y + 0x60) >= link_y_coord)
+        if (sprite_ai_state[k] == 0 && (ushort)(cur_sprite_y + 0x60) >= link_y_coord
+            && !ViewReach.IsPastTheC(cur_sprite_x, cur_sprite_y))   // port: not from the cave beside, which the wide view keeps alive
         {
             Sprite.Sprite_ShowMessageUnconditional((ushort)msg);
             sprite_ai_state[k] = 1;
@@ -4168,14 +4183,21 @@ public static partial class SpriteMain
         ware.Draw(Sprite.Sprite_GetX(k) - BG2HOFS_copy2, Sprite.Sprite_GetY(k) - BG2VOFS_copy2);
         if (Sprite.Sprite_ReturnIfInactive(k)) return;
         Sprite.Sprite_BehaveAsBarrier(k);
-        if (!ShopItem_CheckForAPress(k))
+        if (!ShopItem_CheckForAPress(k) || ware.Stays && link_pose_for_item != 0)   // (one at a time)
             return;
         if (!ware.CanBuy())
-            ShopItem_PlayBeep(k);
-        else if (ShopItem_HandleCost(ware.Price))
         {
-            sprite_state[k] = 0;
-            s_shopWares.Remove(k);
+            if (ware.Refusal >= 0)
+                Sprite.Sprite_ShowMessageUnconditional((ushort)ware.Refusal);
+            ShopItem_PlayBeep(k);
+        }
+        else if (ware.Pay())
+        {
+            if (!ware.Stays)
+            {
+                sprite_state[k] = 0;
+                s_shopWares.Remove(k);
+            }
             ware.Bought();
         }
         else
@@ -4280,6 +4302,44 @@ public static partial class SpriteMain
         s_shopRow[pos] = j;
         if (pos == 2)
             ShopKeeper_CenterItems(info.r0_x);
+    }
+
+    // port: a mod's ware in the place of one of the witch's potions (Api.Shops): false, the game's potion there
+    internal static bool MagicShop_SpawnWare(int k, int pos, int what)
+    {
+        if (GameHost.Menus.WareAt(pos, what) is not { } ware)
+            return false;
+        if (ware.Gone())
+            return true;
+        int j = Sprite.Sprite_SpawnDynamically(k, 0xbb, out SpriteSpawnInfo info);
+        sprite_ignore_projectile[j] = sprite_subtype2[j] = (byte)what;
+        s_shopWares[j] = ware;
+        Sprite_SetX(j, info.r0_x - 88 + pos * 48);
+        Sprite_SetY(j, info.r2_y - 72);
+        sprite_flags2[j] |= 4;
+        return true;
+    }
+
+    // port: the pond of happiness as a shop (the randomizers'): the fairy stays over it, her wares before it, the pond itself gone
+    internal static void HappinessPond_PutOutWares(int k)
+    {
+        int x = Sprite.Sprite_GetX(k), y = Sprite.Sprite_GetY(k);
+        int j = Sprite.Sprite_SpawnDynamically(k, 0x72, out _);
+        Sprite_SetX(j, x);
+        Sprite_SetY(j, y - 0x40);
+        sprite_B[j] = 1;
+        Sprite_SetY(k, y - 0x20);
+        for (int pos = 0; pos < 3; pos++)
+        {
+            ShopKeeper_SpawnShopItem(k, pos, 7 + pos);
+            if (s_shopRow[pos] is >= 0 and var place && s_shopWares[place] == null)   // (nothing of the game's there)
+            {
+                sprite_state[place] = 0;
+                s_shopRow[pos] = -1;
+            }
+        }
+        ShopKeeper_CenterItems(x);
+        sprite_state[k] = 0;
     }
 
     // port: places a mod leaves empty (ShopWare.Nothing) taken out of the row: one item in the middle, two centered
@@ -4446,7 +4506,8 @@ public static partial class SpriteMain
                     word_7FFE00 = 0;
                     word_7FFE02 = 0;
                     sprite_A[k] = 0;
-                    flag_overworld_area_did_change = 0;
+                    if (GameFaults.Corrected(GameFaults.RaceSharesItsFlag)) RaceLeft = 0;
+                    else flag_overworld_area_did_change = 0;
                 }
             } else {
                 Sprite_ShowMessageOnContact(k, 0xd0);

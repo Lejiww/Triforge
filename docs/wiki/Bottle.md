@@ -9,7 +9,7 @@ public sealed class Bottle
 
 A bottle (1-4): what it holds.
 
-**Reached with** `Game.Items.EquippedBottle`
+**Reached with** `Game.Items.EquippedBottle`, `Game.Events.Player.BottleUsing[...].Bottle`
 
 **Properties**
 
@@ -25,6 +25,8 @@ A bottle (1-4): what it holds.
 | Member | What it does |
 |---|---|
 | `bool Equip()` | Puts it on Y (it must hold something), as [Item.Equip](Item); false when it cannot be. |
+| `bool Hold(ModContext mod, string what, string name)` | Puts something of the mod's in this empty bottle: the game leaves it alone (nothing else goes in), shows it taken in the item menu under `name` (two words of eight letters at most), and using it on Y raises [PlayerEvents.BottleUsing](EventHub.PlayerEvents). Kept with the game file; without the mod the bottle is empty again. False when the bottle is not empty (or Link has no such bottle). `mod`: The mod. `what`: What it is, the mod's own word for it ([Bottle.Holds](Bottle)). `name`: Its name on the item menu. |
+| `string Holds(ModContext mod)` | What `mod` put in it ([Bottle.Hold](Bottle)), or null. |
 | `override string ToString()` | The bottle's number and what it holds, for logs. |
 
-**Types used here:** [BottleContent](BottleContent), [ModImage](ModImage)
+**Types used here:** [BottleContent](BottleContent), [ModContext](ModContext), [ModImage](ModImage)

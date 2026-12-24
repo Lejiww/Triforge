@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Triforge.Presentation.Hd;
+using static Triforge.ZeldaGame.Ram;
+
+using Triforge.Modding;
 
 namespace Triforge.Api;
 
@@ -55,8 +58,9 @@ public sealed class WorldLight
 
 /// <summary>
 /// Lights in the world: they light the night (<see cref="ScreenGrade.Darkness"/>) around them as Link's own light
-/// does around him (a lantern on a post, a camp fire, a glowing crystal...). By day, or anywhere the night is not
-/// set, they show nothing. Drawn by the engine in HD (the player's HD effects on); nothing here changes the game.
+/// does around him (a lantern on a post, a camp fire, a glowing crystal...), and the dungeons' dark rooms, beside
+/// Link's lamp and the torches. By day, or in a lit room, they show nothing. Drawn by the engine in HD (the player's
+/// HD effects on); nothing here changes the game.
 /// <para>A light belongs to a place: the game's Light or Dark World, a mod's world, or a room. Add one once (at load,
 /// or when its place is made) and keep it, or, for something that moves, call <see cref="Glow"/> each frame from
 /// its Update or Draw. Up to <see cref="MaxShown"/> are shown at once (Link's own included), the nearest to the
@@ -73,6 +77,30 @@ public sealed partial class LightRegistry
     internal static readonly LightRegistry Instance = new();
 
     private LightRegistry() { }
+
+    /// <summary>
+    /// The dungeons' dark rooms are lit as by all their torches, for as long as it is set: a mod's great light. Set in
+    /// a dark room, the room brightens at once; otherwise from the next one entered.
+    /// </summary>
+    public bool DarkRoomsLit
+    {
+        get => ModHost.World.DarkRoomsLit;
+        set
+        {
+            ModHost.World.DarkRoomsLit = value;
+            if (!value || main_module_index != 7 || submodule_index != 0 || dung_want_lights_out == 0) return;
+            // as when the last torch is lit (Module07_0A_ChangeBrightness)
+            dung_num_lit_torches = 3;
+            dung_want_lights_out = 0;
+            TS_copy = 0;
+            overworld_fixed_color_plusminus = Triforge.ZeldaGame.Dungeon.kLitTorchesColorPlus[3];
+            submodule_index = 10;
+            subsubmodule_index = 0;
+        }
+    }
+
+    /// <summary>The floors that only show while a torch burns (the invisible paths over the pits) show without one.</summary>
+    public bool InvisibleFloorsShown { get => ModHost.World.InvisibleFloorsShown; set => ModHost.World.InvisibleFloorsShown = value; }
 
     /// <summary>Lights shown at once besides Link's.</summary>
     public int MaxShown => 15;
@@ -181,9 +209,9 @@ public sealed partial class LightRegistry
     /// <summary>
     /// Engine: the lights of where Link is that reach the view (top left <paramref name="left"/>, <paramref name="top"/>
     /// in world pixels, <paramref name="width"/> x <paramref name="height"/>), the nearest to its middle first, at most
-    /// <see cref="MaxShown"/>.
+    /// <see cref="MaxShown"/>; the game's own fires too, unless told not.
     /// </summary>
-    internal List<WorldLight> InView(int left, int top, int width, int height)
+    internal List<WorldLight> InView(int left, int top, int width, int height, bool fires = true)
     {
         var r = new List<WorldLight>();
         void Take(List<WorldLight> from)
@@ -196,7 +224,7 @@ public sealed partial class LightRegistry
         }
         Take(s_lights);
         Take(s_glows);
-        if (GameFires)
+        if (fires && GameFires)
             Take(FiresNow());
         if (r.Count > MaxShown)
         {

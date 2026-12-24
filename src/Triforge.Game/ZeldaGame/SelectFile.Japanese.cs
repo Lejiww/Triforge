@@ -208,7 +208,7 @@ public static partial class SelectFile
             ushort row = 10;
             do
             {
-                WriteU16(dst, 0x5c0);
+                WriteU16(dst, GameHost.Menus.FileHeart(k, 0x5c0));   // port: the host's own colour
                 dst += 2;
                 if (--row == 0)
                     dst = vram_upload_data_offset + kHeartsOffset[k] + 0x32;

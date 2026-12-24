@@ -15,9 +15,11 @@ The program: started, closing.
 
 | Member | What it does |
 |---|---|
+| `GameEvent<FileGivenArgs> FileGiven { get; }` | The player gave the game a file: dropped on its window, or opened with Triforge from outside (a mod says which kinds it opens: [Mod.Opens](Mod)). The mod that takes it sets [FileGivenArgs.Handled](FileGivenArgs); when none does, the player is told so. A menu may be open, or the title shown. |
 | `GameEvent<FrameArgs> Launched { get; }` | The game is started: every mod loaded and its data applied, before the game's first frame (and before the mods' startup screens). Once. |
 | `GameEvent<FrameArgs> Paused { get; }` | The game paused for a menu over it (the pause menu, the options, a mod's screen that pauses it): no game frame runs until [ProgramEvents.Resumed](EventHub.ProgramEvents). |
 | `GameEvent<FrameArgs> Quitting { get; }` | The game is closing (the player quit): the last moment to write what the mod keeps. The game file is not saved by this (the game's own save points do it). |
 | `GameEvent<FrameArgs> Resumed { get; }` | The game runs again after [ProgramEvents.Paused](EventHub.ProgramEvents). |
+| `GameEvent<FrameArgs> WhilePaused { get; }` | While the game is paused ([ProgramEvents.Paused](EventHub.ProgramEvents)), each time the program goes round: for what goes on all the same, as what comes by the network (the players' session is read then too). The game's own state must not be changed. |
 
-**Types used here:** [FrameArgs](FrameArgs), [GameEvent&lt;T&gt;](GameEvent-T)
+**Types used here:** [FileGivenArgs](FileGivenArgs), [FrameArgs](FrameArgs), [GameEvent&lt;T&gt;](GameEvent-T)

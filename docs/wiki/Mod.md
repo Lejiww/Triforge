@@ -36,6 +36,7 @@ public sealed class MyMod : Mod
 | `virtual string Description { get; }` | One or two sentences shown in the list of mods. Required: a mod without it does not load. |
 | `abstract string Id { get; }` | Internal name: letters, digits and '_', starting with a letter, at most 64 characters, unique among the loaded mods. Used to register things (sprites, menus, saved data) and by other mods to depend on this one. Never change it once the mod is published: saved data is stored under it. |
 | `abstract string Name { get; }` | Name shown to the player (menus, list of mods). Required, as Id, Version, Author and Description. |
+| `virtual string[] Opens { get; }` | The kinds of files this mod opens (".aplttp"): a player who opens one with Triforge from their computer or their phone is offered the profiles that have this mod, and the game gives it the file (`Game.Events.Program.FileGiven`). |
 | `abstract Version Version { get; }` | Version of the mod (major.minor.patch). |
 | `virtual string Website { get; }` | Where to find it or report problems (optional). |
 

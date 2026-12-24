@@ -36,7 +36,7 @@ public sealed partial class GameControls
         return e;
     }
 
-    private SnesButton Snes(Buttons b)
+    internal static SnesButton Snes(Buttons b)
     {
         if (b == Buttons.None || BitOperations.PopCount((uint)b) != 1 || (int)b > (int)Buttons.R)
             throw new ArgumentException("one SNES button", nameof(b));
@@ -141,6 +141,48 @@ public sealed partial class GameControls
     public bool IsHeld(ControlInput input) =>
         input != null && InputBindings.IsBindingHeld(input.Binding, Microsoft.Xna.Framework.Input.Keyboard.GetState());
 
+    /// <summary>
+    /// Shakes the controller in the player's hands for <paramref name="milliseconds"/> (up to 5000): the slow heavy motor at
+    /// <paramref name="strong"/>, the quick light one at <paramref name="weak"/>, 0 to 1. Several at once: the strongest is felt.
+    /// On a phone played with the buttons on its screen, the phone shakes. Nothing happens with the keyboard, or when the
+    /// player turned the vibration off: never say something by it alone.
+    /// </summary>
+    public void Vibrate(float strong, float weak, int milliseconds) => Rumble.Play(strong, weak, milliseconds);
+
+    /// <summary>Stops the vibration at once.</summary>
+    public void StopVibration() => Rumble.Stop();
+
+    /// <summary>
+    /// The game is played with the buttons drawn on a touch screen (never on a computer): what a mod draws over the game to be
+    /// tapped must then be big enough for a finger.
+    /// </summary>
+    public bool ByTouch => TouchPad.Shown;
+
+    /// <summary>
+    /// The fingers on a touch screen that are on none of the buttons drawn over the game, in the order they came (always
+    /// empty on a computer): a mod's own gestures over the game's picture. Places are window pixels, as those a HUD drawing
+    /// uses (<see cref="Triforge.Presentation.Ui.UiPainter.GamePoint"/>).
+    /// </summary>
+    public IReadOnlyList<ScreenFinger> Fingers
+    {
+        get
+        {
+            var free = TouchPad.Free;
+            if (free.Count == 0)
+                return Array.Empty<ScreenFinger>();
+            var r = new ScreenFinger[free.Count];
+            for (int i = 0; i < r.Length; i++)
+                r[i] = new ScreenFinger(free[i].Id, free[i].At.X, free[i].At.Y);
+            return r;
+        }
+    }
+
     /// <summary>The names of the controllers connected now (empty: none).</summary>
     public IReadOnlyList<string> ConnectedControllers() => InputBindings.ConnectedControllers();
 }
+
+/// <summary>A finger on the screen (<see cref="GameControls.Fingers"/>).</summary>
+/// <param name="Id">Its number: the same as long as it stays on the screen.</param>
+/// <param name="X">Its place along x, window pixels.</param>
+/// <param name="Y">Its place along y, window pixels.</param>
+public readonly record struct ScreenFinger(int Id, float X, float Y);

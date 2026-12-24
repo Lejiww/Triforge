@@ -17,6 +17,14 @@ public static class ModPainting
     }
 
     /// <summary>
+    /// A button of the game as the player presses it: the key or the controller's button bound to it, drawn as the device used
+    /// last shows it (Xbox, PlayStation, Nintendo, a key cap), or the button of a touch screen's pad. Its left at
+    /// <paramref name="x"/>, centred on <paramref name="cy"/>; returns its width (<paramref name="draw"/> false: only that).
+    /// </summary>
+    public static float GameButton(this UiPainter p, Buttons button, float x, float cy, bool draw = true) =>
+        p.GameButton(GameControls.Snes(button), x, cy, draw);
+
+    /// <summary>
     /// Control hints with the controller's own buttons (<see cref="ButtonGraphics"/>, whole pixels), then
     /// what they do: <c>p.PadHints(x, y, (new[] { Buttons.Up, Buttons.Down }, "Move"), (new[] { Buttons.A }, "Select"))</c>.
     /// Returns the width used: 0 on a screen used with the fingers (<see cref="UiPainter.Touching"/>), where nothing is drawn.

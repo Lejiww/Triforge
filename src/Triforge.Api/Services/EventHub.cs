@@ -99,10 +99,23 @@ public sealed partial class EventHub
         /// </summary>
         public GameEvent<MapOpeningArgs> MapOpening { get; } = new("World.MapOpening");
         /// <summary>
+        /// Raised at once when a whirlpool is about to swallow Link: set <see cref="WhirlpoolArgs.Cancel"/> to keep it
+        /// from taking him (it asks again once he has left it and come back); <see cref="GameMap.TakeWhirlpool"/> then
+        /// takes him where the mod wants.
+        /// </summary>
+        public GameEvent<WhirlpoolArgs> WhirlpoolEntering { get; } = new("World.WhirlpoolEntering");
+        /// <summary>
+        /// Raised at once when Link reads a sign outdoors, before its text shows: set <see cref="SignArgs.Message"/> to
+        /// have another read (an area has one message for all its signs; a large one tells which quarter Link is in).
+        /// </summary>
+        public GameEvent<SignArgs> SignReading { get; } = new("World.SignReading");
+        /// <summary>
         /// Raised at once when Link breaks the overworld's ground: cuts grass or a bush, lifts a bush or a
         /// rock (to gather something there, for instance).
         /// </summary>
         public GameEvent<TerrainArgs> TerrainBroken { get; } = new("World.TerrainBroken");
+        /// <summary>Raised at once when Link's shovel turns the earth over (a stone or a floor: nothing): where.</summary>
+        public GameEvent<DigArgs> GroundDug { get; } = new("World.GroundDug");
 
         /// <summary>
         /// Link has left a room for the overworld, the area loaded but not yet shown (before the game turns him into
@@ -183,6 +196,22 @@ public sealed partial class EventHub
         /// already using one): set <see cref="ItemUsingArgs.Cancel"/> and the game does not see Y this frame.
         /// </summary>
         public GameEvent<ItemUsingArgs> ItemUsing { get; } = new("Player.ItemUsing");
+        /// <summary>Raised at once when Link uses, on Y, a bottle holding something a mod put in it (<see cref="Bottle.Hold"/>).</summary>
+        public GameEvent<BottleUsingArgs> BottleUsing { get; } = new("Player.BottleUsing");
+        /// <summary>
+        /// Raised at once as Link comes back from a pit he fell in, about to lose a heart (<see cref="Damaging"/> is
+        /// not raised for it): change <see cref="FallArgs.Amount"/>.
+        /// </summary>
+        public GameEvent<FallArgs> FallHurting { get; } = new("Player.FallHurting");
+        /// <summary>
+        /// Raised at once as the fairy of a bottle is about to bring Link, dead, back to life: with
+        /// <see cref="RevivingArgs.Cancel"/> she stays in it, and the next bottle's fairy is asked, if any.
+        /// </summary>
+        public GameEvent<RevivingArgs> Reviving { get; } = new("Player.Reviving");
+        /// <summary>Raised at once when Link's shield stops a projectile (an arrow, a fireball, a beam...): it.</summary>
+        public GameEvent<SpriteArgs> ShieldStopped { get; } = new("Player.ShieldStopped");
+        /// <summary>Raised at once when Link running (the Pegasus Boots) runs into something and is thrown back.</summary>
+        public GameEvent<FrameArgs> Bonked { get; } = new("Player.Bonked");
         /// <summary>Link turned into a bunny (the Dark World without the Moon Pearl) or back.</summary>
         public GameEvent<BunnyArgs> BunnyChanged { get; } = new("Player.BunnyChanged");
     }
@@ -326,6 +355,9 @@ public sealed class DamageArgs
     /// <summary>The sprite being hurt (Game.Events.Sprites.Damaging), null for Link.</summary>
     public Sprite Sprite { get; internal set; }
 
+    /// <summary>The sprite that hurts Link (Game.Events.Player.Damaging), null when it is none (spikes, a trail of fire...).</summary>
+    public Sprite Attacker { get; internal set; }
+
     /// <summary>How much it loses (health units); change it.</summary>
     public int Amount { get; set; }
 
@@ -334,22 +366,25 @@ public sealed class DamageArgs
 
     /// <summary>
     /// What hit is not known: the sprite's touch on Link, a mod's Hurt. Else <see cref="BySword"/>,
-    /// <see cref="ByHammer"/> or <see cref="Weapon"/> says what.
+    /// <see cref="ByHammer"/>, <see cref="ByThrown"/> or <see cref="Weapon"/> says what.
     /// </summary>
     public bool IsUnknownSource => DamageClass < 0;
 
-    // What hit the sprite, as the game classes it: 1-5 the sword by its level and the spin (3 also the hammer), the
+    // What hit the sprite, as the game classes it: 1-5 the sword by its level and the spin (3 also the hammer; 1 and 3 also what is thrown), the
     // others as Weapon; -1 unknown.
     internal int DamageClass { get; set; } = -1;
 
-    /// <summary>The weapon that hit it (not the sword nor the hammer: <see cref="BySword"/>, <see cref="ByHammer"/>), or null.</summary>
+    /// <summary>The weapon that hit it (not the sword, the hammer nor a thrown thing: <see cref="BySword"/>, <see cref="ByHammer"/>, <see cref="ByThrown"/>), or null.</summary>
     public Weapon? Weapon => DamageClass is 0 or >= 6 ? (Weapon)DamageClass : null;
 
     /// <summary>The sword hit it (a slash, a beam, a spin).</summary>
-    public bool BySword => DamageClass is >= 1 and <= 5 && !ByHammer;
+    public bool BySword => DamageClass is >= 1 and <= 5 && !ByHammer && !ByThrown;
 
     /// <summary>The hammer hit it.</summary>
     public bool ByHammer { get; internal set; }
+
+    /// <summary>Something thrown hit it: a pot, a bush, a stone, a stunned enemy.</summary>
+    public bool ByThrown { get; internal set; }
 }
 
 /// <summary>An item Link received (<see cref="EventHub.PlayerEvents.ItemReceived"/>) and where it came from.</summary>
@@ -451,6 +486,30 @@ public enum Terrain { Grass = 1, Bush = 2, DarkBush = 3, Rock = 4, BigRock = 6 }
 /// <param name="X">Where, x (world pixels).</param>
 /// <param name="Y">Where, y.</param>
 public readonly record struct TerrainArgs(Terrain Kind, int X, int Y);
+
+/// <summary>A sign read (<see cref="EventHub.WorldEvents.SignReading"/>).</summary>
+public sealed class SignArgs
+{
+    internal SignArgs(Area area, bool south, bool east) => (Area, South, East) = (area, south, east);
+
+    public Area Area { get; }
+    /// <summary>In a large area, Link is in its lower half.</summary>
+    public bool South { get; }
+    /// <summary>In a large area, Link is in its right half.</summary>
+    public bool East { get; }
+    /// <summary>What is read.</summary>
+    public Message Message
+    {
+        get => _message;
+        set => _message = value ?? throw new System.ArgumentNullException(nameof(value));
+    }
+    private Message _message;
+}
+
+/// <summary>The earth dug (<see cref="EventHub.WorldEvents.GroundDug"/>) and where (world pixels).</summary>
+/// <param name="X">Where, x (world pixels).</param>
+/// <param name="Y">Where, y.</param>
+public readonly record struct DigArgs(int X, int Y);
 
 /// <summary>Link at an overworld door: <see cref="EventHub.WorldEvents.EntranceEntering"/>.</summary>
 public sealed class EntranceArgs
@@ -563,6 +622,11 @@ public sealed class ItemGivingArgs
     /// gives it (its effect, its text). Null: the game's look.
     /// </summary>
     public ModImage Picture { get; set; }
+    /// <summary>
+    /// <see cref="Picture"/> alone: Link holds it up with the fanfare, nothing of the game's is given and no text comes
+    /// (the mod gives what it stands for). Without a picture: the game's item all the same.
+    /// </summary>
+    public bool GivesNothing { get; set; }
     /// <summary>The frame of <see cref="Picture"/> held up.</summary>
     public int PictureFrame { get; set; }
     /// <summary>The picture drawn in HD at the game item's size (16 game pixels high, its width in

@@ -93,9 +93,14 @@ public interface IModItemHost
 /// <summary>Port: a mod's ware in a shop (GameHost.ShopWare, Api.Shops).</summary>
 public interface IShopWare
 {
-    int Price { get; }
-    /// <summary>Whether Link may buy it now (else the shop's beep).</summary>
+    /// <summary>Whether Link may buy it now (else the shop's beep, and <see cref="Refusal"/>).</summary>
     bool CanBuy();
+    /// <summary>The message told when he may not (-1: none).</summary>
+    int Refusal { get; }
+    /// <summary>What it costs taken from Link; false (nothing taken): he has not enough of it.</summary>
+    bool Pay();
+    /// <summary>Still there once bought (else its place is empty until Link comes back).</summary>
+    bool Stays { get; }
     /// <summary>Paid: what Link gets.</summary>
     void Bought();
     /// <summary>Drawn each frame at the item's place on the screen (its top left, as the game's item).</summary>

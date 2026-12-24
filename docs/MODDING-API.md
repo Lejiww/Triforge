@@ -1,9 +1,9 @@
-# Triforge modding API reference (ModApi 14.0)
+# Triforge modding API reference (ModApi 14.1)
 
 Every public type and member, with its signature and its comment, generated from the libraries: `docs/api/`
 (`dotnet run --project tools/ApiReference` after a build). This file: the API explained, with examples.
 
-ModApi 14.0: the API's version is the library's own and is checked (a mod's library records the one it was built
+ModApi 14.1: the API's version is the library's own and is checked (a mod's library records the one it was built
 with; another major version, or a newer minor one, is refused when the package is installed and when the mod loads);
 a package goes through the API alone; room content by named constructors (`FromStored` for the game's bytes),
 `RoomDefinition` in properties with `CopyLookFrom`; a mod world's areas as `WorldCell`; named event commands
@@ -296,6 +296,8 @@ A throwing handler is logged once and skipped.
 | `Game.Events.Sprites.Damaging` | `DamageArgs` (`Sprite`, `Amount` settable, `Cancel`, `Weapon`, `BySword`, `ByHammer`, `IsUnknownSource`) | at once, before any sprite (game's or mod's) loses health |
 | `Game.Events.Program.Launched` / `Quitting` | `FrameArgs` | 8.8: every mod loaded, before the first frame and the startup screens (once) / the game closing (write what the mod keeps) |
 | `Game.Events.Program.Paused` / `Resumed` | `FrameArgs` | 8.8: the game paused under a menu (pause menu, options, a pausing mod screen) / runs again |
+| `Game.Events.Program.WhilePaused` | `FrameArgs` | 14.3: each frame of the program while the game is paused (a connection that must go on) |
+| `Game.Events.Program.FileGiven` | `FileGivenArgs` (`Name`, `Bytes`, `Kind`, `Handled` settable) | 14.3: a file the player opened with Triforge or dropped on the window, of a kind `Mod.Opens` names |
 | `Game.Events.Title.Starting` | `CancelArgs` (`Cancel` settable, `Frame`) | 8.8: the intro starts (game started, reset), after its first frame; `Cancel` skips it: the file select as soon as the game is set up |
 | `Game.Events.Title.Shown` | `FrameArgs` | 8.8: the title is all there and waits (logo up, Start taken) |
 | `Game.Events.Title.AttractStarting` | `CancelArgs` | 8.8: at once, the title's wait ran out: `Cancel` keeps the title another while (asked again) |

@@ -176,9 +176,14 @@ internal static class InputBindings
         return any;
     }
 
+    /// <summary>The input a test run holds now (TF_PRESS), none otherwise.</summary>
+    public static InputBinding Injected { get; set; }
+
     /// <summary>One input held now (a key, or on any connected controller).</summary>
     public static bool IsBindingHeld(InputBinding b, KeyboardState kb)
     {
+        if (!Injected.IsNone && b.Equals(Injected))
+            return true;
         if (!WindowActive)
             return false;
         switch (b.Kind)

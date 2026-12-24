@@ -160,11 +160,42 @@ public sealed class Bottle
     public BottleContent Content
     {
         get => (BottleContent)ItemRegistry.Instance.Bottle(Number);
-        set => GameFile.Instance.SetByte(0x35C + Number - 1, Math.Clamp((int)value, 0, 8));
+        set
+        {
+            if (value == BottleContent.Held) return;   // (by Hold only: which mod, and what, would be unknown)
+            GameFile.Instance.SetByte(0x35C + Number - 1, Math.Clamp((int)value, 0, 8));
+            Shown();
+        }
     }
 
+    // On Y, its picture follows at once (in the item menu, the menu redraws it).
+    private void Shown()
+    {
+        if (WorldRegistry.Instance.IsPlaying && hud_cur_item == (byte)ItemId.Bottle && link_item_bottle_index == Number)
+            Triforge.ZeldaGame.Hud.Hud_RefreshIcon();
+    }
+
+    /// <summary>
+    /// Puts something of the mod's in this empty bottle: the game leaves it alone (nothing else goes in), shows it
+    /// taken in the item menu under <paramref name="name"/> (two words of eight letters at most), and using it on Y
+    /// raises <see cref="EventHub.PlayerEvents.BottleUsing"/>. Kept with the game file; without the mod the bottle is
+    /// empty again. False when the bottle is not empty (or Link has no such bottle).
+    /// </summary>
+    /// <param name="mod">The mod.</param>
+    /// <param name="what">What it is, the mod's own word for it (<see cref="Holds"/>).</param>
+    /// <param name="name">Its name on the item menu.</param>
+    public bool Hold(ModContext mod, string what, string name)
+    {
+        if (!BottleHolds.Instance.Put(Number - 1, mod, what, name)) return false;
+        Shown();
+        return true;
+    }
+
+    /// <summary>What <paramref name="mod"/> put in it (<see cref="Hold"/>), or null.</summary>
+    public string Holds(ModContext mod) => BottleHolds.Instance.Of(Number - 1, mod);
+
     /// <summary>What it holds, as a name ("Red potion"...; "" with no bottle).</summary>
-    public string Name => ItemRegistry.BottleName(Content);
+    public string Name => Content == BottleContent.Held ? BottleHolds.Instance.NameOf(Number - 1) : ItemRegistry.BottleName(Content);
 
     /// <summary>Its picture of the item menu (16 x 16), as it holds now.</summary>
     public ModImage Icon => ItemRegistry.Instance.Icon(ItemId.Bottle, Number);

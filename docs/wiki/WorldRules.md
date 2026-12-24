@@ -16,15 +16,29 @@ Rules of the two worlds a mod may turn around. Off by default.
 | Member | What it does |
 |---|---|
 | `Func<bool?> AgahnimDoorLocked { get; set; }` | The castle's big doors of the tower (map16 0x169), asked each time Link walks into them: true keeps them shut, false opens them, null the game's (open until Agahnim is beaten). Null: the game's. |
+| `Func<bool, bool> BirdAfterAgahnim { get; set; }` | The bird comes for Link once Agahnim is beaten in Ganon's Tower: asked in his room, the game's answer given (as long as the pyramid's hole is not dug: a hole dug beforehand leaves Link there). |
+| `bool ChestGameLastWins { get; set; }` | The chest game's prize is in the last chest Link opens, and in no other, told by a riddle's sound (the game: a draw at each). |
+| `GameFaults Corrected { get; set; }` | The faults of the game put right while the mod runs: `Game.Rules.World.Corrected \|= GameFaults.KikiKeepsBomb`. |
+| `int? DigsForPrize { get; set; }` | The dig of a digging game that finds its prize, told by a riddle's sound; null: the game's (a draw, from the 25th on, without a word). |
+| `Func<FightDraw, int?> FightDraws { get; set; }` | The numbers (0-255) the bosses' fights draw: asked at each draw, null for the game's own; the same numbers in the same order make the same fight for everyone. |
 | `bool FloodgateStays { get; set; }` | The flute's travel no longer floods the floodgate's water back. |
 | `bool FollowerAnyDoor { get; set; }` | The frog and the smith follow Link through any door (the game: not into the caves of several doors). |
 | `bool Inverted { get; set; }` | The inverted world as z3randomizer plays it: Link's home is the dark world (the light one makes him a bunny without the Moon Pearl), the mirror takes him from the light world to the dark one and leaves its portal there, the flute's duck flies in the dark world (set free at the village's weathervane), no barrier at the castle, no hole on the pyramid (Agahnim 2's opens in the castle's court), no rocks the game puts by hand in the light world, Turtle Rock's pegs solved, the tower's seal broken at the castle's door. The mod gives the world its tables and tiles itself. |
+| `Func<bool, bool> LampLights { get; set; }` | A dark room shows the lamp's cone of light: asked as Link enters it and as a torch goes out, the game's answer given (with the lamp; a torch that goes out always leaves it). |
+| `Func<bool, bool> MantleMoves { get; set; }` | The mantle behind the castle's throne gives way to Link's push: asked as he pushes, the game's answer given (Zelda with him, and the lamp). |
+| `bool MenuAfterBoss { get; set; }` | The menu opens again once a boss's heart is taken, before its dungeon's prize falls. |
 | `IReadOnlyCollection<(int, int)> MirrorBlocks { get; }` | The tiles blocked by [WorldRules.BlockMirror](WorldRules). |
 | `Func<int, int, bool> MirrorBonk { get; set; }` | Places (world pixels) where Link arriving by the mirror bonks back to where he came from, besides the game's walls. Null: none. |
 | `Medallion MiseryMireMedallion { get; set; }` | The medallion that opens Misery Mire (the game's: Ether). |
+| `bool NoFlashes { get; set; }` | The screen never flashes: no lightning (the rain, the Dark World's mountain, the Ether medallion, Vitreous...), no blinking colors of a Link shocked nor of Agahnim's second room, Ganon's Tower opened without its glow. What is only seen in a flash (the invisible floors) still shows. |
+| `bool PondsTakeOnlyBottles { get; set; }` | The wishing ponds' fairy only takes Link's empty bottles, the first one, without a question. |
 | `bool PowderAnyTime { get; set; }` | The potion shop's powder is there without Link leaving the area first. |
+| `Func<bool?> SmithsGive { get; set; }` | The smiths keep no sword: asked when Link says yes, true and they give at once what he pays them for, false and they have nothing left to give; null (or no function): the game's. |
+| `Func<int, int> SpikeFloorDamage { get; set; }` | What a spiked floor takes from Link: the game's given (8, a heart), in eighths of a heart; null: the game's. |
 | `bool TowerSealBroken { get; }` | The tower's seal is broken (event 0x43's overlay). |
 | `Medallion TurtleRockMedallion { get; set; }` | The medallion that opens Turtle Rock (the game's: Quake). |
+| `bool UncleHasShield { get; set; }` | Link's uncle is drawn with his shield. |
+| `bool UncleHasSword { get; set; }` | Link's uncle is drawn with his sword. |
 
 **Methods**
 
@@ -34,7 +48,8 @@ Rules of the two worlds a mod may turn around. Off by default.
 | `void BreakTowerSeal()` | Starts the tower's seal breaking (the crystals' cutscene), if the crystals allow and it is not open yet. |
 | `void ClearMirrorBlocks()` | Every tile blocked by [WorldRules.BlockMirror](WorldRules) open again. |
 | `bool IsBunnyWorld(bool dark)` | Whether a world (dark: true) makes Link a bunny without the Moon Pearl. |
+| `bool LinkOnMedallionSign(AreaId area)` | Link stands on the sign before Misery Mire (or Turtle Rock), where its medallion opens it. |
 | `void ResetMedallions()` | The game's medallions back for both. |
 | `void UnblockMirror(int tileX, int tileY)` | A tile blocked by [WorldRules.BlockMirror](WorldRules) open to the mirror again. |
 
-**Types used here:** [Medallion](Medallion)
+**Types used here:** [AreaId](AreaId), [FightDraw](FightDraw), [GameFaults](GameFaults), [Medallion](Medallion)
