@@ -47,9 +47,10 @@ public static class WorldMapArt
     /// <summary>The Dark World's map is shown.</summary>
     public static bool DarkWorld { get; private set; }
 
-    /// <summary>The world map is on the screen (module 0x0E, the messaging module: submodule 7 the X map, 0x0A the flute's).</summary>
+    /// <summary>The world map is on the screen (module 0x0E, the messaging module: submodule 7 the X map, 0x0A the flute's).
+    /// Not while the game fades the place Link is in, unless the zoom covers that.</summary>
     public static bool Showing =>
-        GameHost.PortAdditions && Ram.main_module_index == 0x0e && (Ram.submodule_index == 7 || Ram.submodule_index == 0x0a);
+        GameHost.PortAdditions && (ZeldaRtl.XMapShown || ZeldaRtl.FluteMapShown || Ram.main_module_index == 0x0e && WorldMapZoom.Covers);
 
     /// <summary>
     /// The PPU's render flags for this picture: on the world map, drawn at 4x for Original HD and Real world (the line

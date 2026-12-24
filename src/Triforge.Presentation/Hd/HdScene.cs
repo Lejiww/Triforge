@@ -45,7 +45,7 @@ internal static class HdScene
     public static bool Spotlight => W12SEL_copy == 0x33 && TMW_copy != 0;
 
     // (the world map's screen: not the overworld's picture)
-    private static bool OnMapScreen => main_module_index == 14 && submodule_index == 7 || ZeldaRtl.FluteMapShown;
+    private static bool OnMapScreen => ZeldaRtl.XMapShown || ZeldaRtl.FluteMapShown;
 
     /// <summary>A dark room is being played (the game would draw its lantern cone).</summary>
     public static bool InDarkRoom()
