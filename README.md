@@ -15,13 +15,15 @@
 
 ---
 
-> [!IMPORTANT]
-> **Triforge is a fan-made project. It has nothing to do with Nintendo**: it is not made, approved, sponsored or supported by
-> Nintendo, nor linked to it in any way.
+> [!CAUTION]
+> ## Fan-made. Nothing to do with Nintendo. No copyrighted content.
+> **Triforge is made by fans, for free.** It is not made, approved, sponsored or supported by Nintendo, nor linked to it in any way.
 >
-> **No file and no asset of the game is here**: no ROM, no graphics, no music, no sound, no map, no text, neither in this
-> repository nor in the files to download. Without your own copy of the game, Triforge plays nothing. Do not ask for a ROM
-> here, and do not post one: such messages are deleted. See [Legal](#legal).
+> **No file and no asset of the game can be found here**: no ROM, no graphics, no music, no sound, no map, no text, neither in
+> this repository nor in the files to download. **You need your own copy of the game**: without it, Triforge plays nothing.
+>
+> **Never ask for a ROM here, and never post one**, nor a link to one: such messages are deleted. No copyrighted content is
+> accepted in a contribution or in a mod either. See [Legal](#legal) and [Contributing](CONTRIBUTING.md).
 
 Triforge is a port of the game's code to C#, not an emulator: the game runs as a program of its own, and around it
 Triforge adds a launcher, mods, a game editor and network play for the mods.

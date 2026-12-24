@@ -204,8 +204,8 @@ class Site:
     <span>© {YEAR} <a href="{PROFILE_URL}">{PUBLISHER}</a></span>
     <a href="{root}docs/index.html">Documentation</a>
     <a href="{REPO_URL}">GitHub</a>
-    <a href="{REPO_URL}/blob/master/LICENSE">MIT License</a>
-    <a href="{REPO_URL}/blob/master/THIRD-PARTY-NOTICES.txt">Third-party notices</a>
+    <a href="{REPO_URL}/blob/main/LICENSE">MIT License</a>
+    <a href="{REPO_URL}/blob/main/THIRD-PARTY-NOTICES.txt">Third-party notices</a>
     <a href="{ISSUES_URL}">Report a problem</a>
   </nav>
   <p>Triforge {escape(self.game_version)}, modding API {escape(self.api_version)}. Triforge is not affiliated with Nintendo and holds nothing of the original game: no ROM, no data made from one. Players give their own ROM, and the launcher makes the game's data from it on their computer.</p>

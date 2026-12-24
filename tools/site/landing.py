@@ -12,25 +12,25 @@ def build(site: Site, playable: list[str]):
 <section class="hero">
   <img src="img/logo.webp" width="900" height="298" alt="Triforge, adventure engine">
   <h1>A Link to the Past, from your own copy of the game, open to mods and to adventures of your own.</h1>
-  <p>Triforge is a port of the game's code to the PC, not an emulator. Around the game it adds a launcher with profiles, mods written in C#, a game editor that needs no code, and play over the network. Free, under the MIT License, for Windows, Linux and macOS.</p>
+  <p>Triforge is a port of the game's code to the PC, not an emulator. Around the game it adds a launcher with profiles, mods written in C#, a game editor that needs no code, and play over the network. Free, under the MIT License, for Windows, Linux, macOS and Android.</p>
   <div class="btns">
     <a class="btn btn--main" href="{RELEASES_URL}">Download Triforge {escape(site.game_version)}</a>
     <a class="btn btn--ghost" href="docs/index.html">Read the documentation</a>
   </div>
-  <p class="hero__note">You need your own ROM of the game. Triforge holds nothing of the original game. <a href="#your-rom">How that works</a></p>
+  <p class="hero__note">A fan-made project, with no link to Nintendo. You need your own ROM of the game: Triforge holds no file and no asset of it. <a href="#your-rom">How that works</a></p>
 </section>
 
 <section class="band" aria-labelledby="what">
   <div class="wrap">
     <h2 id="what">What Triforge adds</h2>
-    <p>With no mod, the game stays the original, frame for frame. Everything below is added around it, and each part has its guide.</p>
+    <p>With no mod, the game plays as the original does. Everything below is added around it, and each part has its guide.</p>
     <ul class="cards">
       <li><a class="card" href="play/profiles.html"><h3>A launcher with profiles</h3><p>A profile is a separate way of playing: its own mods, saves, settings and backups. The launcher keeps a copy of the saves before each game.</p></a></li>
       <li><a class="card" href="play/installing-mods.html"><h3>Mods</h3><p>A mod is one <code>.tfmod</code> file, added in the launcher and installed into the profiles you choose. No mod comes with Triforge.</p></a></li>
       <li><a class="card" href="create/index.html"><h3>The GD Editor</h3><p>Change the game itself, or start from an empty map: maps in three layers, events with commands, the game's database, a test in one key. No code.</p></a></li>
       <li><a class="card" href="mod/index.html"><h3>A modding API in C#</h3><p>One entry point, <code>Game</code>, with Link, the enemies, the rooms, the texts, the graphics and the sound as objects: {types} types, each with its page.</p></a></li>
-      <li><a class="card" href="play/playing-online.html"><h3>Play over the network</h3><p>One player hosts, or a dedicated server runs alone; the menus to host and join come with the Multiplayer mod. Every player has the same mods at the same versions; the server never sends a file.</p></a></li>
-      <li><a class="card" href="play/game-options.html"><h3>Options, all off at first</h3><p>The game starts as the Super Nintendo plays it. Wider picture, HD water and light, quality-of-life choices: each is an option, each says what the original game does.</p></a></li>
+      <li><a class="card" href="play/playing-online.html"><h3>Play over the network</h3><p>One player hosts, or a dedicated server runs alone; what is played together comes from a mod. Today that is the Randomizer, a beta; the Multiplayer mod is not released yet. Every player has the same mods at the same versions; the server never sends a file.</p></a></li>
+      <li><a class="card" href="play/game-options.html"><h3>Options</h3><p>Wider picture, smooth motion, HD water and light, quality-of-life choices: each is an option you turn on or off, for each profile or each game file.</p></a></li>
     </ul>
   </div>
 </section>
@@ -91,8 +91,8 @@ def build(site: Site, playable: list[str]):
 <section class="band" aria-labelledby="open">
   <div class="wrap">
     <h2 id="open">Open source</h2>
-    <p>Triforge's own code is under the <a href="{REPO_URL}/blob/master/LICENSE">MIT License</a>. It is a port of <a href="https://github.com/snesrev/zelda3">zelda3</a>, a reimplementation of the game in C, also under the MIT License; the notices of the work Triforge is built on are in <a href="{REPO_URL}/blob/master/THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</p>
-    <p>The source, the releases and the place to report a problem are on <a href="{REPO_URL}">GitHub</a>. Triforge is not affiliated with Nintendo.</p>
+    <p>Triforge's own code is under the <a href="{REPO_URL}/blob/main/LICENSE">MIT License</a>. It is a port of <a href="https://github.com/snesrev/zelda3">zelda3</a>, a reimplementation of the game in C, also under the MIT License; the notices of the work Triforge is built on are in <a href="{REPO_URL}/blob/main/THIRD-PARTY-NOTICES.txt">THIRD-PARTY-NOTICES.txt</a>.</p>
+    <p>The source, the releases and the place to report a problem are on <a href="{REPO_URL}">GitHub</a>. Triforge is made by fans: it is not made, approved, sponsored or supported by Nintendo.</p>
   </div>
 </section>
 </main>

@@ -99,6 +99,12 @@ the file if it is not the one the catalogue names, then installs it.
 
 ## Publishing to the catalogue
 
+> **Warning:** **No copyrighted content is accepted.** No ROM, nothing taken out of the game or of another game, no commercial
+> music, no file you have no right to share, even changed. A package that holds any is refused, and a mod found to hold any is
+> taken out of the catalogue. Work by others is accepted only under a license that allows it, with its author, source and license in a
+> `CREDITS.txt` of the package. The full list is in the catalogue's
+> [CONTRIBUTING.md](https://github.com/Lejiww/Triforge-mods/blob/main/CONTRIBUTING.md).
+
 You need a GitHub account, nothing else.
 
 ### 1. Make the `.tfmod`
@@ -139,7 +145,7 @@ The check runs by itself on the pull request and says what it refuses:
 | The package | A `.tfmod` made by Publish: every file its `mod.json` lists is in it with the SHA-256 it gives, and no other; 95 MB at most. |
 | What it says of itself | An id, a version, an API, a name, an author, a description and a license; `https` website. |
 | Its pictures | In the package, PNG, JPEG, WebP or GIF, 4 MB each at most. |
-| The game | No ROM and nothing taken out of the game in it. |
+| The game | No ROM and no game data in it, whatever their names. The rest is looked at before the merge. |
 | The id | Well formed, not reserved, and yours (or new). |
 | The version | Not published yet. |
 
