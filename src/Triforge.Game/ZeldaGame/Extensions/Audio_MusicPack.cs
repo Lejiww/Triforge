@@ -7,7 +7,7 @@ namespace Triforge.ZeldaGame;
 /// Port (modding): the music pack a mod chooses (Api.Sound.UseMusicPack), played by a player of its own that
 /// works like the game's MSU player: the game's track requests start the pack's file of that track (else the game's
 /// own music plays), 0xF1-0xF3 fade its volume, the tracks the game plays once (fanfares) play once, the overworld
-/// track resumes where it was, and an MSU Deluxe pack (tracks 35 and up) gets its per-area / per-dungeon tracks. Any
+/// track resumes where it was, and an MSU Deluxe pack (it has tracks past 61) gets its per-area / per-dungeon tracks. Any
 /// format of Music.MusicSource (.pcm .opuz .ogg .opus .mp3 .wav .flac), any rate: resampled to the output, streamed.
 /// A mod may choose how one track gives way to the next (SetPackTransition): a cut as the game does, or a fade.
 /// Without a mod's pack nothing here runs (the game's MSU player is as zelda3.ini set it).
@@ -44,6 +44,9 @@ public static partial class Audio
 
     private static Func<int, string> s_packTrack;   // track -> file (null: the game's music for it)
     private static bool s_packDeluxe;
+    // The randomizer's extended packs go up to 61, with other numbers for the same places (43: the Tower of Hera there, Kakariko
+    // in a Deluxe pack); some others have a 35. Only an MSU Deluxe pack goes further (62: its houses).
+    private const int kFirstDeluxeOnlyTrack = 62;
     private static readonly MsuPlayer s_deluxeRemap = new() { enabled = kMsuEnabled_MsuDeluxe };   // for RemapMsuDeluxeTrack
 
     private static PackVoice s_pack;                 // the track playing
@@ -77,7 +80,7 @@ public static partial class Audio
     {
         bool deluxe = false;
         if (trackFile != null)
-            for (int t = 35; t < 0xf0 && !deluxe; t++)
+            for (int t = kFirstDeluxeOnlyTrack; t < 0xf0 && !deluxe; t++)
                 deluxe = trackFile(t) != null;
         ZeldaApuLock();
         StopPack(fade: true);
