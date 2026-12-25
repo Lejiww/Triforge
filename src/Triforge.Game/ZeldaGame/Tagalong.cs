@@ -214,7 +214,10 @@ public static partial class Tagalong
         int j = Util.FindInByteArray(kTagalong_Tab0, follower_indicator, 3);
         if (j >= 0 && submodule_index == 0 && !(j == 2 && (overworld_screen_index & 0x40) != 0) && Sign16((ushort)(--word_7E02CD)))
         {
-            if (!Follower_ValidateMessageFreedom())
+            // port: the words also wait while a door's circle closes or opens (modules 15 and 16, or 15 just set by the door
+            // Link took): shown there, the text leaves that module as the one to go on with, and the circle starts again
+            // for ever (the original's fault). They come once Link plays again, in a room (7) or outside (9, 11).
+            if (!Follower_ValidateMessageFreedom() || GameHost.PortAdditions && main_module_index is not (7 or 9 or 11))
             {
                 word_7E02CD = 0;
             }
