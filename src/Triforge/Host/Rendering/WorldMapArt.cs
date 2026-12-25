@@ -29,7 +29,9 @@ public static class WorldMapArt
     public const int TextureSize = WorldMapCoast.TextureSize;
     private static readonly Texture2D[] s_textures = new Texture2D[2], s_shores = new Texture2D[2];
     private static readonly bool[] s_failed = new bool[2];
-    private static readonly int[] s_builtVersion = { -1, -1 };   // the mods' tiles the texture was made with (OverworldMap.TilesVersion)
+    // (kept with the textures themselves: put back alone after an options' preview made the map, the same texture was taken
+    // again as the spare one, filled, then disposed as the old one: a black map until the game was restarted)
+    [KeptThrough] private static readonly int[] s_builtVersion = { -1, -1 };   // the mods' tiles the texture was made with (OverworldMap.TilesVersion)
 
     /// <summary>The world's texture for this picture (null: the game draws its own map).</summary>
     public static Texture2D Texture { get; private set; }
@@ -128,7 +130,7 @@ public static class WorldMapArt
 
     // A map's texture (some hundred megabytes with its smaller sizes: the driver takes a tenth of a second to make room
     // for it): the first one made while the game loads, the other as its world's map begins, behind the change of world.
-    private static Texture2D s_spare;
+    [KeptThrough] private static Texture2D s_spare;
 
     public static void Reserve(GraphicsDevice gd) => s_spare ??= NewTexture(gd);
 
