@@ -61,6 +61,7 @@ public static partial class Sprite
             Oam_AllocateFromRegionA(sprsize);
         }
         kGarnish_Funcs[garnish_type[k] - 1](k);
+        OamOverflow.End();   // port
     }
 
     private static readonly byte[] kGarnishSparkle_Char = { 0x83, 0xc7, 0x80, 0xb7 };

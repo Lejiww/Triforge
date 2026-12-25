@@ -263,7 +263,9 @@ public static partial class Ancilla
             if (Ram.ancilla_type[i] != 0)
             {
                 OamOwners.Begin();   // port: which object writes each OAM entry (motion smoothing)
+                OamOverflow.Begin(17 + i);   // port
                 Ancilla_ExecuteOne(Ram.ancilla_type[i], i);
+                OamOverflow.End();   // port
                 OamOwners.End(17 + i);   // port
             }
         }

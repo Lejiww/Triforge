@@ -517,10 +517,8 @@ public static partial class ZeldaRtl
     {  // 80841e
         for (int i = 0; i < 128; i++)
             g_ram[0x800 + i * 4 + 1] = 0xf0;  // oam_buf[i].y
-        ExtSpriteSlots.Oam.Clear();   // port: the extended OAM is rebuilt every frame too
-        ExtSpriteSlots.OamBank.Clear();
-        ExtSpriteSlots.OamTrueX.Clear();
-        ExtSpriteSlots.OamSlot.Clear();
+        ExtSpriteSlots.ClearOam();   // port: the extended OAM is rebuilt every frame too
+        OamOverflow.Clear();   // port
         Sprite.ClearOamBanks();   // port: the entries' graphics banks go with them
     }
 

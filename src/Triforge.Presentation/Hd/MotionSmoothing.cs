@@ -118,7 +118,11 @@ internal static class MotionSmoothing
         // which object wrote each piece (asked from the game while smoothing; an old frame's owners are no guide)
         OamOwners.Track = Enabled;
         bool ran = OamOwners.Stamp != s_ownerStamp;   // (the objects run this frame)
-        if (ran) Array.Copy(OamOwners.Of, s_cur.Owner, 128);
+        if (ran)
+        {
+            Array.Copy(OamOwners.Of, s_cur.Owner, 128);
+            OamOverflow.ShownOwners(s_cur.Owner);   // (the picture's, where it is not the RAM's)
+        }
         else Array.Clear(s_cur.Owner);
         s_ownerStamp = OamOwners.Stamp;
         s_cur.Bg1X = Ram.BG1HOFS_copy2; s_cur.Bg1Y = Ram.BG1VOFS_copy2;
@@ -269,7 +273,8 @@ internal static class MotionSmoothing
             int y = (int)(entry >> 8 & 0xff);
             if (y >= 0xe0 && y < 0xf8) continue;   // hidden
             int x = wide && ppu.extOamTrueX[i] != short.MinValue ? ppu.extOamTrueX[i] : Triforge.ZeldaGame.Oam.ShownX(-1, (int)(entry & 0xff) | (high & 1) << 8);
-            int obj = slots && ExtSpriteSlots.OamSlot[i] >= 0 ? SpriteObject(ExtSpriteSlots.OamSlot[i]) : -1;
+            int slot = slots ? ExtSpriteSlots.OamSlot[i] : -1;
+            int obj = slot >= 0 ? SpriteObject(slot) : slot < -1 ? -2 - slot : -1;
             bool moves = obj >= 0 && odx[obj] != int.MinValue;
             x += camX - vcamX + (moves ? odx[obj] : 0);
             y += camY - vcamY + (moves ? ody[obj] : 0);
