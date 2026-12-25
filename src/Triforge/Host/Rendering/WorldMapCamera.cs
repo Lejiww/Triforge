@@ -39,6 +39,9 @@ public static class WorldMapCamera
     public static bool Active =>
         WorldMapArt.Texture != null && Ram.submodule_index == 7 && Ram.overworld_map_state is 4 or 5 && WorldMapZoom.Settled;
 
+    /// <summary>The view is the camera's (the X map, from its fade in on; never the flute's), kept over the world.</summary>
+    public static bool Follows => WorldMapArt.Texture != null && Ram.submodule_index == 7 && Ram.overworld_map_state >= 3;
+
     // The X map shows, from its fade in to its fade out: the game never sees L, R and the d-pad then (its own zoom and
     // scrolling would fight the view's).
     private static bool Shown => WorldMapArt.Texture != null && Ram.main_module_index == 0x0e && Ram.submodule_index == 7
@@ -96,7 +99,7 @@ public static class WorldMapCamera
     public static void Update(float dt)
     {
         dt = Math.Clamp(dt, 0f, 0.1f);
-        if (WorldMapArt.Texture == null || Ram.submodule_index != 7 || Ram.overworld_map_state < 3)
+        if (!Follows)
         {
             s_zoom = s_zoomTo = s_fit = s_fitTo = 1f;   // a map closed: the next opens at the game's own view
             s_pan = s_panTo = s_keep = Vector2.Zero;
@@ -129,7 +132,7 @@ public static class WorldMapCamera
         s_zoom = MathF.Exp(MathHelper.Lerp(MathF.Log(s_zoom), MathF.Log(s_zoomTo), k));
         s_fit = MathF.Exp(MathHelper.Lerp(MathF.Log(s_fit), MathF.Log(WholeWorld ? s_fitTo : 1f), k));
         s_pan = Vector2.Lerp(s_pan, s_panTo, k);
-        s_keep = Vector2.Lerp(s_keep, Vector2.Zero, k);   // let go when not needed (Nudge holds it where it is)
+        s_keep = Vector2.Lerp(s_keep, Vector2.Zero, k);   // let go when not needed (Nudge takes it back to where it is needed, in this same picture)
         if (Math.Abs(s_zoom - s_zoomTo) < 0.0005f) s_zoom = s_zoomTo;
         if ((s_pan - s_panTo).LengthSquared() < 1e-10f) s_pan = s_panTo;
     }
@@ -137,7 +140,7 @@ public static class WorldMapCamera
     /// <summary>How much the game's whole world must be zoomed for it to fill the view (1 or more), each picture.</summary>
     public static void Fit(float zoom) => s_fitTo = Math.Max(1f, zoom);
 
-    /// <summary>Shifts the view at once, in parts of the game's picture, to keep it over the world: first taking back what
+    /// <summary>Shifts the view at once (before the picture is drawn), in parts of the game's picture, to keep it over the world: first taking back what
     /// the player moved it past there, the rest kept apart from the player's own shift (X brings back only the latter).</summary>
     public static void Nudge(Vector2 by)
     {
