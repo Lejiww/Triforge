@@ -768,6 +768,8 @@ public static class OpenWorld
 
         Overworld.Overworld_SetCameraBoundaries(overworld_area_is_big != 0 ? 1 : 0, to & 0x3f);
         SetCameraBounds();
+        // As the C's transition ends: the man whose sign Link took and Kiki go no further (no door opens with them)
+        Tagalong.Follower_Disable();
     }
 
     private static void TickMusic()
