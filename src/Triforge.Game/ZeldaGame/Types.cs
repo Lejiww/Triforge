@@ -562,6 +562,8 @@ public static class ExtSpriteSlots
     public static readonly System.Collections.Generic.List<(uint entry, byte high)> Oam = new();
     /// <summary>Each <see cref="Oam"/> entry's whole x on the screen (wide view, Oam.RecordTrueX), short.MinValue when not known.</summary>
     public static readonly System.Collections.Generic.List<short> OamTrueX = new();
+    /// <summary>Each <see cref="Oam"/> entry's sprite slot, -1 when another object's (motion smoothing).</summary>
+    public static readonly System.Collections.Generic.List<int> OamSlot = new();
     private static readonly byte[] s_oamSave = new byte[0x80], s_oamExtSave = new byte[0x20];
     // the whole x the game's own entries had noted, put back with them (the slot's entries are written over them)
     private static readonly short[] s_trueXSave = new short[0x20];
@@ -586,7 +588,7 @@ public static class ExtSpriteSlots
     }
 
     /// <summary>After the slot ran: its entries move to <see cref="Oam"/> and the buffer is put back.</summary>
-    public static void ExtOamEnd()
+    public static void ExtOamEnd(int slot = -1)
     {
         if (s_oamBytes == 0)
             return;
@@ -597,6 +599,7 @@ public static class ExtSpriteSlots
                 byte high = (byte)(Ram.g_ram[0xa20 + (i >> 2)] & 3);
                 Oam.Add((System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + i), high));
                 OamBank.Add(CurrentBank);
+                OamSlot.Add(slot);
                 int e = i >> 2, x9 = Ram.g_ram[0x800 + i] | (high & 1) << 8;
                 OamTrueX.Add(ppu != null && ppu.oamTrueXStamp[e] == ppu.oamStamp && (ppu.oamTrueX[e] & 0x1ff) == x9 ? ppu.oamTrueX[e] : short.MinValue);
             }

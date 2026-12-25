@@ -1023,7 +1023,7 @@ public static partial class Sprite
         {
             // Port: an extra slot's sprite draws into the extended OAM (see ExtSpriteSlots).
             Sprite_ExecuteSingleBody(k);
-            ExtSpriteSlots.ExtOamEnd();
+            ExtSpriteSlots.ExtOamEnd(k);
         }
         else
             Sprite_ExecuteSingleBody(k);
@@ -2621,6 +2621,7 @@ public static partial class Sprite
 
     public static bool Sprite_PrepOamCoordOrDoubleRet(int k, ref PrepOamCoordsRet ret)
     {
+        OamOwners.SpriteAt(k);   // port: where it is drawn (motion smoothing)
         sprite_pause[k] = 0;
         ushort x = (ushort)(cur_sprite_x - BG2HOFS_copy2);
         ushort y = (ushort)(cur_sprite_y - BG2VOFS_copy2);

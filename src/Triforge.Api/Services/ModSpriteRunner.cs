@@ -203,6 +203,7 @@ internal sealed partial class ModSpriteRunner
             return;
         }
         var s = ActorTable.At(k);
+        OamOwners.SpriteAt(k);   // where it is drawn (motion smoothing)
         try
         {
             if (DrawOverride?.Invoke(k) != true)

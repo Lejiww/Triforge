@@ -32,6 +32,26 @@ public static class OamOwners
     public static int FollowerX, FollowerY;
     public static bool FollowerDrawn;
 
+    /// <summary>Where each sprite was when it was drawn this frame (<see cref="SpriteDrawn"/>). Most of the game's
+    /// sprites are drawn first, then moved: the OAM shows them where they were before the frame's step.</summary>
+    public static readonly int[] SpriteX = new int[SpriteSlots], SpriteY = new int[SpriteSlots];
+    public static readonly bool[] SpriteDrawn = new bool[SpriteSlots];
+
+    /// <summary>The sprites' slots at most: the game's 16 and the extra ones (ExtSpriteSlots).</summary>
+    public const int SpriteSlots = 256;
+
+    // A sprite about to be drawn, from cur_sprite_x, y: its own place now, or (moved since they were read, or drawn
+    // a little beside: a ripple, a boss's part) the one it began the frame with (Clear).
+    internal static void SpriteAt(int k)
+    {
+        if (!Tracking || k >= SpriteSlots || SpriteDrawn[k])
+            return;
+        SpriteDrawn[k] = true;
+        int x = Sprite.Sprite_GetX(k), y = Sprite.Sprite_GetY(k);
+        if (Ram.cur_sprite_x == x && Ram.cur_sprite_y == y)
+            (SpriteX[k], SpriteY[k]) = (x, y);
+    }
+
     // The follower drawn at that place this frame.
     internal static void FollowerAt(int x, int y)
     {
@@ -49,6 +69,9 @@ public static class OamOwners
             return;
         System.Array.Clear(Of);
         FollowerDrawn = false;
+        System.Array.Clear(SpriteDrawn);
+        for (int k = 0; k < SpriteSlots && k <= ExtSpriteSlots.Last; k++)
+            (SpriteX[k], SpriteY[k]) = (Sprite.Sprite_GetX(k), Sprite.Sprite_GetY(k));
         Stamp++;
     }
 
