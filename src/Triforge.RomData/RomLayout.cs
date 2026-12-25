@@ -1293,7 +1293,7 @@ public sealed partial class RomLayout
         // the code's tables it holds its own way: its words in tiles (the HUD, the item menu, the file select), its colours
         CodeTables = new Raw[]
         {
-            new("kHudTilesOverlay", false, 0x8EFA00, 0x600),   // its HUD's own words, over the tiles it loads (HudTilesOverlaid)
+            new("kHudTilesOverlay", false, 0x8EFA00, 0x600),   // its HUD's own words, the text layer's tiles 0x200 and on (HudTilesOverlaid)
             new("kHudAbilityText", true, 0x8DF881, 80),
             new("kHudGlovesText", true, 0x8DF859, 20),
             new("kProgressIconPendantsBg", true, 0x8DE788, 90),

@@ -8,9 +8,10 @@
 # own ROM); the script stops if such a file is found.
 # What comes out: win-x64 and win-x86, a setup (Inno Setup 6, tools/release/setup.iss) and a portable zip; linux-x64,
 # a tar.gz; osx-x64 and osx-arm64, a tar.gz with Triforge.app in it (tools/release/macos); flatpak, the linux-x64 package as one file for any Linux (tools/release/flatpak.sh);
+# appimage, the same as one file to start, nothing to install (tools/release/appimage.sh);
 # android, an apk (src/Triforge.Android, for arm64 and x64), signed with the key given.
 # Usage: tools/package-release.sh <version> [rid...]
-#   default rids: win-x64 win-x86 linux-x64 flatpak osx-x64 osx-arm64 android
+#   default rids: win-x64 win-x86 linux-x64 flatpak appimage osx-x64 osx-arm64 android
 #   --android-key=FOLDER  the folder of the apk's signing key (default local/android-key: docs/dev/release.md)
 set -o pipefail
 R=$(cd "$(dirname "$0")/.." && pwd)
@@ -23,9 +24,11 @@ RIDS=""
 for a in "$@"; do
   case "$a" in --android-key=*) KEYS=${a#*=} ;; *) RIDS="$RIDS $a" ;; esac
 done
-RIDS=${RIDS:-win-x64 win-x86 linux-x64 flatpak osx-x64 osx-arm64 android}
+RIDS=${RIDS:-win-x64 win-x86 linux-x64 flatpak appimage osx-x64 osx-arm64 android}
 ANDROID=0
 [[ " $RIDS " == *" android "* ]] && { ANDROID=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^android$' | tr '\n' ' '); }
+APPIMAGE=0
+[[ " $RIDS " == *" appimage "* ]] && { APPIMAGE=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^appimage$' | tr '\n' ' '); [[ " $RIDS " == *" linux-x64 "* ]] || RIDS="$RIDS linux-x64"; }
 FLATPAK=0
 [[ " $RIDS " == *" flatpak "* ]] && { FLATPAK=1; RIDS=$(tr ' ' '\n' <<< "$RIDS" | grep -v '^flatpak$' | tr '\n' ' '); [[ " $RIDS " == *" linux-x64 "* ]] || RIDS="$RIDS linux-x64"; }
 # what the Windows packages need, looked for before the long work
@@ -145,6 +148,9 @@ PY
 if [ $FLATPAK = 1 ]; then
   bash tools/release/flatpak.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.flatpak" || { echo "flatpak: failed"; exit 1; }
 fi
+if [ $APPIMAGE = 1 ]; then
+  bash tools/release/appimage.sh "$OUT/stage/linux-x64/Triforge" "$V" "$OUT/Triforge-$V-linux-x64.AppImage" || { echo "appimage: failed"; exit 1; }
+fi
 
 # Windows' setups
 for rid in $RIDS; do
@@ -184,7 +190,7 @@ for rid in rids:
     sums.append(f'{h}  {os.path.basename(arc)}')
     print(f'{os.path.basename(arc)}: {os.path.getsize(arc) // (1 << 20)} MB')
 for f in sorted(os.listdir(out)):
-    if f.endswith(('.nupkg', '.apk', '.flatpak', '-setup.exe')):
+    if f.endswith(('.nupkg', '.apk', '.flatpak', '.AppImage', '-setup.exe')):
         sums.append(f"{hashlib.sha256(open(os.path.join(out, f), 'rb').read()).hexdigest()}  {f}")
         print(f'{f}: {os.path.getsize(os.path.join(out, f)) // 1024} KB')
 open(os.path.join(out, 'SHA256SUMS.txt'), 'w', newline='\n').write('\n'.join(sums) + '\n')

@@ -114,7 +114,6 @@ internal static class GameAchievements
         yield return M("ten_hearts", "Big-Hearted", "Reach ten hearts.", 10, () => link_health_capacity / 8);
         yield return M("twenty_hearts", "Heart of a Hero", "Reach twenty hearts.", 20, () => link_health_capacity / 8);
         yield return A("half_magic", "Half the Cost", "Halve the magic your items use.", () => link_magic_consumption >= 1);
-        yield return A("quarter_magic", "A Quarter of It", "Cut the magic your items use to a quarter.", () => link_magic_consumption >= 2);
         yield return A("upgrade", "Wishes Granted", "Throw enough rupees to a great fairy to carry more bombs or arrows.", () => link_bomb_upgrades != 0 || link_arrow_upgrades != 0);
         yield return M("max_bombs", "Demolition Expert", "Carry as many bombs as the fairies allow.", 7, () => link_bomb_upgrades);
         yield return M("max_arrows", "Full Quiver", "Carry as many arrows as the fairies allow.", 7, () => link_arrow_upgrades);

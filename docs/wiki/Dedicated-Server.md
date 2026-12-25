@@ -11,6 +11,7 @@ A dedicated server is the game running alone, with no window, no sound and no pl
 | Windows | `Triforge.Server.exe` in the Triforge folder |
 | The Linux archive | `Triforge.Server` in the Triforge folder |
 | The Linux Flatpak | `flatpak run --command=triforge-server io.github.lejiww.triforge` |
+| The Linux AppImage | It starts the launcher only: take the Linux archive for a server |
 | macOS | `/Applications/Triforge.app/Contents/Resources/Triforge/Triforge.Server` |
 
 - **The game data.** Triforge holds nothing of the original game; the server reads the game data from `Assets\zelda3_assets.dat` in the Triforge folder ([where it is on your system](Installing#where-your-files-are)) and stops at once when that file is missing:

@@ -2649,7 +2649,8 @@ public static partial class Sprite
             }
         }
         else if (((ushort)(x + ml + xl) >= (0x100 + ml + mr + xl + xr) || ((ushort)(y + 0x40 + yt) >= 0x170 + yt + yb && (sprite_flags4[k] & 0x20) == 0))
-            && !ViewReach.KeepsAlive(cur_sprite_x, cur_sprite_y))  // port: alive and active in Link's whole screen
+            && !ViewReach.KeepsAlive(cur_sprite_x, cur_sprite_y)  // port: alive and active in Link's whole screen
+            || ViewReach.FrozenBeside(cur_sprite_x, cur_sprite_y, (sprite_flags4[k] & 0x20) != 0))   // port: the room beside, as the C
         {
             sprite_pause[k]++;
             if ((sprite_defl_bits[k] & 0x80) == 0) Sprite_KillSelf(k);

@@ -27,7 +27,7 @@ SECTIONS = [
     },
     {
         "id": "create", "title": "Create", "home": "GD-Editor",
-        "lead": "Make your own adventure with the GD Editor: maps, events, the game's database. No code.",
+        "lead": "Make your own adventure with the GD Editor: maps, events, the game's database. No code. It is a pre-alpha version, a demo that is not finished at all.",
         "groups": [
             ("The GD Editor", ["GD-Editor-Maps", "GD-Editor-Events", "GD-Editor-Database",
                                "GD-Editor-Testing-and-Sharing", "GD-Editor-Keys"]),

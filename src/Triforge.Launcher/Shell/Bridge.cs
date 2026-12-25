@@ -20,6 +20,7 @@ internal sealed class Bridge
     private readonly ILauncherWindow _window;
     private IGameRun _game;
     private Profile _playing;
+    private News.Update _update;
 
     public Bridge(ILauncherWindow window) => _window = window;
 
@@ -258,7 +259,26 @@ internal sealed class Bridge
                 return State.Of(_playing, true);
             }
             case "news":
-                return News.Read();
+            {
+                var n = News.Read();
+                _update = n.Update;
+                return new { n.Items, n.Update, canUpdate = n.Update != null && GameSystem.Current.UpdateFile != null };
+            }
+            // Triforge itself updated: the version the news announced (never one the page names)
+            case "update.install":
+            {
+                NotWhilePlaying();
+                var u = _update ?? throw new InvalidOperationException("Triforge is up to date.");
+                int told = -1;
+                bool closes = ProgramUpdate.Run(u.Version, f =>
+                {
+                    if ((int)(f * 100) is var pc && pc != told)
+                        Tell("update.progress", new { f, done = (told = pc) >= 90 });
+                });
+                if (closes)
+                    _window.Close();
+                return closes;
+            }
             case "asset":
                 return Assets.Read(Str(a, "name")) ?? throw new InvalidOperationException("No such picture.");
             case "ready":
@@ -362,6 +382,7 @@ internal sealed class Bridge
                     case "copiesKept": s.CopiesKept = v!.GetValue<int>(); break;
                     case "startPage": s.StartPage = v!.GetValue<string>(); break;
                     case "reduceMotion": s.ReduceMotion = v!.GetValue<bool>(); break;
+                    case "updateTold": s.UpdateTold = v!.GetValue<string>(); break;
                     default: throw new InvalidOperationException($"Unknown setting: {key}");
                 }
                 s.Save();
@@ -474,6 +495,9 @@ internal sealed class Bridge
             case "folder":
                 OpenFolder(ProfileOf(a).Folder);
                 return null;
+            // the game that stopped on an error since the last time: its report, or null
+            case "crash.next":
+                return CrashReports.Next() is { } crash ? new { profile = crash.Profile.Id, name = crash.Profile.Name, file = CrashReports.FileName, text = crash.Text } : null;
 
             // ------------------------------------------------------------ a profile's game options (through the game)
             case "options.read":
@@ -671,14 +695,14 @@ internal sealed class Bridge
             try
             {
                 foreach (var e in missing)
-                    if (_game is not { HasExited: false } && GameInstall.FilmTitle(e, _ => { }))
+                    if (_game is not { HasExited: false } && GameInstall.FilmTitle(e, _ => { }, () => !_played))
                         Tell("state", State.Of(_playing, true));
             }
             finally { _filming = false; }
         });
     }
 
-    private volatile bool _filming;
+    private volatile bool _filming, _played;   // (_played: Play was pressed since the launcher started, no film behind the game)
 
     /// <summary>
     /// The catalogue read behind the page (a few seconds at most, not at every request): when it changed, the page is
@@ -758,12 +782,14 @@ internal sealed class Bridge
     {
         if (_game is { HasExited: false })
             throw new InvalidOperationException("The game is running already.");
+        _played = true;
         ProfileStore.Select(p);
         var game = GameInstall.Play(p, out string problem);
         if (game == null)
             throw new InvalidOperationException(problem);
         _game = game;
         _playing = p;
+        var started = DateTime.UtcNow;
         string mode = GameSystem.Current.Name == "android" ? "stay" : LauncherSettings.Current.WhilePlaying;   // (a phone: the game covers it)
         bool comeBack = mode == "minimize";
         if (mode == "close")
@@ -775,12 +801,14 @@ internal sealed class Bridge
             _window.Minimize();
         game.WhenOver(() =>
         {
+            CrashReports.GameOver(p, started, game.ExitCode);
             _game = null;
             _playing = null;
             ProfileStore.Reload();
             if (comeBack)
                 _window.Restore();
             Tell("state", State.Of(null, true));
+            Tell("game.over", null);
         });
         ProfileStore.Reload();
         return State.Of(_playing, true);

@@ -57,6 +57,9 @@ public static class DungeonWideView
         return new Area { X0 = rbx[qm], X1 = rbx[qm + 2], Y0 = rby[qy], Y1 = rby[qy + 2] };
     }
 
+    /// <summary>World pixel (x, y) is in the part of the room the camera can show from where Link is.</summary>
+    public static bool InLinksPart(int x, int y) => CurrentArea().Contains(x, y);
+
     /// <summary>
     /// The side space and shift of the room's picture this frame (ZeldaRtl.ComputeSideSpace indoors, wide camera on).
     /// <paramref name="commit"/>: the frame being drawn (the transition's state advances); false: a query.

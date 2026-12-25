@@ -9,6 +9,7 @@
 | `Triforge-<version>-win-x64.zip`, `-win-x86.zip` | The same, portable: the launcher's window is WebView2, in the system |
 | `Triforge-<version>-linux-x64.tar.gz` | Linux (x64, glibc 2.38 or later: Photino's library): the launcher's window needs WebKitGTK (`libwebkit2gtk-4.1`) and libnotify |
 | `Triforge-<version>-linux-x64.flatpak` | Any Linux with Flatpak, SteamOS: the same programs, over GNOME's runtime (`tools/release/flatpak.sh`) |
+| `Triforge-<version>-linux-x64.AppImage` | Any Linux since 2022 (glibc 2.35), SteamOS: one file, nothing to install (`tools/release/appimage.sh`, [below](#the-appimage)) |
 | `Triforge-<version>-osx-x64.tar.gz`, `-osx-arm64.tar.gz` | macOS 14 or later (Intel, Apple silicon): `Triforge.app` (`tools/release/macos`) |
 | `Triforge-<version>-android.apk` | Android 8 and later (arm64, x64), signed: [android.md](android.md) |
 | `Triforge.Templates.<version>.nupkg` | the mod template |
@@ -17,7 +18,8 @@
 What it needs on the computer making them (Windows): Inno Setup 6 (`winget install JRSoftware.InnoSetup`); Visual Studio
 with the C++ tools, for the 32-bit Windows (`tools/release/win-x86-natives.sh` fetches SDL2 and OpenAL and builds
 Photino's library, which their authors do not ship for it: each source checked by its SHA-256, kept in
-`local/release-natives`); WSL with a Linux that has flatpak, python3-pil and curl, for the Flatpak; rcodesign, which
+`local/release-natives`); WSL with a Linux that has flatpak, python3-pil and curl, for the Flatpak and the AppImage (which makes a clean Ubuntu 22.04 of its own there, 1.7 GB, in
+`/opt/triforge-appimage`); rcodesign, which
 `tools/release/macos/rcodesign.sh` fetches (checked, kept there too), for macOS; .NET's Android workload and the Android SDK; the Android signing key (below).
 
 **The Android key**: `local/android-key/` (never in git) holds `triforge.keystore` (alias `triforge`) and `password.txt`
@@ -61,9 +63,12 @@ the player's own folder of the system.
 | Windows' setup | `%LOCALAPPDATA%\Programs\Triforge` (the setup installs for the user alone); in a protected folder, `%LOCALAPPDATA%\Triforge` |
 | Windows' zip, Linux' tar.gz | the folder unpacked; in `/opt`, `~/.local/share/Triforge` |
 | Flatpak | `~/.var/app/io.github.lejiww.triforge/data/Triforge` |
+| AppImage | `~/.local/share/Triforge` (its own folder is read only) |
 | macOS | `~/Library/Application Support/Triforge`, always: writing into an application breaks its signature |
 | Android | the app's own folder |
 
+The launcher brings Triforge up to date by itself, from the release's files (launcher.md, "Triforge updated by the launcher"):
+their names, `SHA256SUMS.txt` and the archives' `Triforge` folder are what the versions already out look for.
 An update replaces the programs only, and uninstalling leaves the player's files (Android's go with the app).
 
 ## The macOS application
@@ -73,6 +78,24 @@ An update replaces the programs only, and uninstalling leaves the player's files
 changed to `../Resources/Triforge/Launcher/TriforgeLauncher.dll`: only that program is in `Contents/MacOS`, where macOS
 wants nothing but code. rcodesign then signs the whole ad hoc. The icon is made by `tools/scripts/make_macos_icon.py`.
 macOS 14 is asked for by Photino's library.
+
+## The AppImage
+
+The linux-x64 folder, unchanged but for its launcher, in one file that mounts itself (AppImage's own starting program,
+which needs no libfuse2). The launcher's window needs WebKitGTK, GTK and libnotify: they are in it, in `Launcher/gtk`, from
+Ubuntu 22.04, so that any system as recent as it runs them. What speaks to the graphics card, the screen, the sound and
+the C library stays the system's, as AppImage's own list of excluded libraries says. Photino's library is built there too
+(the one its authors ship asks for glibc 2.38).
+
+- No `LD_LIBRARY_PATH`: each library finds the others beside it (`$ORIGIN`), so the game, the editor and the programs the
+  launcher starts never see them. `Shell/LinuxDesktop.cs` loads them before the window when the folder `gtk` is there.
+- Ubuntu's folder is written in some of them (WebKit's own programs, GTK's modules): it becomes `./////gtk`, the same
+  length, from the launcher's folder, where the launcher goes at its start.
+- OpenSSL 3 is in it for .NET 9, which knows no OpenSSL 4 (Arch, end of 2026, has only that one: there the tar.gz stops with
+  "No usable version of libssl was found"); it reads the system's certificates in `/etc/ssl`.
+- The licenses, and the source package and version of each library, are in `Launcher/gtk/licenses`.
+- The file has no server or editor of its own to start: AppRun starts the launcher, which starts them, and tells it the
+  AppImage's own path (`--APPIMAGE`), for its updates.
 
 ## Before publishing (the owner's decisions)
 
@@ -94,6 +117,8 @@ macOS 14 is asked for by Photino's library.
   the game played for some seconds. (Under WSLg a window would show on the computer's screen: Xvfb.)
 - **Android**: the emulator without a window (`emulator -avd NAME -no-window -no-audio -gpu host`): [android.md](android.md).
 - **Flatpak**: in WSL, `flatpak install --user`, then the same as Linux (`flatpak run io.github.lejiww.triforge`).
+- **AppImage**: the same, started as it is, on a system with no GTK and no WebKit (a clean Ubuntu and a clean Arch in a
+  folder of WSL, as a normal user, with Xvfb): the window's picture, a game played from Play.
 - **macOS**: only a Mac can tell. Here: the programs are Mach-O of the right processor, executable and signed ad hoc
   (an Apple silicon Mac refuses a program with no signature at all); `_CodeSignature/CodeResources` holds every file with
   its SHA-256; the same application made from the linux-x64 folder (`make-app.py FOLDER VERSION OUT -`) starts in WSL and

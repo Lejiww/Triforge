@@ -30,8 +30,8 @@ Start with the [Player guide](Player-Guide).
 
 ## Create
 
-The GD Editor changes the game itself, or builds a new one from an empty map, with no code. Start with
-[The GD Editor](GD-Editor).
+The GD Editor changes the game itself, or builds a new one from an empty map, with no code. It is a
+pre-alpha version, a demo that is not finished at all. Start with [The GD Editor](GD-Editor).
 
 | Page | What it covers |
 |---|---|

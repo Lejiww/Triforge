@@ -64,7 +64,7 @@ How the game plays. Each game file has its own choices.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. |
+| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. With an item on X, the map opens with Select. To take the item off, hold the button and press Left until you go past the first item: the box says NOT ASSIGNED. Turning the option off gives X back to the map too. |
 | L and R: first four only | Off, On | Off | With **Items on L and R**, L and R only cycle through the first four items of the menu. |
 | Turn while dashing | Off, On | Off | Link can change direction while dashing with the Pegasus Boots. |
 | Sword picks up items | Off, On | Off | A sword swing picks up hearts, rupees and other items lying on the ground. |

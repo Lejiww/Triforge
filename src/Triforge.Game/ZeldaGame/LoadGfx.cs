@@ -908,20 +908,27 @@ public static partial class LoadGfx
             HudTiles_UploadOverlay();
     }
 
-    /// <summary>CodeDifference.HudTilesOverlaid: the version's own tiles over the HUD's first ones (the German
-    /// version's words: VersionTables kHudTilesOverlay, from its ROM; 0E:FA00 to VRAM 0x7000).</summary>
+    /// <summary>CodeDifference.HudTilesOverlaid: the version's own tiles after the HUD's (the German version's words:
+    /// VersionTables kHudTilesOverlay, from its ROM; 0E:FA00 to VRAM 0x7000, tiles 0x200 and on of its text layer, whose
+    /// tiles start at 0x6000). The port's start at 0x7000 for every version: these tiles are past the video memory.</summary>
     private static void HudTiles_UploadOverlay()
     {
         byte[] t = VersionTables.Bytes("kHudTilesOverlay", Array.Empty<byte>());
-        for (int i = 0; i + 1 < t.Length; i += 2)
-            Env.vram[0x7000 + i / 2] = (ushort)(t[i] | t[i + 1] << 8);
+        var words = new ushort[t.Length / 2];
+        for (int i = 0; i < words.Length; i++)
+            words[i] = (ushort)(t[i * 2] | t[i * 2 + 1] << 8);
+        Env.ppu.pastVram = words;
     }
+
+    // port: a number past its table, where the C reads whatever follows it: the sword left with the smiths (255), the
+    // voice that calls Link after the Master Sword (follower 14). Neither has a picture: the table's first one.
+    private static ushort GfxOffs(ushort[] table, int i) => i < table.Length ? table[i] : table[0];
 
     public static void DecompressSwordGraphics()
     {
         Decomp_spr(g_ram, 0x14600, 0x5f);
         Decomp_spr(g_ram, 0x14000, 0x5e);
-        int srcOfs = 0x14000 + kSwordTypeToGfxOffs[link_sword_type];
+        int srcOfs = 0x14000 + GfxOffs(kSwordTypeToGfxOffs, link_sword_type);
         Expand3To4High(0x9000, srcOfs, 0, 12);
         Expand3To4High(0x9000 + 0x180, srcOfs + 0x180, 0, 12);
     }
@@ -950,7 +957,7 @@ public static partial class LoadGfx
         }
         Decomp_spr(g_ram, 0x14600, yv);
         Decomp_spr(g_ram, 0x14000, 0x65);
-        Do3To4Low16Bit(0x9000 + 0x2940, 0x14000 + kTagalongWhich[follower_indicator], 0x20);
+        Do3To4Low16Bit(0x9000 + 0x2940, 0x14000 + GfxOffs(kTagalongWhich, follower_indicator), 0x20);
     }
 
     public static void ReloadPreviouslyLoadedSheets()

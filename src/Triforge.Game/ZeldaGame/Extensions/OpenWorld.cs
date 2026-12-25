@@ -17,7 +17,8 @@ namespace Triforge.ZeldaGame;
 /// (<see cref="SwitchArea"/>) but with no freeze, no slide and no new map. Toward an area that does not look alike the
 /// C's transition runs as always.
 /// </para>
-/// Off (no port additions, the option off, a mod's world, the special areas 0x80+): nothing here runs, the game is the C.
+/// Off (no port additions, the option off, a mod's world, the special areas 0x80+): nothing here runs, the game is the C;
+/// turned off on the way, the view and the area's map are first put back as the C has them (<see cref="BackToOneArea"/>).
 /// </summary>
 public static class OpenWorld
 {
@@ -88,6 +89,8 @@ public static class OpenWorld
             return;
         if (!Enabled || overworld_area_index >= 0x80)
         {
+            if (s_world >= 0)
+                ForgetSprites();
             s_world = -1;
             s_liveArea = -1;
             return;
@@ -110,6 +113,7 @@ public static class OpenWorld
         s_liveArea = -1;
         Array.Clear(s_dirty);
         ForgetSprites();
+        s_stateLoaded = true;
         if (!Enabled || player_is_indoors != 0 || overworld_area_index >= 0x80)
             return;
         int area = overworld_area_index;
@@ -228,7 +232,10 @@ public static class OpenWorld
     public static void SetCameraBounds()
     {
         if (!Active)
+        {
+            BackToOneArea();
             return;
+        }
         TickMusic();
         RegrowUnseen();
         LoadNeighbours();
@@ -275,6 +282,101 @@ public static class OpenWorld
         BG1HOFS_copy2 = (ushort)(BG1HOFS_copy2 + dx);
         BG2VOFS_copy2 = (ushort)(BG2VOFS_copy2 + dy);
         BG1VOFS_copy2 = (ushort)(BG1VOFS_copy2 + dy);
+    }
+
+    // ---- The option turned off on the way ----
+
+    private static bool s_stateLoaded;   // a saved state was loaded: maybe one saved in the open world
+
+    /// <summary>
+    /// What the game keeps for the area Link is in is that area's: the camera bounds, the view inside them, the place in
+    /// the area's map the next row and column are loaded from (two tiles of play: a turn back may keep them one apart).
+    /// </summary>
+    public static bool FitsArea() =>
+        FitsArea(overworld_area_index, BG2HOFS_copy2, BG2VOFS_copy2, map16_load_src_off)
+        && BitConverter.ToUInt16(g_ram, 0x600) == AreaY(overworld_area_index)
+        && BitConverter.ToUInt16(g_ram, 0x602) == AreaY(overworld_area_index) + AreaSize(overworld_area_index) - 0xe2
+        && BitConverter.ToUInt16(g_ram, 0x604) == AreaX(overworld_area_index)
+        && BitConverter.ToUInt16(g_ram, 0x606) == AreaX(overworld_area_index) + AreaSize(overworld_area_index) - 0x100;
+
+    /// <summary>The same for a view at (cx, cy) whose rows and columns load from <paramref name="src"/> (map16_load_src_off).</summary>
+    public static bool FitsArea(int area, int cx, int cy, ushort src)
+    {
+        int x = cx - AreaX(area), y = cy - AreaY(area), size = AreaSize(area);
+        if (x < 0 || y < 0 || x > size - 0x100 || y > size - 0xe2)
+            return false;
+        int row = (short)src >> 7, col = (src & 0x7f) >> 1;
+        return Math.Abs(row - (y >> 4)) <= 2 && Math.Abs(col - (x >> 4)) <= 2;
+    }
+
+    /// <summary>
+    /// The option was turned off while Link was out in the open world, or in a house entered from it (or a state saved
+    /// there goes on without it): the view may stand past Link's area, and the tilemap and the place it goes on loading
+    /// from may be another area's (the open world draws without them). A transition of the game's slides the view until
+    /// it comes to the next area's edge: from past it, it never would. All of it is put back as the game has it for the
+    /// area Link is in.
+    /// </summary>
+    private static void BackToOneArea()
+    {
+        if (!GameHost.PortAdditions || Enabled || GameHost.InModWorld != null || player_is_indoors != 0 || overworld_area_index >= 0x80)
+            return;
+        // While Link walks around: only when the world's map was in use up to now, or a state was just loaded.
+        bool walking = main_module_index == 9 && submodule_index == 0;
+        bool wasOn = s_world >= 0, stateLoaded = s_stateLoaded;
+        if (walking)
+            s_stateLoaded = false;
+        if (walking && !wasOn && !stateLoaded || !wasOn && FitsArea())
+            return;
+
+        int area = overworld_area_index;
+        if (s_musicIn > 0)
+        {
+            s_musicIn = 1;   // the song of the area he had just walked into
+            TickMusic();
+        }
+        // The other areas' sprites go (what Link carries or threw, and loot, are his area's now)
+        for (int k = 0; k < kSlots; k++)
+        {
+            if (s_home[k] < 0 || s_home[k] == area || sprite_state[k] is 0 or 10 || sprite_type[k] == 0xec || IsLoot(sprite_type[k]))
+                continue;
+            s_home[k] = -1;
+            sprite_state[k] = 0;
+        }
+        ForgetSprites();
+        Array.Clear(s_dirty);
+        s_world = -1;
+        s_liveArea = -1;
+
+        // The view: inside the area, where it starts to follow Link moved with it
+        int size = AreaSize(area), x0 = AreaX(area), y0 = AreaY(area);
+        Overworld.Overworld_SetCameraBoundaries(size > 512 ? 1 : 0, area & 0x3f);
+        int dx = Math.Clamp((int)BG2HOFS_copy2, x0, x0 + size - 0x100) - BG2HOFS_copy2;
+        int dy = Math.Clamp((int)BG2VOFS_copy2, y0, y0 + size - 0xe2) - BG2VOFS_copy2;
+        MoveCamera(dx, dy);
+        camera_x_coord_scroll_low = (ushort)(camera_x_coord_scroll_low + dx);
+        camera_x_coord_scroll_hi = (ushort)(camera_x_coord_scroll_hi + dx);
+        camera_y_coord_scroll_low = (ushort)(camera_y_coord_scroll_low + dy);
+        camera_y_coord_scroll_hi = (ushort)(camera_y_coord_scroll_hi + dy);
+
+        // Where the map goes on loading from (as LoadOverworldFromDungeon), and the pixels walked since the last row / column
+        int x = BG2HOFS_copy2 - x0, y = BG2VOFS_copy2 - y0;
+        map16_load_src_off = (ushort)((y >> 4) * 0x80 + (x >> 4) * 2);
+        map16_load_var2 = (ushort)(((map16_load_src_off - 0x400) & 0xf80) >> 7);
+        map16_load_dst_off = (ushort)(((map16_load_src_off - 0x10) & 0x3e) >> 1);
+        overworld_unk1 = (ushort)(y & 15);
+        overworld_unk1_neg = (ushort)-(y & 15);
+        overworld_unk3 = (ushort)(x & 15);
+        overworld_unk3_neg = (ushort)-(x & 15);
+        overworld_screen_trans_dir_bits2 = 0;
+
+        // The area's tilemap drawn again, at once (the screen stays lit)
+        byte sub = submodule_index, light = INIDISP_copy, nmi = nmi_subroutine_index, hold = nmi_disable_core_updates;
+        Overworld.Overworld_LoadAmbientOverlayFalse();
+        Nmi.NMI_UpdateSubscreenOverlay();
+        submodule_index = sub;
+        INIDISP_copy = light;
+        nmi_subroutine_index = nmi;
+        nmi_disable_core_updates = hold;
     }
 
     private static void WriteU16(int a, ushort v)

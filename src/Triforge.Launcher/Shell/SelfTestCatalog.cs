@@ -25,6 +25,8 @@ internal static class SelfTestCatalog
     {
         Rules(check);
         NewsChecks(check);
+        CrashChecks(check, p);
+        UpdateChecks(check);
         if (string.IsNullOrEmpty(tfmod))
             return;
         string work = Path.Combine(Path.GetTempPath(), $"tf_selftest_catalog_{Guid.NewGuid():N}");
@@ -47,6 +49,59 @@ internal static class SelfTestCatalog
                 File.WriteAllBytes(kept, keptBefore);
             else
                 File.Delete(kept);
+            try { Directory.Delete(work, true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    // ------------------------------------------------------------------ Triforge updated by the launcher
+    private static void UpdateChecks(Action<string, bool> check)
+    {
+        string hash = new('a', 64);
+        check("update: a file's SHA-256 found in the release's list; one not there, a line cut short: nothing",
+            ProgramUpdate.Listed($"{new string('B', 64)}  other.zip\n{hash.ToUpperInvariant()}  Triforge-1.0.2-win-x64.zip\r\n", "Triforge-1.0.2-win-x64.zip") == hash
+            && ProgramUpdate.Listed($"{hash}  Triforge-1.0.2-win-x64.zip", "Triforge-1.0.2-win-x86.zip") == null
+            && ProgramUpdate.Listed("abc  a.zip", "a.zip") == null);
+
+        string work = Path.Combine(Path.GetTempPath(), $"tf_selftest_update_{Guid.NewGuid():N}");
+        string now = Path.Combine(work, "now"), next = Path.Combine(work, "next"), old = Path.Combine(work, "old");
+        void Put(string folder, string name, string text)
+        {
+            string f = Path.Combine(folder, name);
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            File.WriteAllText(f, text);
+        }
+        string All(string folder) => string.Join("|", Directory.GetFiles(folder, "*", SearchOption.AllDirectories).OrderBy(f => f, StringComparer.Ordinal)
+            .Select(f => Path.GetRelativePath(folder, f).Replace('\\', '/') + "=" + File.ReadAllText(f)));
+        try
+        {
+            Put(now, "Triforge.exe", "1"); Put(now, "Gone.dll", "1"); Put(now, "Launcher/a.dll", "1"); Put(now, "Launcher/gone.txt", "1"); Put(now, "Content/x/y", "1");
+            Put(now, "saves/sram.dat", "mine"); Put(now, "Profiles/my-game/profile.json", "mine"); Put(now, "settings.json", "mine"); Put(now, "my notes.txt", "mine");
+            Put(next, "Triforge.exe", "2"); Put(next, "Launcher/a.dll", "2"); Put(next, "Launcher/new/b.dll", "2"); Put(next, "Content/x/y", "2"); Put(next, "New.dll", "2");
+            string before = All(now), wanted = "Content/x/y=2|Launcher/a.dll=2|Launcher/new/b.dll=2|New.dll=2|Profiles/my-game/profile.json=mine|Triforge.exe=2|my notes.txt=mine|saves/sram.dat=mine|settings.json=mine";
+
+            // a file of the new version that cannot be moved (Windows: held open): everything goes back
+            if (OperatingSystem.IsWindows())
+            {
+                bool refused = false;
+                using (new FileStream(Path.Combine(next, "Triforge.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+                    try { ProgramUpdate.Swap(next, now, old); }
+                    catch (IOException) { refused = true; }
+                check("update: stopped half way, the version before is whole again, the player's files untouched", refused && All(now) == before);
+            }
+            // a library in use, as the launcher's own while it updates itself: moved all the same
+            using (new FileStream(Path.Combine(now, "Launcher", "a.dll"), FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete))
+                ProgramUpdate.Swap(next, now, old);
+            check("update: the program's files changed for the new ones, those it no longer has gone, the player's all there", All(now) == wanted);
+
+            Put(next, "saves/sram.dat", "not yours");
+            bool no = false;
+            try { ProgramUpdate.Swap(next, now, old + "2"); }
+            catch (InvalidDataException) { no = true; }
+            check("update: a version that would write over the player's files is refused, nothing changed", no && All(now) == wanted);
+        }
+        finally
+        {
             try { Directory.Delete(work, true); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         }
@@ -109,6 +164,43 @@ internal static class SelfTestCatalog
         {
             LaunchArgs.Set("NEWS", before);
             File.Delete(file);
+        }
+    }
+
+    // ------------------------------------------------------------------ the game ended on an error: its report
+    private static void CrashChecks(Action<string, bool> check, Profile p)
+    {
+        check("an end that is an error: Windows' error codes, not a closed console; elsewhere the signals of an error, not a program told to stop",
+            CrashReports.Crashed(unchecked((int)0xC0000005), true) && !CrashReports.Crashed(0, true) && !CrashReports.Crashed(124, true)
+            && !CrashReports.Crashed(unchecked((int)0xC000013A), true)
+            && CrashReports.Crashed(134, false) && CrashReports.Crashed(139, false) && !CrashReports.Crashed(0, false) && !CrashReports.Crashed(137, false) && !CrashReports.Crashed(143, false));
+
+        string file = Path.Combine(p.Folder, CrashReports.FileName);
+        byte[] before = File.Exists(file) ? File.ReadAllBytes(file) : null;
+        var told = LauncherSettings.Current.CrashTold;
+        int error = OperatingSystem.IsWindows() ? unchecked((int)0xC0000005) : 134;
+        try
+        {
+            LauncherSettings.Current.CrashTold = DateTime.UtcNow.AddSeconds(-1);
+            File.Delete(file);
+            CrashReports.GameOver(p, DateTime.UtcNow, 0);
+            check("a game ended well: no report", !File.Exists(file) && CrashReports.Next() == null);
+            CrashReports.GameOver(p, DateTime.UtcNow, error);
+            var first = CrashReports.Next();
+            check("a game stopped by the system: a report made, told once", first != null && first.Profile.Id == p.Id && first.Text.Contains(error.ToString()) && CrashReports.Next() == null);
+            File.WriteAllText(file, "the game's own");
+            File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddSeconds(1));   // (a file's time may be told to a few milliseconds only)
+            CrashReports.GameOver(p, DateTime.UtcNow.AddSeconds(-5), error);
+            check("the game's own report is kept", CrashReports.Next()?.Text == "the game's own");
+        }
+        finally
+        {
+            LauncherSettings.Current.CrashTold = told;
+            LauncherSettings.Current.Save();
+            if (before != null)
+                File.WriteAllBytes(file, before);
+            else
+                File.Delete(file);
         }
     }
 

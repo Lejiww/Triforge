@@ -34,6 +34,7 @@ public sealed class ProbeMod : Mod
     public override void Load(ModContext ctx)
     {
         string p = Game.Launch.Get("PROBE") ?? "";
+        StateChecks.Start(ctx);
         // PSPAWN4=1: a four-place spawn menu (the sanctuary twice), to see the engine's four-line box
         if (Game.Launch.Get("PSPAWN4") == "1")
         {
@@ -3509,8 +3510,44 @@ public sealed class ProbeMod : Mod
         // on both sides (the world's map, OpenWorld.TryRead; 8 x 8 attributes 0) is looked for; Link is loaded there
         // (Warp) and walks across. One line each: "owb: A -> B dir: open | fade | NO-PATH | STUCK | WRONG-AREA ..."
         // with the submodules seen (0 only: no transition) and the camera's distance to Link.
+        // POWOFF=N: the option turned off N frames after Link walks toward the border (POWBACK=1: he turns back 40 frames
+        // later), 420 frames each: "owoff: ... FROZEN" when the game never gives him back. POWRANGE=A-B: those borders only.
         if (p == "owborders")
         {
+            int offAt = int.TryParse(Game.Launch.Get("POWOFF"), out int oa) ? oa : -1;
+            bool goBack = Game.Launch.Get("POWBACK") == "1";
+            var range = Game.Launch.Get("POWRANGE")?.Split('-').Select(int.Parse).ToArray();
+            // POWHOUSE=1: at that frame Link goes into a house and the option goes off in there; he comes out and walks on.
+            // POWSTATE=1: a state is saved at that frame, the option goes off, and the state is loaded 60 frames later.
+            bool house = Game.Launch.Get("POWHOUSE") == "1", state = Game.Launch.Get("POWSTATE") == "1";
+            int inside = 0, stuck = 0;
+            int badTiles = 0, badFrames = 0, unfit = 0;
+            // The tiles of the SNES screen in the VRAM's tilemap that are not the area's map's.
+            int WrongTiles()
+            {
+                int wrong = 0;
+                var ram = Game.Memory;
+                var vram = Triforge.ZeldaGame.ZeldaRtl.Env.ppu.vram;
+                int ax = (ram.overworld_area_index & 7) * 512, ay = ((ram.overworld_area_index >> 3) & 7) * 512;
+                for (int ty = 0; ty < 28; ty++)
+                    for (int tx = 0; tx < 32; tx++)
+                    {
+                        int wx = ram.BG2HOFS_copy2 + tx * 8, wy = ram.BG2VOFS_copy2 + 1 + ty * 8;
+                        int m16 = ram.Get_dung_bg2(((wy - ay) >> 4) * 64 + ((wx - ax) >> 4));
+                        int want = Triforge.ZeldaGame.Assets.GetAssetU16(Triforge.ZeldaGame.Assets.kMap16ToMap8_idx, m16 * 4 + ((wy & 8) >> 2) + ((wx >> 3) & 1));
+                        int cx = (wx >> 3) & 63, cy = (wy >> 3) & 63;
+                        if (vram[(cy & 32) << 6 | (cx & 32) << 5 | (cy & 31) << 5 | cx & 31] != want) wrong++;
+                    }
+                return wrong;
+            }
+            void Option(bool on)
+            {
+                // chosen as in the options menu: a state loaded later finds the file's options as the player left them
+                var gs = Type.GetType("Triforge.Presentation.Settings.GameSettings, Triforge.Presentation");
+                foreach (var s in (System.Collections.IList)gs.GetField("All").GetValue(null))
+                    if ((string)s.GetType().GetField("Key").GetValue(s) == "OpenWorld")
+                        gs.GetMethod("Choose").Invoke(null, new[] { s, (object)(on ? 1 : 0) });
+            }
             int world = Game.Launch.Get("POWWORLD") == "1" ? 0x40 : 0;
             var heads = Game.Data.Tables.Get<byte>("kOverworldAreaHeads");
             var todo = new List<(int a, int b, int x, int y, int dir)>();   // dir: 0 right, 1 down
@@ -3551,12 +3588,20 @@ public sealed class ProbeMod : Mod
                         int sy = dir == 0 ? (c >> 3) * 512 + found - 8 : ((c >> 3) + 1) * 512 - 48 - 16;
                         todo.Add((a, b, sx, sy, dir));
                     }
+                if (offAt >= 0) todo.RemoveAll(q => !Triforge.ZeldaGame.OpenWorld.LooksAlike(q.a, q.b));
+                if (range != null) todo = todo.Skip(range[0]).Take(range[1] - range[0] + 1).ToList();
                 ctx.Log($"owb: {todo.Count} borders to cross in world {world:x2}");
             }
             Game.Events.Input.Read.Subscribe(e =>
             {
+                if (inside > 0 && !done)
+                {
+                    e.Held = (e.Held & ~(Buttons.Up | Buttons.Left | Buttons.Right)) | Buttons.Down;
+                    return;
+                }
                 if (step != 2 || done) return;
                 var dirB = todo[idx].dir == 0 ? Buttons.Right : Buttons.Down;
+                if (offAt >= 0 && goBack && tk > offAt + 40) dirB = dirB == Buttons.Right ? Buttons.Left : Buttons.Up;
                 e.Held = (e.Held & ~(Buttons.Up | Buttons.Down | Buttons.Left | Buttons.Right)) | dirB;
             });
             Game.Events.Frame.Ended.Subscribe(_ =>
@@ -3580,6 +3625,7 @@ public sealed class ProbeMod : Mod
                 if (step == 0)
                 {
                     idx++;
+                    if (offAt >= 0) Option(true);
                     if (idx >= todo.Count) { done = true; ctx.Log("owb: done"); return; }
                     var (a, b, x, y, dir) = todo[idx];
                     fromArea = a; wantArea = b;
@@ -3609,6 +3655,37 @@ public sealed class ProbeMod : Mod
                         maxCam = Math.Max(maxCam, Math.Max(Math.Abs(sx), Math.Abs(sy)));
                     }
                     int area = mem.overworld_area_index;
+                    if (offAt >= 0)
+                    {
+                        if (house && tk >= offAt && inside >= 0)
+                        {
+                            if (inside == 0) { Game.World.EnterEntrance(EntranceId.KakarikoTavernSouth); inside = 1; }
+                            else if (inside == 1 && Game.World.IsIndoors && Game.World.IsPlaying) { Option(false); inside = 2; }
+                            else if (inside == 2 && !Game.World.IsIndoors && Game.World.IsPlaying) inside = -1;
+                            tk = offAt;
+                            if (++n > 6000) { ctx.Log("owoff: the house was not left"); done = true; }
+                            return;
+                        }
+                        if (state && tk == offAt) Triforge.ZeldaGame.ZeldaRtl.SaveLoadSlot(Triforge.ZeldaGame.ZeldaRtl.kSaveLoad_Save, 9);
+                        if (state && tk == offAt + 60) Triforge.ZeldaGame.ZeldaRtl.SaveLoadSlot(Triforge.ZeldaGame.ZeldaRtl.kSaveLoad_Load, 9);
+                        if (!house && tk == offAt) Option(false);
+                        stuck = mem.submodule_index != 0 ? stuck + 1 : 0;
+                        if (tk > offAt + (state ? 63 : 2) && mem.submodule_index == 0)
+                        {
+                            int bad = WrongTiles();
+                            badTiles = Math.Max(badTiles, bad);
+                            if (bad > 0) badFrames++;
+                            if (!Triforge.ZeldaGame.OpenWorld.FitsArea()) unfit++;
+                        }
+                        if (tk < 420) return;
+                        int cx = Game.Link.X - mem.BG2HOFS_copy2, cy = Game.Link.Y - mem.BG2VOFS_copy2;
+                        bool frozen = stuck > 240, lost = cx is < -16 or > 256 || cy is < -16 or > 224;
+                        ctx.Log($"owoff: {fromArea:x2} -> {wantArea:x2} {(todo[idx].dir == 0 ? "right" : "down")}: area {area:x2} mod {mem.main_module_index:x}.{mem.submodule_index:x} link in view {cx},{cy}{(frozen ? " FROZEN" : "")}{(lost ? " OUT-OF-VIEW" : "")}{(badFrames > 0 ? $" WRONG-TILES {badTiles} x {badFrames}" : "")}{(unfit > 0 ? $" UNFIT {unfit}" : "")}{(Triforge.ZeldaGame.OpenWorld.Enabled ? " STILL-ON" : "")} subs {string.Join(",", subs.Select(v => $"{v >> 8:x}.{v & 255:x}"))}");
+                        badTiles = badFrames = unfit = stuck = inside = 0;
+                        step = frozen ? 3 : 0;
+                        if (frozen) { done = true; ctx.Log("owoff: the game no longer answers"); }
+                        return;
+                    }
                     if (tk >= 140)
                     {
                         string subsTxt = string.Join(",", subs.Select(v => $"{v >> 8:x}.{v & 255:x}"));

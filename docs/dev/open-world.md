@@ -139,3 +139,13 @@ the one in video memory.
   once. `Extensions/OwBorders.cs` lays the missing tiles over the map when an area is decoded, under the mods' tiles,
   only with the option on and only where Link cannot go. Done: the desert's corner (28 / 29 / 30 / 32 / 3a). Other
   borders of both worlds still have such cuts: lines in its table, and the area's check value.
+
+### 2026-12-25: the option turned off during a game
+- The camera may stand past Link's area then, where the game's own transitions never end (they slide until the camera is at
+  its place: module 9.6 for ever). `OpenWorld.BackToOneArea`, called by `SetCameraBounds` and after a state's load: the
+  camera, its thresholds and the map16 load offsets put back inside the area, the other areas' sprites taken away, the
+  ground drawn again. While Link walks it acts only if the world's map was built or a state was just loaded; elsewhere
+  (doors, fades) only if `FitsArea` says the view does not fit.
+- Tests: PROBE=owborders with POWOFF=N (off N frames after Link walks to the border), POWBACK=1 (he turns back),
+  POWHOUSE=1 (off inside a house), POWSTATE=1 (a state saved with it on, loaded with it off), POWRANGE=A-B (those borders).
+  An `owoff:` line with FROZEN, OUT-OF-VIEW, WRONG-TILES or UNFIT is a failure.

@@ -11,6 +11,9 @@ public interface IGameRun
 {
     bool HasExited { get; }
 
+    /// <summary>Once it is over, what it ended with; null: not known on this system.</summary>
+    int? ExitCode => null;
+
     /// <summary>Calls that once the game is over (at once when it is already).</summary>
     void WhenOver(Action then);
 
@@ -67,6 +70,12 @@ public class GameSystem
     /// <summary>The title screen of a new game data can be filmed (the game run hidden: GameInstall.FilmTitle).</summary>
     public virtual bool FilmsTitles => true;
 
+    /// <summary>The end of the name of the release's file that brings this copy up to date; null: it cannot update itself (ProgramUpdate).</summary>
+    public virtual string UpdateFile => ProgramUpdate.FileForThisCopy;
+
+    /// <summary>A newer version's file, downloaded and checked, put in place. True: it starts, this launcher closes.</summary>
+    public virtual bool InstallUpdate(string file, string version) => ProgramUpdate.Install(file, version);
+
     /// <summary>A folder shown in the system's file manager.</summary>
     public virtual void OpenFolder(string folder)
     {
@@ -92,6 +101,11 @@ public class GameSystem
     private sealed class ProcessRun(Process process) : IGameRun
     {
         public bool HasExited => process.HasExited;
+
+        public int? ExitCode
+        {
+            get { try { return process.HasExited ? process.ExitCode : null; } catch (InvalidOperationException) { return null; } }
+        }
 
         public void WhenOver(Action then)
         {

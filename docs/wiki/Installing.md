@@ -14,8 +14,9 @@ Download: [the latest release](https://github.com/Lejiww/Triforge/releases/lates
 | Windows 10 or 11 (64 bits) | `Triforge-<version>-win-x64-setup.exe`, or the portable `Triforge-<version>-win-x64.zip` | WebView2, the system's web view, for the launcher's window. The setup installs it if it is missing. |
 | Windows 10 (32 bits) | `Triforge-<version>-win-x86-setup.exe`, or the portable `Triforge-<version>-win-x86.zip` | The same. |
 | Linux (x64), any distribution | `Triforge-<version>-linux-x64.flatpak` | Flatpak. The file brings the rest. |
-| SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak` | Nothing: SteamOS has Flatpak. |
-| Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window. Most desktops have them. |
+| Linux (x64), one file to start, nothing to install | `Triforge-<version>-linux-x64.AppImage` | A system of 2022 or later (Ubuntu 22.04, Debian 12, Fedora 36, Arch...). The file brings the rest. |
+| SteamOS (Steam Deck) | `Triforge-<version>-linux-x64.flatpak`, or `Triforge-<version>-linux-x64.AppImage` | Nothing: SteamOS has Flatpak, and starts an AppImage as it is. |
+| Linux (x64), without Flatpak | `Triforge-<version>-linux-x64.tar.gz` | A recent system (Ubuntu 24.04, Debian 13, Fedora 39 or later), with WebKitGTK (`libwebkit2gtk-4.1-0`) and `libnotify4` for the launcher's window, and OpenSSL 3. Most desktops have them; the newest Arch has OpenSSL 4 only: take the AppImage there. |
 | macOS, Apple silicon (M1 and later) | `Triforge-<version>-osx-arm64.tar.gz` | macOS 14 or later. |
 | macOS, Intel | `Triforge-<version>-osx-x64.tar.gz` | macOS 14 or later. |
 | Android 8 or later | `Triforge-<version>-android.apk` | A 64-bit phone or tablet. See [On Android](#on-android). |
@@ -47,6 +48,14 @@ flatpak install --user ./Triforge-<version>-linux-x64.flatpak
 Flatpak fetches what Triforge runs on, from Flathub, the first time. Then start Triforge from your applications' menu,
 or with `flatpak run io.github.lejiww.triforge`.
 
+**With the AppImage.** It is the whole of Triforge in one file. Allow it to run (the file's properties, Permissions,
+or the first line below), then open it:
+
+```sh
+chmod +x Triforge-<version>-linux-x64.AppImage
+./Triforge-<version>-linux-x64.AppImage
+```
+
 **With the archive.** Unpack it, then start `Launcher/TriforgeLauncher`:
 
 ```sh
@@ -60,6 +69,9 @@ tar -xzf Triforge-<version>-linux-x64.tar.gz
 2. Start Triforge from the applications' menu and give it your ROM. The choice of a file is easier in Desktop Mode, with
    the trackpad.
 3. To play in Gaming Mode, right-click Triforge in the applications' menu and choose "Add to Steam".
+
+With the AppImage: put the file where it will stay, allow it to run (right-click, Properties, Permissions), open it, and
+right-click it to choose "Add to Steam".
 
 ## On macOS
 
@@ -148,6 +160,7 @@ Your profiles, saves, mods, settings and game data are two folders, `Profiles` a
 | The Windows setup | Triforge's own folder: `%LOCALAPPDATA%\Programs\Triforge`, or the one you chose |
 | The Windows zip, the Linux archive | The `Triforge` folder you unpacked |
 | The Linux Flatpak | `~/.var/app/io.github.lejiww.triforge/data/Triforge` |
+| The Linux AppImage | `~/.local/share/Triforge` |
 | The macOS application | `~/Library/Application Support/Triforge` |
 | The Android app | The app itself; `Profiles` is in the Files app, under Triforge |
 
@@ -172,10 +185,19 @@ From one computer to another, or from one kind of file to another: install Trifo
 
 ## Updating to another version
 
+**From the launcher** (since 1.0.1): when a new version is out, the launcher offers it at its start, then keeps an
+**Update** button on Home and in Settings. It downloads the new version from this project's releases, checks that the file is
+the right one and that it starts on your computer, puts it in place and opens again. If anything goes wrong, the version you
+had stays as it was. On Android, your phone asks you before it installs; the first time, it may ask you to allow Triforge to
+install apps, and Google Play Protect may offer to scan the app.
+
+**By hand**: from 1.0.0, for the Flatpak, or when the launcher shows no **Update** button (Triforge is in a folder it cannot
+write to):
+
 | Triforge comes from | To update |
 |---|---|
 | The Windows setup, the Flatpak, the Android app | Install the new version over the old one. |
-| The macOS application | Put the new application in place of the old one. |
+| The macOS application, the Linux AppImage | Put the new one in place of the old one. |
 | The Windows zip, the Linux archive | Unpack the new version elsewhere, then move `Profiles` and `LauncherData` into it. |
 
 Your files are kept. A copy of `Profiles` and `LauncherData` before a change of version is still a good habit.
@@ -194,6 +216,7 @@ What Triforge does by itself after a change of version:
 | Windows, with the setup | Uninstall Triforge in Windows' settings. | They stay in its folder: delete it too if you no longer want them. |
 | Windows zip, Linux archive | Delete the `Triforge` folder. | They go with it. |
 | Linux, Flatpak | Your software center, or `flatpak uninstall io.github.lejiww.triforge`. | They stay, unless you add `--delete-data` or tick that choice. |
+| Linux, AppImage | Delete the file. | They stay: delete `~/.local/share/Triforge` too if you no longer want them. |
 | macOS | Put the application in the Trash. | They stay: delete `~/Library/Application Support/Triforge` too if you no longer want them. |
 | Android | Uninstall the app. | **They go with it**: copy them out first. |
 

@@ -14,7 +14,7 @@ namespace Triforge.Droid;
 /// as the program does on a computer. Its arguments are the program's (--profile, --assets), from the launcher.
 /// </summary>
 [Activity(Process = ":game", Exported = false, Theme = "@android:style/Theme.Black.NoTitleBar.Fullscreen",
-    ScreenOrientation = ScreenOrientation.SensorLandscape, LaunchMode = LaunchMode.SingleTop,
+    ScreenOrientation = ScreenOrientation.UserLandscape, LaunchMode = LaunchMode.SingleTop,
     ConfigurationChanges = ConfigChanges.Orientation | ConfigChanges.Keyboard | ConfigChanges.KeyboardHidden | ConfigChanges.ScreenSize
                            | ConfigChanges.ScreenLayout | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode | ConfigChanges.Navigation | ConfigChanges.Density)]
 public sealed class GameActivity : AndroidGameActivity
@@ -31,6 +31,8 @@ public sealed class GameActivity : AndroidGameActivity
             string[] args = Intent?.GetStringArrayExtra(Arguments) ?? Array.Empty<string>();
             LaunchArgs.Use(args);
             ProgramRun.Read(args);
+            CrashReport.Device = $"{Android.OS.Build.Manufacturer} {Android.OS.Build.Model}";
+            CrashReport.Watch();
             if (!ZeldaGame.GameFolders.Chosen || !System.IO.File.Exists(ZeldaGame.GameFolders.AssetsFile))
             {
                 Finish();
@@ -50,6 +52,7 @@ public sealed class GameActivity : AndroidGameActivity
         catch (Exception ex)
         {
             TriforgeApp.Note(ex);
+            CrashReport.Write(ex);
             Finish();
         }
     }

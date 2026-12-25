@@ -227,7 +227,7 @@ function ask({ title, text = '', html = '', buttons = ['OK'], main = -1, danger 
     document.addEventListener('keydown', key, true);
     document.body.appendChild(bg);
     release = modal(bg);
-    const input = bg.querySelector('input[type=text],textarea'); (input || bg.querySelector(`[data-b="${main}"]`) || bg.querySelector('button'))?.focus();
+    const input = bg.querySelector('input[type=text],textarea:not([readonly])'); (input || bg.querySelector(`[data-b="${main}"]`) || bg.querySelector('button'))?.focus();
     if (input && input.select) input.select();
     bg.dlg = bg;
     ask.open = bg;
@@ -713,7 +713,33 @@ function continueLine(p, withGame = true) {
 
 // ---- home
 // a newer Triforge announced by the news: one quiet line, a button to its page
-const updateLine = () => S.update ? `<div class="upd" role="status"><span>Triforge ${esc(S.update.version)} is available.</span><button class="btn sm" data-act="url" data-u="${esc(S.update.url)}">See what is new</button></div>` : '';
+// (or, when this copy can be updated from here, a second one that does it)
+const updateLine = (notes = false) => S.update ? `<div class="upd" role="status"><span>Triforge ${esc(S.update.version)} is available.${notes && S.update.notes ? `<small>${esc(S.update.notes)}</small>` : ''}</span><button class="btn sm" data-act="url" data-u="${esc(S.update.url)}">See what is new</button>${S.canUpdate ? '<button class="btn sm gold" data-act="updateNow">Update</button>' : ''}</div>` : '';
+
+// Triforge updated from here: downloaded, put in place, then the launcher starts again by itself (a phone asks first)
+async function updateNow() {
+  const v = S.update.version;
+  if (S.data.playing) return ask({ title: 'Close the game first', text: 'Triforge cannot be updated while a game runs.' });
+  progressDlg = progressDialog(`Updating to Triforge ${v}`);
+  progressDlg.set(0, 'Downloading…');
+  let problem = null, closes = false;
+  try { closes = await Bridge.call('update.install'); }
+  catch (e) { problem = e.message; }
+  if (closes) return;   // (the window is closing: what it says stays)
+  progressDlg.close(); progressDlg = null;
+  if (problem && await ask({ title: 'Triforge was not updated', text: problem, buttons: ['Close', 'Open the download page'], main: 1 }) === 1)
+    run('open.url', { url: S.update.url });
+}
+// at the start: a version just installed is said; a new one is offered, once
+async function tellUpdate() {
+  const L = S.data && S.data.launcher;
+  if (!L) return;
+  if (L.updated) toast(`✓ Triforge ${L.version} is installed`);
+  if (!S.update || !S.canUpdate || L.updateTold === S.update.version) return;
+  Bridge.call('launcher.set', { key: 'updateTold', value: S.update.version }).catch(() => { });
+  if (await ask({ title: `Triforge ${S.update.version} is available`, buttons: ['Later', 'Update now'], main: 1,
+    text: (S.update.notes ? S.update.notes + '\n\n' : '') + 'Your profiles, game files and mods stay as they are.' }) === 1) await updateNow();
+}
 
 function home() {
   const P = selected();
@@ -726,9 +752,11 @@ function home() {
       ${S.menuOpen ? `<div class="menu">${S.data.profiles.map(p => `<button data-act="choose" data-p="${esc(p.id)}" class="${p.id === P.id ? 'on' : ''}">${esc(p.name)}<span class="muted" style="margin-left:auto;font-size:12px">${plural(onMods(p).length, 'mod')}</span></button>`).join('')}</div>` : ''}</div>`;
   const cards = S.data.profiles.map(p => `<div class="pcard" role="button" tabindex="0" data-go="profile" data-p="${esc(p.id)}"><div class="band" style="${band(p)}">${coverStill(p) ? `<img class="still" src="${coverStill(p)}" alt="">` : ''}${p.id === P.id ? '<span class="selb">▶ Selected</span>' : ''}${icons(onMods(p), 5)}</div>
       <div class="nm">${esc(p.name)}</div><div class="sub">${p.frames > 0 ? time(p.frames) + ' · ' : ''}${plural(filesOf(p).length, 'file')} · ${plural(onMods(p).length, 'mod')}</div></div>`).join('');
+  const shown = (S.news || []).slice(0, S.allNews ? undefined : 5);
   const item = n => `<div class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</div><div class="t">${esc(n.title)}</div><div class="d">${esc(n.text || '')}</div>`;
   const news = S.news === null ? '<div class="empty" role="status">Reading the news…</div>'
-    : S.news.length ? S.news.slice(0, 5).map(n => n.link ? `<button class="it lnk" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="it">${item(n)}</div>`).join('')
+    : S.news.length ? shown.map(n => n.link ? `<button class="it lnk" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="it" tabindex="-1">${item(n)}</div>`).join('')
+      + (shown.length < S.news.length ? '<button class="older" data-act="allNews">Older news</button>' : '')
     : `<div class="empty">No news for now.<br><button class="link under" data-act="url" data-u="${esc(S.data.launcher.links.github)}">See the project's page</button></div>`;
   return `<section class="screen home"><div class="hero">${clipCanvas(P, 'herobg')}<div class="heroshade"></div><div class="htxt"><div class="hello">${greeting()} ✦</div><h1 class="htitle">Ready for another adventure?</h1>${pick}
       ${playButton(P)}<div class="cont">${continueLine(P)}</div></div></div>
@@ -1114,7 +1142,7 @@ function launcherSettings() {
           <button class="btn" data-act="emptyDeleted" ${L.deletedCount ? '' : 'disabled'}>Delete for good…</button></div></div>
       <div class="panel"><h3 class="sec" aria-level="2">About</h3>
         <div class="lrow"><div><div class="lt">Triforge ${esc(L.version || '')}</div>${S.update ? '' : S.news !== null ? '<small>No newer version announced.</small>' : ''}</div></div>
-        ${S.update ? `<div class="upd" role="status"><span>Triforge ${esc(S.update.version)} is available.${S.update.notes ? `<small>${esc(S.update.notes)}</small>` : ''}</span><button class="btn sm" data-act="url" data-u="${esc(S.update.url)}">See what is new</button></div>` : ''}
+        ${updateLine(true)}
         <div class="about-l"><button class="btn" data-act="url" data-u="${esc(L.links.wiki)}">Guides</button><button class="btn" data-act="url" data-u="${esc(L.links.github)}">Project page</button>
           ${L.license ? '<button class="btn" data-act="license" data-text="license">License</button>' : ''}${L.notices ? '<button class="btn" data-act="license" data-text="notices">Other licenses</button>' : ''}</div>
         <p class="muted about-n">The guides and the project page open in your browser.</p></div>
@@ -1272,6 +1300,13 @@ const ACTS = {
   modTab(el) { S.modTab = el.dataset.t; render(); },
   modFilter(el) { S.modFilter = el.dataset.f; render(); },
   url(el) { run('open.url', { url: el.dataset.u }); },
+  updateNow() { updateNow(); },
+  // every news: the first of the older ones takes the focus, the button being gone
+  allNews() {
+    const n = document.querySelectorAll('.news .it, .m-news').length;
+    S.allNews = S.keepScroll = true; render();
+    document.querySelectorAll('.news .it, .m-news')[n]?.focus({ preventScroll: true });
+  },
   zoom(el) { ask({ title: S.mod.name, html: `<img src="${S.mod.screenshots[+el.dataset.i]}" style="width:100%;border-radius:10px;image-rendering:pixelated" alt="">`, buttons: ['Close'], main: 0, wide: true }); },
   async addMods() {
     const r = await run('library.addFile', {});
@@ -1714,6 +1749,30 @@ document.addEventListener('keydown', e => {
 });
 document.addEventListener('dragstart', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
 Bridge.on((evt, data) => { if (evt === 'state') setState(data); });
+// the game stopped on an error (now, or while the launcher was closed): its report, to be sent
+Bridge.on(evt => { if (evt === 'game.over') tellCrash(); });
+async function tellCrash() {
+  let c = null;
+  try { c = await Bridge.call('crash.next'); } catch (e) { }
+  if (!c) return;
+  const n = await ask({ title: 'The game stopped on an error', buttons: ['Close', folderWords(), 'Copy the report'], main: 2, wide: true,
+    text: `Sorry about that. A report was written in the folder of the profile “${c.name}” (${c.file}): what happened, your system and the mods that were on. Sent with a few words on what you were doing, on Triforge's Discord or its GitHub page, it helps to correct the error.`,
+    html: `<textarea class="crash-t" readonly aria-label="The report" rows="9">${esc(c.text)}</textarea>` });
+  if (n === 1) run('folder', { profile: c.profile });
+  if (n === 2) toast(copyText(c.text) ? '✓ Report copied' : 'It could not be copied: the file is in the folder of the profile.');
+}
+function copyText(text) {
+  const t = document.createElement('textarea');
+  t.value = text;
+  t.style.cssText = 'position:fixed;opacity:0';
+  document.body.appendChild(t);
+  t.select();
+  let done = false;
+  try { done = document.execCommand('copy'); } catch (e) { }
+  t.remove();
+  return done;
+}
+Bridge.on((evt, data) => { if (evt === 'update.progress' && progressDlg) progressDlg.set(data.f, data.done ? 'Putting it in place… Triforge opens again by itself.' : 'Downloading…'); });
 // a download going on: its dialog told how far it is; the catalogue read behind the page: the lists that show it again
 Bridge.on((evt, data) => {
   if (evt === 'download' && progressDlg) progressDlg.set(data.f, `${data.name} ${data.version}` + (data.count > 1 ? ` · ${data.index} of ${data.count}` : ''));
@@ -1780,6 +1839,7 @@ function ready(root) {
     const n = await Promise.race([Bridge.call('news', {}), new Promise(r => setTimeout(() => r(null), 6000))]);
     S.news = (n && n.items) || [];
     S.update = (n && n.update) || null;
+    S.canUpdate = !!(n && n.canUpdate);
   } catch (e) { S.news = []; }
   if (!h && data && data.launcher) {
     const sp = data.launcher.startPage;
@@ -1799,7 +1859,7 @@ function ready(root) {
   if (rest > 0) await new Promise(r => setTimeout(r, rest));
   const sp = document.getElementById('splash');
   sp.classList.add('gone');
-  setTimeout(() => { sp.remove(); takeFiles(); }, 700);
+  setTimeout(async () => { sp.remove(); await tellCrash(); await tellUpdate(); takeFiles(); }, 700);
   setTimeout(() => Bridge.call('rendered', { page: S.page, profiles: data ? data.profiles.length : -1, cards: document.querySelectorAll('.pcard').length,
     font: document.fonts.check('14px Nunito') && document.fonts.check('20px Fraunces'), logo: !!document.querySelector('.nlogo')?.naturalWidth,
     icons: [...document.querySelectorAll('.row-ic img')].filter(i => i.naturalWidth > 0).length }), 1500);

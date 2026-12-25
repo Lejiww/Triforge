@@ -121,6 +121,14 @@ namespace Triforge.Snes
         public ushort[] objBuffer = new ushort[kPpuXPixels];
         public ushort[] vram = new ushort[0x8000];
 
+        /// <summary>port: words past the video memory's end, for the text layer's tiles 0x200 and on (LoadGfx: the German
+        /// version's own words, whose text tiles start at 0x6000 where the port's start at 0x7000); null: none, the
+        /// memory starts again as on the console.</summary>
+        public ushort[] pastVram;
+
+        private uint Row2bpp(int adr) =>
+            pastVram != null && (uint)(adr - 0x8000) < (uint)pastVram.Length ? pastVram[adr - 0x8000] : vram[adr & 0x7fff];
+
         public Ppu()
         {
             for (int i = 0; i < 4; i++)
@@ -698,8 +706,7 @@ namespace Triforge.Snes
 
                     int ta = (tile & 0x8000) != 0 ? tileadr1 : tileadr0;
                     ushort z = (tile & 0x2000) != 0 ? zhi : zlo;
-                    int vramIdx = ((ta) + (int)(tile & 0x3ff) * 8) & 0x7fff;
-                    uint bits = vram[vramIdx];
+                    uint bits = Row2bpp(ta + (int)(tile & 0x3ff) * 8);
                     if (bits != 0)
                     {
                         int palOff = (int)((tile & 0x1c00) >> 8);
@@ -743,8 +750,7 @@ namespace Triforge.Snes
 
                     int ta = (tile & 0x8000) != 0 ? tileadr1 : tileadr0;
                     ushort z = (tile & 0x2000) != 0 ? zhi : zlo;
-                    int vramIdx = ((ta) + (int)(tile & 0x3ff) * 8) & 0x7fff;
-                    uint bits = vram[vramIdx];
+                    uint bits = Row2bpp(ta + (int)(tile & 0x3ff) * 8);
                     if (bits != 0)
                     {
                         int palOff = (int)((tile & 0x1c00) >> 8);
@@ -777,8 +783,7 @@ namespace Triforge.Snes
                     uint tile = vram[tp & 0x7fff];
                     int ta = (tile & 0x8000) != 0 ? tileadr1 : tileadr0;
                     ushort z = (tile & 0x2000) != 0 ? zhi : zlo;
-                    int vramIdx = ((ta) + (int)(tile & 0x3ff) * 8) & 0x7fff;
-                    uint bits = vram[vramIdx];
+                    uint bits = Row2bpp(ta + (int)(tile & 0x3ff) * 8);
                     if (bits != 0)
                     {
                         int palOff = (int)((tile & 0x1c00) >> 8);
@@ -931,8 +936,7 @@ namespace Triforge.Snes
                     uint tile = vram[tp & 0x7fff];
                     int ta = (tile & 0x8000) != 0 ? tileadr1 : tileadr0;
                     ushort z = (tile & 0x2000) != 0 ? zhi : zlo;
-                    int vramIdx = ((ta) + (int)(tile & 0x3ff) * 8) & 0x7fff;
-                    uint bits = vram[vramIdx];
+                    uint bits = Row2bpp(ta + (int)(tile & 0x3ff) * 8);
                     int pixel;
                     if ((tile & 0x4000) != 0)
                     {

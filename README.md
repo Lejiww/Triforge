@@ -29,7 +29,25 @@ Triforge is a port of the game's code to C#, not an emulator: the game runs as a
 Triforge adds a launcher, mods, a game editor and network play for the mods.
 
 You give the launcher your own ROM, and it makes the game's data from it, on your computer; nothing of it is sent anywhere.
-Eight official versions are played: USA, Europe, France, Germany, Canada (French), Japan 1.0, 1.1 and 1.2.
+
+## Which version of the game do I need?
+
+**Any original version of A Link to the Past on Super Nintendo / Super Famicom works.** Use the one you own, there are eight:
+
+| Version | Language |
+|---|---|
+| USA | English |
+| Europe | English |
+| France | French |
+| Canada (French) | French |
+| Germany | German |
+| Japan 1.0 | Japanese |
+| Japan 1.1 | Japanese |
+| Japan 1.2 | Japanese |
+
+The launcher recognizes yours by itself, and the game is played in its language. The ROM has to be the original one: a
+patched ROM, a hack or a fan translation is refused. To check your file, the SHA-1 of each version is
+[in the wiki](docs/wiki/Supported-Game-Versions.md).
 
 ## What you get
 
@@ -38,7 +56,7 @@ Eight official versions are played: USA, Europe, France, Germany, Canada (French
 | **🎮 The original game** | Ported from [zelda3](https://github.com/snesrev/zelda3)'s C code. The two were run side by side on recorded games: with no mod, the game's memory is the same at every frame. |
 | **🚀 A launcher** | Profiles, each with its own game data, mods, options and saves. Your mods in one place, a catalogue to browse and install new ones, news of the project. |
 | **🧩 Mods in C#** | One `using Triforge.Api;` and the whole game is objects: Link, enemies, items, rooms, the overworld, texts, sounds, graphics, events. Every type has its page in the docs, and every example there is compiled. |
-| **🗺️ The GD Editor** | Make a game without code, in the way of RPG Maker: maps, events with commands, the game's database. Test it in one click, share it as one file. |
+| **🗺️ The GD Editor** (pre-alpha) | A first demo, not finished at all: things are missing and it has bugs. Make a game without code, in the way of RPG Maker: maps, events with commands, the game's database. Test it in one click, share it as one file. |
 | **🌐 Online play, by the mods** | A player hosts, or a dedicated server runs alone; everyone has the same mods at the same versions, and the server never sends a file. What is played together comes from a mod: today the [Randomizer](https://github.com/Lejiww/Triforge-mods/blob/main/RANDOMIZER.md) (beta). The mod that shows the other players in the game itself is not released yet. |
 | **✨ Modern comfort** | Widescreen, motion smoothed above 60 pictures per second, HD effects (lights, water, reflections), controllers, keys and buttons to choose. |
 
@@ -51,17 +69,21 @@ Eight official versions are played: USA, Europe, France, Germany, Canada (French
    | Windows 10 and 11 | `win-x64-setup.exe`, or `win-x86-setup.exe` for a 32-bit Windows (a `.zip` of each needs no installation) |
    | macOS 14 and later | `osx-arm64.tar.gz` (Apple silicon) or `osx-x64.tar.gz` (Intel) |
    | Linux (x64), SteamOS | `linux-x64.flatpak`, for any distribution with Flatpak |
-   | Linux without Flatpak | `linux-x64.tar.gz`: Ubuntu 24.04, Debian 13, Fedora 39 or later, with WebKitGTK 4.1 |
+   | Linux (x64), SteamOS, nothing to install | `linux-x64.AppImage`, one file to start: Ubuntu 22.04, Debian 12, Fedora 36 or later |
+   | Linux, unpacked | `linux-x64.tar.gz`: Ubuntu 24.04, Debian 13, Fedora 39 or later, with WebKitGTK 4.1 |
    | Android 8 and later | `android.apk`: the game with touch controls or a controller, and the launcher; the GD Editor is on computers only |
 2. Install it ([how, on each system](docs/wiki/Installing.md)), start it, and give it your ROM of the game when it asks.
 3. Choose a profile and press **Play**.
 
+After that, the launcher updates Triforge by itself: it offers each new version, one button puts it in place (from 1.0.1; a
+Flatpak is updated by hand for now).
+
 The [player's guide](docs/wiki/Player-Guide.md) covers profiles, mods, options, controls, saves and playing online.
 
-**What has been tried.** This is a first version. It is played on Windows, and was tried on Linux and on Android. The macOS
-packages were made without a Mac and have never been started on one, and no Steam Deck was at hand: if you have either, tell us
-in the [issues](https://github.com/Lejiww/Triforge/issues) how it goes. The programs are not signed, so Windows and macOS warn
-you the first time.
+**What has been tried.** It is played on Windows, and was tried on Linux and on Android. The macOS packages are made without a
+Mac: 1.0.1 corrects their start from what a player with one found. No Steam Deck was at hand either: if you have one or the
+other, tell us in the [issues](https://github.com/Lejiww/Triforge/issues) how it goes. The programs are not signed, so Windows
+and macOS warn you the first time.
 
 No mod comes with Triforge: the launcher's **Browse** page installs those of the
 [mod catalogue](https://github.com/Lejiww/Triforge-mods).

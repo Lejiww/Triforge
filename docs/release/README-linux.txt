@@ -13,7 +13,7 @@ Starting
 Launcher/TriforgeLauncher (double-click it, or start it in a terminal).
 For a recent system: Ubuntu 24.04, Debian 13, Fedora 39 or later. The launcher's window needs WebKitGTK and
 libnotify (packages libwebkit2gtk-4.1-0 and libnotify4), as most desktops have. On another system, and on SteamOS,
-take the .flatpak file instead: it brings all it needs.
+take the .AppImage or the .flatpak file instead: each brings all it needs.
 
 Your files
 ----------
@@ -41,7 +41,8 @@ Lancer
 Launcher/TriforgeLauncher (double-clic, ou dans un terminal).
 Pour un système récent : Ubuntu 24.04, Debian 13, Fedora 39 ou plus récent. La fenêtre du launcher demande
 WebKitGTK et libnotify (paquets libwebkit2gtk-4.1-0 et libnotify4), présents sur la plupart des bureaux. Sur un
-autre système, et sur SteamOS, prendre plutôt le fichier .flatpak : il apporte tout ce qu'il lui faut.
+autre système, et sur SteamOS, prendre plutôt le fichier .AppImage ou .flatpak : chacun apporte tout ce qu'il
+lui faut.
 
 Vos fichiers
 ------------

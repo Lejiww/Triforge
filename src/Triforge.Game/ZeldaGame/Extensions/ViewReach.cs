@@ -71,8 +71,8 @@ public static class ViewReach
     /// <summary>
     /// Port customisation (wide view): the whole screen Link is on lives, not only the part the 4:3 SNES view
     /// shows. On, every enemy of the overworld area is loaded when the area loads (<see cref="Sprite.Sprite_ActivateAllProxima"/>),
-    /// and a sprite off the view is neither removed nor frozen while it stays in the area (outdoors) or in the room
-    /// (indoors); off the view it is only not drawn. Off (no port additions, or the wide picture with
+    /// and a sprite off the view is neither removed nor frozen while it stays in the area (outdoors) or in Link's part of
+    /// the room (indoors: <see cref="FrozenBeside"/>); off the view it is only not drawn. Off (no port additions, or the wide picture with
     /// "unchanged_sprites"): the C's ranges.
     /// </summary>
     public static bool WholeScreen
@@ -106,10 +106,22 @@ public static class ViewReach
         }
         else
         {
+            if (Ram.submodule_index == 0 && !DungeonWideView.InLinksPart(x, y))
+                return false;
             x0 = Ram.link_x_coord + 8 & ~0x1ff; y0 = Ram.link_y_coord + 12 & ~0x1ff; w = h = 0x200;
         }
         return (uint)(x - x0) < (uint)w && (uint)(y - y0) < (uint)h;
     }
+
+    /// <summary>
+    /// Indoors, a sprite in another part of the room than Link's (behind a wall or a door: the picture slides to it):
+    /// it lives as on the console, only within the C's own range around the SNES picture. The wide view never shows
+    /// it, and an enemy that moved there before Link comes in would not be where the game means it.
+    /// </summary>
+    /// <param name="anyHeight">the sprite is not frozen by its height (sprite_flags4 bit 5)</param>
+    public static bool FrozenBeside(ushort x, ushort y, bool anyHeight) =>
+        WholeScreen && Ram.player_is_indoors != 0 && Ram.submodule_index == 0 && !DungBigRoom.Active && !DungeonWideView.InLinksPart(x, y)
+        && ((ushort)(x - Ram.BG2HOFS_copy2 + 0x40) >= 0x170 || (ushort)(y - Ram.BG2VOFS_copy2 + 0x40) >= 0x170 && !anyHeight);
 
     /// <summary>
     /// True when a sprite at screen offset (rx, ry) from the BG2 scroll is past the C's despawn range (only a sprite

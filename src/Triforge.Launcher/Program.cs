@@ -48,6 +48,12 @@ internal static class Program
     private static int Run(string[] args)
     {
         LaunchArgs.Read(args);
+        if (LaunchArgs.Get("VERSION") != null)   // (a new version tried by the one it is going to replace)
+        {
+            Console.Out.Write(News.OwnVersion);
+            return 0;
+        }
+        ProgramUpdate.AfterStart();
         ProfileStore.Load();
         Library.FirstTime();
         Library.AddIncluded();
@@ -79,7 +85,7 @@ internal static class Program
             .SetTemporaryFilesPath(Path.Combine(ProfileStore.LauncherFolder, "webview"));
         if (LaunchArgs.Get("DEVPORT") is { Length: > 0 } port)   // the tests: the web view's page looked at from outside (CDP)
             window.SetBrowserControlInitParameters($"--remote-debugging-port={port}");
-        string icon = Path.Combine(AppContext.BaseDirectory, "Icon.ico");
+        string icon = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsLinux() ? "Icon.png" : "Icon.ico");   // (GTK reads no compressed .ico)
         if (File.Exists(icon))
             window.SetIconFile(icon);
         var bridge = new Bridge(new PhotinoLauncherWindow(window));

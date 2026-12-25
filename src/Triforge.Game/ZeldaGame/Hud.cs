@@ -940,16 +940,20 @@ public static partial class Hud
             return;
         }
 
-        // Port customisation: Select opens the options (HD, over the paused game; the menu waits under them).
-        if ((filtered_joypad_H & kJoypadH_Select) != 0 && GameHost.PortAdditions)
+        // Port customisation: Select opens the options (HD, over the paused game; the menu waits under them). Still held on
+        // the next frame, it must not open the C's save box too.
+        if (GameHost.PortAdditions)
         {
-            GameHost.Services.OpenOptions();
-            return;
+            if ((filtered_joypad_H & kJoypadH_Select) != 0)
+            {
+                GameHost.Services.OpenOptions();
+                return;
+            }
         }
-
-        if ((joypad1H_last & kJoypadH_Select) != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0))
+        else if ((joypad1H_last & kJoypadH_Select) != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0))
         {
-            BG3VOFS_copy2 = unchecked((ushort)(short)-8);
+            // (one step from the top, so that Hud_CloseMenu closes at once: 8 in the C, more in the PAL versions)
+            BG3VOFS_copy2 = (ushort)-VersionTables.Byte("kHud_MenuUpStep", 8);
             Hud_CloseMenu();
             Messaging.DisplaySelectMenu();
             return;

@@ -122,6 +122,8 @@ textarea { resize: vertical; min-height: 128px; font: italic 16.5px/1.55 Fraunce
 .pnew:hover { color: var(--gold); background: #f2c17d14; }
 .news { padding: 10px; }
 .news .empty { padding: 14px 10px; color: var(--mut); font-size: 13px; }
+.news .older { display: block; width: 100%; margin-top: 8px; padding: 10px 14px; border-radius: 16px; font-weight: 700; font-size: 13px; color: var(--sec); }
+.news .older:hover { background: var(--s3); color: var(--gold); }
 .achv { margin-top: 16px; padding: 14px 18px; display: flex; gap: 14px; align-items: center; }
 
 /* PROFILES */
@@ -394,7 +396,7 @@ canvas.clip.on { opacity: 1; }
 .dlg.wide { width: 760px; }
 .dlg h2 { font-size: 23px; margin-bottom: 10px; }
 .dlg p { font-size: 13px; color: var(--mut); margin-bottom: 14px; white-space: pre-line; }
-.dlg .btns { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+.dlg .btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 18px; }
 .dlg .list { max-height: 300px; overflow: auto; display: flex; flex-direction: column; gap: 6px; }
 .dlg .list button { text-align: left; padding: 10px 14px; border-radius: 16px; background: var(--soft); display: flex; justify-content: space-between; }
 .dlg .list button:hover { background: #ffffff14; } .dlg .list button.on { background: linear-gradient(90deg, #f2a52b 4px, #5c452a 4px); }
@@ -588,6 +590,7 @@ h1, h2, .dlg h2, .serif { font-family: Fraunces, serif; font-variation-settings:
 textarea, input[type=text] { border-radius: 0; background: var(--val); border: 2px solid var(--frame); }
 textarea:focus, input[type=text]:focus { box-shadow: none; outline: 3px solid var(--ring); outline-offset: 1px; border-color: var(--gold); }
 textarea { font: 15px/1.55 Nunito, sans-serif; }
+.crash-t { font: 12.5px/1.45 Consolas, Menlo, monospace; min-height: 180px; white-space: pre; overflow: auto; color-scheme: dark; }
 h3.sec, .ogroup { font-family: Fraunces, serif; font-variation-settings: "SOFT" 0, "WONK" 0; font-weight: 700; color: var(--sec); display: flex; align-items: center; gap: 16px; }
 h3.sec::after, .ogroup::after { content: ""; flex: 1; height: 2px; background: #3f362d; order: 1; }
 h3.sec > :last-child:not(:first-child) { order: 2; }

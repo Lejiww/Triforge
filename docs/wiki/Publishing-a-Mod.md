@@ -126,12 +126,20 @@ It runs the pull request's checks and says what is wrong in plain words.
 
 ### 3. Upload it in a pull request
 
-On GitHub, in [Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods):
+You upload your file to your own copy of the catalogue's repository (a *fork*), then ask for it to be added. Uploading
+straight to [Lejiww/Triforge-mods](https://github.com/Lejiww/Triforge-mods) does not work: GitHub answers *"Uploads are
+disabled. File uploads require push access to this repository."*
 
-1. open the `incoming` folder, then **Add file** > **Upload files**;
-2. drop your `.tfmod`;
-3. choose **Create a new branch for this commit and start a pull request**, then **Propose changes** and
+1. make your copy: **[Fork](https://github.com/Lejiww/Triforge-mods/fork)**, then **Create fork**; you land on
+   `github.com/YOUR-NAME/Triforge-mods`;
+2. **in your copy**, open the `incoming` folder, then **Add file** > **Upload files**;
+3. drop your `.tfmod`, keep **Commit directly to the `main` branch**, then **Commit changes**;
+4. back on the first page of your copy: **Contribute** > **Open pull request**, fill in the few lines asked, then
    **Create pull request**.
+
+For your next mod or version, press **Sync fork** on your copy's first page (if GitHub offers to discard your old
+commits, accept), then go on from step 2. GitHub's page takes files up to 25 MB: a bigger package goes with git or GitHub
+Desktop, into your copy's `incoming` folder.
 
 A pull request may hold several packages, and nothing else.
 
@@ -150,7 +158,8 @@ The check runs by itself on the pull request and says what it refuses:
 | The version | Not published yet. |
 
 The package is opened and read, never run. Correct what the check names, build the package again, and upload it to
-the same pull request (delete the old file from it).
+your copy's `incoming` folder in place of the old one: the pull request
+follows by itself.
 
 ### 5. Merged: the mod is listed
 

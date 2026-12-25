@@ -69,7 +69,12 @@ public sealed class TriforgeEngine : Game
     public TriforgeEngine()
     {
         _graphics = new GraphicsDeviceManager(this);
-        Content.RootDirectory = "Content";
+#if ANDROID
+        Content.RootDirectory = "Content";   // (in the apk)
+#else
+        // by its whole path: on macOS MonoGame looks for it in the application's Resources, one folder above the game's
+        Content.RootDirectory = System.IO.Path.Combine(AppContext.BaseDirectory, "Content");
+#endif
         IsMouseVisible = false;
         // Game speed and picture rate are paced by hand in Update (60 game frames per second, FpsLimit pictures).
         IsFixedTimeStep = false;
@@ -119,6 +124,7 @@ public sealed class TriforgeEngine : Game
 
     protected override void LoadContent()
     {
+        CrashReport.WindowMade(GraphicsDevice);
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _pixel = new Texture2D(GraphicsDevice, 1, 1, false, SurfaceFormat.Color);
         _pixel.SetData(new[] { Color.White });
@@ -387,6 +393,7 @@ public sealed class TriforgeEngine : Game
     // One frame of the game, with its sound (no sound in turbo, it runs too fast to be heard).
     private void RunGameFrame(int inputs, int speed, bool silent = false)
     {
+        CrashReport.Frame(_runner.FrameCount);
         _runner.RunFrame(inputs);
         _renderer.NewGameFrame();
         if (silent) _audio.SilentFrame();
@@ -490,6 +497,7 @@ public sealed class TriforgeEngine : Game
             return;
         }
         End();
+        LeftPictures.Release();
         base.OnExiting(sender, args);
     }
 

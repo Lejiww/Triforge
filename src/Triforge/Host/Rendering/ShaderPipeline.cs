@@ -29,6 +29,7 @@ public sealed class ShaderPipeline
     public RenderTarget2D Output { get; set; }
     private RenderTarget2D _passTarget0, _passTarget1;
     private readonly RenderTarget2D[] _chainTargets = new RenderTarget2D[8];
+    private bool _noHighPrecision;   // the graphics card or its driver has no such targets: the picture without those filters
     private RenderTarget2D _stillTarget;   // the world's last picture before the X map (WorldMapZoom)
     private RenderTarget2D _worldMapTarget, _spritesSnes, _spritesMaskSnes, _spritesShown, _spritesMaskShown;
     private Effect _worldMapEffect;
@@ -371,6 +372,8 @@ public sealed class ShaderPipeline
     // (Pass0Texture) and the game's picture (OrigTexture) besides the pass before.
     private Texture2D RunChain(Shaders.ChainPass[] chain, Texture2D orig)
     {
+        if (_noHighPrecision && Array.Exists(chain, c => c.Float))
+            return orig;
         Texture2D src = orig, first = null;
         int w = orig.Width, h = orig.Height;
         for (int i = 0; i < chain.Length; i++)
@@ -382,7 +385,14 @@ public sealed class ShaderPipeline
             if (rt == null || rt.Width != w || rt.Height != h || rt.Format != format)
             {
                 rt?.Dispose();
-                rt = new RenderTarget2D(_gd, w, h, false, format, DepthFormat.None);
+                rt = null;
+                try { rt = new RenderTarget2D(_gd, w, h, false, format, DepthFormat.None); }
+                catch (NotSupportedException ex)
+                {
+                    _noHighPrecision = true;
+                    GameLog.LogOnce("chain_format", $"The filter {Config.Instance.Filter} is not drawn: {ex.Message}");
+                    return orig;
+                }
             }
             _gd.SetRenderTarget(rt);
             var fx = Pass(chain[i].Technique, src, w, h, false);

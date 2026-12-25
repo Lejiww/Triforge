@@ -22,6 +22,10 @@ public sealed class LauncherSettings
     public string StartPage { get; set; } = "home";
     /// <summary>No animation, no transition (comfort).</summary>
     public bool ReduceMotion { get; set; }
+    /// <summary>The time of the last crash report the player was told of (CrashReports).</summary>
+    public DateTime CrashTold { get; set; }
+    /// <summary>The last new version of Triforge the player was asked about at a start (then only the quiet line on Home).</summary>
+    public string UpdateTold { get; set; }
     /// <summary>The window's place and size when it last closed (null: centered, 1280 x 800).</summary>
     public WindowPlace Window { get; set; }
 

@@ -8,8 +8,11 @@ on Windows; on Linux and macOS, read `/`.
 ### The launcher's window does not open on Linux
 
 The launcher's window is drawn by WebKitGTK. Install the package of your distribution that provides
-`libwebkit2gtk-4.1`, then start `Launcher/TriforgeLauncher` again. If your distribution has none, take the `.flatpak`
-file instead: it brings its own. See [Installing](Installing#on-linux).
+`libwebkit2gtk-4.1`, then start `Launcher/TriforgeLauncher` again. If your distribution has none, take the
+`.AppImage` or the `.flatpak` file instead: they bring their own. See [Installing](Installing#on-linux).
+
+Started in a terminal, the Linux archive says "No usable version of libssl was found" on a system that only has
+OpenSSL 4 (the newest Arch): install its OpenSSL 3 package if it has one, or take the `.AppImage` file.
 
 ### macOS refuses to open Triforge
 
@@ -39,6 +42,13 @@ The launcher was moved or copied without the rest of Triforge. Install or unpack
 
 The game was started without the game data the launcher makes. Start Triforge from its launcher and give your ROM:
 see [First start and your ROM](First-Start-and-Your-ROM).
+
+### "The game stopped on an error"
+
+The launcher says so when the game ended by itself, at once or at its next start. A report was written:
+`crash-report.txt`, in the profile's folder. It holds what happened, your system, your graphics card, the mods that were
+on and the last lines of the game's log; nothing of your saves, and your user name is taken out. **Copy the report**, then
+paste it in your message: see [Reporting a bug](#reporting-a-bug).
 
 ### "The game is running already."
 
@@ -138,6 +148,7 @@ Game files that were replaced can be brought back from a profile's backups: see
 | File | Written by | What it holds |
 |---|---|---|
 | `zelda_debug.log` | The game | The game's own log. It is written anew at each start of the game: copy it before starting the game again. |
+| `Profiles\<id>\crash-report.txt` | The game, or the launcher when the game could not | The last time the game stopped on an error: the reason, the system, the mods that were on. |
 | `Profiles\<id>\Mods\mods.log` | The game | The mods of that profile: what was loaded, what each mod logged, every error a mod caused. Each line has the time, the mod's id in brackets, and the message. Written anew at each start. |
 | `LauncherData\launcher-error.log` | The launcher | The reason of each crash of the launcher, with its date. |
 | `LauncherData\editor-errors.log` | The GD Editor | The GD Editor's errors. |
@@ -153,6 +164,7 @@ Report bugs in [the project's issues](https://github.com/Lejiww/Triforge/issues)
 - the version of the game you play, as the launcher names it (USA, France, Japan 1.0…);
 - the mods of the profile, with their versions, or "no mod";
 - what you did, what you expected and what happened, and whether it happens again with every mod turned off;
+- the report the launcher shows when the game stopped on an error (`crash-report.txt`);
 - `zelda_debug.log` and the profile's `mods.log`, copied right after the problem; `launcher-error.log` for a
   problem of the launcher.
 

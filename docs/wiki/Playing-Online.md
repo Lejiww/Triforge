@@ -12,7 +12,7 @@ Several players can play together, each in their own game file, on one server: a
 
 A package of Triforge comes with no mod: the Multiplayer mod is published apart from the game and installed like any other (see [Installing Mods](Installing-Mods)). **Without it, the game has no menu to host or join.**
 
-> **Note:** The Multiplayer mod is **not released yet**: it is not in the catalogue of Triforge 1.0.0. The Randomizer (beta) has its own
+> **Note:** The Multiplayer mod is **not released yet**: it is not in the catalogue. The Randomizer (beta) has its own
 > online play, in its own screens, and does not need it.
 
 The rest of this page describes the game with the Multiplayer mod installed.

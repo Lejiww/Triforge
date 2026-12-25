@@ -41,6 +41,13 @@ never references the engine and talks to the game only through files and the gam
   program itself on 127.0.0.1, never the internet; `--TF_TFMOD=<.tfmod>` a real mod, `--TF_TFMOD2` a newer version of
   it for the updates -, on a copy given by `--GAME`: never the owner's), `--TF_BRIDGETEST=<log>` (the page's first report through the real bridge); the real page, hidden: `--DEVPORT=<port>` then
   `node tools/launcher-cdp.mjs <port> "<js>" [shot.png]` (evaluate, click, picture of the system's web view).
+- **The crash report** (`Model/CrashReports`): the game that stops on an error writes `crash-report.txt` in the profile
+  (`src/Triforge/Host/CrashReport.cs`: the version, the system, the graphics card, the mods, the error, the log's last
+  lines; the user's folder shown as `~`); the launcher tells the player once - when the game ends, or at its next
+  start if it was closed - with the text to copy. A game stopped by the system with no report (its exit code): a
+  shorter one is made here. Tests: the game's `--TF_CRASH=start` or `--TF_CRASH=<frame>`.
+- **The title screen filmed behind the page** gives way to the player: Play stops it (`GameInstall.StopFilming`), one game
+  runs at a time in a folder.
 - The page is given whole to the web view (`LoadRawString`: index.html with app.css and app.js in it, all inside the
   program); its logo and font come through the bridge (`asset`), mods' pictures inline in the state. WebView2 never
   follows a custom scheme's address for the page itself (`app://` stays about:blank): no such address is used.
@@ -138,6 +145,26 @@ shows. `--NEWS=<address or file>` reads another one (not kept).
 - Settings › About: the version, the guides (the wiki), the project page, and the license files found beside the game
   (`LICENSE.txt`, `THIRD-PARTY-NOTICES.txt`: opened as text files; a button only when the file is there).
 - The addresses the launcher opens or reads are in `Model/Links`.
+
+## Triforge updated by the launcher
+`Model/ProgramUpdate`. When the news announce a newer version, the launcher offers it once at its start, then keeps an
+Update button on Home and in Settings. What Update does:
+1. the file this copy came from (`Triforge-<version>-` then `win-x64-setup.exe`, `win-x64.zip`, `linux-x64.tar.gz`,
+   `linux-x64.AppImage`, `osx-arm64.tar.gz`, `android.apk`...) downloaded from the GitHub release `v<version>` into
+   `LauncherData\update`, its SHA-256 checked against that release's `SHA256SUMS.txt`;
+2. the new launcher started once with `--VERSION`: it must say that version, else nothing is changed;
+3. put in place: Windows' setup run silent in the same folder (`/RELAUNCH=1` opens the launcher again: `setup.iss`); the
+   archives' files and folders moved in, those before moved to `LauncherData\update\old` (all go back when one fails; the
+   player's names - Profiles, saves, Mods, LauncherData, Assets, settings.json - are refused in a package); the AppImage's
+   one file changed (its path comes from AppRun, `--APPIMAGE`); Android: the system's installer, which asks the player;
+4. the new launcher started with `--UPDATED=<process>`: it waits for the one before to close, removes what is left, says so.
+
+A copy that cannot do it only has "See what is new": a Flatpak, a folder that cannot be written to, a build of the
+repository, a launcher with `--GAME`. **So a release's file names, its `SHA256SUMS.txt`, the folder `Triforge` in the
+archives and `--VERSION` never change**: the versions already out rely on them. Published in this order: the release
+first, the news after (the news are what offers it).
+Tests: `--TF_SELFTEST` (the moves, the way back); for real, a package and a newer one served by this computer:
+`--NEWS=http://127.0.0.1:8765/news.json --RELEASES=http://127.0.0.1:8765/ --ALLOW_LOCAL` (then `v<version>/<file>`).
 
 ## The catalogue
 The repository `Lejiww/Triforge-mods` (what goes there is kept in `local/catalog/Triforge-mods`) keeps the mods

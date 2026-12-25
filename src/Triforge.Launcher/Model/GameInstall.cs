@@ -73,9 +73,10 @@ public static class GameInstall
     /// <summary>
     /// The game's title screen filmed for a game data just added (its --TF_TITLECLIP: the game runs hidden and silent
     /// on a profile of its own, films about 12 seconds and quits): <paramref name="progress"/> from 0 to 1. Whether the
-    /// clip was made (none: the profiles keep the launcher's own picture until they have clips).
+    /// clip was made (none: the profiles keep the launcher's own picture until they have clips). Not started when it
+    /// is not <paramref name="wanted"/> any more; given up when the player plays (<see cref="StopFilming"/>).
     /// </summary>
-    public static bool FilmTitle(GameData.Entry e, Action<double> progress)
+    public static bool FilmTitle(GameData.Entry e, Action<double> progress, Func<bool> wanted = null)
     {
         if (Folder == null || !GameSystem.Current.FilmsTitles || File.Exists(e.TitleClipPath))
             return File.Exists(e.TitleClipPath);
@@ -89,7 +90,14 @@ public static class GameInstall
         try
         {
             Directory.CreateDirectory(work);
-            using var p = Process.Start(psi);
+            Process started;
+            lock (s_film)
+            {
+                if (s_noFilm || wanted?.Invoke() == false)
+                    return false;
+                s_filming = started = Process.Start(psi);
+            }
+            using var p = started;
             p.OutputDataReceived += (_, line) =>
             {
                 // "clip 60/240"
@@ -104,9 +112,35 @@ public static class GameInstall
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException
                                    or System.ComponentModel.Win32Exception) { }
+        finally { lock (s_film) s_filming = null; }
         try { Directory.Delete(work, true); }   // (the game's run there left nothing worth keeping)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
         return File.Exists(e.TitleClipPath);
+    }
+
+    private static readonly object s_film = new();
+    private static Process s_filming;
+    private static bool s_noFilm;
+
+    /// <summary>
+    /// The title screen being filmed is given up: one game runs at a time in a folder, and the player's comes first (the
+    /// film is made at the launcher's next start). <paramref name="andNoOther"/>: none is started after it either, the
+    /// program's files are about to change (ProgramUpdate).
+    /// </summary>
+    internal static void StopFilming(bool andNoOther = false)
+    {
+        Process p;
+        lock (s_film)
+        {
+            s_noFilm = andNoOther;
+            p = s_filming;
+        }
+        try
+        {
+            p?.Kill(true);
+            p?.WaitForExit(3000);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception) { }   // (over already)
     }
 
     /// <summary>
@@ -133,6 +167,7 @@ public static class GameInstall
                 Backups.Make(profile);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }   // no copy: the game still starts
+        StopFilming();
         try
         {
             var p = GameSystem.Current.Play(new[] { "--profile", profile.Folder, "--assets", data });

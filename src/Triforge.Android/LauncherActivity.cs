@@ -52,6 +52,8 @@ public sealed class LauncherActivity : Activity, ILauncherWindow
             WebView.SetWebContentsDebuggingEnabled(true);
         }
         GameSystem.Current = _system = new AndroidGameSystem(this);
+        if (bundle == null)
+            ProgramUpdate.AfterStart();   // (what the last update left)
         ProfileStore.Load();
         Library.FirstTime();
         _bridge = new Bridge(this);

@@ -1,16 +1,22 @@
 {
   "latest": {
-    "version": "1.0.0",
-    "date": "2026-12-24",
+    "version": "1.0.1",
+    "date": "2026-12-25",
     "url": "https://github.com/Lejiww/Triforge/releases/latest",
-    "notes": "The first release of Triforge."
+    "notes": "Saves that did not load, the black world map, the start on a Mac, the open world and the sound, and an AppImage for Linux. Download it one last time: from now on, the launcher updates Triforge by itself."
   },
   "items": [
+    {
+      "date": "2026-12-25",
+      "kind": "Release",
+      "title": "Triforge 1.0.1",
+      "text": "Just this once, download this version again and install it over the one you have: from now on, updates are made right from the launcher, with one button (only the Flatpak stays by hand for now). Your saves, profiles and mods stay. This first update is made of what you reported. A save made with the sword left at the smiths, or just after the Master Sword, loads again. The world map is no longer black, the game no longer closes at its start on a Mac, and the open world and the music packs have several fixes. New: an AppImage for Linux, one file to start with nothing to install; a report to send when the game stops on an error; two sound options on the AUDIO page. Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!"
+    },
     {
       "date": "2026-12-24",
       "kind": "Release",
       "title": "Triforge 1.0",
-      "text": "The first release. Play the original game from your own ROM, add mods from Browse, and make your own games with the GD Editor, on a computer. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
+      "text": "The first release. Play the original game from your own ROM, add mods from Browse, and try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
     }
   ]
 }

@@ -1402,9 +1402,13 @@ public static partial class Messaging
         if (++INIDISP_copy == 15) overworld_map_state++;
     }
 
+    // port: with the items on L, R and X turned off, the one left on X is not used: X is the map's again (the C: Select's)
+    private static bool ItemHoldsX => Features.hud_cur_item_x != 0
+        && (!GameHost.PortAdditions || (Features.enhanced_features0 & Features.kFeatures0_SwitchLR) != 0);
+
     public static bool DidPressButtonForMap()
     {
-        if (Features.hud_cur_item_x != 0)
+        if (ItemHoldsX)
             return (filtered_joypad_H & 0x20) != 0;
         else
             return (filtered_joypad_L & 0x40) != 0;
@@ -2099,7 +2103,7 @@ public static partial class Messaging
 
     private static bool WantExitDungeonMap()
     {
-        if (Features.hud_cur_item_x != 0)
+        if (ItemHoldsX)
             return (filtered_joypad_H & 0x20) != 0;  // Select
         else
             return (filtered_joypad_L & 0x40) != 0;  // X

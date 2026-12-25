@@ -94,11 +94,18 @@ Root: HKA; Subkey: "Software\Classes\.tfmod"; ValueType: string; ValueData: "Tri
 
 [Run]
 Filename: "{app}\Launcher\TriforgeLauncher.exe"; Description: "{cm:LaunchProgram,Triforge}"; Flags: nowait postinstall skipifsilent
+; An update made by the launcher (Model/ProgramUpdate), which gives /RELAUNCH=1: it opens again
+Filename: "{app}\Launcher\TriforgeLauncher.exe"; Parameters: "--UPDATED=0"; Flags: nowait; Check: FromTheLauncher
 
 [Code]
 const
   WebViewKey = 'Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
   WebViewSetup = 'https://go.microsoft.com/fwlink/p/?LinkId=2124703';
+
+function FromTheLauncher: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
 
 function KeyHas(Root: Integer; Key: String): Boolean;
 var V: String;

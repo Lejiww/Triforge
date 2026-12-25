@@ -28,7 +28,7 @@ const PI = {
 // ------------------------------------------------------------------ the way through the pages
 // The pages opened one from another (the last one at the end), each with where it was scrolled to: Back, the phone's or
 // the arrow at the top, goes to the last. The bar's four pages begin a new way.
-const PH = { way: [], how: '', all: false, news: false };
+const PH = { way: [], how: '', all: false };
 const PH_BAR = [['home', 'Home'], ['mods', 'Mods'], ['data', 'Game data'], ['settings', 'Settings']];
 const phHere = () => ({ page: S.page, profile: S.profile, ptab: S.ptab, optTab: S.optTab, modId: S.modId, modFrom: S.modFrom, modTab: S.modTab,
   top: document.querySelector('.main')?.scrollTop || 0 });
@@ -161,10 +161,10 @@ function phHome() {
       <button class="m-ib gold" data-act="play" data-p="${esc(p.id)}" aria-label="Play ${esc(p.name)}" ${!S.data.game || S.data.playing ? 'disabled' : ''}>${I.play}</button></div>`);
   if (few.length < S.data.profiles.length) rows.push(phLine({ act: 'allProfiles', title: `All the profiles (${S.data.profiles.length})`, next: I.down, cls: 'quiet' }));
   const item = n => `<span class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</span><b>${esc(n.title)}</b><span class="d">${esc(n.text || '')}</span>`;
-  const list = S.news || [], some = PH.news ? list : list.slice(0, 3);
+  const list = S.news || [], some = S.allNews ? list : list.slice(0, 3);
   const news = S.news === null ? '<p class="muted m-say" role="status">Reading the news…</p>'
     : !list.length ? '<p class="muted m-say">No news for now.</p>'
-    : some.map(n => n.link ? `<button class="m-news" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="m-news">${item(n)}</div>`).join('')
+    : some.map(n => n.link ? `<button class="m-news" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="m-news" tabindex="-1">${item(n)}</div>`).join('')
       + (some.length < list.length ? phLine({ act: 'allNews', title: 'Older news', next: I.down, cls: 'quiet' }) : '');
   return `<section class="m-page m-home">
     <div class="m-first"><div class="m-cover" data-act="profile" data-p="${esc(P.id)}">${phCover(P, 'full')}${clipCanvas(P, 'herobg')}<div class="shade"></div>
@@ -414,7 +414,6 @@ const PHONE_ACTS = {
   optAbout(el) { const s = phOpt(el.dataset.k); if (s) phSetting(s); },
   versions() { phOpen({ modTab: 'versions' }); },
   allProfiles() { PH.all = true; S.keepScroll = true; render(); },
-  allNews() { PH.news = true; S.keepScroll = true; render(); },
   modsCase(el) { if (S.page !== el.dataset.t) phShow({ page: el.dataset.t }, ''); },
   onlyUpdates() { S.modFilter = S.modFilter === 'updates' ? 'all' : 'updates'; render(); },
   achCase(el) { S.achShow = el.dataset.t; S.keepScroll = true; render(); },

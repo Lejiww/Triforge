@@ -1,5 +1,9 @@
 # GD Editor
 
+> **Pre-alpha version.** The GD Editor is not finished at all, and it is being actively worked on. Take it as a demo:
+> things are missing and you will run into bugs. Keep copies of what you make, and please
+> [report what goes wrong](https://github.com/Lejiww/Triforge/issues).
+
 The GD Editor ("Game Data Editor") changes the game itself: its maps, rooms, dungeons, people, texts, items, music
 and sounds. What you make with it is played in Triforge like the original game, and you write no code. It is made
 like RPG Maker 2003: the chipset at the top left, the map tree under it, the map on the right, three layers (lower,

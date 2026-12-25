@@ -51,7 +51,7 @@ Windows 10 and 11, Linux (x64), SteamOS, macOS 14 or later (Intel and Apple sili
 ### Do I have to install anything else?
 
 No .NET runtime. The launcher's window uses the system's web view: WebView2 on Windows, WebKitGTK
-(`libwebkit2gtk-4.1`) on Linux; the Flatpak brings its own. See [Installing](Installing#which-file).
+(`libwebkit2gtk-4.1`) on Linux; the AppImage and the Flatpak bring their own. See [Installing](Installing#which-file).
 
 ### Does it need an internet connection?
 
@@ -129,5 +129,6 @@ Yes, in two ways:
 
 - the **GD Editor**, opened from the launcher's Tools page, makes a game of your own from your copy of the game,
   without code: an empty game, or the whole game to change. A finished game is shared as a `.tfgame` file, which
-  holds only what you made: see [Testing and sharing](GD-Editor-Testing-and-Sharing);
+  holds only what you made: see [Testing and sharing](GD-Editor-Testing-and-Sharing). The editor is a pre-alpha
+  version, a demo that is not finished at all;
 - **mods**, written in C# with Triforge's modding API: see [Getting started](Getting-Started).

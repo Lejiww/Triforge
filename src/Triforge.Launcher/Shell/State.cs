@@ -59,7 +59,7 @@ internal static class State
         {
             whilePlaying = s.WhilePlaying, copyBeforeGame = s.CopyBeforeGame, copiesKept = s.CopiesKept, startPage = s.StartPage, reduceMotion = s.ReduceMotion,
             copiesChoices = LauncherSettings.CopiesChoices,
-            version = News.OwnVersion,
+            version = News.OwnVersion, updated = ProgramUpdate.JustDone, updateTold = LauncherSettings.Current.UpdateTold,
             system = GameSystem.Current.Name,
             gameApi = GameApi.Version?.ToString(2),
             links = new { github = Links.GitHub, wiki = Links.Wiki, catalog = Links.CatalogRepository },

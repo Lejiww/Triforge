@@ -34,5 +34,6 @@
     <!-- the GD Editor's example project (New project, An example): only its own files, made by the editor's self test example8 -->
     <EmbeddedResource Include="Example\**\*" LogicalName="example/%(RecursiveDir)%(Filename)%(Extension)" />
     <None Include="..\Triforge\Icon.ico" Link="Icon.ico" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Icon.png" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

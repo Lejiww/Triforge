@@ -48,11 +48,31 @@ public static class GameLog
     /// <summary>Every line as it is logged (the program's dev panel shows them), written to the file or not.</summary>
     public static Action<string> Written;
 
+    // the last lines, for a report (CrashReport)
+    private static readonly string[] _last = new string[128];
+    private static int _lastAt;
+
+    /// <summary>The last lines logged, oldest first, <paramref name="most"/> at most (128).</summary>
+    public static string[] LastLines(int most)
+    {
+        lock (_last)
+        {
+            int n = Math.Min(Math.Min(most, _last.Length), _lastAt);
+            var lines = new string[n];
+            for (int i = 0; i < n; i++)
+                lines[i] = _last[(_lastAt - n + i) % _last.Length];
+            return lines;
+        }
+    }
+
     public static void Log(string message)
     {
         Written?.Invoke(message);
+        string line = $"[F{_frameCount:D4}] {message}";
+        lock (_last)
+            _last[_lastAt++ % _last.Length] = line;
         if (!_enabled || _writer == null || _lineCount >= _maxLines) return;
-        _writer.WriteLine($"[F{_frameCount:D4}] {message}");
+        _writer.WriteLine(line);
         _lineCount++;
         if (_lineCount == _maxLines)
             _writer.WriteLine("--- LOG LIMIT REACHED ---");

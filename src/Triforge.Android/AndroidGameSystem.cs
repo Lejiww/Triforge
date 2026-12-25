@@ -94,6 +94,23 @@ internal sealed class AndroidGameSystem(LauncherActivity launcher) : GameSystem
         }
     }
 
+    public override string UpdateFile => "android.apk";
+
+    // The system's own installer, which asks the player and offers to open the new version.
+    public override bool InstallUpdate(string file, string version)
+    {
+        launcher.RunOnUiThread(() =>
+        {
+            try
+            {
+                launcher.StartActivity(new Intent(Intent.ActionView).SetDataAndType(UpdateProvider.Address, UpdateProvider.Kind)!
+                    .AddFlags(ActivityFlags.GrantReadUriPermission | ActivityFlags.NewTask));
+            }
+            catch (ActivityNotFoundException) { OpenWeb(Links.GitHub + "/releases/latest"); }
+        });
+        return false;
+    }
+
     public override void OpenWeb(string address) =>
         launcher.RunOnUiThread(() =>
         {

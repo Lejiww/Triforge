@@ -308,8 +308,8 @@ public enum CodeDifference
     /// (VersionTables kDungMap_Tab3 / Tab4). France: 8AE1C4.</summary>
     PalLevelLabel,
 
-    /// <summary>After loading the HUD's tiles, the version's own over their first 0x300 words (VRAM 0x7000: the
-    /// German version's HUD words; VersionTables kHudTilesOverlay). Germany: 00:E2BF.</summary>
+    /// <summary>After loading the HUD's tiles, the version's own as the text layer's tiles 0x200 and on (the German
+    /// version's HUD words; VersionTables kHudTilesOverlay). Germany: 00:E2BF.</summary>
     HudTilesOverlaid,
 
     /// <summary>The credits' scenes set their text's colour (main palette colour 29) to the version's own as they load
