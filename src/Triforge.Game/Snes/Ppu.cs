@@ -123,11 +123,12 @@ namespace Triforge.Snes
 
         /// <summary>port: words past the video memory's end, for the text layer's tiles 0x200 and on (LoadGfx: the German
         /// version's own words, whose text tiles start at 0x6000 where the port's start at 0x7000); null: none, the
-        /// memory starts again as on the console.</summary>
+        /// memory starts again as on the console. <see cref="pastVramFrom"/>: how many words past the end they start.</summary>
         public ushort[] pastVram;
+        public int pastVramFrom;
 
         private uint Row2bpp(int adr) =>
-            pastVram != null && (uint)(adr - 0x8000) < (uint)pastVram.Length ? pastVram[adr - 0x8000] : vram[adr & 0x7fff];
+            pastVram != null && (uint)(adr - 0x8000 - pastVramFrom) < (uint)pastVram.Length ? pastVram[adr - 0x8000 - pastVramFrom] : vram[adr & 0x7fff];
 
         public Ppu()
         {

@@ -432,6 +432,8 @@ public static partial class LoadGfx
         DecompAndUpload2bpp(0x7400, 0x6b);
         if (GameCode.Has(CodeDifference.HudTilesOverlaid))
             HudTiles_UploadOverlay();
+        if (GameHost.PortAdditions)
+            HudTiles_AddQuarter();
     }
 
     private static void DecompAndUpload2bpp(int vramOfs, int pack)
@@ -906,6 +908,38 @@ public static partial class LoadGfx
         DecompAndUpload2bpp(0x7800, 0x69);
         if (GameCode.Has(CodeDifference.HudTilesOverlaid))
             HudTiles_UploadOverlay();
+        if (GameHost.PortAdditions)
+            HudTiles_AddQuarter();
+    }
+
+    /// <summary>port: the first of the two tiles that end the magic meter's "1/4" (the 1 and the bar are the "1/2"'s).</summary>
+    public const int HudQuarterTile = 0x260;
+
+    // The game writes 1/2 over the meter when magic costs half, and has nothing for a quarter (a mod's: link_magic_consumption
+    // 2): its two last tiles again, a 4 in the place of the 2 (3 x 5 points, rows 2 to 6), past the video memory's end and
+    // the German version's own words.
+    private static void HudTiles_AddQuarter()
+    {
+        const int white = 2, black = 3, from = (HudQuarterTile - 0x200) * 8;
+        string[] four = { "#.#", "#.#", "###", "..#", "..#" };
+        var ppu = Env.ppu;
+        bool overlaid = GameCode.Has(CodeDifference.HudTilesOverlaid);
+        var words = new ushort[from + 16];
+        if (overlaid)
+            ppu.pastVram.AsSpan(0, Math.Min(ppu.pastVram.Length, from)).CopyTo(words);
+        for (int row = 0; row < 8; row++)
+        {
+            (words[from + row], words[from + 8 + row]) = (ppu.vram[0x7000 + 0x51 * 8 + row], ppu.vram[0x7000 + 0xfa * 8 + row]);
+            if (row is < 2 or > 6)
+                continue;
+            for (int x = 0; x < 3; x++)
+            {
+                ref ushort word = ref words[from + row + (x == 0 ? 0 : 8)];
+                int bit = x == 0 ? 0 : 8 - x, colour = four[row - 2][x] == '#' ? white : black;
+                word = (ushort)(word & ~(0x101 << bit) | (colour & 1) << bit | colour >> 1 << bit + 8);
+            }
+        }
+        (ppu.pastVram, ppu.pastVramFrom) = overlaid ? (words, 0) : (words[from..], from);
     }
 
     /// <summary>CodeDifference.HudTilesOverlaid: the version's own tiles after the HUD's (the German version's words:
@@ -917,7 +951,7 @@ public static partial class LoadGfx
         var words = new ushort[t.Length / 2];
         for (int i = 0; i < words.Length; i++)
             words[i] = (ushort)(t[i * 2] | t[i * 2 + 1] << 8);
-        Env.ppu.pastVram = words;
+        (Env.ppu.pastVram, Env.ppu.pastVramFrom) = (words, 0);
     }
 
     // port: a number past its table, where the C reads whatever follows it: the sword left with the smiths (255), the

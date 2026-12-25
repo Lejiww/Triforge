@@ -81,9 +81,9 @@ Flatpak is updated by hand for now).
 The [player's guide](docs/wiki/Player-Guide.md) covers profiles, mods, options, controls, saves and playing online.
 
 **What has been tried.** It is played on Windows, and was tried on Linux and on Android. The macOS packages are made without a
-Mac: 1.0.1 corrects their start from what a player with one found. No Steam Deck was at hand either: if you have one or the
-other, tell us in the [issues](https://github.com/Lejiww/Triforge/issues) how it goes. The programs are not signed, so Windows
-and macOS warn you the first time.
+Mac: players with one told us it starts since 1.0.1. No Steam Deck was at hand either: if you have one or the other, tell us in
+the [issues](https://github.com/Lejiww/Triforge/issues) how it goes. The programs are not signed, so Windows and macOS warn you
+the first time.
 
 No mod comes with Triforge: the launcher's **Browse** page installs those of the
 [mod catalogue](https://github.com/Lejiww/Triforge-mods).

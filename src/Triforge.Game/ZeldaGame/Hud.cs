@@ -1764,8 +1764,9 @@ public static partial class Hud
         if (link_magic_consumption >= 1)
         {
             hud_write(dst + HUDXY(0, 0), 0x28F7);
-            hud_write(dst + HUDXY(1, 0), 0x2851);
-            hud_write(dst + HUDXY(2, 0), 0x28FA);
+            bool quarter = link_magic_consumption >= 2 && GameHost.PortAdditions;   // port: a mod's quarter magic
+            hud_write(dst + HUDXY(1, 0), quarter ? (ushort)(0x2800 | LoadGfx.HudQuarterTile) : (ushort)0x2851);
+            hud_write(dst + HUDXY(2, 0), quarter ? (ushort)(0x2801 + LoadGfx.HudQuarterTile) : (ushort)0x28FA);
         }
         int idx = (link_magic_power + 7) >> 3;
         hud_write(dst + HUDXY(1, 1), kUpdateMagicPowerTilemap[idx, 0]);

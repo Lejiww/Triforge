@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Triforge.ZeldaGame;
 
 /// <summary>
@@ -16,6 +19,10 @@ public static partial class DialogueAlphabets
 
     /// <summary>The letters of a language (the USA's when unknown).</summary>
     public static string[] Of(string language) => s_all.TryGetValue(language ?? "us", out var a) ? a.Alphabet : s_all["us"].Alphabet;
+
+    /// <summary>One of the languages' fonts has a picture of this name ("Up" for [Up]).</summary>
+    public static bool IsPicture(string name) => (s_pictures ??= s_all.Values.SelectMany(a => a.Alphabet).Where(l => l.Length > 2 && l[0] == '[').Select(l => l[1..^1]).ToHashSet()).Contains(name);
+    private static HashSet<string> s_pictures;
 
     /// <summary>The language played writes its messages in the new codes.</summary>
     public static bool NewFormat => (ZeldaRtl.Env.dialogue_flags & 1) != 0;

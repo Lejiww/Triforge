@@ -1,22 +1,28 @@
 {
-  "latest": {
-    "version": "1.0.1",
-    "date": "2026-12-25",
-    "url": "https://github.com/Lejiww/Triforge/releases/latest",
-    "notes": "Saves that did not load, the black world map, the start on a Mac, the open world and the sound, and an AppImage for Linux. Download it one last time: from now on, the launcher updates Triforge by itself."
+ "latest": {
+  "version": "1.0.2",
+  "date": "2026-12-25",
+  "url": "https://github.com/Lejiww/Triforge/releases/latest",
+  "notes": "Randomizer seeds that started only halfway on European and Japanese games, the second light in dark rooms, enemies that shook while walking, and the launcher that listened to the controller during a game."
+ },
+ "items": [
+  {
+   "date": "2026-12-25",
+   "kind": "Release",
+   "title": "Triforge 1.0.2",
+   "text": "A second small update, again made of what you reported. The Randomizer's seeds now start properly on every version of the game: with a European, French, German, Canadian or Japanese one, a seed could start only halfway. Update the Randomizer too, on the Browse page. Dark rooms no longer show a second lantern light on a wide screen, enemies and villagers no longer shake while they walk with motion smoothing, and the launcher leaves the controller alone while you play. New: an option shows the items you put on L and R, under the one on Y. Thank you for your reports, and thank you Crono for four of these changes!"
   },
-  "items": [
-    {
-      "date": "2026-12-25",
-      "kind": "Release",
-      "title": "Triforge 1.0.1",
-      "text": "Just this once, download this version again and install it over the one you have: from now on, updates are made right from the launcher, with one button (only the Flatpak stays by hand for now). Your saves, profiles and mods stay. This first update is made of what you reported. A save made with the sword left at the smiths, or just after the Master Sword, loads again. The world map is no longer black, the game no longer closes at its start on a Mac, and the open world and the music packs have several fixes. New: an AppImage for Linux, one file to start with nothing to install; a report to send when the game stops on an error; two sound options on the AUDIO page. Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!"
-    },
-    {
-      "date": "2026-12-24",
-      "kind": "Release",
-      "title": "Triforge 1.0",
-      "text": "The first release. Play the original game from your own ROM, add mods from Browse, and try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
-    }
-  ]
+  {
+   "date": "2026-12-25",
+   "kind": "Release",
+   "title": "Triforge 1.0.1",
+   "text": "Just this once, download this version again and install it over the one you have: from now on, updates are made right from the launcher, with one button (only the Flatpak stays by hand for now). Your saves, profiles and mods stay. This first update is made of what you reported. A save made with the sword left at the smiths, or just after the Master Sword, loads again. The world map is no longer black, the game no longer closes at its start on a Mac, and the open world and the music packs have several fixes. New: an AppImage for Linux, one file to start with nothing to install; a report to send when the game stops on an error; two sound options on the AUDIO page. Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!"
+  },
+  {
+   "date": "2026-12-24",
+   "kind": "Release",
+   "title": "Triforge 1.0",
+   "text": "The first release. Play the original game from your own ROM, add mods from Browse, and try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
+  }
+ ]
 }

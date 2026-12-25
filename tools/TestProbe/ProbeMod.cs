@@ -3385,6 +3385,35 @@ public sealed class ProbeMod : Mod
                 ctx.Log($"oam f{of} n{n} link {Game.Link.X:x},{Game.Link.Y:x} dark {Triforge.ZeldaGame.Ram.hdr_dungeon_dark_with_lantern} want {Triforge.ZeldaGame.Ram.dung_want_lights_out},{Triforge.ZeldaGame.Ram.dung_want_lights_out_copy} mod {Game.Memory.main_module_index:x}.{Game.Memory.submodule_index:x}:" + (Game.Launch.Get("POAMLIST") == "0" ? "" : sb.ToString()));
             });
         }
+        // PMUSIC=1: the song each time it changes: the area, what the game asks (music_control) and what it plays (music_unk1).
+        if (Game.Launch.Get("PMUSIC") == "1")
+        {
+            int wasSong = -1, wasMusicArea = -1;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                int song = Triforge.ZeldaGame.Ram.music_unk1, at = Game.World.IsIndoors ? -1 : Game.Memory.overworld_area_index;
+                if (song == wasSong && at == wasMusicArea || song == 0xf1) return;
+                wasSong = song; wasMusicArea = at;
+                ctx.Log($"music: area {at:x} plays {song:x2} (asked {Game.Memory.music_control:x2}), its list {(at < 0 ? 0 : Triforge.ZeldaGame.Ram.Get_overworld_music(at)):x2}");
+            });
+        }
+        // PHUDTILES=51,fa: those tiles of the text layer (the HUD's) in the log, their colours 0-3 a point, at frame 200 of play
+        if (Game.Launch.Get("PHUDTILES") is { Length: > 0 } hudTiles)
+        {
+            int frame = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying || ++frame != 200) return;
+                var ppu = Triforge.ZeldaGame.ZeldaRtl.Env.ppu;
+                int[] tiles = hudTiles.Split(',').Select(t => Convert.ToInt32(t, 16)).ToArray();
+                for (int row = 0; row < 8; row++)
+                    ctx.Log("tiles " + string.Join("|", tiles.Select(t =>
+                    {
+                        int at = 0x7000 + t * 8 + row, w = at < 0x8000 ? ppu.vram[at] : ppu.pastVram is { } past && at - 0x8000 - ppu.pastVramFrom is >= 0 and var i0 && i0 < past.Length ? past[i0] : 0;
+                        return string.Concat(Enumerable.Range(0, 8).Select(i => (w >> 7 - i & 1) | (w >> 15 - i & 1) << 1));
+                    })));
+            });
+        }
         if (p == "owtour")
         {
             int world = Game.Launch.Get("POWWORLD") == "1" ? 0x40 : 0;

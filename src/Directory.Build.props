@@ -5,7 +5,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Triforge</RootNamespace>
     <!-- Triforge's version: the game's, the launcher's, the editor's (Game.Version for the mods) -->
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
   </PropertyGroup>
   <!-- Release: the assemblies name their source files /_/src/..., never the folders of the PC that built them -->
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">

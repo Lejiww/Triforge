@@ -62,8 +62,34 @@ public sealed partial class TextRegistry
             }
             else
                 sb?.Append(text[i]);
-        return sb?.ToString() ?? text;
+        return InThisFont(sb?.ToString() ?? text);
     }
+
+    // The pictures of the font ([Up], [Ankh], [LinkL]...) are written alike whatever version of the game is played, but
+    // each version has its own: the European ones draw an arrow in two halves, the Japanese ones have them by their numbers.
+    private static readonly Dictionary<string, string> kHalves = new()
+    {
+        ["Up"] = "[UpL][UpR]", ["Down"] = "[DownL][DownR]", ["Left"] = "[LeftL][LeftR]", ["Right"] = "[RightL][RightR]",
+        ["UpL"] = "[Up]", ["DownL"] = "[Down]", ["LeftL"] = "[Left]", ["RightL"] = "[Right]", ["..."] = "...", ["A"] = "A", ["B"] = "B", ["X"] = "X", ["Y"] = "Y",
+    };
+    private static readonly Dictionary<string, string> kJapanese = new()
+    {
+        ["LinkL"] = "[#D2]", ["LinkR"] = "[#D3]", ["Snake"] = "[#DD]", ["Ankh"] = "[#DE]", ["Waves"] = "[#DF]",
+        ["Up"] = "[#E0]", ["Down"] = "[#E1]", ["Right"] = "[#E2]", ["Left"] = "[#E3]", ["UpL"] = "[#E0]", ["DownL"] = "[#E1]", ["RightL"] = "[#E2]", ["LeftL"] = "[#E3]",
+        ["1HeartL"] = "[#E5]", ["2HeartL"] = "[#E6]", ["1HeartR"] = "[#E7]", ["3HeartL"] = "[#E8]", ["3HeartR"] = "[#E9]", ["4HeartL"] = "[#EA]", ["4HeartR"] = "[#EB]",
+        ["..."] = "\u22ef", ["A"] = "A", ["B"] = "B", ["X"] = "X", ["Y"] = "Y",
+    };
+
+    // The text with the pictures of another version's font as this one has them (left out when it has none of the kind).
+    private static string InThisFont(string text) => !text.Contains('[') ? text
+        : System.Text.RegularExpressions.Regex.Replace(text, @"\[([^\[\]]+)\]", picture =>
+        {
+            string name = picture.Groups[1].Value;
+            if (!DialogueAlphabets.IsPicture(name) || !JapaneseMessages.InUse && Array.IndexOf(kAlphabet, picture.Value) >= 0)
+                return picture.Value;   // (a command, a name nobody knows, or one of its own)
+            return (JapaneseMessages.InUse ? kJapanese : kHalves).GetValueOrDefault(name) is { } its
+                && (JapaneseMessages.InUse || its[0] != '[' || Array.IndexOf(kAlphabet, its[..(its.IndexOf(']') + 1)]) >= 0) ? its : "";
+        });
 
     /// <summary>The extra letter number of c (accented letters made on first use), or -1.</summary>
     internal int Letter(char c)

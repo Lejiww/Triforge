@@ -809,7 +809,7 @@ public static class OpenWorld
             sound_effect_ambient = 0x80;
         g_ram[0x8A] = (byte)to;    // BYTE(overworld_screen_index)
         g_ram[0x40A] = (byte)to;   // BYTE(overworld_area_index)
-        if (GameHost.World.SongsByPlace && Overworld.MusicByRules)
+        if (Overworld.MusicByRules)   // (a version with no song list, or a mod that chooses by the place)
         {
             Overworld.OverworldTransition_SongByRules(oldScreen, (byte)to);
             s_musicIn = music_control == 0xf1 ? 48 : s_musicIn;
@@ -884,7 +884,7 @@ public static class OpenWorld
         if (s_musicIn < 0 || --s_musicIn > 0)
             return;
         s_musicIn = -1;
-        if (GameHost.World.SongsByPlace && Overworld.MusicByRules)
+        if (Overworld.MusicByRules)   // (a version with no song list, or a mod that chooses by the place)
         {
             if (music_unk1 == 0xf1)
                 music_control = Overworld.OverworldSongByRules();
