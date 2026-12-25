@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace Triforge.Launcher.Model;
@@ -33,6 +34,23 @@ public class GameSystem
 
     /// <summary>The system's name for the page, whose words follow it: windows, macos, linux, flatpak (or another launcher's: android).</summary>
     public virtual string Name => OperatingSystem.IsWindows() ? "windows" : OperatingSystem.IsMacOS() ? "macos" : File.Exists("/.flatpak-info") ? "flatpak" : "linux";
+
+    /// <summary>
+    /// A Steam Deck, or another machine on SteamOS: with the launcher's window still there, even hidden, the controller can stay the
+    /// desktop's (its buttons typing Escape and Enter) while the game is played.
+    /// </summary>
+    public virtual bool IsSteamDeck => LaunchArgs.Get("TF_DECK") != null || OperatingSystem.IsLinux()
+        && OnSteamOS(TextOf(File.Exists("/.flatpak-info") ? "/run/host/os-release" : "/etc/os-release"), TextOf("/sys/devices/virtual/dmi/id/product_name"));
+
+    /// <summary>What a system says of itself (its os-release file) and of its machine is SteamOS's, or a Steam Deck's with another Linux.</summary>
+    internal static bool OnSteamOS(string osRelease, string machine) =>
+        osRelease.Split('\n').Any(l => l.Trim().Replace("\"", "") == "ID=steamos") || machine.Trim() is "Jupiter" or "Galileo";
+
+    private static string TextOf(string file)
+    {
+        try { return File.ReadAllText(file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return ""; }
+    }
 
     /// <summary>The game is in that folder.</summary>
     public virtual bool HasGame(string folder) => File.Exists(Path.Combine(folder, GameInstall.ExeName));

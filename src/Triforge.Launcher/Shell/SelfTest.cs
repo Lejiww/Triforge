@@ -53,6 +53,9 @@ internal static class SelfTest
                 GameData.Add(File.ReadAllBytes(rom2), null, out bool again);
                 Check("the same ROM again: seen as there", again);
             }
+            Check("SteamOS known by its name, a Steam Deck by its machine, another Linux not",
+                GameSystem.OnSteamOS("NAME=\"SteamOS\"\nID=steamos\nID_LIKE=arch\n", "") && GameSystem.OnSteamOS("ID=\"steamos\"", "") && GameSystem.OnSteamOS("ID=bazzite", "Galileo\n")
+                && !GameSystem.OnSteamOS("ID=arch\nVARIANT_ID=steamos-like\n", "20XX") && !GameSystem.OnSteamOS("", ""));
             Check("a profile at least", ProfileStore.All.Count > 0);
             var first = ProfileStore.All.FirstOrDefault(x => File.Exists(Path.Combine(x.SavesFolder, "sram.dat")) && x.Mods.Any(m => !m.Off)) ?? ProfileStore.All[0];
             Check($"first profile '{first.Name}' has its saves", File.Exists(Path.Combine(first.SavesFolder, "sram.dat")));

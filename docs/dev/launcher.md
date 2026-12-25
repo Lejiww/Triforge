@@ -95,7 +95,9 @@ never references the engine and talks to the game only through files and the gam
    Settings), tabs and groups as in the game, its help, the original game's choice, "back to the original game's" per
    tab; the game got a Volume, a sound quality and the controller's stick (moves Link, dead zone) at the same time.
    **The launcher's Settings** (done; LauncherData\settings.json): while the game runs (step aside and come back, stay
-   open, close), a copy before each game and how many kept, the page it opens on, reduce motion, its folders (the
+   open, close; on a Steam Deck stepping aside is closing: with a window of the launcher's still there the controller can stay
+   the desktop's, typing Escape and Enter in the game, so the game opens the launcher again as it ends: `--launcher-after`), a copy
+   before each game and how many kept, the page it opens on, reduce motion, its folders (the
    game, the profiles, the deleted things: open, empty), its version; its window's place and size kept.
 7. **The game's side** (done) — the MODS tab only shows the mods (each line's help: managing them is the launcher's).
    **The game data** (done): each profile plays a game data (profile.json's `rom`: the SHA-1 of the ROM it was made

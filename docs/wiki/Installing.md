@@ -70,6 +70,9 @@ tar -xzf Triforge-<version>-linux-x64.tar.gz
    the trackpad.
 3. To play in Gaming Mode, right-click Triforge in the applications' menu and choose "Add to Steam".
 
+While you play, the launcher closes, so that the controller is the game's alone; it opens again when the game ends. In the
+launcher's Settings, "While playing" keeps it open, or closes it for good.
+
 With the AppImage: put the file where it will stay, allow it to run (right-click, Properties, Permissions), open it, and
 right-click it to choose "Add to Steam".
 
