@@ -229,30 +229,42 @@ public sealed class ShaderPipeline
         float camZoom = WorldMapZoom.KeepMap ? WorldMapZoom.CameraZoom : WorldMapCamera.Zoom;
         var camPan = WorldMapZoom.KeepMap ? WorldMapZoom.CameraPan : WorldMapCamera.Pan;
         fx.Parameters["CameraZoom"]?.SetValue(camZoom);
-        fx.Parameters["CameraPan"]?.SetValue(camPan);
         fx.Parameters["MarkBoxes"]?.SetValue(WorldMapArt.MarkBoxes);
         fx.Parameters["MarkShifts"]?.SetValue(WorldMapArt.MarkShifts);
         fx.Parameters["MarkCount"]?.SetValue((float)WorldMapArt.MarkCount);
-        // the little events (birds, a boat, a fish, a ladybug), around the plane's point in the middle of the view
-        var mid = new Vector2(0.5f) + camPan;   // the view's middle on the game's picture
-        float a0 = m[7] > 0 ? 1f / MathHelper.Lerp(m[7], m[8], (_snesHeight * mid.Y - 0.125f) / 223f) : m[0];
-        float hx = _snesWidth * mid.X - 0.125f - ppu.extraLeftRight - 0.5f + m[3], hy = _snesHeight * mid.Y - 0.125f + 0.5f + m[4];
         if (m[0] != 0 || m[7] != 0)   // (once the map is drawn)
         {
-            float eyeX = a0 * hx + m[1] * hy + m[5], eyeY = m[2] * hx + a0 * hy + m[6];
+            // the plane's point in the middle of the view, and the plane's scale there
+            var (eyeX, eyeY, a0) = Eye(m, camPan, ppu.extraLeftRight);
             // the game's whole world (its zoom out) fitted to the view: the world's 256 pixels and a band of sea as high as it
             if (!WorldMapZoom.KeepMap)
                 WorldMapCamera.Fit(_snesHeight * a0 * 1.3f / (256 + 24));
-            // the view kept over the world: past its shores no more than a band of the sea
-            float over = 136, under = 376;
-            var excess = new Vector2(eyeX - Math.Clamp(eyeX, over, under), eyeY - Math.Clamp(eyeY, over, under));
-            if (excess != Vector2.Zero && a0 > 0 && !WorldMapZoom.KeepMap)
-                WorldMapCamera.Nudge(-excess / new Vector2(_snesWidth * a0, _snesHeight * a0));
+            // the view kept over the world: past its shores no more than a band of the sea. Found before this picture is
+            // drawn, to the very edge: what holds the view there is let go a little each picture, and drawn like that
+            // the map shook, by as much as one picture takes longer than the next.
+            const float over = 136, under = 376;
+            if (a0 > 0 && WorldMapCamera.Follows && !WorldMapZoom.KeepMap)
+            {
+                var kept = camPan;
+                float edge = Math.Clamp(eyeY, over, under);
+                for (int i = 0; i < 10 && eyeY != edge; i++)   // (a few steps: the plane's scale changes with the line)
+                {
+                    kept.Y += (edge - eyeY) / (_snesHeight * a0);
+                    (eyeX, eyeY, a0) = Eye(m, kept, ppu.extraLeftRight);
+                }
+                kept.X += (Math.Clamp(eyeX, over, under) - eyeX) / (_snesWidth * a0);
+                eyeX = Math.Clamp(eyeX, over, under);
+                if (kept != camPan)
+                    WorldMapCamera.Nudge(kept - camPan);
+                camPan = WorldMapCamera.Pan;
+            }
             // the plane's pixels from the view's middle to its sides and to its top and bottom (the tilt shows more at the top)
             float halfW = _snesWidth * 0.5f * a0 / camZoom, halfH = _snesHeight * 0.5f * a0 / camZoom * 1.3f;
+            // the little events (birds, a boat, a fish, a ladybug), around the middle of the view
             if (!WorldMapArt.Parchment)
                 WorldMapEvents.Update(WorldMapArt.Seconds, eyeX, eyeY, halfW, halfH, WorldMapArt.DarkWorld);
         }
+        fx.Parameters["CameraPan"]?.SetValue(camPan);
         bool events = !WorldMapArt.Parchment;   // (the Parchment has none: the time and the world's life are the Real world map's)
         fx.Parameters["EventNow"]?.SetValue(WorldMapEvents.Now);
         fx.Parameters["EventBirds"]?.SetValue(events ? WorldMapEvents.Birds : new Vector4(0, 0, 0, -1000));
@@ -302,6 +314,16 @@ public sealed class ShaderPipeline
         _gd.SetRenderTarget(rt);
         DrawQuad(fx, new Rectangle(0, 0, w, h), w, h, SamplerState.AnisotropicClamp);   // (the world's mipmaps, seen tilted)
         return rt;
+    }
+
+    // The map's plane (m: Ppu.m7Frame) under the middle of the view shifted by `pan`, and its scale there: PlaneAt of
+    // WorldMap.fx.
+    private (float X, float Y, float Scale) Eye(float[] m, Vector2 pan, int side)
+    {
+        var mid = new Vector2(0.5f) + pan;   // the view's middle on the game's picture
+        float a = m[7] > 0 ? 1f / MathHelper.Lerp(m[7], m[8], (_snesHeight * mid.Y - 0.125f) / 223f) : m[0];
+        float hx = _snesWidth * mid.X - 0.125f - side - 0.5f + m[3], hy = _snesHeight * mid.Y - 0.125f + 0.5f + m[4];
+        return (a * hx + m[1] * hy + m[5], m[2] * hx + a * hy + m[6], a);
     }
 
     // The world map's own pixel art (Content/Map/props.png: the ships, the sea serpent), read the first time.
