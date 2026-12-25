@@ -20,11 +20,11 @@ public static partial class Hud
         return Tiles(t[System.Math.Clamp(level, 0, t.Length - 1)]);
     }
 
-    /// <summary>The Y item (HUD item 1-24) put on X (1), L (2) or R (3) in the item menu; 0: none, or Link no longer has it.</summary>
+    /// <summary>The Y item (HUD item 1-20) put on X (1), L (2) or R (3) in the item menu; 0: none, an unknown one, or Link no longer has it.</summary>
     internal static int ItemOnButton(int button)
     {
         byte item = GetItemByIndex(GetCurrentItemButtonPtr(button));
-        return Hud_DoWeHaveThisItem(item) ? item : 0;
+        return item <= kHudItemCount && Hud_DoWeHaveThisItem(item) ? item : 0;
     }
 
     /// <summary>The menu's picture of a bottle holding <paramref name="content"/> (link_bottle_info's values).</summary>
