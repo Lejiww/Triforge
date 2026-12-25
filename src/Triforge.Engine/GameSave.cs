@@ -9,7 +9,7 @@ namespace Triforge.Engine;
 /// death, through Death_Func15 which also resets Link; here only its steps that store progress are kept (room
 /// flags of the current dungeon room, the dungeon's keys), then SaveGameFile writes the slot like the original. The
 /// file starts again as after a save and quit: in the Light World until Agahnim is beaten, without the followers who
-/// leave Link then; the game going on keeps both.
+/// leave Link then, with the hearts he comes back with; the game going on keeps them all.
 /// </summary>
 public static class GameSave
 {
@@ -40,15 +40,16 @@ public static class GameSave
         AsWritten(() => { Messaging.SaveGameFile(); return true; });
     }
 
-    // The world and the follower as Death_Func15 leaves them in the file, during f; then as they are in play.
+    // The world, the follower and the health as Death_Func15 leaves them in the file, during f; then as they are in play.
     private static bool AsWritten(Func<bool> f)
     {
-        var (world, follower) = (savegame_is_darkworld, follower_indicator);
+        var (world, follower, health) = (savegame_is_darkworld, follower_indicator, link_health_current);
         if (!GameHost.StoryAnswer(GameHost.kStoryDarkWorldRespawn, sram_progress_indicator >= 3))
             savegame_is_darkworld = 0;
         if (follower is 6 or 9 or 10 or 13)
             follower_indicator = 0;
+        link_health_current = Messaging.HealthAfterDeath();
         try { return f(); }
-        finally { (savegame_is_darkworld, follower_indicator) = (world, follower); }
+        finally { (savegame_is_darkworld, follower_indicator, link_health_current) = (world, follower, health); }
     }
 }
