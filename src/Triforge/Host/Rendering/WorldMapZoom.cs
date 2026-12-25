@@ -99,6 +99,10 @@ public static class WorldMapZoom
     /// <summary>The transition runs: the map at full light whatever the game's fade.</summary>
     public static bool Running => s_phase is Phase.Opening or Phase.Closing or Phase.Returning;
 
+    /// <summary>The X map opens from the kept picture of the world, or the camera moves: the map drawn from its first
+    /// picture on, under the kept one. Without it (a special area, the flute's map) the game fades to black first.</summary>
+    public static bool Covers => Running || s_hasStill && XMap && Enabled;
+
     /// <summary>The map is opening: it opens on the whole world (WorldMapCamera gives the game the X that shows it).</summary>
     public static bool Opening => s_phase == Phase.Opening;
 
@@ -139,6 +143,8 @@ public static class WorldMapZoom
                 Amount = 1f;
                 StillAlpha = 0f;
                 StillMix = 0f;
+                if ((byte)Ram.overworld_screen_index >= 0x80)
+                    s_hasStill = false;   // (a special area is not on the map: the kept picture is the area's before it)
                 if (XMap && Enabled && s_hasStill)
                 {
                     s_phase = Phase.Opening;
@@ -189,7 +195,7 @@ public static class WorldMapZoom
                 StillAlpha = 1f;   // (the map down at the picture, the picture on it: the same picture, kept over the game)
                 StillMix = 1f;
                 // the world back at its full light: its own picture again
-                if (StillAlpha >= 1f && !XMap && Ram.main_module_index == 0x09 && ZeldaRtl.Env.ppu.enhFade >= 0.999f || now - s_t0 > ReturnLimit)
+                if (StillAlpha >= 1f && !XMap && (Ram.main_module_index is 0x09 or 0x0b) && ZeldaRtl.Env.ppu.enhFade >= 0.999f || now - s_t0 > ReturnLimit)
                 {
                     s_phase = Phase.None;
                     s_hasStill = false;

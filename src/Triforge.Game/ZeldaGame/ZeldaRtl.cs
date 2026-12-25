@@ -402,6 +402,11 @@ public static partial class ZeldaRtl
     public static bool FluteMapShown =>
         Ram.main_module_index == 14 && Ram.submodule_index == 0x0a && Ram.overworld_map_state is >= 1 and <= 6;
 
+    /// <summary>Port: the X map is there (from its first black frame to its last). Before, the game fades out the place
+    /// Link is in, still drawn as it was.</summary>
+    public static bool XMapShown =>
+        Ram.main_module_index == 14 && Ram.submodule_index == 7 && Ram.overworld_map_state is >= 1 and <= 6;
+
     // The last picture's side space and shift (kept while the spotlight closes).
     private static (bool Valid, int L, int R, int B, int X, int Y) s_kept;
 
