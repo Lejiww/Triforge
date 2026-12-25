@@ -666,7 +666,9 @@ public static partial class Tagalong
     public static void Follower_AnimateMovement_preserved(byte ain, ushort xin, ushort yin)
     {
         OamOwners.Begin();   // port: the OAM entries the follower writes are its (motion smoothing)
+        OamOverflow.Begin(OamOwners.Follower);   // port
         Follower_AnimateMovement_preservedBody(ain, xin, yin);
+        OamOverflow.End();   // port
         OamOwners.End(OamOwners.Follower);   // port
         OamOwners.FollowerAt(xin, yin);      // port
     }

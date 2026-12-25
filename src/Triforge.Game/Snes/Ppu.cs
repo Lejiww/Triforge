@@ -2233,9 +2233,15 @@ namespace Triforge.Snes
             if ((renderFlags & kPpuRenderFlags_NoSpriteLimits) != 0)
                 spritesLeft = tilesLeft = 1024;
             int tilesLeftOrg = tilesLeft;
+            int ext = 0, extAt = ExtOamAt(0);   // port: the extended entries drawn before one of the 128 (OamOverflow)
 
             do
             {
+                if (index >= extAt)
+                {
+                    ext = EvaluateExtOam(line, spriteSize0, spriteSize1, ext, index >> 1);
+                    extAt = ExtOamAt(ext);
+                }
                 int yy = oam[index] >> 8;
                 if (yy == 0xf0)
                 {
@@ -2347,7 +2353,7 @@ namespace Triforge.Snes
                 index = (index + 2) & 0xff;
             } while (index != index_end);
             if (extOam.Count != 0)
-                EvaluateExtOam(line, spriteSize0, spriteSize1);
+                EvaluateExtOam(line, spriteSize0, spriteSize1, ext, int.MaxValue);
             return tilesLeft != tilesLeftOrg || extOam.Count != 0;
         }
 
@@ -2358,22 +2364,35 @@ namespace Triforge.Snes
         public ushort[][] trueColorTiles;
         private bool trueColorLine;
 
-        /// <summary>Port: OAM entries of the extra sprite slots (mods), after the 128: any number, no line limit.</summary>
+        /// <summary>Port: OAM entries of the extra sprite slots (mods), after the 128, and of the game's full regions (OamOverflow): any number, no line limit.</summary>
         public readonly System.Collections.Generic.List<(uint entry, byte high)> extOam = new();
         /// <summary>The open world: each extOam entry's area bank (null: the video memory's sprite set).</summary>
         public readonly System.Collections.Generic.List<AreaBank> extOamBank = new();
         /// <summary>Each extOam entry's whole x on the screen when the game noted it (short.MinValue: not known).</summary>
         public readonly System.Collections.Generic.List<short> extOamTrueX = new();
 
-        private void EvaluateExtOam(int line, byte spriteSize0, byte spriteSize1)
+        /// <summary>The one of the 128 entries each extOam entry is drawn before, lowest first (none: after them all).</summary>
+        public readonly System.Collections.Generic.List<byte> extOamOrder = new();
+        /// <summary>Each extOam entry's own colors, as <see cref="oamColors"/> (null: its palette's).</summary>
+        public readonly System.Collections.Generic.List<ushort[]> extOamColors = new();
+
+        // The place in oam where extOam's entry i is due (past its end: after the 128, or no entry).
+        private int ExtOamAt(int i) => i < extOam.Count && extOamOrder.Count == extOam.Count ? extOamOrder[i] * 2 : 0x100;
+
+        // extOam's entries from first on, up to those drawn before the entry upTo; the next one's index.
+        private int EvaluateExtOam(int line, byte spriteSize0, byte spriteSize1, int first, int upTo)
         {
             int extra_left_right = extraLeftRight;
             var banks = extOamBank.Count == extOam.Count ? extOamBank : null;
             var trueX = extOamTrueX.Count == extOam.Count ? extOamTrueX : null;
-            int ei = -1;
-            foreach (var (entry, high) in CollectionsMarshal.AsSpan(extOam))
+            var orders = extOamOrder.Count == extOam.Count ? extOamOrder : null;
+            var colors = extOamColors.Count == extOam.Count ? extOamColors : null;
+            for (int ei = first; ei < extOam.Count; ei++)
             {
-                ei++;
+                if (orders != null && orders[ei] > upTo)
+                    return ei;
+                var (entry, high) = extOam[ei];
+                ushort[] own = colors?[ei];
                 AreaBank ebank = banks?[ei];
                 int yy = (int)(entry >> 8 & 0xff);
                 int spriteSize = (high & 2) != 0 ? spriteSize1 : spriteSize0;
@@ -2421,7 +2440,13 @@ namespace Triforge.Snes
                         int pixel = (int)((bits >> 0) & 1 | (bits >> 7) & 2 | (bits >> 14) & 4 | (bits >> 21) & 8);
                         if (pixel != 0 && (objBuffer[dstIdx] & 0xff) == 0)
                         {
-                            if (ebank != null)
+                            if (own != null && (own[pixel] & 0x8000) != 0)
+                            {
+                                objBuffer[dstIdx] = z;   // the sprite's own color, as in EvaluateSprites
+                                extObjColor[dstIdx] = ObjColor(own[pixel]);
+                                trueColorLine = true;
+                            }
+                            else if (ebank != null)
                             {
                                 // port: the open world, its area's colors (as a sprite's own colors)
                                 objBuffer[dstIdx] = z;
@@ -2434,6 +2459,7 @@ namespace Triforge.Snes
                     }
                 }
             }
+            return extOam.Count;
         }
 
         // ---- Port: extended OBJ layer (PC limits lifted) ----

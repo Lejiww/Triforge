@@ -498,7 +498,9 @@ public static partial class PlayerOam
     public static void LinkOam_Main()
     {
         OamOwners.Begin();   // port: the OAM entries Link writes are his (motion smoothing)
+        OamOverflow.Begin(0);   // port
         LinkOam_MainBody();
+        OamOverflow.End();   // port
         OamOwners.End(0);    // port
     }
 

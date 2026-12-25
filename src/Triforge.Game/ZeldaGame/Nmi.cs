@@ -304,12 +304,17 @@ public static partial class Nmi
             Env.ppu.oam[i] = (ushort)(g_ram[ofs] | (g_ram[ofs + 1] << 8));
         }
         Sprite.UploadOamBanks(Env.ppu);   // port: each entry's graphics bank, with the entry
+        OamOverflow.Upload(Env.ppu);   // port: what was drawn over in a full region, as it was (the option: No sprite limit)
         Env.ppu.extOam.Clear();   // port: the extra sprite slots' entries (none in the original game)
         Env.ppu.extOamBank.Clear();
         Env.ppu.extOamBank.AddRange(ExtSpriteSlots.OamBank);
         Env.ppu.extOam.AddRange(ExtSpriteSlots.Oam);
         Env.ppu.extOamTrueX.Clear();
         Env.ppu.extOamTrueX.AddRange(ExtSpriteSlots.OamTrueX);
+        Env.ppu.extOamOrder.Clear();
+        Env.ppu.extOamOrder.AddRange(ExtSpriteSlots.OamOrder);
+        Env.ppu.extOamColors.Clear();
+        Env.ppu.extOamColors.AddRange(ExtSpriteSlots.OamColors);
 
         // C: if (nmi_load_bg_from_vram) { ... }
         if (Ram.nmi_load_bg_from_vram != 0)

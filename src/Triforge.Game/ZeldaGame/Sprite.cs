@@ -845,20 +845,16 @@ public static partial class Sprite
     {
         var bank = GameHost.Enemies.OwnBank(k) ?? OpenWorld.SpriteBank(k);   // port: its own graphics, else its area's
         var ppu = ZeldaRtl.Env.ppu;
-        if (k >= 16)
+        ExtSpriteSlots.CurrentBank = bank;   // its entries go to the extended OAM with it (a game slot's: OamOverflow)
+        if (k >= 16 || bank == null || ppu == null)
         {
-            ExtSpriteSlots.CurrentBank = bank;   // its entries go to the extended OAM with it
             ExecuteWithColors(k);
             ExtSpriteSlots.CurrentBank = null;
             return;
         }
-        if (bank == null || ppu == null)
-        {
-            ExecuteWithColors(k);
-            return;
-        }
         System.Array.Copy(Ram.g_ram, 0x800, s_oamBeforeBank, 0, 0x200);
         ExecuteWithColors(k);
+        ExtSpriteSlots.CurrentBank = null;
         for (int e = 0; e < 128; e++)
         {
             int o = e * 4;
@@ -887,11 +883,12 @@ public static partial class Sprite
     public static void UploadOamBanks(Triforge.Snes.Ppu ppu)
     {
         for (int e = 0; e < 128; e++)
-        {
-            var b = OamBank[e];
-            ppu.oamBank[e] = b != null && OamBankEntry[e] == System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + e * 4) ? b : null;
-        }
+            ppu.oamBank[e] = BankAt(e);
     }
+
+    /// <summary>Port: the bank an OAM entry has now (null: none, or drawn over since).</summary>
+    internal static Triforge.Snes.Ppu.AreaBank BankAt(int e) =>
+        OamBank[e] is { } b && OamBankEntry[e] == System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + e * 4) ? b : null;
 
     private static void ExecuteWithColors(int k)
     {
@@ -1002,6 +999,7 @@ public static partial class Sprite
         {
             int j = oam_alloc_arr1[y]++ & 7;
             pstart = kOamGetBufferPos_Tab1[y * 8 + j];
+            OamOverflow.Take(pstart, num, kOamGetBufferPos_Tab0[y] >> 2);   // port: a place others drew in (the option: No sprite limit)
         }
         else
         {
@@ -1026,7 +1024,11 @@ public static partial class Sprite
             ExtSpriteSlots.ExtOamEnd(k);
         }
         else
+        {
+            OamOverflow.Begin(1 + k);   // port
             Sprite_ExecuteSingleBody(k);
+            OamOverflow.End();   // port
+        }
         ItemOrigin.RunningSprite = -1;
     }
 
