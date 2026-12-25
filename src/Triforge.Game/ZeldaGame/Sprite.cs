@@ -2644,7 +2644,8 @@ public static partial class Sprite
             // port: the open world: an enemy Link cannot see is frozen and not drawn, kept as it is (loot keeps its time)
             if (OpenWorld.OffView((short)x, (short)y, xl, xr, yt, yb))
             {
-                if (!OpenWorld.IsLoot(sprite_type[k]))
+                // (the digging game's man goes on while his game runs: he ends it, and all of its field is within his range in the C)
+                if (!OpenWorld.IsLoot(sprite_type[k]) && !(sprite_type[k] == 0xd5 && is_archer_or_shovel_game == 1))
                     sprite_pause[k]++;
                 out_of_bounds = true;
             }
