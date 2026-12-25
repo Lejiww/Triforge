@@ -283,6 +283,8 @@ internal static class HdScene
 
         // the water is read on the overworld's map and in rooms only
         bool waterHere = water && (Indoors || Outdoors && OwExtTilemap.Active);
+        if (waterHere && Indoors)
+            LowerWater();
         UpdateRows(ppu, waterHere);
         UpdateTiles(waterHere, Chests);
         HasWater = false;
@@ -384,8 +386,31 @@ internal static class HdScene
     {
         int offs = (wy & 0x1f8) * 8 + ((wx >> 3) & 63);
         int a = g_ram[0x12000 + offs], b = g_ram[0x12000 + 0x1000 + offs];
+        if (!s_lowerWater)
+            b = 0;
+        else if (s_gateOpen && b is not (0x08 or 0x09))
+            b = Get_attributes_for_tile(Get_dung_bg1(offs) & 0x3ff);
         return a is 0x08 or 0x09 ? a : b is 0x08 or 0x09 ? b : a;
     }
+
+    // The lower level's water (BG1) counts while it is on screen: a room still to be flooded (the Swamp Palace) has the
+    // water's tiles there from the start, hidden, over a dry channel.
+    // The dam's water gate opened: the game draws the water in the channel below it, but gives those tiles their
+    // attributes only when Link comes into the room again. Till then they are read here from the tiles drawn, as it
+    // does then.
+    // Neither while the water still runs in or out (the dam's pool above the gate has its attributes all along).
+    private static bool s_hasGate, s_gateOpen, s_lowerWater;
+
+    private static void LowerWater()
+    {
+        ReadRoom();
+        s_lowerWater = ((TM_copy | TS_copy) & 1) != 0 && (s_hasGate || !WaterRuns);
+        s_gateOpen = s_hasGate && (dung_savegame_state_bits & 0x800) != 0 && !WaterRuns;
+    }
+
+    // A room's water running in or out: BG1's water drawn whole, seen through a window that grows or shrinks (the rest of
+    // the water's tiles show the bare floor and walls).
+    private static bool WaterRuns => Indoors && W12SEL_copy == 3 && TSW_copy != 0;
 
     // The room's chests' 8-px tiles (closed or opened, big ones too: 4 x 3 tiles from each chest's place), from the
     // game's list (dung_chest_locations), read only.
@@ -497,12 +522,15 @@ internal static class HdScene
         }
         s_seenIndoors = Indoors;
         s_seenFrame = Frame;
-        for (int i = 1; i < 256; i++)   // (0: a neighbour area's own colors, not the console's)
-            if (s_indexCount[i] >= min)
-                s_seenRaw[ppu.cgram[i] & 0x7fff] = Frame;
-        foreach (var (c, n) in s_colorCount)
-            if (n >= min)
-                s_seenColors[c] = Frame;
+        if (!WaterRuns)   // (the floor's and the walls' colors are not the water's)
+        {
+            for (int i = 1; i < 256; i++)   // (0: a neighbour area's own colors, not the console's)
+                if (s_indexCount[i] >= min)
+                    s_seenRaw[ppu.cgram[i] & 0x7fff] = Frame;
+            foreach (var (c, n) in s_colorCount)
+                if (n >= min)
+                    s_seenColors[c] = Frame;
+        }
         Forget(s_seenColors);
         Forget(s_seenRaw);
         s_colorList.Clear();
@@ -938,6 +966,7 @@ internal static class HdScene
         s_roomWindows.Clear();
         s_roomChests.Clear();
         s_glass.Clear();
+        s_hasGate = false;
         var doorsAt = new List<(int X, int Y)>();   // tiles, in the room
         int x0 = (room & 0xf) * 512, y0 = (room >> 4) * 512;
         try
@@ -962,7 +991,10 @@ internal static class HdScene
                     int b0 = data[at], b1 = data[at + 1], id = data[at + 2];
                     at += 3;
                     if ((b0 & 0xfc) == 0xfc)
+                    {
+                        s_hasGate |= (id & 0x3f) == 0x37;   // (the large water gate)
                         continue;
+                    }
                     if (id >= 0xf8)
                     {
                         // a chest (0xF99, opened 0xF9A: 2 x 2 tiles) or a big one (0xFB1, opened 0xFB2: 4 x 3)
