@@ -251,8 +251,7 @@ public static partial class ZeldaRtl
         // as it is, centred, no side space nor the room's wide-camera shift (they moved its panels apart and sent its
         // floors and Link's head to the screen's edge); from its first black frame to its last (states 1-5), the
         // room's view kept for the way back
-        if (GameHost.PortAdditions && Ram.main_module_index == 14 && Ram.submodule_index == 3 &&
-            Ram.overworld_map_state >= 1 && Ram.overworld_map_state <= 5)
+        if (GameHost.PortAdditions && DungeonMapShown)
         {
             shiftX = 0; shiftY = 0;
             return;
@@ -406,6 +405,10 @@ public static partial class ZeldaRtl
     /// Link is in, still drawn as it was.</summary>
     public static bool XMapShown =>
         Ram.main_module_index == 14 && Ram.submodule_index == 7 && Ram.overworld_map_state is >= 1 and <= 6;
+
+    /// <summary>Port: the dungeon map is there (from its first black frame to its last), in BG1 and BG2's place.</summary>
+    public static bool DungeonMapShown =>
+        Ram.main_module_index == 14 && Ram.submodule_index == 3 && Ram.overworld_map_state is >= 1 and <= 5;
 
     // The last picture's side space and shift (kept while the spotlight closes).
     private static (bool Valid, int L, int R, int B, int X, int Y) s_kept;

@@ -13,6 +13,8 @@ namespace Triforge.ZeldaGame;
 /// <item>During a transition the extra columns show the old room from a copy of its tilemaps taken when the
 /// transition began (the game overwrites VRAM with the new room part by part), the new room from its tilemaps in
 /// WRAM, and nothing elsewhere - never VRAM's wrapped tiles, which belong to the other room.</item>
+/// <item>In a dark room lit by the lamp, only Link's own light cone shows: BG1's map holds four, one for each way he
+/// faces, and the wide picture reached the next one.</item>
 /// </list>
 /// The picture only: the game's RAM is never written. Used only with <see cref="GameHost.PortAdditions"/> and the
 /// wide camera on.
@@ -47,6 +49,8 @@ public static class DungeonWideView
     private static readonly int[] s_coreX = new int[2], s_coreY = new int[2];
     private static bool s_source;
     private static bool s_cone;                   // BG1 is the light cone (a dark room lit by the lamp), not the room
+    private static int s_coneX, s_coneY;          // Link's place in the cones' map: in the quarter of his own cone
+    private static int s_coneDark;                // the cones' map's entry with no light
     private static readonly Snes.Ppu.RoomTileSource s_tileSource = TileAt;
 
     private static Area CurrentArea()
@@ -195,13 +199,26 @@ public static class DungeonWideView
         }
     }
 
-    /// <summary>Before the PPU draws: during a transition, the extra columns' tiles come from <see cref="TileAt"/>.</summary>
+    /// <summary>
+    /// Before the PPU draws: during a transition, the extra columns' tiles come from <see cref="TileAt"/>; the light
+    /// cone's always.
+    /// </summary>
     public static void BeginDrawing(Snes.Ppu ppu)
     {
-        if (!s_source || ppu.roomTileSource != null)
+        // (leaving the room, the game clears hdr_dungeon_dark_with_lantern at once: the cone still shows while the picture
+        // fades out)
+        bool leaving = s_cone && submodule_index != 0 && darkening_or_lightening_screen == 0;
+        s_cone = s_last && !ZeldaRtl.DungeonMapShown && TS_copy != 0 && (hdr_dungeon_dark_with_lantern != 0 || leaving) &&
+                 (ppu.extraLeftRight != 0 || ppu.extraBottomMax != 0);
+        if (!s_source && !s_cone || ppu.roomTileSource != null)
             return;   // (a mod's big room draws its own)
         ppu.roomTileSource = s_tileSource;
-        s_cone = hdr_dungeon_dark_with_lantern != 0 && TS_copy != 0;
+        if (s_cone)
+        {
+            s_coneX = link_x_coord + 8 - BG2HOFS_copy2 + BG1HOFS_copy2;
+            s_coneY = link_y_coord + 12 - BG2VOFS_copy2 + BG1VOFS_copy2;
+            s_coneDark = ppu.vram[ppu.bgLayer[0].tilemapAdr & 0x7fff];
+        }
         ppu.roomWorldX[0] = s_coreX[0] = BG1HOFS_copy2;
         ppu.roomWorldY[0] = s_coreY[0] = BG1VOFS_copy2;
         ppu.roomWorldX[1] = s_coreX[1] = BG2HOFS_copy2;
@@ -210,14 +227,17 @@ public static class DungeonWideView
 
     /// <summary>
     /// The tilemap entry of BG1 (layer 0) / BG2 (1) at a world pixel during a transition: VRAM's on the SNES screen
-    /// (the game's), the old room's copy in the old room, WRAM's in the next room, nothing elsewhere.
+    /// (the game's), the old room's copy in the old room, WRAM's in the next room, nothing elsewhere. The light cone's
+    /// map (its own scroll, not the room's), in a transition or not: VRAM's in Link's quarter, no light in the others.
     /// </summary>
     private static int TileAt(int layer, int wx, int wy)
     {
+        if (layer == 0 && s_cone)
+            return ((wx ^ s_coneX) & 0x100) == 0 && ((wy ^ s_coneY) & 0x100) == 0 ? -1 : s_coneDark;
+        if (!s_source)
+            return -1;
         if (wx >= s_coreX[layer] && wx < s_coreX[layer] + 256 && wy >= s_coreY[layer] && wy < s_coreY[layer] + 224)
             return -1;
-        if (layer == 0 && s_cone)
-            return -1;   // the light cone's map (its own scroll, not the room's): VRAM's, as in the room
         if (s_old.Contains(wx, wy))
         {
             if (s_kind != 2) return -1;
