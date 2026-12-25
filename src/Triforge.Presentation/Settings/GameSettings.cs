@@ -116,7 +116,7 @@ internal static class GameSettings
         ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
         ("VIDEO", "Menus", new[] { "MenuTextSize" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
-        ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
+        ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
         ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
@@ -389,6 +389,9 @@ internal static class GameSettings
             "Enhancement. Lakes rivers and moats get smooth waves drawn at the full size of your screen. The water bends what lies under it and rain makes rings on it. The game itself is not changed."),
         Toggle("HD EFFECTS", "EnhWaterSurface", "Water surface", () => G.Effects.WaterSurface, v => G.Effects.WaterSurface = v,
             "Enhancement. With HD water the water is drawn anew at the full size of your screen in the color of each place, deeper and darker away from the shore, with fine moving waves. Off the effects are laid over the game's own water."),
+        Pick("HD EFFECTS", "EnhWaterStyle", "Water style", new[] { "Painted", "Realistic" },
+            new[] { WaterStyle.Painted, WaterStyle.Realistic }, () => G.Effects.WaterStyle, v => G.Effects.WaterStyle = v,
+            "Enhancement. The look of the HD water surface. Realistic has the waves of real water and keeps the shallow water you can walk in clearly apart from the deep water.", original: 0),
         Toggle("HD EFFECTS", "EnhWaterFoam", "Foam on the shores", () => G.Effects.WaterFoam, v => G.Effects.WaterFoam = v,
             "Enhancement. With the HD water surface soft foam laps along the shores."),
         Toggle("HD EFFECTS", "EnhWaterMist", "Mist over lakes", () => G.Effects.WaterMist, v => G.Effects.WaterMist = v,
@@ -491,7 +494,7 @@ internal static class GameSettings
             case "ItemSwitchLRLimit" or "ShowLRItems": Parent("ItemSwitchLR"); break;
             case "EnhWaterSurface" or "EnhWaterMist" or "EnhReflections" or "EnhSkyReflection" or "EnhWaterGlints" or "EnhCaustics":
                 Parent("EnhWater"); break;
-            case "EnhWaterFoam": Parent("EnhWater", "EnhWaterSurface"); break;
+            case "EnhWaterFoam" or "EnhWaterStyle": Parent("EnhWater", "EnhWaterSurface"); break;
             case "EnhAmbience": Parent("EnhLights"); break;
             case "TurboSpeed": Parent(Input.TouchPad.Exists ? "TouchFast" : "TurboKey"); break;
             case "MotionSmoothing":

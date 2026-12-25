@@ -33,6 +33,8 @@
     <!-- HQx (LGPL 2.1, apart from the rest): its tables, its licence and its effect's source next to the built effect -->
     <Content Include="Content\Shaders\Hqx\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content\Map\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- the Realistic HD water's waves, simulated in Blender -->
+    <Content Include="Content\Water\**\*" CopyToOutputDirectory="PreserveNewest" />
     <!-- the houses' stormy night (HD lights and room ambience): distant thunder, recordings in the public domain (CC0) -->
     <Content Include="Content\Sounds\**\*" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="Content\Shaders\Hqx.fx" Link="Content\Shaders\Hqx\Hqx.fx" CopyToOutputDirectory="PreserveNewest" />

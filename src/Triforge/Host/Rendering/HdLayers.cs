@@ -100,6 +100,28 @@ public sealed class HdLayers
     /// <summary>The clouds' clock (seconds, scaled by the wind), for the world map's clouds too.</summary>
     public float CloudTime => (float)(_cloudTime % 3600.0);
 
+    /// <summary>The Realistic style of the HD water surface: its waves (Content/Water/waves.png) are there.</summary>
+    public bool RealWater
+    {
+        get
+        {
+            var cfg = Config.Instance;
+            if (cfg.EnhWaterStyle != 1 || !cfg.EnhWaterSurface || _wavesFailed)
+                return false;
+            if (_wavesTexture == null)
+                try
+                {
+                    using var f = System.IO.File.OpenRead(System.IO.Path.Combine(AppContext.BaseDirectory, "Content", "Water", "waves.png"));
+                    _wavesTexture = Texture2D.FromStream(_gd, f);
+                }
+                catch (Exception ex) { _wavesFailed = true; GameLog.LogOnce("waves_err", $"Water waves load failed: {ex.Message}"); }
+            return !_wavesFailed;
+        }
+    }
+    private Texture2D _wavesTexture;
+    private bool _wavesFailed;
+    private readonly Vector4[] _ripples = new Vector4[HdScene.kMaxRipples];
+
     // Waves and clouds shared by the Water and Atmosphere passes and the world map (Hd.EnhNoise), made the first time
     // it is needed.
     public Texture2D NoiseTexture()
@@ -164,6 +186,19 @@ public sealed class HdLayers
                 fx.Parameters["EnhTexture"].SetValue(_prep.WaterInfo);
                 fx.Parameters["ReflectionTexture"].SetValue(_prep.WaterReflection);
                 fx.Parameters["TintTexture"].SetValue(_prep.WaterTint);
+                if (RealWater)
+                {
+                    fx.Parameters["WavesTexture"]?.SetValue(_wavesTexture);
+                    fx.Parameters["DeepTexture"]?.SetValue(_prep.WaterDeep);
+                    fx.Parameters["ShallowTexture"]?.SetValue(_prep.WaterShallow);
+                    Array.Clear(_ripples);
+                    for (int i = 0; i < HdScene.Ripples.Count; i++)
+                    {
+                        var r = HdScene.Ripples[i];
+                        _ripples[i] = new Vector4(r.X - HdScene.WorldLeft, r.Y - HdScene.WorldTop, (HdScene.Frame - r.Born) / (float)HdScene.kRippleFrames, r.Strength);
+                    }
+                    fx.Parameters["Ripples"]?.SetValue(_ripples);
+                }
                 SetSkyParameters(fx, frame);
                 fx.Parameters["WorldOrigin"].SetValue(new Vector2(HdScene.WorldLeft % 4096, HdScene.WorldTop % 4096));
                 fx.Parameters["ReflectionStrength"].SetValue(cfg.EnhReflections ? 1f : 0f);

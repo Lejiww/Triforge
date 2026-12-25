@@ -53,11 +53,14 @@ public sealed class DisplaySettings
 
 public enum WorldMapStyle { Original, OriginalHd, RealWorld, Parchment }
 public enum MapNamesMode { Off, Parchment, Always }
+public enum WaterStyle { Painted, Realistic }
 
 public sealed class EffectSettings
 {
     public bool Water { get; set; }
     public bool WaterSurface { get; set; } = true;
+    /// <summary>The HD water surface's look.</summary>
+    public WaterStyle WaterStyle { get; set; }
     public bool WaterFoam { get; set; } = true;
     public bool WaterMist { get; set; } = true;
     public bool Reflections { get; set; } = true;

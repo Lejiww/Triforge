@@ -37,7 +37,7 @@ public static class EffectPreviews
     private static readonly Dictionary<string, Kind> s_byKey = new()
     {
         ["EnhWater"] = Water, ["EnhWaterSurface"] = Water, ["EnhWaterFoam"] = Water, ["EnhWaterMist"] = Water,
-        ["EnhReflections"] = Water, ["EnhSkyReflection"] = Water, ["EnhWaterGlints"] = Water, ["EnhCaustics"] = Water,
+        ["EnhReflections"] = Water, ["EnhWaterStyle"] = Water, ["EnhSkyReflection"] = Water, ["EnhWaterGlints"] = Water, ["EnhCaustics"] = Water,
         ["EnhLights"] = Lights, ["EnhAmbience"] = Lights,
         ["EnhCloudShadows"] = Outdoors, ["EnhAtmosphere"] = Outdoors, ["EnhShadows"] = Outdoors, ["NoSpriteLimits"] = Outdoors,
         ["EnhDarkMiasma"] = DarkWorld,

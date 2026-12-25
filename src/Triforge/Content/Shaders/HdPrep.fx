@@ -631,6 +631,37 @@ float4 TintRowsPS(QuadOutput input) : COLOR
     return float4(sum, n * 32 + shallow);
 }
 
+// The same for the Realistic water, the deep water's colors and the shallows' apart: only one of the two summed (TintDeep).
+float TintDeep;
+float4 DepthRowsPS(QuadOutput input) : COLOR
+{
+    float2 p = Here(input);
+    float4 sum = 0;
+    for (int d = -12; d <= 12; d++)
+    {
+        float2 q = p + float2(d, 0);
+        if (!Inside(q, PictureSize))
+            continue;
+        float m = W0(q).r;
+        if (m == 0 || (m == 1) != (TintDeep > 0.5))
+            continue;
+        sum += float4(Picture(q), 1) * (13 - abs(d));
+    }
+    return sum;
+}
+float4 DepthTintPS(QuadOutput input) : COLOR
+{
+    float2 p = Here(input);
+    float4 sum = 0;
+    for (int d = -12; d <= 12; d++)
+    {
+        float2 q = p + float2(0, d);
+        if (Inside(q, PictureSize))
+            sum += W0(q) * (13 - abs(d));
+    }
+    return sum / 28561.0;   // (A: how much of it there is around, 1 all of it; the colors times A)
+}
+
 // The water's color: the 25 x 25 box's water pixels averaged (Work0 = TintRows); A says how shallow the water is
 // around: 1 deep all around ... 1/255 shallow all around, 0 no water near.
 float4 WaterTintPS(QuadOutput input) : COLOR
@@ -728,4 +759,6 @@ technique DistColumns { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS()
 technique WaterInfo { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterInfoPS(); } };
 technique TintRows { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL TintRowsPS(); } };
 technique WaterTint { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterTintPS(); } };
+technique DepthRows { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL DepthRowsPS(); } };
+technique DepthTint { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL DepthTintPS(); } };
 technique WaterReflection { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterReflectionPS(); } };

@@ -40,6 +40,7 @@ public static class ConfigTranslation
 
             ("Graphics", "EnhWater", B(e.Water)),
             ("Graphics", "EnhWaterSurface", B(e.WaterSurface)),
+            ("Graphics", "EnhWaterStyle", e.WaterStyle == WaterStyle.Realistic ? "realistic" : "painted"),
             ("Graphics", "EnhWaterFoam", B(e.WaterFoam)),
             ("Graphics", "EnhWaterMist", B(e.WaterMist)),
             ("Graphics", "EnhReflections", B(e.Reflections)),
