@@ -228,7 +228,8 @@ name, author, owner, description, license, website, tags and picture addresses f
 left stick moves the ring to the nearest control, the right button presses, the bottom one goes back, the shoulders turn the
 menu's pages or a dialog's tabs, the right stick scrolls. A field opens a keyboard on the screen; a slider or a number is one
 control, changed by left and right. The buttons are named as the controller names them (Xbox, PlayStation, Nintendo) in a line at
-the foot of the page. It listens only while the launcher has the focus, once every button is released.
+the foot of the page. It listens only while the launcher has the focus and no game it started is being played (the state's
+`playing`: what a system says of the focus is not enough), once every button is released.
 The rule for every page added: **what can be clicked can be reached with the cross, then pressed; what the controller does, the
 mouse does too.** The system's own file window (choosing the ROM) is not the launcher's: it needs the mouse or the keyboard.
 

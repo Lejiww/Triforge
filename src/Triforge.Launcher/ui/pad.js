@@ -1,7 +1,7 @@
 // The controller in the launcher. The cross or the left stick moves the ring to the nearest control that way; two buttons press it and
 // go back, at the same places as in the game's own menus (the right one presses, the bottom one goes back); the shoulders turn the menu's
-// pages, the right stick scrolls, and a field to fill opens a keyboard on the screen. Nothing is listened to while another program is in
-// front. (Android has no use for it: the system gives its page a controller as keys.)
+// pages, the right stick scrolls, and a field to fill opens a keyboard on the screen. Nothing is listened to while a game is played, nor while
+// another program is in front. (Android has no use for it: the system gives its page a controller as keys.)
 'use strict';
 
 const PAD = (() => {
@@ -196,7 +196,8 @@ const PAD = (() => {
     const pads = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
     if (!pads.length) { looping = false; show(false); return; }
     requestAnimationFrame(tick);
-    if (!document.hasFocus() || document.getElementById('splash')) { armed = false; held = null; return; }
+    // (the game played, whatever is said of the focus: a system may leave it to this page with the game in front)
+    if (S.data?.playing || !document.hasFocus() || document.getElementById('splash')) { armed = false; held = null; return; }
     const all = pads.map(read), p = all.find(q => q.any || q.scroll) || all[0];
     // back in front: what is still held from the game is not for here
     if (!armed) { armed = !all.some(q => q.any); before = p; return; }

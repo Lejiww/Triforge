@@ -109,8 +109,8 @@ public class GameSystem
 
         public void WhenOver(Action then)
         {
-            process.EnableRaisingEvents = true;
             process.Exited += (_, _) => then();
+            process.EnableRaisingEvents = true;   // (after: a game over already is told at once)
         }
 
         public void Show()
