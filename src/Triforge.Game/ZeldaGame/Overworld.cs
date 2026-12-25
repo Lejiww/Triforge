@@ -2579,6 +2579,7 @@ public static partial class Overworld
         Overworld_DecompressAndDrawOneQuadrant(0x2040, mw?.MapArea(si + 1) ?? si + 1);
         Overworld_DecompressAndDrawOneQuadrant(0x3000, mw?.MapArea(si + 8) ?? si + 8);
         Overworld_DecompressAndDrawOneQuadrant(0x3040, mw?.MapArea(si + 9) ?? si + 9);
+        OwBorders.Mend(si);   // port: the open world, where two areas do not meet
         GameHost.World.OnOverworldDecoded(si);   // port: mods' tiles over the area's map
     }
 
