@@ -16,6 +16,17 @@ public static class AudioMix
     /// <summary>The level of the sound files played over the chip (0: the sound effects are off).</summary>
     public static float EffectsLevel => EffectsOff ? 0 : Config.Instance.MsuVolume / 100f;
 
+    /// <summary>
+    /// Where a sound effect plays (10: the middle; the sound driver's volume table) for the side the game asked: 0x80
+    /// left, 0x40 right, 0 the middle. The game's own sides leave one speaker with almost nothing, which on headphones
+    /// makes a sound at the side of the screen seem faint: the options' Effects to the sides brings them closer.
+    /// </summary>
+    public static int EffectPan(byte side)
+    {
+        int away = !GameHost.PortAdditions ? 6 : Config.Instance.EffectSides switch { 1 => 2, 2 => 0, _ => 6 };
+        return (side & 0x80) != 0 ? 10 + away : (side & 0x40) != 0 ? 10 - away : 10;
+    }
+
     public static byte MuteMask(byte sfxVoices)
     {
         byte mask = 0;

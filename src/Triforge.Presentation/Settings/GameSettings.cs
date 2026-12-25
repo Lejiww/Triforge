@@ -120,7 +120,7 @@ internal static class GameSettings
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
         ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
-        ("AUDIO", "Sound", new[] { "Volume", "MusicPackVolume", "Music", "SoundEffects" }),
+        ("AUDIO", "Sound", new[] { "Volume", "MusicPackVolume", "Music", "SoundEffects", "EffectSides" }),
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
         ("CONTROLS", "Buttons", new[] { "Buttons" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
@@ -419,6 +419,9 @@ internal static class GameSettings
             "Plays the background music. Turn it off to keep only the sound effects while you play. The game itself is not changed so music cues still happen silently.", original: 1),
         Toggle("AUDIO", "SoundEffects", "Sound effects", () => G.Audio.SoundEffects, v => G.Audio.SoundEffects = v,
             "Plays the sound effects such as sword swings and menu sounds and enemy noises. Turn it off to keep only the music.", original: 1),
+        Pick("AUDIO", "EffectSides", "Effects to the sides", new[] { "Original", "Softer", "Off" }, new[] { 0, 1, 2 }, () => (int)G.Audio.EffectSides,
+            v => G.Audio.EffectSides = (EffectSidesMode)v,
+            "The game plays a sound at the side of the screen almost only in the speaker of that side. On headphones a sword swing or an enemy there can seem faint. Softer keeps the side but plays more in the other speaker. Off plays every effect in both speakers alike.", original: 0),
 
         Pick("AUDIO", "Volume", "Volume", new[] { "0%", "10%", "20%", "30%", "40%", "50%", "60%", "70%", "80%", "90%", "100%" },
             new[] { 0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 }, () => (int)Math.Round(Math.Clamp(G.Audio.Volume, 0, 100) / 10.0) * 10, v => G.Audio.Volume = v,

@@ -918,7 +918,7 @@ namespace Triforge.ZeldaGame
                         {
                             c.FinalVolume = (byte)(cmd * 2);
                             c.PanFlagWithPhaseInvert = 10;
-                            WriteVolumeToDsp(c, (ushort)(((SfxStartArgPan & 0x80) != 0 ? 16 : (SfxStartArgPan & 0x40) != 0 ? 4 : 10) << 8));
+                            WriteVolumeToDsp(c, (ushort)(AudioMix.EffectPan(SfxStartArgPan) << 8));
                             cmd = Ram[++SfxSoundPtrCur];
                         }
                     }

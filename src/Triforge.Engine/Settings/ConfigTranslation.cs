@@ -63,6 +63,7 @@ public static class ConfigTranslation
             ("Sound", "AudioSamples", I(a.Samples)),
             ("Sound", "Music", B(a.Music)),
             ("Sound", "SoundEffects", B(a.SoundEffects)),
+            ("Sound", "EffectSides", I((int)a.EffectSides)),
             ("Sound", "EnableMSU", a.Msu switch
             {
                 MsuMode.Msu => "1", MsuMode.Deluxe => "deluxe", MsuMode.Opuz => "opuz", MsuMode.DeluxeOpuz => "deluxe-opuz", _ => "0",
