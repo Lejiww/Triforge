@@ -29,7 +29,9 @@ public static class WorldMapArt
     public const int TextureSize = WorldMapCoast.TextureSize;
     private static readonly Texture2D[] s_textures = new Texture2D[2], s_shores = new Texture2D[2];
     private static readonly bool[] s_failed = new bool[2];
-    private static readonly int[] s_builtVersion = { -1, -1 };   // the mods' tiles the texture was made with (OverworldMap.TilesVersion)
+    // (kept with the textures themselves: put back alone after an options' preview made the map, the same texture was taken
+    // again as the spare one, filled, then disposed as the old one: a black map until the game was restarted)
+    [KeptThrough] private static readonly int[] s_builtVersion = { -1, -1 };   // the mods' tiles the texture was made with (OverworldMap.TilesVersion)
 
     /// <summary>The world's texture for this picture (null: the game draws its own map).</summary>
     public static Texture2D Texture { get; private set; }
@@ -47,9 +49,10 @@ public static class WorldMapArt
     /// <summary>The Dark World's map is shown.</summary>
     public static bool DarkWorld { get; private set; }
 
-    /// <summary>The world map is on the screen (module 0x0E, the messaging module: submodule 7 the X map, 0x0A the flute's).</summary>
+    /// <summary>The world map is on the screen (module 0x0E, the messaging module: submodule 7 the X map, 0x0A the flute's).
+    /// Not while the game fades the place Link is in, unless the zoom covers that.</summary>
     public static bool Showing =>
-        GameHost.PortAdditions && Ram.main_module_index == 0x0e && (Ram.submodule_index == 7 || Ram.submodule_index == 0x0a);
+        GameHost.PortAdditions && (ZeldaRtl.XMapShown || ZeldaRtl.FluteMapShown || Ram.main_module_index == 0x0e && WorldMapZoom.Covers);
 
     /// <summary>
     /// The PPU's render flags for this picture: on the world map, drawn at 4x for Original HD and Real world (the line
@@ -128,7 +131,7 @@ public static class WorldMapArt
 
     // A map's texture (some hundred megabytes with its smaller sizes: the driver takes a tenth of a second to make room
     // for it): the first one made while the game loads, the other as its world's map begins, behind the change of world.
-    private static Texture2D s_spare;
+    [KeptThrough] private static Texture2D s_spare;
 
     public static void Reserve(GraphicsDevice gd) => s_spare ??= NewTexture(gd);
 

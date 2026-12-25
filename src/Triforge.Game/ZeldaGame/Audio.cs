@@ -188,7 +188,10 @@ public static partial class Audio
         // For some entrances the original performs a fade out, while msu deluxe has new tracks.
         if (mp.state != kMsuState_Idle && (mp.enabled & kMsuEnabled_MsuDeluxe) != 0 || PackDeluxePlaying)   // port: a mod's Deluxe pack
         {
-            if (rv == 242 && RoomStore.Entrance < kMsuDeluxe_Entrance_Songs.Length && kMsuDeluxe_Entrance_Songs[Ram.which_entrance] != 242)
+            // port: only when the mod's pack has this entrance's recording (many have a few of the tracks past 34); without
+            // it, 16 would play the castle's music in every house
+            if (rv == 242 && RoomStore.Entrance < kMsuDeluxe_Entrance_Songs.Length && kMsuDeluxe_Entrance_Songs[Ram.which_entrance] != 242
+                && (!PackDeluxePlaying || PackFile(kMsuDeluxe_Entrance_Songs[Ram.which_entrance]) != null))
                 rv = 16;
         }
 

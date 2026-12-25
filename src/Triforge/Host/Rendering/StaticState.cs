@@ -4,6 +4,10 @@ using System.Reflection;
 
 namespace Triforge.Host.Rendering;
 
+/// <summary>A static field <see cref="StaticState"/> leaves alone: what it holds goes on through a picture drawn on the side.</summary>
+[AttributeUsage(AttributeTargets.Field)]
+internal sealed class KeptThroughAttribute : Attribute { }
+
 /// <summary>
 /// The state some classes keep in their static fields (values, which objects, and the contents of arrays of values), taken and put
 /// back whole: a picture drawn on the side (an options' live preview) moves the world map's camera and zoom as the
@@ -23,7 +27,7 @@ internal sealed class StaticState
         foreach (var t in types)
             foreach (var f in t.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic))
             {
-                if (f.IsLiteral)
+                if (f.IsLiteral || f.IsDefined(typeof(KeptThroughAttribute)))
                     continue;
                 var ft = f.FieldType;
                 if (ft.IsArray && ft.GetElementType()!.IsValueType && f.GetValue(null) is Array a)

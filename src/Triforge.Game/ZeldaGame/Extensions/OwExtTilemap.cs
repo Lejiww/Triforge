@@ -56,7 +56,7 @@ public static class OwExtTilemap
     public static void BeginFrame(Ppu ppu)
     {
         int mod = Ram.main_module_index == 14 ? Ram.saved_module_for_menu : Ram.main_module_index;
-        bool overworld = IsOverworld(mod) && !(Ram.main_module_index == 14 && Ram.submodule_index == 7) && !ZeldaRtl.FluteMapShown;
+        bool overworld = IsOverworld(mod) && !ZeldaRtl.XMapShown && !ZeldaRtl.FluteMapShown;
         if (!GameHost.PortAdditions || !IsOverworld(mod))
         {
             if (!IsOverworld(mod) && mod != 8 && mod != 10 && mod != 14)
