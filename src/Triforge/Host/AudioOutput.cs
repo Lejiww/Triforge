@@ -17,6 +17,10 @@ public sealed class AudioOutput : IDisposable
 {
     public readonly object Lock = new();
 
+    // Blocks kept waiting at the sound card (four: 67 ms). Fewer, and a game frame a little late, or a screen a little
+    // under 60 pictures a second (59.94: the game follows it, the sound card does not), leaves it with nothing to play.
+    private const int kAhead = 4;
+
     private DynamicSoundEffectInstance _instance;
     private int _framesPerBlock;
     private byte _channels;
@@ -76,13 +80,7 @@ public sealed class AudioOutput : IDisposable
                 if (speed == 1)
                 {
                     _turboAudioFrames = 0;
-                    if (Pending < 3)
-                    {
-                        short[] audioBuffer = new short[_framesPerBlock * _channels];
-                        ZeldaRtl.RenderAudio(audioBuffer, _framesPerBlock, _channels);
-                        Audio.DiscardUnusedAudioFrames();
-                        Submit(audioBuffer);
-                    }
+                    RenderAhead();
                 }
                 else
                 {
@@ -119,13 +117,21 @@ public sealed class AudioOutput : IDisposable
         {
             if (menuSounds)
                 Audio.PausedEffects();   // a menu's sounds (the ring menu's turns)
-            for (int n = 0; _instance != null ? Pending < 3 : n < 1; n++)   // to a file: one block a call
-            {
-                short[] audioBuffer = new short[_framesPerBlock * _channels];
-                ZeldaRtl.RenderAudio(audioBuffer, _framesPerBlock, _channels);
-                Audio.DiscardUnusedAudioFrames();
-                Submit(audioBuffer);
-            }
+            RenderAhead();
+        }
+    }
+
+    // The blocks the sound card is short of (lock held): one a game frame as a rule, more after a late one.
+    private void RenderAhead()
+    {
+        if (_instance != null)
+            Microsoft.Xna.Framework.FrameworkDispatcher.Update();   // (the count is of the last update: before a late frame)
+        for (int n = 0; _instance != null ? Pending < kAhead : n < 1; n++)   // to a file: one block a call
+        {
+            short[] audioBuffer = new short[_framesPerBlock * _channels];
+            ZeldaRtl.RenderAudio(audioBuffer, _framesPerBlock, _channels);
+            Audio.DiscardUnusedAudioFrames();
+            Submit(audioBuffer);
         }
     }
 
