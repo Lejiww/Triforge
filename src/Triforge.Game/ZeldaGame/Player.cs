@@ -4403,6 +4403,7 @@ public static partial class Player
             if (interacting_with_liftable_tile_x1 == 5 || interacting_with_liftable_tile_x1 == 6)
             {
                 player_handler_timer = 1;
+                (s_liftX, s_liftY) = (link_x_coord, link_y_coord);
             }
             else
             {
@@ -4452,7 +4453,14 @@ public static partial class Player
                     {
                         dung_secrets_unk1 = (ushort)(dung_secrets_unk1 & 0xff00);  // BYTE(dung_secrets_unk1) = 0
                         Point16U pt = default;
-                        byte what = (player_is_indoors != 0) ? Dungeon.Dungeon_LiftAndReplaceLiftable(ref pt) : Overworld.Overworld_HandleLiftableTiles(ref pt);
+                        byte what = LiftBigThing(ref pt);
+                        if (GameHost.PortAdditions && (what & 0xf8) != 0x50)
+                        {
+                            // port: nothing to lift there any more: he lets go (the C takes a thing past its tables)
+                            link_state_bits = 0; link_picking_throw_state = 0; link_speed_setting = 0; player_handler_timer = 0;
+                            link_cant_change_direction &= 0xFE;
+                            return;
+                        }
                         link_player_handler_state = 24;
                         flag_is_sprite_to_pick_up = 1;
                         Sprite.Sprite_SpawnThrowableTerrain((byte)((what & 0xf) + 1), pt.x, pt.y);
@@ -4473,6 +4481,20 @@ public static partial class Player
         }
         // stop animation
         link_picking_throw_state = 0; link_cant_change_direction &= 0xFE;
+    }
+    // port: where Link took hold of a big rock. In the C he cannot move before it is off the ground, where the game looks
+    // for it again; a mod may move him meanwhile (a wind that pushes him): it is then looked for from here.
+    private static ushort s_liftX, s_liftY;
+    private static byte LiftBigThing(ref Point16U pt)
+    {
+        byte what = (player_is_indoors != 0) ? Dungeon.Dungeon_LiftAndReplaceLiftable(ref pt) : Overworld.Overworld_HandleLiftableTiles(ref pt);
+        if (!GameHost.PortAdditions || (what & 0xf8) == 0x50)
+            return what;
+        var (x, y) = (link_x_coord, link_y_coord);
+        (link_x_coord, link_y_coord) = (s_liftX, s_liftY);
+        what = (player_is_indoors != 0) ? Dungeon.Dungeon_LiftAndReplaceLiftable(ref pt) : Overworld.Overworld_HandleLiftableTiles(ref pt);
+        (link_x_coord, link_y_coord) = (x, y);
+        return what;
     }
     static readonly byte[] kLiftTab0 = { 8, 24, 8, 24, 8, 32, 6, 8, 13, 13 };
     static readonly byte[] kLiftTab1 = { 0, 1, 0, 1, 0, 1, 0, 1, 2, 3 };
