@@ -85,7 +85,8 @@ look alike, no transition: the area variables change as the C's transition sets 
 as in it, `Overworld_LoadGFXAndScreenSize`'s sprite and aux tile indexes, palettes (blended over a few frames: they
 differ on at most 5 % of the pixels), the overlay, `Sprite_LoadGraphicsProperties` parts) while the map, the window,
 the camera and Link go on. The tile graphics come in as the C's transition loads them (`Overworld_FinishTransGfx`'s
-incremental upload) but during play.
+incremental upload) but during play. The man whose sign Link took and Kiki leave him
+there, as the C's transition ends (`Follower_Disable`).
 
 **A fade border (step 4).** Link reaches the edge of a cell whose area does not look alike: the screen fades out,
 the game loads the new area at Link's place as after the flute's drop / a mirror warp (the whole area set up, camera
@@ -132,3 +133,9 @@ the one in video memory.
   area left's sprites came again at the same places of the new one. Fixed (OpenWorld.SwitchSprites).
 - Tests: PROBE=owborders (every border, both worlds: 29 + 28, all as expected), PROBE=owsprites (every area's sprites
   after a load, option off against on: none the game does not have), PROBE=owtour (a walk with enemies).
+
+### 2026-12-24: borders that do not meet
+- The game's maps stop short at some borders (a wood or a cliff cut in a straight line): it never shows two areas at
+  once. `Extensions/OwBorders.cs` lays the missing tiles over the map when an area is decoded, under the mods' tiles,
+  only with the option on and only where Link cannot go. Done: the desert's corner (28 / 29 / 30 / 32 / 3a). Other
+  borders of both worlds still have such cuts: lines in its table, and the area's check value.

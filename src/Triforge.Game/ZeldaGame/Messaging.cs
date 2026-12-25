@@ -1519,7 +1519,7 @@ public static partial class Messaging
             HdmaSetup(0xABDDD, 0xABDDD, 0x42, kM7A_lo, kM7D_lo, 0);
             HDMAEN_copy = 0xc0;
         }
-        else if (submodule_index != 10)
+        else if (submodule_index != 10 && !WorldMap_OpensWhole)
         {
             byte_7E0635 = 4;
             timer_for_mode7_zoom = 12;
@@ -1542,6 +1542,12 @@ public static partial class Messaging
             HDMAEN_copy = 0xc0;
         }
     }
+
+    // port: the Real world and Parchment maps open on the whole world (the host's camera pulls back to it from where Link
+    // is). The special areas (Zora's Domain...) are not on the map, so nothing pulls back: whole from the start, not
+    // close on the edge of the world, half of it sea.
+    private static bool WorldMap_OpensWhole =>
+        GameHost.PortAdditions && Config.Instance.WorldMap >= 2 && (byte)overworld_screen_index >= 0x80;
 
     private static void OverworldMap_SetupHdma()
     {
