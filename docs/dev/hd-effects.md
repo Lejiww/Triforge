@@ -39,6 +39,10 @@ All behind `GameHost.PortAdditions` and their own [Graphics] option; ZeldaDiff n
     frames (the crests are some 3 pixels in 1000: a threshold in between made the shore's line come and go).
   - What passes in front of the water (a sprite, a mod's picture, the HUD, a text) is not a shore (WaterBehind): the water
     goes on behind it. Taken for one, it had foam and light water all around it, like a halo.
+- `EnhWaterStyle` (default Painted, the above): Realistic is another final pass, `WaterRealPS`, over the same maps. Its waves
+  are a looping ocean simulated in Blender (`Content/Water/waves.png`: 8 x 8 moments; R, G slope, B height, A light on the
+  bottom). The deep water's and the shallows' colors are averaged apart (`DepthRows` / `DepthTint`) and never mixed: where
+  Link walks and where he swims stay clear. The same strengths (foam, mist, reflections, sky, glints, caustics) act on it.
 - Checked (hidden / silent Probe pictures): Lake Hylia by day and in the rainy night, Zora's river (rocks), the
   Dark World swamp (green), the Swamp Palace entrance room. Before / after: local/tf_autotest/water_before_after.png.
 - Fixed on the way: the HD rain (HdScene.Raining) now follows StoryRule.Rain like the game's own rain.

@@ -727,6 +727,175 @@ VertexShaderOutput QuadVS(QuadInput v)
 
 float4 WaterPS(VertexShaderOutput input) : COLOR { return float4(WaterPSFull(input).rgb * Fade, 1.0); }
 
+// ---- The Realistic style of the water (WaterStyle): waves of Blender's ocean, each travelling at its own speed, in an
+// endless loop baked into Content/Water/waves.png (8 x 8 moments of 192 + a border texel around; R, G slope, B height, A the
+// soft light they gather on the bottom), over the place's own colors. Where Link can walk (shallow) and where he swims (deep)
+// keep their own colors, never mixed.
+Texture2D WavesTexture;
+sampler2D WavesSampler : register(s5) = sampler_state { Texture = <WavesTexture>; };
+Texture2D DeepTexture;      // the deep water's color around (HdPrep's DepthTint), and the shallows'
+sampler2D DeepSampler : register(s6) = sampler_state { Texture = <DeepTexture>; };
+Texture2D ShallowTexture;
+sampler2D ShallowSampler : register(s7) = sampler_state { Texture = <ShallowTexture>; };
+#define MAX_RIPPLES 20
+float4 Ripples[MAX_RIPPLES];   // the rings behind whatever moves in the water: where in the picture, age (0 .. 1), strength
+
+float4 WaveMoment(float2 p, float f)
+{
+    float row = floor(f / 8.0);
+    return tex2D(WavesSampler, (float2(f - row * 8.0, row) * 194.0 + 1.0 + frac(p) * 192.0) / 1552.0);
+}
+// xy the slope, z the height (both about -3 .. 3), w the light on the bottom (1 where the surface is flat); `t` in loops
+float4 Waves(float2 p, float t)
+{
+    float f = frac(t) * 64.0, f0 = floor(f);
+    float4 w = lerp(WaveMoment(p, f0), WaveMoment(p, f0 > 62.5 ? 0.0 : f0 + 1.0), f - f0);
+    return float4((w.xyz * 2.0 - 1.0) * 3.2, w.w * 4.0);
+}
+
+static const float2 kAround[8] = { float2(1.2, 0.3), float2(-0.3, 1.2), float2(-1.2, -0.3), float2(0.3, -1.2),
+    float2(1.7, 1.7), float2(-1.7, 1.7), float2(-1.7, -1.7), float2(1.7, -1.7) };
+
+float4 WaterRealPS(VertexShaderOutput input) : COLOR
+{
+    float2 uv = input.TextureCoordinates;
+    float3 baseColor = BaseColor(uv);
+    if (MaskAt(uv) < 0.02)
+        return float4(baseColor * Fade, 1.0);
+    float4 info = Mask(uv);
+    float shore = info.g, dist = info.b, t = Time, indoors = 1.0 - Outdoors;
+    float2 px = 1.0 / SourceSize, at = uv * SourceSize, wp = at + WorldOrigin;
+
+    // the surface: the same waves in two sizes and ways, so no repeat shows; calmer indoors, rougher in the rain
+    float4 a = Waves(wp / 224.0, t / 6.4);
+    float4 b = Waves(float2(wp.x * 0.8 + wp.y * 0.6, -wp.x * 0.6 + wp.y * 0.8) / 131.0 + 0.37, t / 5.2 + 0.4);
+    b.xy = float2(b.x * 0.8 - b.y * 0.6, b.x * 0.6 + b.y * 0.8);
+    float wind = lerp(1.0, 0.6, indoors) * (1.0 + 0.35 * Raining);
+    float2 c = Waves(float2(wp.x * 0.6 - wp.y * 0.8, wp.x * 0.8 + wp.y * 0.6) / 67.0 + 0.71, t / 3.4).xy;
+    c = float2(c.x * 0.6 + c.y * 0.8, -c.x * 0.8 + c.y * 0.6);
+    float2 n = (a.xy * 0.32 + b.xy * 0.24 + c * 0.17) * wind;
+    float height = (a.z * 0.6 + b.z * 0.4) * wind;
+    if (RainFalls > 0.5)
+        n += WaveSlope(wp, t) * 0.8;   // (the rings of the drops)
+    // the rings behind Link and the creatures
+    float2 wake = 0.0;
+    for (int i = 0; i < MAX_RIPPLES; i++)
+    {
+        float4 r = Ripples[i];
+        float2 d = at - r.xy;
+        float len = max(length(d), 0.5), x = (len - 5.0 - r.z * 34.0) / 3.2;
+        wake += d / len * sin(x * 2.0) * exp(-x * x * 0.6) * r.w * (1.0 - r.z) * (1.0 - r.z);
+    }
+    n += wake * 1.1;
+
+    // the place's own colors, those of the deep and of the shallows apart, the tiles' pattern averaged away
+    float4 deepT = tex2D(DeepSampler, uv), shallowT = tex2D(ShallowSampler, uv);
+    float all = deepT.a + shallowT.a;
+    float3 deepC = baseColor, shallowC = baseColor;
+    if (deepT.a > 0.0004) deepC = saturate(deepT.rgb / deepT.a / max(Fade, 1.0 / 15.0));
+    if (shallowT.a > 0.0004) shallowC = saturate(shallowT.rgb / shallowT.a / max(Fade, 1.0 / 15.0));
+    if (deepT.a <= 0.0004) deepC = shallowC;
+    if (shallowT.a <= 0.0004) shallowC = deepC;
+
+    // How shallow here. The game's tiles say where he walks by squares of 8, its drawing has a rounder edge inside them:
+    // within a few pixels of the squares' edge the drawing's color tells the side.
+    float around = all > 0.0004 ? shallowT.a / all : 0.0;   // (1/2 on the squares' edge, smooth over 12 pixels each way)
+    float3 way = shallowC - deepC;
+    float apart = max(dot(way, way), 0.0002), k = 0.0, w = 0.001;
+    for (int j = 0; j < 8; j++)
+    {
+        float2 q = uv + kAround[j] * px;
+        if (MaskAt(q) > 0.02)
+        {
+            k += saturate(dot(BaseColor(q) - deepC, way) / apart);
+            w += 1.0;
+        }
+    }
+    k = smoothstep(0.20, 0.80, k / w) * smoothstep(0.32, 0.50, around);   // (a lighter line of the drawing out in the deep is none)
+    k = 1.0 - (1.0 - k) * smoothstep(0.14, 0.42, 1.0 - around);
+    float shallow = lerp(smoothstep(0.40, 0.60, around), k, smoothstep(0.0006, 0.004, apart));
+
+    // deep: darker and bluer away from the shore, nothing seen under it. Shallow: light and clear, its bottom seen bent by
+    // the waves.
+    // (the distance as it is a few pixels around: taken at one place, each step of the shore's edge drew a line out to sea)
+    for (int m = 0; m < 8; m++)
+        dist += Mask(uv + kAround[m] * px * 3.0).b;
+    dist /= 9.0;
+    float3 deep = deepC * lerp(float3(0.90, 0.94, 1.0), float3(0.60, 0.71, 0.87), smoothstep(0.05, 0.75, dist));
+    float2 uvr = uv + n * 1.6 * shore * px;
+    float3 bottom = MaskAt(uvr) > 0.02 ? BaseColor(uvr) : baseColor;
+    float3 clear = lerp(shallowC, bottom, 0.35) * float3(1.08, 1.11, 1.08) + float3(0.006, 0.020, 0.016);
+    float3 water = lerp(deep, clear, shallow);
+
+    // the waves' relief: the side toward the light mirrors the bright sky, the other one shows the water's own dark
+    float lit = dot(n, float2(-0.6, -0.8));
+    water *= 1.0 + lit * lerp(0.34, 0.20, shallow) + height * 0.05;
+
+    // the light the waves gather on the bottom: wide soft patches, in the shallows only
+    if (CausticStrength > 0.0)
+    {
+        float soft = clamp(a.w * 0.5 + b.w * 0.5 - 1.0, -0.6, 0.9);
+        float sunny = lerp(1.0 - 0.7 * CloudDensity(wp) * Outdoors, 0.6, indoors) * (1.0 - 0.8 * Raining) * (1.0 - 0.7 * NightLevel);
+        water += shallowC * soft * 0.26 * shallow * shore * sunny * CausticStrength;
+    }
+
+    // the sky and its clouds mirrored, broken up by the waves
+    if (SkyStrength > 0.0)
+    {
+        float d = CloudDensity(wp - WorldOrigin * 0.45 + n * 26.0) * Outdoors;
+        float3 sky = Raining > 0.5 ? float3(0.14, 0.18, 0.30) : DarkWorld > 0.5 ? float3(0.56, 0.46, 0.62) : float3(0.56, 0.73, 0.98);
+        float3 cloud = Raining > 0.5 ? float3(0.30, 0.33, 0.42) : DarkWorld > 0.5 ? float3(0.80, 0.74, 0.82) : float3(0.97, 0.98, 1.0);
+        float3 mirrored = indoors > 0.5 ? float3(0.60, 0.64, 0.80) : lerp(sky, cloud, d);
+        float slope = saturate(0.05 + 0.16 * lit + 0.05 * dot(n, n));   // seen from above, water mirrors where it slopes
+        water = lerp(water, mirrored, (slope + 0.09 * d) * (1.0 - 0.45 * shallow) * SkyStrength);
+        if (NightLevel > 0.0 && Raining < 0.5 && Outdoors > 0.5)
+            water += float3(0.80, 0.86, 1.0) * MoonMirrored(wp, n) * SkyStrength * NightLevel;
+    }
+
+    // the characters mirrored: clear at their feet, drawn out and broken by the waves farther, in the water's color
+    float far = 1.0 - Reflection(uv).a;
+    float4 refl = Reflection(uv + float2(n.x * (1.2 + 3.6 * far), n.y * (0.7 + 1.8 * far)) * px);
+    water = lerp(water, refl.rgb * (0.62 + 0.5 * water) + water * 0.12, refl.a * 0.80 * ReflectionStrength * (0.5 + 0.5 * shore));
+
+    // the sun on the slopes that face it: small sparkles that come and go
+    if (GlintStrength > 0.0)
+    {
+        float facing = saturate(1.0 - length(n - float2(-0.62, -0.78)) / 0.34);
+        float spec = facing * facing * (3.0 - 2.0 * facing);
+        float sun = (1.0 - CloudDensity(wp) * 0.95 * Outdoors) * (1.0 - Raining) * (1.0 - NightLevel);
+        water += float3(1.0, 0.97, 0.88) * spec * 0.42 * shore * sun * GlintStrength;
+        if (NightLevel > 0.0 && Raining < 0.5 && Outdoors > 0.5)
+            water += float3(0.70, 0.80, 1.0) * spec * 0.26 * shore * Moonlight(wp) * GlintStrength * NightLevel;
+    }
+
+    if (MistStrength > 0.0 && Outdoors > 0.5 && Raining < 0.5)
+    {
+        float mist = Fbm(wp / 150.0 + float2(t * 0.012, t * 0.004)) + (Fbm(wp / 46.0 - float2(t * 0.03, -t * 0.01)) - 0.5) * 0.35;
+        float veil = smoothstep(0.60, 0.90, mist) * saturate(shore * 1.5);
+        water = lerp(water, DarkWorld > 0.5 ? float3(0.78, 0.72, 0.84) : float3(0.90, 0.94, 0.97), veil * 0.24 * MistStrength);
+    }
+
+    // the game's own shore stays, its pixels melting into the water; foam laps on it with the swell, and a faint line of
+    // light follows the edge of the shallows: where to walk, where to swim
+    water = lerp(baseColor, water, smoothstep(0.0, 0.6, shore));
+    water += (shallowC * 0.6 + 0.05) * 4.0 * shallow * (1.0 - shallow) * 0.12 * shore;
+    if (FoamStrength > 0.0)
+    {
+        float from = dist * 48.0;
+        float reach = 2.4 + height * 1.0 + sin(t * 1.3 + NoiseTex(wp / 90.0).b * 9.0) * 1.0;
+        float foam = 1.0 - smoothstep(reach - 1.6, reach + 1.4, from);
+        float3 foamC = Raining > 0.5 ? float3(0.55, 0.60, 0.70) : float3(0.93, 0.97, 1.0);
+        water = lerp(water, foamC, foam * 0.42 * FoamStrength * (0.6 + 0.4 * Outdoors));
+        water += foamC * saturate(length(wake) - 0.35) * 0.16 * FoamStrength * (1.0 - 0.6 * NightLevel);   // (the rings' crests)
+    }
+
+    // the game darkening the water itself: none of this light on water it shows black
+    float4 seen4 = WaterTint(uv);
+    water = lerp(baseColor, water, saturate(dot(seen4.a > 0.002 ? seen4.rgb : baseColor, float3(0.30, 0.59, 0.11)) * 6.0));
+    return float4(saturate(water) * Fade, 1.0);
+}
+technique WaterReal { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterRealPS(); } };
+
 technique Water { pass P0 { VertexShader = compile VS_SHADERMODEL QuadVS(); PixelShader = compile PS_SHADERMODEL WaterPS(); } };
 
 // Lights: EnhTexture is the light map at the picture's size (R = glow of fire, G = light level in dark rooms,

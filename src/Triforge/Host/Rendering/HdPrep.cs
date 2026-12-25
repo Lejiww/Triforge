@@ -55,6 +55,8 @@ public sealed class HdPrep
     public RenderTarget2D WaterInfo;
     /// <summary>The water's own color around each pixel (alpha: how deep it is around, 0 no water near).</summary>
     public RenderTarget2D WaterTint;
+    public RenderTarget2D WaterDeep, WaterShallow;   // the Realistic water: the deep's colors around, the shallows'
+    private RenderTarget2D _depthRows;
     /// <summary>The characters mirrored under their feet over the water (alpha = strength).</summary>
     public RenderTarget2D WaterReflection;
 
@@ -297,6 +299,15 @@ public sealed class HdPrep
         Pass("WaterInfo", Target(ref WaterInfo, w, h, SurfaceFormat.Color), mask, _edgeRows, _distColumns);
         Pass("TintRows", Target(ref _tintRows, w, h, SurfaceFormat.Vector4), mask);
         Pass("WaterTint", Target(ref WaterTint, w, h, SurfaceFormat.Color), _tintRows);
+        if (Triforge.ZeldaGame.Config.Instance.EnhWaterStyle == 1)
+        {
+            p["TintDeep"]?.SetValue(1f);
+            Pass("DepthRows", Target(ref _depthRows, w, h, SurfaceFormat.Vector4), mask);
+            Pass("DepthTint", Target(ref WaterDeep, w, h, SurfaceFormat.HalfVector4), _depthRows);
+            p["TintDeep"]?.SetValue(0f);
+            Pass("DepthRows", _depthRows, mask);
+            Pass("DepthTint", Target(ref WaterShallow, w, h, SurfaceFormat.HalfVector4), _depthRows);
+        }
         Array.Clear(_mirrors);
         Array.Clear(_mirrorGaps);
         for (int i = 0; i < HdScene.Mirrors.Count; i++)

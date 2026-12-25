@@ -180,7 +180,7 @@ public sealed class ShaderPipeline
         if (technique.StartsWith("Hqx"))
             return HqxPass(technique, input);
         var fx = _screenEffect;
-        fx.CurrentTechnique = fx.Techniques[technique];
+        fx.CurrentTechnique = fx.Techniques[technique == "Water" && _hd.RealWater ? "WaterReal" : technique];
         fx.Parameters["SourceSize"]?.SetValue(new Vector2(_snesWidth, _snesHeight));
         fx.Parameters["TextureSize"]?.SetValue(new Vector2(input.Width, input.Height));
         // Bound by name: with several textures the shader compiler picks the sampler slots, not SpriteBatch.
@@ -441,7 +441,7 @@ public sealed class ShaderPipeline
             _gd.SamplerStates[4] = SamplerState.LinearClamp;
             _gd.SamplerStates[5] = SamplerState.LinearClamp;   // (the world map's fog)
             _gd.SamplerStates[6] = SamplerState.LinearClamp;   // (the world map's names)
-            _gd.SamplerStates[7] = SamplerState.PointClamp;    // (the world map's pixel art)
+            _gd.SamplerStates[7] = fx.CurrentTechnique.Name == "WaterReal" ? SamplerState.LinearClamp : SamplerState.PointClamp;    // (the shallows' color; the world map's pixel art)
             _gd.DrawUserIndexedPrimitives(PrimitiveType.TriangleList, _quad, 0, 4, kQuadIndices, 0, 2);
         }
     }

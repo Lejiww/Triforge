@@ -96,6 +96,7 @@ public class Config
     public string Filter, ScreenEffect;
     public bool EnhWater, EnhReflections = true;   // port: [Graphics] EnhWater / EnhReflections, water enhancement
     public bool EnhSkyReflection = true, EnhWaterGlints = true, EnhCaustics;   // port: [Graphics] parts of HD water
+    public int EnhWaterStyle;   // port: [Graphics] the HD water surface's look: 0 painted, 1 realistic
     public bool EnhWaterSurface = true, EnhWaterFoam = true, EnhWaterMist = true;   // port: [Graphics] HD water drawn anew (else over the game's), foam on the shores
     public bool EnhLights;   // port: [Graphics] EnhLights, glows and smooth light in dark rooms
     public bool EnhAmbience;   // port: [Graphics] EnhAmbience, the lit rooms in a dim light, their torches glowing (with EnhLights)
@@ -724,6 +725,11 @@ public class Config
             else if (Util.StringEqualsNoCase(key, "EnhSkyReflection"))
             {
                 return ParseBool(value, ref g_config.EnhSkyReflection);
+            }
+            else if (Util.StringEqualsNoCase(key, "EnhWaterStyle"))
+            {
+                g_config.EnhWaterStyle = Util.StringEqualsNoCase(value, "realistic") ? 1 : 0;
+                return true;
             }
             else if (Util.StringEqualsNoCase(key, "EnhWaterGlints"))
             {

@@ -296,6 +296,8 @@ internal static class HdScene
                 FindShoresBeyond(ppu);
             if (HasWater && reflections)
                 FindMirrors(ppu);
+            if (HasWater)
+                FindRipples();
         }
         Shadows.Clear();
         if (lights)
@@ -730,6 +732,38 @@ internal static class HdScene
             // place on the ground); its body mirrored from there, the shadow and the air under the body left out
             Mirror(ppu, x, y, -8, 24, -16, 24, z > 0 ? y + z + 8 : int.MinValue, y + 24);
         }
+    }
+
+    // The Realistic water: rings spread from Link and the creatures in it, one every few steps and now and then while they
+    // stay. In the world's pixels: they stay where they began.
+    public const int kMaxRipples = 20, kRippleFrames = 100;
+    public static readonly List<(float X, float Y, int Born, float Strength)> Ripples = new();
+    private static readonly (int X, int Y, int Frame)[] s_rippleLast = new (int, int, int)[17];
+
+    private static void FindRipples()
+    {
+        Ripples.RemoveAll(r => Frame - r.Born is < 0 or >= kRippleFrames);
+        if (Config.Instance.EnhWaterStyle != 1)
+            return;
+        if (link_z_coord is 0 or >= 0xff00)
+            Ripple(0, link_x_coord + 8, link_y_coord + 20, 1f);
+        for (int i = 0; i < 16; i++)
+            if (sprite_state[i] != 0 && sprite_z[i] == 0)
+                Ripple(1 + i, Sprite.Sprite_GetX(i) + 8, Sprite.Sprite_GetY(i) + 12, 0.7f);
+    }
+
+    private static void Ripple(int who, int x, int y, float strength)
+    {
+        var last = s_rippleLast[who];
+        int went = System.Math.Abs(x - last.X) + System.Math.Abs(y - last.Y), since = Frame - last.Frame;
+        if (since is >= 0 && since < (went >= 12 ? 6 : 70))
+            return;
+        s_rippleLast[who] = (x, y, Frame);
+        if (since is > 90 or < 0 || went > 64 || (Indoors ? RoomTileAttr(x, y) : OwExtTilemap.TileAttr(x, y)) is not (0x08 or 0x09))
+            return;   // (just come, or not in the water)
+        if (Ripples.Count >= kMaxRipples)
+            Ripples.RemoveAt(0);
+        Ripples.Add((x, y, Frame, strength * (went >= 12 ? 1f : 0.55f)));
     }
 
     private static void Mirror(Ppu ppu, int relX, int relY, int x0, int x1, int y0, int y1, int ground = int.MinValue, int bodyBottom = 0)

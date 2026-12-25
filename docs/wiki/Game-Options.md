@@ -183,6 +183,7 @@ All but **HD water** act only when **HD water** is on.
 |---|---|---|---|
 | HD water | Off, On | Off | Lakes, rivers and moats get smooth waves drawn at the full size of the screen. The water bends what lies under it and rain makes rings on it. |
 | Water surface | Off, On | On `*` | The water is drawn anew in the color of each place, deeper and darker away from the shore. Off, the effects are laid over the game's own water. |
+| Water style | Painted, Realistic | Painted | With **Water surface**, the look of the water. **Realistic** has the waves of real water, and keeps the shallow water you can walk in clearly apart from the deep water. |
 | Foam on the shores | Off, On | On `*` | With **Water surface**, soft foam laps along the shores. |
 | Mist over lakes | Off, On | On `*` | Now and then a thin veil of mist drifts low over lakes and rivers. Never in the rain. |
 | Reflections | Off, On | On `*` | Link, the enemies and the people standing by the water are mirrored in it. |
