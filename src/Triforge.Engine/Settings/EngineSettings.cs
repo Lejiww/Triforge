@@ -43,6 +43,8 @@ public sealed class DisplaySettings
     public string Filter { get; set; } = "";
     /// <summary>A screen effect's name, "" for none.</summary>
     public string ScreenEffect { get; set; } = "";
+    /// <summary>The game's picture darker or brighter, 50-150 %; 100: as it is.</summary>
+    public int Brightness { get; set; } = 100;
     public bool MotionSmoothing { get; set; } = true;
     public CounterPlace ShowFps { get; set; }
     public CounterPlace ShowUps { get; set; }

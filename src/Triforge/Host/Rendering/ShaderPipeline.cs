@@ -68,7 +68,7 @@ public sealed class ShaderPipeline
             _screenEffect ??= _content.Load<Effect>("Shaders/Screen");
             var cfg = Config.Instance;
             var used = Shaders.Passes(cfg.Filter, cfg.ScreenEffect);
-            used.AddRange(new[] { "Water", "Lights", "Atmosphere", "Grade" });
+            used.AddRange(new[] { "Water", "Lights", "Atmosphere", "Grade", "Brightness" });
             EffectWarmup.Draw(_gd, _screenEffect, used);
             if (cfg.WorldMap >= 2)
             {
@@ -95,6 +95,8 @@ public sealed class ShaderPipeline
             passes.Insert(at++, "Atmosphere");
         if (_hd.GradeOn && _hd.HasLightMap)
             passes.Insert(at, "Grade");
+        if (Brightness != 100 && GameHost.PortAdditions)
+            passes.Add("Brightness");   // the whole picture, once, after everything
         if (_screenEffectFailed)
             passes.Clear();
         Texture2D src = picture;
@@ -138,7 +140,7 @@ public sealed class ShaderPipeline
         else
         {
             _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque,
-                last != null ? SamplerState.LinearClamp : SamplerState.PointClamp, null, null, last, null);
+                last != null && passes[^1] != "Brightness" ? SamplerState.LinearClamp : SamplerState.PointClamp, null, null, last, null);
             _spriteBatch.Draw(src, into, Color.White);
             _spriteBatch.End();
         }
@@ -159,6 +161,9 @@ public sealed class ShaderPipeline
             _spriteBatch.End();
         }
     }
+
+    // The options' Brightness, in percent.
+    private static int Brightness => Math.Clamp(Engine.Settings.SettingsStore.General.Display.Brightness, 50, 150);
 
     private static bool IsHdPass(string technique) => technique is "Water" or "Lights" or "Atmosphere" or "Grade";
 
@@ -188,6 +193,7 @@ public sealed class ShaderPipeline
         fx.Parameters["OutputSize"]?.SetValue(new Vector2(outW, outH));
         fx.Parameters["Filtered"]?.SetValue(filtered ? 1f : 0f);
         fx.Parameters["Time"]?.SetValue((float)(_frame / 60.0 % 3600.0));   // (the VHS effect's noise)
+        fx.Parameters["Brightness"]?.SetValue(Brightness / 100f);
         fx.Parameters["Fade"]?.SetValue(ZeldaRtl.Env.ppu.enhFade);   // the HD passes fade to black with the game
         _hd.SetParameters(fx, technique, _frame, _snesWidth, _snesHeight);
         return fx;

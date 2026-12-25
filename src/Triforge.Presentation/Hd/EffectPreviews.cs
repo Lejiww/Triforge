@@ -38,7 +38,7 @@ public static class EffectPreviews
     {
         ["EnhWater"] = Water, ["EnhWaterSurface"] = Water, ["EnhWaterFoam"] = Water, ["EnhWaterMist"] = Water,
         ["EnhReflections"] = Water, ["EnhWaterStyle"] = Water, ["EnhSkyReflection"] = Water, ["EnhWaterGlints"] = Water, ["EnhCaustics"] = Water,
-        ["EnhLights"] = Lights, ["EnhAmbience"] = Lights,
+        ["EnhLights"] = Lights, ["EnhAmbience"] = Lights, ["Brightness"] = Lights,
         ["EnhCloudShadows"] = Outdoors, ["EnhAtmosphere"] = Outdoors, ["EnhShadows"] = Outdoors, ["NoSpriteLimits"] = Outdoors,
         ["EnhDarkMiasma"] = DarkWorld,
         ["WorldMap"] = Map, ["MapNames"] = Map, ["EnhancedMode7"] = Map,
