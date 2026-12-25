@@ -170,6 +170,8 @@ public sealed partial class ItemRegistry
     internal ModImage Icon(ItemId item, int bottle = 0) =>
         item == ItemId.Bottle ? Picture(Hud.BottleTiles(Bottle(bottle))) : Picture(Hud.IconTiles((int)item));
 
+    internal ModImage HudItemIcon(int hudItem) => Picture(Hud.IconTiles(hudItem));
+
     internal ModImage IconAt(ItemId item, int level) => Picture(Hud.IconTiles((int)item, level));
 
     internal ModImage IconFromData(ItemId item, int level) =>

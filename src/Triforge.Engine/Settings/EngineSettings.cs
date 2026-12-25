@@ -171,6 +171,8 @@ public sealed class GameFileOptions
 {
     public bool ItemsOnLR { get; set; }
     public bool LRCycleLimit { get; set; }
+    /// <summary>The items put on L, R and X shown under the one on Y (with <see cref="ItemsOnLR"/>).</summary>
+    public bool ShowLRItems { get; set; }
     public bool TurnWhileDashing { get; set; }
     public bool MirrorToDarkWorld { get; set; }
     public bool SwordCollectsItems { get; set; }
