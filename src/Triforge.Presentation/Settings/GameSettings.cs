@@ -103,7 +103,7 @@ internal static class GameSettings
     private static readonly (string Tab, string Group, string[] Keys)[] kGroups =
     {
         (GameFileTab, "This game file", new[] { "PlayTime", "Achievements" }),
-        (GameFileTab, "Items and buttons", new[] { "ItemSwitchLR", "ItemSwitchLRLimit", "TurnWhileDashing", "CollectItemsWithSword",
+        (GameFileTab, "Items and buttons", new[] { "ItemSwitchLR", "ItemSwitchLRLimit", "ShowLRItems", "TurnWhileDashing", "CollectItemsWithSword",
             "BreakPotsWithSword", "MoreActiveBombs", "CarryMoreRupees", "CancelBirdTravel" }),
         (GameFileTab, "The world", new[] { "OpenWorld", "MapFog", "MirrorToDarkworld", "MushroomOnce" }),
         (GameFileTab, "On the screen", new[] { "ShowMaxItemsInYellow", "CarriedObjectsOnTop", "DisableLowHealthBeep" }),
@@ -276,6 +276,8 @@ internal static class GameSettings
             "L and R switch the equipped item. In the item menu hold X or L or R to put the selected item on that button and Y plus a direction reorders the items."),
         FileOption("ItemSwitchLRLimit", "L and R: first four only", Features.kFeatures0_SwitchLRLimit, o => o.LRCycleLimit, (o, v) => o.LRCycleLimit = v,
             "With Items on L and R turned on the L and R buttons only cycle through the first four items of the menu instead of all of them."),
+        FileOption("ShowLRItems", "Show the items on L and R", 0, o => o.ShowLRItems, (o, v) => o.ShowLRItems = v,
+            "With Items on L and R turned on the items you put on L and R and X are shown at the top of the screen under the one on Y."),
         FileOption("TurnWhileDashing", "Turn while dashing", Features.kFeatures0_TurnWhileDashing, o => o.TurnWhileDashing, (o, v) => o.TurnWhileDashing = v,
             "Lets Link change direction while dashing with the Pegasus Boots. In the original game a dash always goes straight until it hits something or is stopped."),
         FileOption("MirrorToDarkworld", "Mirror to the Dark World", Features.kFeatures0_MirrorToDarkworld, o => o.MirrorToDarkWorld, (o, v) => o.MirrorToDarkWorld = v,
@@ -486,7 +488,7 @@ internal static class GameSettings
         }
         switch (s.Key)
         {
-            case "ItemSwitchLRLimit": Parent("ItemSwitchLR"); break;
+            case "ItemSwitchLRLimit" or "ShowLRItems": Parent("ItemSwitchLR"); break;
             case "EnhWaterSurface" or "EnhWaterMist" or "EnhReflections" or "EnhSkyReflection" or "EnhWaterGlints" or "EnhCaustics":
                 Parent("EnhWater"); break;
             case "EnhWaterFoam": Parent("EnhWater", "EnhWaterSurface"); break;

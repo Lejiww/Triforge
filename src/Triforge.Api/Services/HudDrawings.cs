@@ -55,6 +55,9 @@ public sealed partial class HudDrawings
         LayOut();
     }
 
+    /// <summary>Where a part of the game's HUD was put: moved by (Dx, Dy) tiles, or hidden.</summary>
+    internal (int Dx, int Dy, bool Hidden) PartMoved(HudPart part) => _parts.GetValueOrDefault(part);
+
     private void LayOut() => ModHost.Menus.HudLayout = _parts.Count == 0 && _blank.Count == 0 && _magic == MagicMeterColor.Green && _hearts == HeartColor.Red && _arrows == HudArrows.ByBow ? null : Layout;
 
     private readonly HashSet<HudPart> _blank = new();
