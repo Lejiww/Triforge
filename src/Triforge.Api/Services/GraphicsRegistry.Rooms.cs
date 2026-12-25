@@ -125,10 +125,35 @@ public sealed partial class GraphicsRegistry
         return s_objects[key] = Drawn(room, d => d.Doors[0].Add(new RoomDoor((byte)(side & 3 | (position & 15) << 4), (byte)type)), t % 64, t / 64);
     }
 
+    // the rooms whose look is not the one of the game's data: changed or made in the map editor
+    private readonly Dictionary<int, RoomDefinition> s_roomLooks = new();
+
+    /// <summary>
+    /// (The map editor's.) Room <paramref name="room"/> has this look from now on for <see cref="Object(int, int, int, int, int, int)"/>
+    /// and <see cref="Door"/>: its header's colors and tile set, its floor (0-15). True when it changed: what was drawn in
+    /// the look before is forgotten.
+    /// </summary>
+    internal bool UseLook(int room, byte[] header, int floor)
+    {
+        var now = RoomRegistry.Instance.Empty();
+        header.AsSpan(0, Math.Min(header.Length, now.Header.Length)).CopyTo(now.Header);
+        now.Floor1 = floor;
+        var was = LookOf(room);
+        if (was.Floor1 == now.Floor1 && was.Header.AsSpan().SequenceEqual(now.Header))
+            return false;
+        s_roomLooks[room] = now;
+        s_bare.Remove(room);
+        foreach (var key in new List<(int, int, int, int, int, int)>(s_objects.Keys))
+            if (key.Item1 == room) s_objects.Remove(key);
+        return true;
+    }
+
+    private RoomDefinition LookOf(int room) => s_roomLooks.TryGetValue(room, out var d) ? d : RoomRegistry.Instance.Original(room);
+
     // what a change of the bare look draws (tiles from (atX, atY))
     private RoomObjectPicture Drawn(int room, Action<RoomDefinition> add, int atX, int atY)
     {
-        var look = RoomRegistry.Instance.Original(room);
+        var look = LookOf(room);
         if (!s_bare.TryGetValue(room, out var bare))
             s_bare[room] = bare = Draw(Bare(look));
         var d = Bare(look);

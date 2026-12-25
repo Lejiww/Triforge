@@ -205,6 +205,28 @@ internal static partial class SelfTest
         w.TestStart = null; w.TestReported = null;
         MainWindow.GameFolderOverride = null;
 
+        // ---------------------------------------------------------------- a dungeon, a house and a cave in the empty project
+        var looks = Enumerable.Range(0, 3).Select(k => w.TestLooks(k)).ToList();
+        Check("a new place's looks: the game's dungeons, houses and caves (their own maps not in the tree)", looks[0].Count >= 12 && looks[1].Count > 0 && looks[2].Count > 0 && looks.All(l => l.All(x => x.Room > 0)),
+            string.Join(" / ", looks.Select(l => l.Count)));
+        Pump(w.TestNewPlaceWindow(0)); Settle(); for (int i = 0; i < 150; i++) Pump(Task.Delay(10));
+        Snap(w.NewPlaceWindowShown, Path.Combine(folder, "projects_newplace.png")); w.NewPlaceWindowShown.Close(); Settle();
+        for (int k = 0; k < 3; k++)
+        {
+            int room = w.TestMakePlace($"Mine {k}", k, looks[k][0].Room); Settle();
+            for (int i = 0; i < 100; i++) Pump(Task.Delay(10));
+            w.ShowTab(SideTab.Place); Settle();
+            // (its pieces drawn as in the game's room it looks like: the same pictures)
+            var like = Engine.RoomLook.Palette(looks[k][0].Room, w.PropsModel.Header(looks[k][0].Room), w.RoomModel.Get(looks[k][0].Room).FloorByte & 15); Pump(like);
+            int same = w.RoomPieces.Count(p => like.Result.Any(q => q.Family == p.Family && q.Id == p.Id && q.Rgba.AsSpan().SequenceEqual(p.Rgba)));
+            Check($"{new[] { "a dungeon", "a house", "a cave" }[k]} made: its room open, the pieces of its style to put", w.OpenNode?.Kind == MapKind.Room && w.OpenId == room && w.RoomPieces.Count(p => p.Here) > 10
+                && w.RoomPieces.Count(p => p.Here) == like.Result.Count(p => p.Here) && same == w.RoomPieces.Count,
+                $"{room:X3}: {w.RoomPieces.Count(p => p.Here)} pieces of its style, {w.RoomPieces.Count} in all, {same} drawn as in the game's room {looks[k][0].Room:X3}");
+            Snap(w, Path.Combine(folder, $"projects_place{k}.png"));
+        }
+        for (int k = 0; k < 3; k++) w.UndoStep(true);
+        Pump(w.Open(field)); Settle();
+
         // ---------------------------------------------------------------- saved, opened again
         Check("saved", w.Save());
         var saved = WorldBook.Beside(assets);

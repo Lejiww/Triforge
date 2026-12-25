@@ -36,7 +36,7 @@ A game file is saved:
 
 The pause menu's **Save** stores the same progress as the game's own save and leaves you playing. A game file holds Link's progress, not the exact spot where he stands: to resume at the exact spot, use [Autosave](#autosave).
 
-**Reset** and **Quit game** always ask first. With progress not saved, the question says "Your progress since the last save will be lost." and offers **Save and reset** / **Save and quit**, **Reset without saving** / **Quit without saving**, and **Back**. Closing the window asks the same question.
+**Reset** and **Quit game** always ask first. With progress not saved, the question says "Your progress since the last save is not saved yet." and offers **Save and reset** / **Save and quit**, **Reset without saving** / **Quit without saving**, and **Back**. Closing the window asks the same question.
 
 ### Autosave
 

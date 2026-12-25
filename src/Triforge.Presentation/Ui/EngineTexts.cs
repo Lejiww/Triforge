@@ -239,7 +239,7 @@ internal static class EngineTexts
     public static readonly EngineText PauseYesReset = Add("pause.yesreset", "Yes, return to title", "the pause menu's question");
     public static readonly EngineText PauseYesQuit = Add("pause.yesquit", "Yes, quit", "the pause menu's question");
     public static readonly EngineText PauseBack = Add("pause.back", "Back", "the pause menu's question");
-    public static readonly EngineText PauseUnsaved = Add("pause.unsaved", "Your progress since the last save will be lost.", "the pause menu's question");
+    public static readonly EngineText PauseUnsaved = Add("pause.unsaved", "Your progress since the last save is not saved yet.", "the pause menu's question");
     public static readonly EngineText PauseAskReset = Add("pause.askreset", "Return to the title screen?", "the pause menu's question");
     public static readonly EngineText PauseAskQuit = Add("pause.askquit", OperatingSystem.IsAndroid() ? "Quit to the launcher?" : OperatingSystem.IsLinux() ? "Quit the game?" : "Quit to desktop?", "the pause menu's question");
     public static readonly EngineText PauseTitle = Add("pause.title", "Paused", "the pause menu: its title");

@@ -1,4 +1,5 @@
 using System;
+using System.Text.Json.Serialization;
 
 namespace Triforge.Engine.Settings;
 
@@ -195,6 +196,12 @@ public sealed class GameFileOptions
     public bool MapFog { get; set; }
     /// <summary>The achievements of the game file (Achievements/AchievementBook): unlocked as it is played.</summary>
     public bool Achievements { get; set; } = true;
+    /// <summary>The items put on X, L and R in the item menu (<see cref="ItemChoice"/>); null: none ever.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[] ItemsOnXLR { get; set; }
+    /// <summary>The items' order in the item menu (<see cref="ItemChoice"/>); null: the game's own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int[] ItemOrder { get; set; }
 
     public GameFileOptions Copy() => (GameFileOptions)MemberwiseClone();
 }

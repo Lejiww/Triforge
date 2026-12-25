@@ -640,6 +640,33 @@ public sealed partial class DatabaseWindow
         return room >= 0 ? Try(own.InRoom(room)) : area >= 0 ? Try(own.In((Triforge.Api.AreaId)area)) : null;
     }
 
+    // the picture of a card for those whose first one does not show them (hidden in a bush, the grass, the sand or the
+    // water, seen from the side behind a shield): picture, direction, part of its behavior
+    private static readonly Dictionary<int, (int G, int D, int B)> kFaces = new()
+    {
+        [0x3F] = (0, 2, -1), [0x47] = (0x10, 2, 2), [0x49] = (4, 2, 2), [0x56] = (4, 2, -1), [0x71] = (9, 0, 2),
+    };
+
+    /// <summary>Among the pictures seen when the game plays it a moment: the one of its card.</summary>
+    internal static Engine.FramePicture CardFrame(int id, List<Engine.FramePicture> frames) =>
+        (kFaces.TryGetValue(id, out var face) ? frames.FirstOrDefault(x => x.Width > 0 && x.Graphics == face.G && x.Direction == face.D) : null) ?? frames.FirstOrDefault(x => x.Width > 0);
+
+    /// <summary>A sprite's card picture from the game's own objects, on the engine's thread (the self test too); null: none.</summary>
+    internal static (int Width, int Height, uint[] Pixels)? CardPixels(int id)
+    {
+        try
+        {
+            var im = id is 0xd9 or 0xda or 0xdb ? Triforge.Api.Game.Items.RupeePicture((Triforge.Api.SpriteId)id)
+                : id is 0xe1 or 0xe2 ? Triforge.Api.Game.Items.ArrowIcon : null;
+            if (im != null) return (im.Width, im.Height, im.GetPixels());
+            var pics = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)id].Pictures;
+            var fr = kFaces.TryGetValue(id, out var face) ? pics.Frame(face.G, face.D, face.B) ?? pics.Frame(0) : pics.Frame(0);
+            if (fr != null && fr.Width > 0 && fr.Image.GetPixels().Any(p => p >> 24 != 0)) return (fr.Width, fr.Height, fr.Image.GetPixels());
+            return StandIn(id) is { } st ? (st.Width, st.Height, st.Image.GetPixels()) : null;
+        }
+        catch { return null; }
+    }
+
     private async Task PictureWork()
     {
         _sprPictureWorking = true;
@@ -656,19 +683,7 @@ public sealed partial class DatabaseWindow
                     // its pictures painted here - the sprite played a moment as the game draws it
                     (int, int, uint[])? px = null;
                     if (!_framesFirst.Contains(id))
-                        px = await GameEngine.Run(() =>
-                        {
-                            try
-                            {
-                                var im = id is 0xd9 or 0xda or 0xdb ? Triforge.Api.Game.Items.RupeePicture((Triforge.Api.SpriteId)id)
-                                    : id is 0xe1 or 0xe2 ? Triforge.Api.Game.Items.ArrowIcon : null;
-                                if (im != null) return (im.Width, im.Height, im.GetPixels());
-                                var fr = Triforge.Api.Game.Sprites[(Triforge.Api.SpriteId)id].Pictures.Frame(0);
-                                if (fr != null && fr.Width > 0 && fr.Image.GetPixels().Any(p => p >> 24 != 0)) return (fr.Width, fr.Height, fr.Image.GetPixels());
-                                return StandIn(id) is { } st ? (st.Width, st.Height, st.Image.GetPixels()) : null;
-                            }
-                            catch { return ((int, int, uint[])?)null; }
-                        });
+                        px = await GameEngine.Run(() => CardPixels(id));
                     if (px is var (w, h, rgba) && w > 0 && rgba.Any(p => p >> 24 != 0))
                     {
                         var bgra = new byte[w * h * 4];
@@ -678,7 +693,7 @@ public sealed partial class DatabaseWindow
                     else
                     {
                         var frames = await _sprites.Frames(id);
-                        var f = frames.FirstOrDefault(x => x.Width > 0);
+                        var f = CardFrame(id, frames);
                         if (f != null)
                         {
                             var fp = f.Draw(SheetNow);

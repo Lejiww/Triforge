@@ -398,6 +398,30 @@ public sealed class ProbeMod : Mod
                     }
             });
         }
+        // PCROWD=TT:N[:S] (hex type, with PENEMIES=1; PCROWDAT=frame of play, 700): the sprites about taken away, N of that
+        // type around Link; S: they are kept stunned (a picture that changes then is a piece that blinks).
+        if (Game.Launch.Get("PCROWD") is { Length: > 0 } crowd)
+        {
+            var c = crowd.Split(':');
+            int cf = 0, at = int.Parse(Game.Launch.Get("PCROWDAT") ?? "700");
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying && cf == 0) return;
+                cf++;
+                if (cf == at - 20)
+                    foreach (var s in Game.Actors.Sprites) s.Remove();
+                if (cf == at)
+                {
+                    int n = 0, want = int.Parse(c[1]);
+                    for (int i = 0; i < want; i++)
+                        if (Game.Sprites[(SpriteId)Convert.ToInt32(c[0], 16)].Spawn(Game.Link.X - 108 + i % 8 * 30, Game.Link.Y - 72 + i / 8 * 36) != null) n++;
+                    ctx.Log($"crowd: {n} of {c[0]}");
+                }
+                if (cf > at && c.Length > 2)
+                    for (int k = 0; k < 16; k++)
+                        Triforge.ZeldaGame.Ram.sprite_stunned[k] = 200;
+            });
+        }
         if (Game.Launch.Get("PGOD") != null)
         {
             int blocked = 0;
@@ -1122,6 +1146,23 @@ public sealed class ProbeMod : Mod
                         else
                             Game.File[Convert.ToInt32(o, 16)] = v;
                     ctx.Log("save set: " + saveSet);
+                }
+            });
+        }
+        // PRAMAT=N:642=01,...: those bytes of the RAM (hex) set N frames after the first frame of play (a switch pulled
+        // without walking to it: 642 the water gate of the swamp's dam, room 10B).
+        // Several moments: N:...;M:...
+        foreach (var ramAt in (Game.Launch.Get("PRAMAT") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            int colon = ramAt.IndexOf(':'), when = int.Parse(ramAt[..colon]), ra = 0;
+            var bytes = ramAt[(colon + 1)..].Split(',').Select(s => s.Split('=')).Select(s => (Convert.ToInt32(s[0], 16), (byte)Convert.ToInt32(s[1], 16))).ToArray();
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if ((ra > 0 || Game.World.IsPlaying) && ++ra == when)
+                {
+                    foreach (var (at, v) in bytes)
+                        Game.Memory.g_ram[at] = v;
+                    ctx.Log("ram set: " + ramAt);
                 }
             });
         }

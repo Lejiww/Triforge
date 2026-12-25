@@ -1565,6 +1565,8 @@ document.addEventListener('input', e => {
 // ------------------------------------------------------------------ the window: moved by its title bar, resized by its corner
 (() => {
   let drag = null;
+  // the page counts in its own pixels; Windows places a window in the screen's (the others in the page's)
+  const scale = () => /Windows/.test(navigator.userAgent) ? devicePixelRatio : 1;
   document.addEventListener('pointerdown', e => {
     const bar = e.target.closest('#titlebar') || (e.target.closest('.nav') && !e.target.closest('button')), grip = e.target.id === 'grip';
     if ((!bar || e.target.closest('.wc')) && !grip) return;
@@ -1580,9 +1582,10 @@ document.addEventListener('input', e => {
       const d = drag;
       if (!d) return;
       d.raf = 0;
-      if (d.dx || d.dy)
-        Bridge.call(d.kind === 'resize' ? 'window.resize' : 'window.drag', d.kind === 'resize' ? { dw: d.dx, dh: d.dy } : { dx: d.dx, dy: d.dy });
-      d.dx = d.dy = 0;
+      const k = scale(), x = Math.round(d.dx * k), y = Math.round(d.dy * k);
+      if (x || y)
+        Bridge.call(d.kind === 'resize' ? 'window.resize' : 'window.drag', d.kind === 'resize' ? { dw: x, dh: y } : { dx: x, dy: y });
+      d.dx -= x / k; d.dy -= y / k;   // (what is left of a pixel waits for the next move)
     });
   });
   document.addEventListener('pointerup', () => { drag = null; });

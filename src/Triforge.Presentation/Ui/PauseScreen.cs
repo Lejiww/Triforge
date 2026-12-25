@@ -10,9 +10,9 @@ namespace Triforge.Presentation.Ui;
 /// <summary>
 /// The pause menu (Escape): the logo, "Paused", the game file played and its time, then Continue, Options,
 /// Achievements, Save (while a game file can be saved), and apart Return to title screen and Quit to desktop; under
-/// them a line that says when the game was just saved, or that progress is not saved yet. Leaving always asks first,
-/// the cursor on Back: with progress not saved, save and go on, go on without saving, or back; else yes or back. The
-/// game waits under it, dimmed.
+/// them a line that says when the game was just saved, or that progress is not saved yet. Leaving always asks first:
+/// with progress not saved, save and go on (chosen first: nothing is lost, and it is the quick way to save and quit), go
+/// on without saving, or back; else yes or back, the cursor on Back. The game waits under it, dimmed.
 /// </summary>
 internal sealed class PauseScreen : UiScreen
 {
@@ -40,12 +40,13 @@ internal sealed class PauseScreen : UiScreen
             Ask(ask);
     }
 
-    // The question: Back chosen first, and a press that comes too soon (a double press) answers nothing.
+    // The question: saving first chosen, Back when there is nothing to save; a press that comes too soon (a double press)
+    // answers nothing.
     private void Ask(string what)
     {
         _confirm = what;
         _unsaved = _hasUnsaved();
-        _cursor = Items.Length - 1;
+        _cursor = _unsaved ? 0 : Items.Length - 1;
         _askedAt = Age;
     }
 

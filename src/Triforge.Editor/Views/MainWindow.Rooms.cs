@@ -53,9 +53,8 @@ public sealed partial class MainWindow
         _sizes.Clear();
         _stretchTo = null;
         _map.Floating = null;
-        var pieces = await RoomLook.Palette(n.Id);
+        await LoadPieces(n);
         if (_open != n) return;
-        _pieces = pieces;
         _doorBrush = false;
         _templateBrush = null;
         if (_tool == PaintTool.Pencil && _brushPiece == null && _placing == null) SetTool(PaintTool.Select);
@@ -66,9 +65,29 @@ public sealed partial class MainWindow
         ShowLayers();
     }
 
+    // the pieces drawn in the room's look as it is now (its colours, graphics and floor), the doors' pictures with them
+    private async Task LoadPieces(MapNode n)
+    {
+        var look = LookOf(n.Id);
+        var pieces = await RoomLook.Palette(n.Id, _props.Header(n.Id), look.Floor);
+        foreach (var k in _doorPics.Keys.Where(k => k.Item1 == n.Id).ToList()) if (!_piecesLook.Equals(look)) _doorPics.Remove(k);
+        if (_open != n) return;
+        _pieces = pieces;
+        _piecesLook = look;
+    }
+
+    private (int Room, int Colours, int Graphics, int Floor) _piecesLook = (-1, 0, 0, 0);
+    private (int Room, int Colours, int Graphics, int Floor) LookOf(int room) { var h = _props.Header(room); return (room, h[1], h[2], _ro.Get(room).FloorByte & 15); }
+
     private async Task RefreshItems()
     {
         var n = _open;
+        if (_pieces.Count > 0 && !_piecesLook.Equals(LookOf(n.Id)))
+        {
+            _sizes.Clear();
+            await LoadPieces(n);
+            if (_open != n) return;
+        }
         var items = await RoomLook.Items(n.Id, _ro.Get(n.Id));
         if (_open != n) return;
         _items = items;

@@ -546,6 +546,8 @@ public static partial class Dungeon
         nmi_copy_packets_flag = 1;
     }
     private static readonly ushort[] kWatergateSrcs1 = { 0x12f8, 0x1348, 0x1398, 0x13e8 };
+    /// <summary>Port: the first tile of a dam's gate drawn open (what the picture's water is read by).</summary>
+    internal static ushort OpenGateTile => SrcPtrRead(kWatergateSrcs1[3], 0);
     private static void FloodDam_Fill()
     {
         g_ram[0x684]++; // BYTE(water_hdma_var2)++

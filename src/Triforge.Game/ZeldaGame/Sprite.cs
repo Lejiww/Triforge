@@ -2643,11 +2643,11 @@ public static partial class Sprite
         {
             // (a sprite placed on the map, or loot; one another sprite spawned - a soldier called in - goes off the
             // screen as in the C, below)
-            // port: the open world: an enemy Link cannot see is frozen and not drawn, kept as it is (loot keeps its time)
+            // port: the open world: an enemy Link cannot see is frozen and not drawn, kept as it is (loot keeps its time,
+            // and the man of the digging game his game's)
             if (OpenWorld.OffView((short)x, (short)y, xl, xr, yt, yb))
             {
-                // (the digging game's man goes on while his game runs: he ends it, and all of its field is within his range in the C)
-                if (!OpenWorld.IsLoot(sprite_type[k]) && !(sprite_type[k] == 0xd5 && is_archer_or_shovel_game == 1))
+                if (!OpenWorld.IsLoot(sprite_type[k]) && !OpenWorld.KeepsTheTime(k))
                     sprite_pause[k]++;
                 out_of_bounds = true;
             }

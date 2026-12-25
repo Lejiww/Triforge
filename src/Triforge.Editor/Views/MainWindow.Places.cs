@@ -122,9 +122,15 @@ public sealed partial class MainWindow
     private async Task BuildMaps()
     {
         Maps = await GameEngine.Run(MapCatalog.Build);
+        _gamePlaces = Maps.Count == 0 ? new() : Maps[0].Children.ToDictionary(c => c.Name, c => c.Children.ToList());
         PlacesInTree();
         FieldsInTree();
     }
+
+    // the game's own folders (Dungeons, Houses & Caves...) and what they hold: the looks a new place can take. An empty
+    // project does not show them in its tree
+    private Dictionary<string, List<MapNode>> _gamePlaces = new();
+    private List<MapNode> GamePlaces(string folder) => _gamePlaces.TryGetValue(folder, out var l) ? l : new();
 
     /// <summary>The places made put in the tree (Dungeons, Houses & Caves), their rooms on their floors.</summary>
     private void PlacesInTree()
@@ -185,8 +191,7 @@ public sealed partial class MainWindow
         var l = new List<(string, int)>();
         if (kind == BookKind.Dungeon)
         {
-            var folder = Folder("Dungeons");
-            foreach (var d in folder?.Children.Where(c => c.Place == 0) ?? Enumerable.Empty<MapNode>())
+            foreach (var d in GamePlaces("Dungeons"))
             {
                 // the room its main entrance leads to, else its first room
                 var rooms = All(d).Where(n => n.Kind == MapKind.Room).ToList();
@@ -196,8 +201,7 @@ public sealed partial class MainWindow
         }
         else
         {
-            var folder = Folder("Houses & Caves");
-            var rooms = All(folder ?? new MapNode()).Where(n => n.Kind == MapKind.Room && n.Place == 0).ToList();
+            var rooms = GamePlaces("Houses & Caves").SelectMany(n => All(n).Prepend(n)).Where(n => n.Kind == MapKind.Room).ToList();
             string[] words = kind == BookKind.Cave ? new[] { "Cave", "Grotto", "Hideout" } : new[] { "House", "Shop", "Hut", "Inn", "Tavern", "Home" };
             foreach (var n in rooms.Where(n => words.Any(w => n.Name.Contains(w, StringComparison.OrdinalIgnoreCase))).Take(8)) l.Add((n.Name, n.Id));
             if (l.Count == 0 && rooms.Count > 0) l.Add((rooms[0].Name, rooms[0].Id));
@@ -603,7 +607,7 @@ public sealed partial class MainWindow
             {
                 var img = new Image { Width = 128, Height = 96, Stretch = Stretch.UniformToFill };
                 RenderOptions.SetBitmapInterpolationMode(img, Avalonia.Media.Imaging.BitmapInterpolationMode.None);
-                if (Find(Maps, MapKind.Room, room) is { } node) Thumb(node, img);
+                if (Find(GamePlaces(kind == BookKind.Dungeon ? "Dungeons" : "Houses & Caves"), MapKind.Room, room) is { } node) Thumb(node, img);
                 var b = new ToggleButton
                 {
                     Width = 148, Margin = new Thickness(0, 0, 8, 8), IsChecked = room == look, Padding = new Thickness(6),

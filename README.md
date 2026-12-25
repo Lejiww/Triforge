@@ -190,6 +190,13 @@ ROM (`src/Triforge.RomData`) and gives it to the game (`--assets <file>`). For w
 launcher, place `zelda3_assets.dat` in `src/Triforge/Assets/`: it is copied to the output on build and read when no
 `--assets` is given.
 
+## Thanks
+
+- **[Crono (rages4calm)](https://github.com/rages4calm)**, who has sent corrections since the first day: nine in 1.0.1, four in 1.0.2,
+  seven in 1.0.3. Among them, the enemies that no longer blink and the *Realistic* style of the HD water, waves
+  simulated in Blender included. [All of them](https://github.com/Lejiww/Triforge/pulls?q=is%3Apr+author%3Arages4calm).
+- Everyone who writes a report, here or on [Discord](https://discord.gg/kHYyqwqM4s): most of each update comes from them.
+
 ## Legal
 
 **Triforge is made by one fan, for free, and has no link with Nintendo.** It is not made, approved, sponsored or supported by

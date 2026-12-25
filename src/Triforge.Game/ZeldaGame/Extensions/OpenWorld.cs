@@ -752,6 +752,12 @@ public static class OpenWorld
     /// <summary>What enemies, bushes and pots drop (hearts, rupees, bombs, magic, arrows, a fairy): their time runs on off the view.</summary>
     public static bool IsLoot(byte type) => type >= 0xd8 && type <= 0xe3;
 
+    /// <summary>
+    /// The man of the digging game while it is played: he ends it once the time is up, wherever Link digs (the C has him
+    /// active on the whole field, 80 pixels under the picture included).
+    /// </summary>
+    public static bool KeepsTheTime(int k) => is_archer_or_shovel_game == 1 && sprite_type[k] == 0xd5;
+
     // ---- Crossing a border ----
 
     /// <summary>

@@ -9,7 +9,13 @@ namespace Triforge.Launcher.Shell;
 internal sealed class PhotinoLauncherWindow(PhotinoWindow window) : ILauncherWindow
 {
     public void Send(string json) => window.Invoke(() => window.SendWebMessage(json));
-    public void Move(int dx, int dy) => window.Invoke(() => window.Offset(dx, dy));
+    // (its place given straight: Photino's own Offset and MoveTo keep a window inside the first screen, so it could go to
+    // no other one, and hardly moved on a screen not much larger than itself)
+    public void Move(int dx, int dy) => window.Invoke(() =>
+    {
+        var at = window.Location;
+        window.Location = new System.Drawing.Point(at.X + dx, at.Y + dy);
+    });
     public void Grow(int dw, int dh) => window.Invoke(() => window.SetSize(Math.Max(1024, window.Width + dw), Math.Max(700, window.Height + dh)));
     public void Minimize() => window.Invoke(() => window.SetMinimized(true));
     public void Restore() => window.Invoke(() => window.SetMinimized(false));

@@ -481,7 +481,7 @@ public sealed class SpritePictures
             int px = g_ram[at] | (ext & 1) << 8;
             if (px >= 256) px -= 512;
             int py = g_ram[at + 1];
-            if (py >= 0xe0) py -= 256;
+            if (py > 0xf0) py -= 256;   // (the game writes -15 to -1 there; 0xe0 to 0xef: under the view, a long roller's end)
             byte flags = g_ram[at + 3];
             int size = (ext & 2) != 0 ? 16 : 8;
             pieces.Add((px, py, g_ram[at + 2] | (flags & 1) << 8, flags >> 1 & 7, (flags & 0x40) != 0, (flags & 0x80) != 0, size));
@@ -562,10 +562,11 @@ public sealed class SpritePictures
         byte gfx = g_ram[0xFCC0 + area], pal = g_ram[0xFD40 + area];   // (Get_overworld_sprite_gfx without a mod's world)
         if (area >= 0x80)
         {
-            // a special area (the Master Sword's grove 0x80, Zora's waterfall...): its own, as the game enters it
-            // (special exit area - 0x80: kSpExit_SprGfx, kSpExit_PalSpr)
-            gfx = Assets.GetAssetU8(Assets.kSpExit_SprGfx_idx, area - 0x80);
-            pal = Assets.GetAssetU8(Assets.kSpExit_PalSpr_idx, area - 0x80);
+            // a special area: its own, as the game enters it (kSpExit_SprGfx, kSpExit_PalSpr, by its exit: 0x180 the Master
+            // Sword's grove, 0x181 under the bridge, the same area 0x80; 0x182 Zora's Domain, area 0x81)
+            int exit = area == 0x81 ? 2 : (area - 0x80) & 15;
+            gfx = Assets.GetAssetU8(Assets.kSpExit_SprGfx_idx, exit);
+            pal = Assets.GetAssetU8(Assets.kSpExit_PalSpr_idx, exit);
         }
 
         main_module_index = 0x09;

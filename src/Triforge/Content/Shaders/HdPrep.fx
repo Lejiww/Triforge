@@ -1,6 +1,7 @@
 ﻿// The HD passes' data, made on the GPU from what the PPU drew (Host/Rendering/HdPrep.cs runs them, in this order,
 // for each new picture; the Water, Lights, Atmosphere and Grade passes of Screen.fx read their results):
-//   Lights: FireCells (fire colored pixels summed in 4 x 4 cells) -> CellBlur x4 (two box blurs, separable)
+//   Lights: FireCells (fire colored pixels summed in 4 x 4 cells, those just off the picture with them: REACH cells
+//           around it) -> CellBlur x4 (two box blurs, separable)
 //           -> PoolBlur x4 (wider) -> LightMap (R glow, G light level in dark rooms / the flames' light in lit
 //           ones, B contact shadows, A HUD / sprite layer).
 //   Water:  WaterMask (water tiles' pixels) -> ShoreStep x16 (the shore tiles' pixels that show water, reached from
@@ -105,6 +106,8 @@ float Quot(float a, float b) { return floor(a / b + 0.0001); }
 // ---------------------------------------------------------------- Lights
 
 #define CELL 4.0
+// The cells kept past each edge of the picture: a flame's light goes that far (FiresBeyond.kReach).
+#define REACH 22.0
 
 // Fire, gold and orange: strong red, some green, almost no blue (sand and skin have more blue). Not the HUD, not a
 // sprite, not a chest or a pot (their gold gives no light). A cell with such a flame counts its warm orange too (a
@@ -114,11 +117,15 @@ bool WarmColor(float3 k) { return k.r >= 150 && k.g * 100 >= k.r * 45 && k.g * 1
 
 float InWorld;   // the picture shows the world (a room or the overworld): elsewhere (title, file select, menus) no flame
 
+// Work0: the flames past the picture's edges (FiresBeyond.Cells), which its pixels do not show.
 float4 FireCellsPS(QuadOutput input) : COLOR
 {
-    float2 cell = Here(input);
     if (InWorld < 0.5)
         return float4(0, 0, 0, 1);
+    float beyond = W0(Here(input)).r;
+    float2 cell = Here(input) - REACH;
+    if (cell.x < 0 || cell.y < 0 || cell.x * CELL >= PictureSize.x || cell.y * CELL >= PictureSize.y)
+        return float4(beyond, 0, 0, 1);
     float flame = 0, warm = 0;
     for (int dy = 0; dy < 4; dy++)
         for (int dx = 0; dx < 4; dx++)
@@ -141,7 +148,7 @@ float4 FireCellsPS(QuadOutput input) : COLOR
                 warm += (c.r * 0.6 + c.g * 0.4) * 0.35;
         }
     float sum = flame > 0 ? flame + warm : 0;
-    return float4(min(sum / (CELL * CELL) * 3.0, 1.0), 0, 0, 1);
+    return float4(min(sum / (CELL * CELL) * 3.0 + beyond, 1.0), 0, 0, 1);
 }
 
 // The flames' cells of this frame (Work0) with those kept from the frames before (Work1, the view's move CellShift
@@ -294,7 +301,7 @@ float4 LightMapPS(QuadOutput input) : COLOR
     float2 p = Here(input);
     // the blurred cells, bilinear between the four around the pixel's center
     float2 cs = Work0Size;
-    float2 cc = (p + 0.5) / CELL - 0.5;
+    float2 cc = (p + 0.5) / CELL - 0.5 + REACH;
     float2 c0 = clamp(floor(cc), float2(0, 0), cs - 1);
     float2 c1 = min(c0 + 1, cs - 1);
     float2 t = clamp(cc - c0, 0, 1);

@@ -13,6 +13,12 @@ public static class GameFileWatch
 
     public static void AfterFrame()
     {
+        Watch();
+        ItemChoice.AfterFrame();
+    }
+
+    private static void Watch()
+    {
         int module = Ram.main_module_index;
         if (module == s_module)
             return;
@@ -44,6 +50,7 @@ public static class GameFileWatch
         int file = Ram.srm_var1 >> 1;
         if (s_module >= 0x05 && file is >= 1 and <= 3)
             SettingsStore.OpenFile(file, false);
+        ItemChoice.StateLoaded();
     }
 }
 

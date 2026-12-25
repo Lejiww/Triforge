@@ -58,6 +58,12 @@ public static class SettingsStore
     public static void Save()
     {
         Write(SettingsPath, General);
+        SaveFileOptions();
+    }
+
+    /// <summary>The options of the game file being played written.</summary>
+    internal static void SaveFileOptions()
+    {
         if (CurrentFile != 0)
             Write(FilePath(CurrentFile), FileOptions(CurrentFile));
     }

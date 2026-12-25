@@ -24,7 +24,7 @@ public sealed class HdPrep
 
     // inputs
     private Texture2D _capture, _obj, _tiles, _rows, _shores;   // (this picture's, of the rings below)
-    private readonly TextureRing _captures = new(), _objs = new(), _tileMaps = new(), _rowMaps = new(), _shoreMaps = new();
+    private readonly TextureRing _captures = new(), _objs = new(), _tileMaps = new(), _rowMaps = new(), _shoreMaps = new(), _fireMaps = new();
     // lights
     private RenderTarget2D _cellsA, _cellsB, _poolA, _poolB;
     // the flames' cells smoothed over the frames (one kept from the frame before, one made now)
@@ -204,10 +204,13 @@ public sealed class HdPrep
 
     private void RunLights(int w, int h)
     {
-        int cw = (w + 3) / 4, ch = (h + 3) / 4;
+        // (the picture's cells and those around it, where the flames just off the picture are: FiresBeyond)
+        int cw = FiresBeyond.Columns, ch = FiresBeyond.Rows;
+        var beyond = _fireMaps.Next(_gd, cw, ch, SurfaceFormat.Single);
+        beyond.SetData(FiresBeyond.Cells, 0, cw * ch);
         var a = Target(ref _cellsA, cw, ch, SurfaceFormat.Single);
         var b = Target(ref _cellsB, cw, ch, SurfaceFormat.Single);
-        Pass("FireCells", a);
+        Pass("FireCells", a, beyond);
         var cells = SmoothCells(a, cw, ch);
         for (int i = 0; i < 2; i++)
         {

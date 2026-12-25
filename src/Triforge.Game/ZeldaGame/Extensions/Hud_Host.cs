@@ -27,6 +27,48 @@ public static partial class Hud
         return item <= kHudItemCount && Hud_DoWeHaveThisItem(item) ? item : 0;
     }
 
+    /// <summary>
+    /// The Y items put on X, L and R (0: none), as the game has them. Set: only those Link has, as the game uses the item of a
+    /// button without looking.
+    /// </summary>
+    internal static int[] ItemsOnButtons
+    {
+        get => new int[] { hud_cur_item_x, hud_cur_item_l, hud_cur_item_r };
+        set
+        {
+            byte Owned(int i) => i < value.Length && value[i] is > 0 and <= kHudItemCount && Hud_DoWeHaveThisItem((byte)value[i]) ? (byte)value[i] : (byte)0;
+            hud_cur_item_x = Owned(0);
+            hud_cur_item_l = Owned(1);
+            hud_cur_item_r = Owned(2);
+        }
+    }
+
+    private const int kOrderSize = 24;   // hud_inventory_order
+
+    /// <summary>The items' order in the item menu once the player changed it (every item, 1-24, once); null: the game's own. Set: any other list is left out.</summary>
+    internal static int[] ItemOrder
+    {
+        get
+        {
+            if (get_hud_inventory_order(0) == 0)
+                return null;
+            var order = new int[kOrderSize];
+            for (int i = 0; i < order.Length; i++)
+                order[i] = get_hud_inventory_order(i);
+            return order;
+        }
+        set
+        {
+            if (value == null || value.Length != kOrderSize)
+                return;
+            for (int item = 1; item <= kOrderSize; item++)
+                if (System.Array.IndexOf(value, item) < 0)
+                    return;
+            for (int i = 0; i < value.Length; i++)
+                set_hud_inventory_order(i, (byte)value[i]);
+        }
+    }
+
     /// <summary>The menu's picture of a bottle holding <paramref name="content"/> (link_bottle_info's values).</summary>
     internal static ushort[] BottleTiles(int content)
     {

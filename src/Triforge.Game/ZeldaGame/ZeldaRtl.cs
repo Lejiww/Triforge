@@ -186,14 +186,41 @@ public static partial class ZeldaRtl
                 }
             }
             Env.ppu.RunLine(i);
-            SimpleHdma_DoLine(hdmaChans[0]);
-            SimpleHdma_DoLine(hdmaChans[1]);
+            WindowLine(hdmaChans[0], i);
+            WindowLine(hdmaChans[1], i);
         }
         if (fog)
         {
             Env.ppu.bgLayer[0].hScroll = fogH;
             Env.ppu.bgLayer[0].vScroll = fogV;
         }
+    }
+
+    // Port: a channel's step after a line. The rows of the game's windows (a door's circle, the lamp's light, the water let
+    // into a room) are placed as its backgrounds are: the wide camera's shift, which moves these up or down the picture,
+    // moves them too (its first row stands for the rows above, its last for those below).
+    private static void WindowLine(SimpleHdma c, int line)
+    {
+        if (c.table != kSpotlightIndirectHdma)
+        {
+            SimpleHdma_DoLine(c);
+            return;
+        }
+        int shift = Env.ppu.viewShiftY, row = line - shift;
+        if (line == 0)
+        {
+            for (int n = System.Math.Min(shift, 0); n <= 0; n++)
+                SimpleHdma_DoLine(c);
+            return;
+        }
+        if (row <= 0)
+            return;
+        // the picture's rows past the console's 224, where the game sets no window: zeros after a door's circle (a line of
+        // one pixel), the water shown before it came after the dam's flood (225 rows, FloodDam_PrepFloodHDMA)
+        if (row > 223 && (row > 239 || Ram.Get_hdma_table_dynamic(row) == 0
+                          || row > 224 && Ram.main_module_index == 7 && Ram.submodule_index == 13))
+            return;
+        SimpleHdma_DoLine(c);
     }
 
     public static void PpuWrite(int addr, byte val)

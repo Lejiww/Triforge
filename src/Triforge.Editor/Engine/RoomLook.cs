@@ -133,12 +133,14 @@ public static class RoomLook
 
     /// <summary>
     /// The palette of a room's look: every object the game's rooms use, drawn as this room draws it (those that draw
-    /// nothing here left out), the ones of the rooms with its tile set first, then the most used.
+    /// nothing here left out), the ones of the rooms with its tile set first, then the most used. Its look: its header and
+    /// floor as they are now (a room made here is not in the game's data).
     /// </summary>
-    public static Task<List<RoomPiece>> Palette(int room) => GameEngine.Run(() =>
+    public static Task<List<RoomPiece>> Palette(int room, byte[] header, int floor) => GameEngine.Run(() =>
     {
         var uses = Uses();
-        int tileSet = Game.World.Rooms[room].Original.TileSet;
+        int tileSet = header[2];
+        Game.Graphics.UseLook(room, header, floor);
         var list = new List<(RoomPiece Piece, int Here)>();
         foreach (var ((fam, id), u) in uses)
         {

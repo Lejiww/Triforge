@@ -1,11 +1,17 @@
 {
  "latest": {
-  "version": "1.0.2",
+  "version": "1.0.3",
   "date": "2026-12-25",
   "url": "https://github.com/Lejiww/Triforge/releases/latest",
-  "notes": "Randomizer seeds that started only halfway on European and Japanese games, the second light in dark rooms, enemies that shook while walking, and the launcher that listened to the controller during a game."
+  "notes": "A crowd of enemies that blinked, HD water where there was none, a world map that shook, the digging game that did not end, and items on L and R that were forgotten. New: a Realistic style for the HD water."
  },
  "items": [
+  {
+   "date": "2026-12-25",
+   "kind": "Release",
+   "title": "Triforge 1.0.3",
+   "text": "A third small update, once more made of what you reported. With No sprite limit, a crowd of enemies stays whole: they no longer blink. HD water now fills the whole channel below the opened dam, and no longer covers the dry floors of the Swamp Palace. The world map no longer shakes near its edges, and a torch just off the screen already gives its light. In the open world, the digging game ends on time. The items you put on L, R and X stay with your game file. Saving from the Escape menu gives you the hearts of the game's own Save and Quit when you come back. The launcher's window moves from one screen to another. New: a Realistic style for the HD water, where shallow and deep water are easy to tell apart. In the GD Editor, still a pre-alpha demo, a house, a cave or a dungeon made in an empty project has its walls and floors to choose from. Thank you for your reports, and a big thank you to Crono, who fixed the blinking enemies, the hearts after a save and Link stuck with a big rock in the wind, made the Realistic water, waves included, and also sent fixes for the dam's water, the world map and the digging game!"
+  },
   {
    "date": "2026-12-25",
    "kind": "Release",

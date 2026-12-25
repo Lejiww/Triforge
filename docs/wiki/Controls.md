@@ -29,7 +29,7 @@ These keys belong to Triforge itself, not to a Super Nintendo button.
 
 | Key | Does |
 |---|---|
-| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first, with **Back** chosen). On a controller: a click of the right stick (R3). |
+| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first: with progress not saved yet, **Save and return to title** or **Save and quit** is chosen, so pressing A again is enough; else **Back**). On a controller: a click of the right stick (R3). |
 | `P` | Pauses the game, and resumes it. |
 | Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo key** is on. |
 | `F1` … `F10` | Loads save state 1 … 10. |

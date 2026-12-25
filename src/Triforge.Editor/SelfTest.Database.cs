@@ -43,13 +43,33 @@ internal static partial class SelfTest
                     bgra[i * 4] = (byte)(p >> 16); bgra[i * 4 + 1] = (byte)(p >> 8); bgra[i * 4 + 2] = (byte)p; bgra[i * 4 + 3] = (byte)(p >> 24);
                 }
                 SavePng(Triforge.Editor.Controls.Bitmaps.From(bgra, f.Width, f.Height), Path.Combine(dir, $"{(int)s.Kind}_{s.Id:X2}.png"));
-                names.Add($"{(int)s.Kind}_{s.Id:X2}\t{s.Kind}\t{s.Name}\t{s.OriginalHealth}");
+                names.Add($"{(int)s.Kind}_{s.Id:X2}\t{s.Kind}\t{s.Name}\t{s.OriginalHealth}\t{string.Join(" ", frames.Select(x => $"{x.Graphics:X}:{x.Direction:X}"))}");
+                // its card's picture (card_*.png), and all its pictures side by side (all_*.png)
+                var ct = Engine.GameEngine.Run(() => Views.DatabaseWindow.CardPixels(s.Id)); Pump(ct);
+                if (ct.Result is var (cw, ch, cpx) && cw > 0) SavePng(Rgba(cpx, cw, ch), Path.Combine(dir, $"card_{s.Id:X2}.png"));
+                else if (Views.DatabaseWindow.CardFrame(s.Id, frames) is { } cf) SavePng(Rgba(cf.Pixels, cf.Width, cf.Height), Path.Combine(dir, $"card_{s.Id:X2}.png"));
+                int aw = frames.Sum(x => x.Width + 4), ah = frames.Max(x => x.Height);
+                var all = new uint[aw * ah];
+                int ax = 0;
+                foreach (var x in frames)
+                {
+                    for (int yy = 0; yy < x.Height; yy++) Array.Copy(x.Pixels, yy * x.Width, all, yy * aw + ax, x.Width);
+                    ax += x.Width + 4;
+                }
+                SavePng(Rgba(all, aw, ah), Path.Combine(dir, $"all_{s.Id:X2}.png"));
             }
             File.WriteAllLines(Path.Combine(dir, "names.txt"), names);
             Log($"dumpsprites: {names.Count} sprites");
             win.Close();
         };
         Pump(w.EditDatabase());
+    }
+
+    private static Avalonia.Media.Imaging.Bitmap Rgba(uint[] px, int w, int h)
+    {
+        var bgra = new byte[w * h * 4];
+        for (int i = 0; i < px.Length; i++) { uint p = px[i]; bgra[i * 4] = (byte)(p >> 16); bgra[i * 4 + 1] = (byte)(p >> 8); bgra[i * 4 + 2] = (byte)p; bgra[i * 4 + 3] = (byte)(p >> 24); }
+        return Triforge.Editor.Controls.Bitmaps.From(bgra, w, h);
     }
 
     private static void Database(MainWindow w, string folder, string assets, Action<string> Log)
