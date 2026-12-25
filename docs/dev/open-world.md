@@ -85,7 +85,8 @@ look alike, no transition: the area variables change as the C's transition sets 
 as in it, `Overworld_LoadGFXAndScreenSize`'s sprite and aux tile indexes, palettes (blended over a few frames: they
 differ on at most 5 % of the pixels), the overlay, `Sprite_LoadGraphicsProperties` parts) while the map, the window,
 the camera and Link go on. The tile graphics come in as the C's transition loads them (`Overworld_FinishTransGfx`'s
-incremental upload) but during play.
+incremental upload) but during play. The man whose sign Link took and Kiki leave him
+there, as the C's transition ends (`Follower_Disable`).
 
 **A fade border (step 4).** Link reaches the edge of a cell whose area does not look alike: the screen fades out,
 the game loads the new area at Link's place as after the flute's drop / a mirror warp (the whole area set up, camera
