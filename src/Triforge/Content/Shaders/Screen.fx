@@ -1590,6 +1590,18 @@ technique Bloom { pass P0 { PixelShader = compile PS_SHADERMODEL BloomPS(); } };
 technique Grayscale { pass P0 { PixelShader = compile PS_SHADERMODEL GrayscalePS(); } };
 technique Sepia { pass P0 { PixelShader = compile PS_SHADERMODEL SepiaPS(); } };
 
+// The Brightness option (the last pass, its input at any size, no smoothing). Brighter: a curve that lifts the dark most,
+// taken from the strongest of the three colors so that a color keeps its hue; black and full light stay. Darker: dimmed evenly.
+float Brightness;   // 0.5 .. 1.5
+float4 BrightnessPS(VertexShaderOutput input) : COLOR
+{
+    float3 c = tex2D(SpriteTextureSampler, input.TextureCoordinates).rgb;
+    float top = max(max(c.r, c.g), max(c.b, 1.0 / 255.0));
+    return float4(c * (Brightness > 1.0 ? pow(top, 1.0 / Brightness - 1.0) : Brightness), 1.0);
+}
+
+technique Brightness { pass P0 { PixelShader = compile PS_SHADERMODEL BrightnessPS(); } };
+
 // ---------------------------------------------------------------- Multi-pass filters (Shaders.Chain: each pass's own
 // size; SpriteTexture the pass before, Pass0Texture the chain's first pass, OrigTexture the game's picture)
 

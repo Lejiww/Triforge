@@ -136,6 +136,7 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 |---|---|---|---|
 | Filter | Off, Sharp, Smooth, Eagle, Scale2x, 2xSaI, Super 2xSaI, Super Eagle, HQ2x, xBRZ, Scale3x, Bicubic, Catmull-Rom, Mitchell, B-Spline, Lanczos, Sharpened smooth, ScaleFX, Super-xBR, HQ3x, HQ4x, ScaleHQ | Off | How the pixels are scaled to the screen. Off draws every pixel exactly as the Super Nintendo made it. The help of the screen describes the chosen filter. |
 | Screen effect | Off, Scanlines, CRT, LCD, NTSC, NTSC CRT, CRT Lottes, Aperture grille, Shadow mask, Slot mask, NTSC CRT Lottes, Game Boy, VHS, Bloom, Black and white, Sepia | Off | What kind of screen shows the picture. It combines with any filter. |
+| Brightness | 50% to 150%, by steps of 10% | 100% | How bright the game's picture is, after the filter and the effects. Above 100% the dark places get lighter the most: black stays black and white is not washed out. Below 100% the whole picture is dimmer. The menus drawn over the game (the pause menu, the options) keep their own light; the options show a live picture of the game beside the line. |
 | Motion smoothing | Off, On | On `*` | With an **FPS limit** above 60, the pictures between two of the game's frames show the scrolling and the characters part of the way. The game still runs at 60 frames per second; the picture shows about half a frame later. |
 | Fast renderer | Off, On | Off | A faster graphics engine that draws a whole line at once. It is always used for a wide or taller screen. |
 | Hair color | Original, Custom | Original | The color of Link's hair, picked in a color picker among the colors the Super Nintendo can show. Link drawn from other graphics keeps his own colors. |
@@ -161,7 +162,7 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 |---|---|---|---|
 | Menu text size | Normal, Large, Larger | Normal | The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. The game's own text and its HUD keep their size. |
 
-The VIDEO tab's restore gives no filter, no effect and a four by three picture; the window and screen settings are kept.
+The VIDEO tab's restore gives no filter, no effect, a brightness of 100% and a four by three picture; the window and screen settings are kept.
 
 ## HD EFFECTS
 
