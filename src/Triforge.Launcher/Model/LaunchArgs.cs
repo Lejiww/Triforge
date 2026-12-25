@@ -8,7 +8,7 @@ namespace Triforge.Launcher.Model;
 /// run, else found beside the launcher), --TF_SHOT=&lt;png&gt; (a picture of the launcher, no window on the screen) with
 /// --TF_PAGE=&lt;page&gt; and --TF_SIZE=&lt;width&gt;x&lt;height&gt;; --TF_SELFTEST=&lt;log&gt; (what the profiles' buttons do, checked on the game given);
 /// --NEWS=&lt;address or file&gt; and --CATALOG=&lt;address or file&gt; (the news and the mod catalogue read from elsewhere),
-/// --RELEASES=&lt;address&gt; (the versions' files, for ProgramUpdate), --ALLOW_LOCAL (http on 127.0.0.1 accepted, for the tests' own server); --VERSION (says the
+/// --RELEASES=&lt;address&gt; (the versions' files, for ProgramUpdate), --ALLOW_LOCAL (http on 127.0.0.1 accepted, for the tests' own server); --TF_DECK (as on a Steam Deck: GameSystem.IsSteamDeck); --VERSION (says the
 /// launcher's version and ends), --UPDATED=&lt;process&gt; (started by an update: the launcher to wait for), --APPIMAGE=&lt;file&gt; (the
 /// AppImage it is in, given by the AppImage itself); anything else is a file to open. The launcher reads
 /// no environment variable.

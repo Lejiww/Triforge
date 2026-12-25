@@ -22,6 +22,8 @@ internal static class ProgramRun
                 Engine.Settings.DebugMode.FromLaunch = true;
             else if (args[i] == "--debug-profile")
                 debugProfile = true;
+            else if (args[i] == "--launcher-after")
+                LauncherGate.OpensAfter = true;
             else if (i + 1 >= args.Length)
                 break;
             else if (args[i] == "--mods")

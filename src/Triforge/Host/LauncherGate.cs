@@ -57,10 +57,27 @@ internal static class LauncherGate
             : "Triforge starts from its launcher, where you choose the profile you play (its mods and its game files).\n\nThe launcher is missing: install Triforge again.";
         int answer = Ask("Triforge", message, launcher != null);
         if (answer == kOpen && launcher != null)
-        {
-            try { Process.Start(new ProcessStartInfo(launcher) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(launcher) }); }
-            catch (Exception ex) { Console.Error.WriteLine("The launcher could not start: " + ex.Message); }
-        }
+            Open(launcher);
+    }
+
+    /// <summary>The launcher closed for the game (a Steam Deck: its Bridge.Play) and is opened again by it (--launcher-after).</summary>
+    public static bool OpensAfter { get; set; }
+
+    /// <summary>The game is over, whatever ended it: the launcher again, when it is for the game to open it.</summary>
+    public static void After()
+    {
+        if (OpensAfter && LauncherPath is { } launcher)
+            Open(launcher);
+        OpensAfter = false;
+    }
+
+    private static void Open(string launcher)
+    {
+        var start = new ProcessStartInfo(launcher) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(launcher) };
+        if (LaunchArgs.Get("APPIMAGE") is { Length: > 0 } image)
+            start.ArgumentList.Add("--APPIMAGE=" + image);
+        try { Process.Start(start); }
+        catch (Exception ex) { Console.Error.WriteLine("The launcher could not start: " + ex.Message); }
     }
 
     /// <summary>

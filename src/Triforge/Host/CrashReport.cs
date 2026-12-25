@@ -33,7 +33,11 @@ internal static class CrashReport
         if (s_watching)
             return;
         s_watching = true;
-        AppDomain.CurrentDomain.UnhandledException += (_, e) => Write(e.ExceptionObject as Exception);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            Write(e.ExceptionObject as Exception);
+            LauncherGate.After();   // (it tells the player of the report)
+        };
     }
 
     /// <summary>The window is there: its graphics card, for a report; and what the run is, in the game's log.</summary>

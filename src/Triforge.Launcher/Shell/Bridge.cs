@@ -784,15 +784,16 @@ internal sealed class Bridge
             throw new InvalidOperationException("The game is running already.");
         _played = true;
         ProfileStore.Select(p);
-        var game = GameInstall.Play(p, out string problem);
+        string mode = GameSystem.Current.Name == "android" ? "stay" : LauncherSettings.Current.WhilePlaying;   // (a phone: the game covers it)
+        bool comeBack = mode == "minimize";
+        bool gameOpensIt = comeBack && GameSystem.Current.IsSteamDeck;   // hidden there: closed, and opened again by the game as it ends
+        var game = GameInstall.Play(p, out string problem, gameOpensIt);
         if (game == null)
             throw new InvalidOperationException(problem);
         _game = game;
         _playing = p;
         var started = DateTime.UtcNow;
-        string mode = GameSystem.Current.Name == "android" ? "stay" : LauncherSettings.Current.WhilePlaying;   // (a phone: the game covers it)
-        bool comeBack = mode == "minimize";
-        if (mode == "close")
+        if (mode == "close" || gameOpensIt)
         {
             _window.Close();   // the game goes on alone
             return State.Of(_playing, true);

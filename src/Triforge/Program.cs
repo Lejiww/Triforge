@@ -9,6 +9,7 @@ using Triforge.Host;
 // --assets <file>: the game's data to read (the launcher's, made from the profile's ROM; else Assets\zelda3_assets.dat);
 // --debug-profile, or --mods: the debug profile (Profiles\Debug; a mod maker's run, from Visual Studio). With neither,
 // it does not play: it says to start it from the launcher (LauncherGate).
+// --launcher-after: the launcher, closed for the game, opened again once it is over (LauncherGate).
 // --settings-export / --settings-set: no game; the profile's options read or stored (the launcher's Settings page).
 // --pack BUILD: no game; makes a mod's .tfmod from its build (the mod template's Publish; ModPackages.PackCommand).
 Triforge.Presentation.Input.SdlLibrary.KnownTo(typeof(TriforgeEngine).Assembly);
@@ -32,14 +33,21 @@ if (!Triforge.ZeldaGame.GameFolders.Chosen)
 }
 
 if (!LauncherGate.GameDataThere(debugProfile))
+{
+    LauncherGate.After();
     return;
+}
 
 // (a run making a preview's scene, started by the game itself, plays beside it: --TF_PREVIEWSCENE)
 using var instance = SceneMaker.Active ? null : SingleInstance.TryAcquire();
 if (instance == null && !SceneMaker.Active)
+{
+    LauncherGate.After();
     return;
+}
 
 Triforge.Host.DevTools.DevPanelLink.Start(args);
 
-using var engine = new TriforgeEngine();
-engine.Run();
+using (var engine = new TriforgeEngine())
+    engine.Run();
+LauncherGate.After();

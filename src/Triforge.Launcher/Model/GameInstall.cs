@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
@@ -147,7 +148,7 @@ public static class GameInstall
     /// Starts the game with that profile, after a copy of its game files (Backups). The game running, or null with
     /// the reason it could not start.
     /// </summary>
-    public static IGameRun Play(Profile profile, out string problem)
+    public static IGameRun Play(Profile profile, out string problem, bool launcherAfter = false)
     {
         problem = null;
         if (Folder == null)
@@ -170,7 +171,14 @@ public static class GameInstall
         StopFilming();
         try
         {
-            var p = GameSystem.Current.Play(new[] { "--profile", profile.Folder, "--assets", data });
+            var args = new List<string> { "--profile", profile.Folder, "--assets", data };
+            if (launcherAfter)
+            {
+                args.Add("--launcher-after");
+                if (LaunchArgs.Get("APPIMAGE") is { Length: > 0 } image)   // (what the AppImage told this launcher, for the next one)
+                    args.Add("--APPIMAGE=" + image);
+            }
+            var p = GameSystem.Current.Play(args);
             profile.LastPlayed = DateTime.Now;
             profile.Save();
             return p;
