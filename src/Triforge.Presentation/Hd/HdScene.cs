@@ -723,9 +723,9 @@ internal static class HdScene
         {
             if (sprite_state[i] == 0)
                 continue;
-            int x = Sprite.Sprite_GetX(i) - BG2HOFS_copy2 - MotionSmoothing.CamDX;
+            int x = Sprite.Sprite_GetX(i) + MotionSmoothing.ObjDX[1 + i] - BG2HOFS_copy2 - MotionSmoothing.CamDX;
             int z = sprite_z[i];
-            int y = Sprite.Sprite_GetY(i) - BG2VOFS_copy2 - MotionSmoothing.CamDY - z;
+            int y = Sprite.Sprite_GetY(i) + MotionSmoothing.ObjDY[1 + i] - BG2VOFS_copy2 - MotionSmoothing.CamDY - z;
             // floating (a great fairy over her pond): the water under it is where its shadow lies, z further down (its
             // place on the ground); its body mirrored from there, the shadow and the air under the body left out
             Mirror(ppu, x, y, -8, 24, -16, 24, z > 0 ? y + z + 8 : int.MinValue, y + 24);
@@ -1014,7 +1014,8 @@ internal static class HdScene
         {
             if (sprite_state[i] != 9 || sprite_z[i] != 0)
                 continue;   // not in play, or in the air
-            int relX = Sprite.Sprite_GetX(i) - BG2HOFS_copy2 - MotionSmoothing.CamDX, relY = Sprite.Sprite_GetY(i) - BG2VOFS_copy2 - MotionSmoothing.CamDY;
+            int relX = Sprite.Sprite_GetX(i) + MotionSmoothing.ObjDX[1 + i] - BG2HOFS_copy2 - MotionSmoothing.CamDX;
+            int relY = Sprite.Sprite_GetY(i) + MotionSmoothing.ObjDY[1 + i] - BG2VOFS_copy2 - MotionSmoothing.CamDY;
             if (sprite_type[i] == 0x41 && sprite_C[i] != 0)
                 continue;   // a guard's probe (Sprite_SpawnProbeAlways): invisible, flying ahead of him to look for Link
             if (sprite_type[i] == 0xbb && sprite_subtype2[i] == 0 && GameHost.Menus.IsShopKeeperHidden())

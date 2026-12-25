@@ -15,7 +15,7 @@ namespace Triforge.Presentation.Hd;
 /// 16 pixels in a frame): those pictures are the game's frame as it is.
 /// Sprites: each piece of this frame's OAM moves with its object (the one that wrote it this frame - OamOwners: Link, a
 /// sprite, an ancilla, the follower -, else the nearest in the world) between that object's two places; a piece of no
-/// object stays where the world has it.
+/// object stays where the world has it. The extra slots' sprites (the open world's, the mods') the same way.
 /// </summary>
 internal static class MotionSmoothing
 {
@@ -25,7 +25,8 @@ internal static class MotionSmoothing
         // each OAM entry's object + 1 (OamOwners), 0 not known
         public readonly byte[] Owner = new byte[128];
         public int Bg1X, Bg1Y, Bg2X, Bg2Y, Module, Sub, Place, LinkX, LinkY;
-        // the game's objects in the world: 0 Link, 1-16 the sprites, 17-26 the ancillae, 27 the follower (x, y; active)
+        // the game's objects in the world: 0 Link, 1-16 the sprites, 17-26 the ancillae, 27 the follower, then the
+        // sprites of the extra slots (x, y; active)
         public readonly int[] ObjX = new int[Objects], ObjY = new int[Objects];
         public readonly bool[] ObjOn = new bool[Objects];
         public bool Mode7;
@@ -33,12 +34,16 @@ internal static class MotionSmoothing
         public readonly System.Collections.Generic.List<(Snes.Ppu.ExtImage Image, int X, int Y, int SX, int SY)> Ext = new();
     }
 
-    private const int Objects = 28;
+    private const int ExtObjects = 28, Objects = ExtObjects + OamOwners.SpriteSlots - ExtSpriteSlots.First;
+    // a sprite's slot as its object
+    private static int SpriteObject(int k) => k < ExtSpriteSlots.First ? 1 + k : ExtObjects + k - ExtSpriteSlots.First;
     private static Snap s_prev = new(), s_cur = new();
     private static bool s_havePrev, s_haveCur;
     private static readonly ushort[] s_saveOam = new ushort[0x110];
     private static readonly short[] s_saveTrueX = new short[128];
     private static readonly int[] s_saveTrueXStamp = new int[128];
+    private static readonly System.Collections.Generic.List<(uint Entry, byte High)> s_saveExtOam = new();
+    private static readonly System.Collections.Generic.List<short> s_saveExtTrueX = new();
     private static readonly ushort[] s_saveH = new ushort[4], s_saveV = new ushort[4];
     private static bool s_applied;
     private static int s_ownerStamp;
@@ -51,8 +56,8 @@ internal static class MotionSmoothing
 
     /// <summary>
     /// Each game object's place in the picture being drawn less its place in the world (0 Link, 1-16 the sprites'
-    /// slots, 17-26 the ancillas', 27 the follower): 0 but while a picture between frames is drawn. What is drawn over
-    /// the picture at an object (the debug overlay's hitboxes) moves with it.
+    /// slots, 17-26 the ancillas', 27 the follower, then the extra slots' sprites): 0 but while a picture between frames
+    /// is drawn. What is drawn at an object (its shadow and reflection, the debug overlay's hitboxes) moves with it.
     /// </summary>
     public static readonly int[] ObjDX = new int[Objects], ObjDY = new int[Objects];
 
@@ -112,18 +117,24 @@ internal static class MotionSmoothing
         Array.Copy(ppu.oam, s_cur.Oam, 0x110);
         // which object wrote each piece (asked from the game while smoothing; an old frame's owners are no guide)
         OamOwners.Track = Enabled;
-        if (OamOwners.Stamp != s_ownerStamp) Array.Copy(OamOwners.Of, s_cur.Owner, 128);
+        bool ran = OamOwners.Stamp != s_ownerStamp;   // (the objects run this frame)
+        if (ran) Array.Copy(OamOwners.Of, s_cur.Owner, 128);
         else Array.Clear(s_cur.Owner);
         s_ownerStamp = OamOwners.Stamp;
         s_cur.Bg1X = Ram.BG1HOFS_copy2; s_cur.Bg1Y = Ram.BG1VOFS_copy2;
         s_cur.Bg2X = Ram.BG2HOFS_copy2; s_cur.Bg2Y = Ram.BG2VOFS_copy2;
         s_cur.LinkX = Ram.link_x_coord; s_cur.LinkY = Ram.link_y_coord;
         s_cur.ObjX[0] = Ram.link_x_coord; s_cur.ObjY[0] = Ram.link_y_coord - (sbyte)Ram.link_z_coord; s_cur.ObjOn[0] = true;
-        for (int k = 0; k < 16; k++)
+        Array.Clear(s_cur.ObjOn, ExtObjects, Objects - ExtObjects);
+        for (int k = 0; k < OamOwners.SpriteSlots && k <= ExtSpriteSlots.Last; k++)
         {
-            s_cur.ObjOn[1 + k] = Ram.Get_sprite_state(k) != 0;
-            s_cur.ObjX[1 + k] = Sprite.Sprite_GetX(k);
-            s_cur.ObjY[1 + k] = Ram.Get_sprite_y_lo(k) | Ram.Get_sprite_y_hi(k) << 8;
+            int o = SpriteObject(k);
+            s_cur.ObjOn[o] = Ram.sprite_state[k] != 0;
+            // (where this frame's OAM shows it, not where it went after: a slow walker, its steps a pixel now and then,
+            // would be moved on the frames before its picture steps, back and forth)
+            bool drawn = ran && OamOwners.SpriteDrawn[k];
+            s_cur.ObjX[o] = drawn ? OamOwners.SpriteX[k] : Sprite.Sprite_GetX(k);
+            s_cur.ObjY[o] = drawn ? OamOwners.SpriteY[k] : Sprite.Sprite_GetY(k);
         }
         for (int k = 0; k < 10; k++)
         {
@@ -212,6 +223,12 @@ internal static class MotionSmoothing
             odx[k] = (int)Math.Round(mx * back); ody[k] = (int)Math.Round(my * back);
             ObjDX[k] = odx[k];
             ObjDY[k] = ody[k];
+            int slot = k is >= 1 and <= 16 ? k - 1 : k >= ExtObjects ? k - ExtObjects + ExtSpriteSlots.First : -1;
+            if (slot >= 0)   // (from the sprite's place now, a step after the one it was drawn at)
+            {
+                ObjDX[k] += (short)(s_cur.ObjX[k] - Sprite.Sprite_GetX(slot));
+                ObjDY[k] += (short)(s_cur.ObjY[k] - Sprite.Sprite_GetY(slot));
+            }
         }
         for (int i = 0; i < 128; i++)
         {
@@ -239,6 +256,25 @@ internal static class MotionSmoothing
                 ppu.oamTrueX[i] = (short)(nwx - vcamX);
                 ppu.oamTrueXStamp[i] = ppu.oamStamp;
             }
+        }
+        // the extra slots' entries, drawn after the 128: each with its sprite
+        s_saveExtOam.Clear();
+        s_saveExtOam.AddRange(ppu.extOam);
+        s_saveExtTrueX.Clear();
+        s_saveExtTrueX.AddRange(ppu.extOamTrueX);
+        bool slots = ExtSpriteSlots.OamSlot.Count == ppu.extOam.Count, wide = ppu.extOamTrueX.Count == ppu.extOam.Count;
+        for (int i = 0; i < ppu.extOam.Count; i++)
+        {
+            var (entry, high) = ppu.extOam[i];
+            int y = (int)(entry >> 8 & 0xff);
+            if (y >= 0xe0 && y < 0xf8) continue;   // hidden
+            int x = wide && ppu.extOamTrueX[i] != short.MinValue ? ppu.extOamTrueX[i] : Triforge.ZeldaGame.Oam.ShownX(-1, (int)(entry & 0xff) | (high & 1) << 8);
+            int obj = slots && ExtSpriteSlots.OamSlot[i] >= 0 ? SpriteObject(ExtSpriteSlots.OamSlot[i]) : -1;
+            bool moves = obj >= 0 && odx[obj] != int.MinValue;
+            x += camX - vcamX + (moves ? odx[obj] : 0);
+            y += camY - vcamY + (moves ? ody[obj] : 0);
+            ppu.extOam[i] = (entry & 0xffff0000 | (uint)(y & 0xff) << 8 | (uint)(x & 0xff), (byte)(high & ~1 | x >> 8 & 1));
+            if (wide) ppu.extOamTrueX[i] = (short)x;
         }
         // the mods' pictures (a lamppost, a mod's monster, a bomb...): on the picture's camera, each moved as itself
         // between its two frames' places (the same picture nearest in the last frame's world, within 16 pixels; a still
@@ -282,6 +318,10 @@ internal static class MotionSmoothing
         Array.Copy(s_saveOam, ppu.oam, 0x110);
         Array.Copy(s_saveTrueX, ppu.oamTrueX, 128);
         Array.Copy(s_saveTrueXStamp, ppu.oamTrueXStamp, 128);
+        ppu.extOam.Clear();
+        ppu.extOam.AddRange(s_saveExtOam);
+        ppu.extOamTrueX.Clear();
+        ppu.extOamTrueX.AddRange(s_saveExtTrueX);
         var ext = System.Runtime.InteropServices.CollectionsMarshal.AsSpan(ppu.extObjs);
         for (int n = 0; n < ext.Length; n++)
             (ext[n].X, ext[n].Y) = s_saveExt[n];

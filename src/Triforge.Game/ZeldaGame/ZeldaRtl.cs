@@ -520,6 +520,7 @@ public static partial class ZeldaRtl
         ExtSpriteSlots.Oam.Clear();   // port: the extended OAM is rebuilt every frame too
         ExtSpriteSlots.OamBank.Clear();
         ExtSpriteSlots.OamTrueX.Clear();
+        ExtSpriteSlots.OamSlot.Clear();
         Sprite.ClearOamBanks();   // port: the entries' graphics banks go with them
     }
 
