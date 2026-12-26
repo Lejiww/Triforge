@@ -149,6 +149,10 @@ public sealed class Display
     private (int, int, int, int, int, int, Engine.Settings.ScreenTurn) DisplayKey()
     {
         var cfg = Config.Instance;
+        // (a phone's window is the whole screen whatever the picture's shape: the screen is not to be set up again, and
+        // perhaps lost, for a new aspect ratio)
+        if (OperatingSystem.IsAndroid())
+            return (0, 0, 0, 0, 0, 0, Engine.Settings.SettingsStore.General.Display.Orientation);
         return (cfg.WindowScale, cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, SnesWidth, SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
     }
 
@@ -209,6 +213,8 @@ public sealed class Display
         bool vsync = Waits(cfg);
         if (DisplayKey() != _appliedDisplay)
             ApplyMode();
+        else if (OperatingSystem.IsAndroid())
+            _graphics.SynchronizeWithVerticalRetrace = vsync;   // (the system always waits for its screen: nothing to apply)
         else if (_graphics.SynchronizeWithVerticalRetrace != vsync)
         {
             _graphics.PreferredBackBufferWidth = gd.PresentationParameters.BackBufferWidth;

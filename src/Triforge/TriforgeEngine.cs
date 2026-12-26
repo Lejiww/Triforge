@@ -500,6 +500,10 @@ public sealed class TriforgeEngine : Game
         catch (Exception ex)
         {
             GameLog.LogOnce("draw_crash", $"Draw CRASH: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
+            // the next pictures start clean: a batch left open would refuse them all, the screen black from then on
+            try { _spriteBatch.End(); }
+            catch (Exception) { }
+            GraphicsDevice.SetRenderTarget(null);
         }
 
         Recorder.OnDraw(GraphicsDevice, _runner.FrameCount);

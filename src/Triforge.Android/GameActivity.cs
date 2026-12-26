@@ -65,12 +65,14 @@ public sealed class GameActivity : AndroidGameActivity
         _second = new SecondDisplay(this);
         void Chosen()
         {
-            RequestedOrientation = Engine.Settings.SettingsStore.General.Display.Orientation switch
+            var turn = Engine.Settings.SettingsStore.General.Display.Orientation switch
             {
                 Engine.Settings.ScreenTurn.Auto => ScreenOrientation.FullUser,
                 Engine.Settings.ScreenTurn.Portrait => ScreenOrientation.UserPortrait,
                 _ => ScreenOrientation.UserLandscape,
             };
+            if (RequestedOrientation != turn)   // (called at each change of the options)
+                RequestedOrientation = turn;
             _second.Place();
         }
         Host.Display.ScreensChosen = () => RunOnUiThread(Chosen);
