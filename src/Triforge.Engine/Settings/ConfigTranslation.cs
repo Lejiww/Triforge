@@ -112,6 +112,7 @@ public static class ConfigTranslation
         ("Features", "CarriedObjectsOnTop", B(o.CarriedObjectsOnTop)),
         ("Features", "MushroomOnce", B(o.MushroomOnce)),
         ("Features", "OpenWorld", B(o.OpenWorld)),
+        ("Features", "PondBigGifts", B(o.PondBigGifts)),
         ("Features", "MiscBugFixes", B(o.BugFixes)),
         ("Features", "GameChangingBugFixes", B(o.GameChangingBugFixes)),
         ("Features", "CancelBirdTravel", B(o.CancelBirdTravel)),

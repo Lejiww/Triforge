@@ -82,6 +82,7 @@ How the game plays. Each game file has its own choices.
 | Map fog | Off, On | Off | The world map shows only the places Link has been to, counted from the start of the game file. |
 | Mirror to the Dark World | Off, On | Off | The Magic Mirror also warps Link from the Light World to the Dark World. |
 | Mushroom taken once | Off, On | Off | The mushroom of the Lost Woods does not come back once Link took it. |
+| Big gifts to the pond | Off, On | Off | The fairy of the Pond of Happiness takes 100 rupees at once, for one upgrade, or enough for all the bomb or arrow upgrades still missing (700 at first): she gives them together. Each upgrade costs 100 rupees, as in the original game, where it is 5 to 50 rupees at a time. With a single upgrade missing, she asks for 50 or 100; with none, for 25 or 50 as usual, for luck. |
 
 ### On the screen
 

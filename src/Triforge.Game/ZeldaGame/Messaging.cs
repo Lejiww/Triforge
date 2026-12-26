@@ -2617,6 +2617,8 @@ public static partial class Messaging
                 {
                     byte tt = (byte)TEXTCMD_PARAM(cmd);
                     byte v = Get_dialogue_number(tt >> 1);
+                    if ((tt & 1) != 0 && PondGifts.Hundreds(tt >> 1) is > 0 and var h)   // port: the pond's big gifts, three digits
+                        Ram.g_ram[messaging_text_buffer_offset + dstOff++] = (byte)(0x34 + h);
                     Ram.g_ram[messaging_text_buffer_offset + dstOff++] = (byte)(0x34 + ((tt & 1) != 0 ? v >> 4 : v & 0xf));
                     break;
                 }

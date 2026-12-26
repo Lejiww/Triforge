@@ -950,6 +950,8 @@ public class Config
                 return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_MushroomOnce);
             else if (Util.StringEqualsNoCase(key, "OpenWorld"))
                 return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_OpenWorld);
+            else if (Util.StringEqualsNoCase(key, "PondBigGifts"))
+                return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_PondBigGifts);
             else if (Util.StringEqualsNoCase(key, "BreakPotsWithSword"))
                 return ParseBoolBit(value, ref g_config.Features0, Features.kFeatures0_BreakPotsWithSword);
             else if (Util.StringEqualsNoCase(key, "DisableLowHealthBeep"))
