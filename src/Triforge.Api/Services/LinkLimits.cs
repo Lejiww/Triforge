@@ -146,7 +146,7 @@ public sealed partial class LinkLimits
             int kind = left >= 5 ? 0 : left > 0 ? 1 : 2;   // full, half, empty
             int row = 1 + i / perRow;
             int y = ((row + 2) * 8 - (short)BG3VOFS_copy2) & 0xff;   // the HUD buffer starts at BG3's third row
-            GraphicsRegistry.Instance.DrawHud(hearts[kind], 0, (Hud.ExtHeartsX + i % perRow) * 8, y);
+            GraphicsRegistry.Instance.DrawHud(hearts[kind], 0, (Hud.ExtHeartsX + i % perRow) * 8, y, Triforge.Presentation.Ui.UiAnchor.TopRight);
         }
     }
 

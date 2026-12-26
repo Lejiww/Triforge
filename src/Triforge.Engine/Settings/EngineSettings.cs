@@ -45,6 +45,10 @@ public sealed class DisplaySettings
     public string ScreenEffect { get; set; } = "";
     /// <summary>The game's picture darker or brighter, 50-150 %; 100: as it is.</summary>
     public int Brightness { get; set; } = 100;
+    /// <summary>The game's HUD's size in percent, 50-175 (held to what the picture's shape has room for); 100: the game's.</summary>
+    public int HudSize { get; set; } = 100;
+    /// <summary>The HUD at the edges of a wide picture, not in its middle as on the SNES's screen.</summary>
+    public bool HudAtEdges { get; set; }
     public bool MotionSmoothing { get; set; } = true;
     public CounterPlace ShowFps { get; set; }
     public CounterPlace ShowUps { get; set; }

@@ -29,16 +29,17 @@ internal static class ButtonItems
         if (hidden)
             return;
         var g = GraphicsRegistry.Instance;
+        var side = HudDrawings.Instance.AnchorOf(HudPart.ItemBox);
         int x = Left + dx * 8, y = Top + dy * 8;
         for (int i = 0; i < kButtons.Length; i++)
         {
             int item = Hud.ItemOnButton(kButtons[i].Button);
             if (item == 0)
                 continue;
-            g.DrawHud(s_box ??= Box(), 0, x, y);
-            g.DrawHud(ItemRegistry.Instance.HudItemIcon(item), 0, x + 2, y + 2);
+            g.DrawHud(s_box ??= Box(), 0, x, y, side);
+            g.DrawHud(ItemRegistry.Instance.HudItemIcon(item), 0, x + 2, y + 2, side);
             var letter = s_letters[i] ??= ModImage.Text(kButtons[i].Letter, 0xfff8f8f8, false);
-            g.DrawHud(letter, 0, x + Size + 2, y + (Size - letter.Height) / 2);
+            g.DrawHud(letter, 0, x + Size + 2, y + (Size - letter.Height) / 2, side);
             y += Step;
         }
     }

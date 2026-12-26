@@ -1,5 +1,6 @@
 using System;
 using Triforge.Snes;
+using Triforge.Presentation.Ui;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
 
@@ -127,18 +128,28 @@ public sealed partial class GraphicsRegistry
     /// <summary>
     /// The game shows its HUD now (Link playing indoors or out, its menus and texts, the transitions, Link's death, the
     /// mirror's warp, a boss's prize; not behind the maps; the spotlight masks it as the game's own does): what a mod adds to the HUD with
-    /// <see cref="DrawHud"/> is drawn while this is true, to show and hide with it.
+    /// <see cref="DrawHud(ModImage, int, int, int)"/> is drawn while this is true, to show and hide with it.
     /// </summary>
-    public bool IsHudShown => !(main_module_index == 0x0e && submodule_index is 3 or 7 or 10 && overworld_map_state is >= 1 and <= 6)   // (behind a map)
-        && main_module_index is 0x06 or 0x07 or 0x08 or 0x09 or 0x0a or 0x0b or 0x0e or 0x0f or 0x10
-        or 0x11 or 0x12 or 0x13 or 0x15 or 0x16;
+    public bool IsHudShown => HudPlacement.Shown;
 
     /// <summary>
     /// Same as <see cref="DrawScreen"/> on the HUD layer (the game's status bar and menus, which stay put when
     /// the wide camera moves the world), above everything (the HUD's tiles included). Draw it while
-    /// <see cref="IsHudShown"/> for a part of the game's HUD.
+    /// <see cref="IsHudShown"/> for a part of the game's HUD. A picture drawn on the game's HUD (its rows, y 15 to 62)
+    /// follows the part it is on when the player changes the HUD's size or position; one drawn elsewhere stays where it is:
+    /// give it a <see cref="UiAnchor"/> to follow too.
     /// </summary>
-    public void DrawHud(ModImage image, int frame, int x, int y)
+    public void DrawHud(ModImage image, int frame, int x, int y) => QueueHud(image, frame, x, y, 0);
+
+    /// <summary>
+    /// Same as <see cref="DrawHud(ModImage, int, int, int)"/>, sized and placed as the player wants the HUD (the options'
+    /// HUD size and HUD position): (x, y) is its place on the game's 256 x 224 screen, whatever the picture's shape, and it
+    /// keeps its distance from <paramref name="anchor"/>, at the HUD's size. E.g. (232, 200) with
+    /// <see cref="UiAnchor.BottomRight"/>: 24 pixels from the right and from the bottom of any picture.
+    /// </summary>
+    public void DrawHud(ModImage image, int frame, int x, int y, UiAnchor anchor) => QueueHud(image, frame, x, y, 1 + (int)anchor);
+
+    private void QueueHud(ModImage image, int frame, int x, int y, int anchor)
     {
         if (image == null)
             return;
@@ -146,7 +157,7 @@ public sealed partial class GraphicsRegistry
         s_queue.Add((int.MaxValue, s_queue.Count, new Ppu.ExtObj
         {
             Image = image.Pixels, SrcX = sx, SrcY = sy, Width = image.FrameWidth, Height = image.FrameHeight,
-            X = x, Y = y, Screen = true,   // drawn into the game's HUD layer (BG3): its effects, windows and fades
+            X = x, Y = y, Anchor = (byte)anchor, Screen = true,   // drawn into the game's HUD layer (BG3): its effects, windows and fades
             Priority = 3,
         }));
     }

@@ -21,6 +21,7 @@ public sealed class ShaderPipeline
     private readonly ContentManager _content;
     private readonly SpriteBatch _spriteBatch;
     private readonly HdLayers _hd;
+    private readonly HudLayer _hud;
 
     private Effect _screenEffect;
     private bool _screenEffectFailed;
@@ -54,6 +55,7 @@ public sealed class ShaderPipeline
         _content = content;
         _spriteBatch = spriteBatch;
         _hd = hd;
+        _hud = new HudLayer(gd, spriteBatch);
     }
 
     /// <summary>While the game loads: the effects this player's settings use read and drawn once, else the first picture
@@ -94,11 +96,14 @@ public sealed class ShaderPipeline
         if (_hd.AtmosphereOn && _hd.HasLightMap)
             passes.Insert(at++, "Atmosphere");
         if (_hd.GradeOn && _hd.HasLightMap)
-            passes.Insert(at, "Grade");
+            passes.Insert(at++, "Grade");
         if (Brightness != 100 && GameHost.PortAdditions)
             passes.Add("Brightness");   // the whole picture, once, after everything
         if (_screenEffectFailed)
             passes.Clear();
+        // the HUD at another size: after the filter and the HD passes, under the screen effect and the brightness
+        if (HudLayer.Any)
+            passes.Insert(Math.Min(at, passes.Count), kHudPass);
         Texture2D src = picture;
         bool filtered = false;
         if (WorldMapArt.Texture != null && WorldMap(picture, dest.Width, dest.Height) is { } map)
@@ -107,6 +112,7 @@ public sealed class ShaderPipeline
             // screen effect
             src = map;
             filtered = true;
+            passes.Remove(kHudPass);   // (the map opening: the game still has its HUD under it)
             if (Shaders.FilterIndex(cfg.Filter) > 0 && passes.Count != 0)
                 passes.RemoveAt(0);
         }
@@ -116,8 +122,10 @@ public sealed class ShaderPipeline
         {
             var rt = PassTarget(ref (i % 2 == 0 ? ref _passTarget0 : ref _passTarget1), dest.Width, dest.Height);
             _gd.SetRenderTarget(rt);
-            var fx = Pass(passes[i], src, dest.Width, dest.Height, filtered);
-            if (IsHdPass(passes[i]))
+            var fx = passes[i] == kHudPass ? null : Pass(passes[i], src, dest.Width, dest.Height, filtered);
+            if (passes[i] == kHudPass)
+                DrawWithHud(src, new Rectangle(0, 0, dest.Width, dest.Height));
+            else if (IsHdPass(passes[i]))
                 DrawQuad(fx, new Rectangle(0, 0, dest.Width, dest.Height), dest.Width, dest.Height);
             else
             {
@@ -134,8 +142,11 @@ public sealed class ShaderPipeline
         var into = keep ? new Rectangle(0, 0, dest.Width, dest.Height) : dest;
         _gd.SetRenderTarget(target);
         _gd.Clear(Color.Black);
-        Effect last = passes.Count != 0 ? Pass(passes[^1], src, dest.Width, dest.Height, filtered) : null;
-        if (passes.Count != 0 && IsHdPass(passes[^1]))
+        bool hudLast = passes.Count != 0 && passes[^1] == kHudPass;
+        Effect last = passes.Count != 0 && !hudLast ? Pass(passes[^1], src, dest.Width, dest.Height, filtered) : null;
+        if (hudLast)
+            DrawWithHud(src, into);
+        else if (passes.Count != 0 && IsHdPass(passes[^1]))
             DrawQuad(last, into, keep ? dest.Width : _gd.Viewport.Width, keep ? dest.Height : _gd.Viewport.Height);
         else
         {
@@ -160,6 +171,17 @@ public sealed class ShaderPipeline
             _spriteBatch.Draw(_stillTarget, dest, new Color(1f, 1f, 1f, WorldMapZoom.StillAlpha));
             _spriteBatch.End();
         }
+    }
+
+    private const string kHudPass = "Hud";   // (no technique of the screen effect)
+
+    // The picture as it is, the HUD over it.
+    private void DrawWithHud(Texture2D src, Rectangle into)
+    {
+        _spriteBatch.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.PointClamp);
+        _spriteBatch.Draw(src, into, Color.White);
+        _spriteBatch.End();
+        _hud.Draw(into, _snesWidth, _snesHeight);
     }
 
     // The options' Brightness, in percent.

@@ -55,6 +55,34 @@ public sealed class UiPainter
     public float GameScale => GameView.Height / (float)GameHeight;
 
     /// <summary>
+    /// The HUD's size the player chose (1: the game's), held to what the picture's shape has room for. A mod's HD drawing
+    /// on the HUD is sized with it: <c>40 * p.S * p.HudZoom</c>.
+    /// </summary>
+    public float HudZoom => ZeldaGame.HudPlacement.Scale;
+
+    /// <summary>Window pixels per pixel of the HUD: <see cref="GameScale"/> at the HUD's size.</summary>
+    public float HudScale => GameScale * HudZoom;
+
+    /// <summary>
+    /// A point of the game's 256 x 224 screen, in window pixels, placed as the HUD is: as far from
+    /// <paramref name="anchor"/> as on that screen, at the HUD's size and at the edges of a wide picture when the player
+    /// puts the HUD there. (<see cref="GamePoint"/> is for what goes with the world.)
+    /// </summary>
+    public Vector2 HudPoint(UiAnchor anchor, float x, float y)
+    {
+        var (gx, gy) = ZeldaGame.HudPlacement.Place((int)anchor, x, y);
+        return GamePoint(gx, gy);
+    }
+
+    /// <summary>A rectangle of the game's 256 x 224 screen, in window pixels, placed and sized as the HUD is (<see cref="HudPoint"/>).</summary>
+    public Rectangle HudArea(UiAnchor anchor, float x, float y, float width, float height)
+    {
+        Vector2 a = HudPoint(anchor, x, y), b = HudPoint(anchor, x + width, y + height);
+        int left = (int)MathF.Round(a.X), top = (int)MathF.Round(a.Y);
+        return new Rectangle(left, top, (int)MathF.Round(b.X) - left, (int)MathF.Round(b.Y) - top);
+    }
+
+    /// <summary>
     /// The top right corner left free over the game (window pixels): under the signs the game shows there itself (the time
     /// played, the frames per second, the sound off, the game sped up) and beside the touch screen's buttons. What a mod keeps
     /// in that corner is drawn left of this point and down from it.

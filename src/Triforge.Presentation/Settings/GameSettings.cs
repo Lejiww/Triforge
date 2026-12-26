@@ -63,6 +63,7 @@ internal static class GameSettings
 
     private static readonly string[] kOnOff = { "Off", "On" };
     private static readonly int[] kOpacities = { 10, 20, 30, 40, 50, 60, 70, 80, 90, 100 }, kSizes = { 70, 80, 90, 100, 110, 120, 130 };
+    private static readonly int[] kHudSizes = { 50, 75, 100, 125, 150, 175 };
 
     public const string GameFileTab = "GAME FILE";
 
@@ -113,7 +114,7 @@ internal static class GameSettings
         ("VIDEO", Input.TouchPad.Exists ? "The screen" : "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
         ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
-        ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
+        ("VIDEO", "Shown on the screen", new[] { "HudSize", "HudAtEdges", "ShowFps", "ShowUps", "ShowPlayTime" }),
         ("VIDEO", "Menus", new[] { "MenuTextSize" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
@@ -341,6 +342,11 @@ internal static class GameSettings
             "Shows sixteen more lines at the bottom of the picture."),
         Toggle("VIDEO", "WideCamera", "Wide camera", () => G.Effects.WideCamera, v => G.Effects.WideCamera = v,
             "With a wide or taller screen the view stays inside the current area at its edges so no black band shows. Link is then off center near the edges."),
+        Pick("VIDEO", "HudSize", "HUD size", kHudSizes.Select(o => o + "%").ToArray(), kHudSizes,
+            () => kHudSizes.MinBy(o => Math.Abs(o - G.Display.HudSize)), v => G.Display.HudSize = v,
+            "The size of the magic meter, the item, the counters and the hearts, and of what the mods add to them. The aspect ratio sets how big they can get: a size too big for it is held to what fits, so above 100% it takes a picture wider than 4x3. The item menu and the texts keep their size.", original: Array.IndexOf(kHudSizes, 100)),
+        Pick("VIDEO", "HudAtEdges", "HUD position", new[] { "Center", "Edges" }, new[] { false, true }, () => G.Display.HudAtEdges, v => G.Display.HudAtEdges = v,
+            "Where the HUD is on a wide picture. Center keeps it in the middle as on the Super Nintendo's screen. Edges puts the magic meter and the counters at the left of the picture and the hearts at its right, whatever the aspect ratio.", original: 0),
         HairColor(),
         Counter("ShowFps", "Show FPS",
             () => G.Display.ShowFps, v => G.Display.ShowFps = v,
@@ -507,6 +513,10 @@ internal static class GameSettings
             case "MapNames":
                 s.Applies = () => G.Effects.WorldMap is WorldMapStyle.RealWorld or WorldMapStyle.Parchment;
                 s.Needs = () => EngineTexts.OptionsNeedsMap.Text;
+                break;
+            case "HudAtEdges":
+                s.Applies = () => !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
+                s.Needs = () => EngineTexts.OptionsNeedsWideRatio.Text;
                 break;
             case "WideCamera":
                 s.Applies = () => G.Display.TallerScreen || !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);

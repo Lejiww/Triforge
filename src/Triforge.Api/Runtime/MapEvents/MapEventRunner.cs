@@ -66,7 +66,7 @@ internal sealed class MapEventRunner
         {
             int s = TimerSeconds;
             if (s != _timerShown || _timerImage == null) { _timerShown = s; _timerImage = ModImage.Text($"{s / 60}:{s % 60:D2}"); }
-            g.DrawHud(_timerImage, 0, (256 - _timerImage.FrameWidth) / 2, 40);
+            g.DrawHud(_timerImage, 0, (256 - _timerImage.FrameWidth) / 2, 40, Triforge.Presentation.Ui.UiAnchor.Top);
         }
         if (_number is { Done: false } nb)
         {

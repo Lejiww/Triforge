@@ -9,7 +9,7 @@
 <p align="center">
   <a href="https://github.com/Lejiww/Triforge/releases"><img alt="Download" src="https://img.shields.io/badge/download-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android-e8a33d"></a>
   <a href="docs/wiki/Home.md"><img alt="Documentation" src="https://img.shields.io/badge/docs-wiki-3d8fe8"></a>
-  <a href="docs/wiki/API-Reference.md"><img alt="Modding API 14.3" src="https://img.shields.io/badge/modding%20API-14.3-7a4fd1"></a>
+  <a href="docs/wiki/API-Reference.md"><img alt="Modding API 14.4" src="https://img.shields.io/badge/modding%20API-14.4-7a4fd1"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/license-MIT-2ea44f"></a>
 </p>
 

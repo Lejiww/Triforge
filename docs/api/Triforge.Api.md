@@ -6783,7 +6783,8 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `void DrawBackdropTiled(ModImage image, int frame, int offsetX, int offsetY)` | Fills the whole view's backdrop with a frame of a picture repeated, shifted by (offsetX, offsetY): e.g. a sky moving at half the camera's speed for depth (offsetX = -Game.Camera.X / 2). |
 | `void DrawBackdropWorld(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawBackdrop](#graphicsregistry) at a world position (it scrolls with the view). |
 | `void DrawGamePicture()` | The game's OAM pieces of one actor drawn again (a look: `LookRunner.Pieces`), in the game's order: all at the actor's depth (the lowest piece's bottom), the first OAM entry in front of the next ones, as the PPU shows them (each piece put in by its own bottom, a boss's overlapping rings would mix their halves). |
-| `void DrawHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawScreen](#graphicsregistry) on the HUD layer (the game's status bar and menus, which stay put when the wide camera moves the world), above everything (the HUD's tiles included). Draw it while [GraphicsRegistry.IsHudShown](#graphicsregistry) for a part of the game's HUD. |
+| `void DrawHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawScreen](#graphicsregistry) on the HUD layer (the game's status bar and menus, which stay put when the wide camera moves the world), above everything (the HUD's tiles included). Draw it while [GraphicsRegistry.IsHudShown](#graphicsregistry) for a part of the game's HUD. A picture drawn on the game's HUD (its rows, y 15 to 62) follows the part it is on when the player changes the HUD's size or position; one drawn elsewhere stays where it is: give it a [UiAnchor](Triforge.Presentation.Ui.md#uianchor) to follow too. |
+| `void DrawHud(ModImage image, int frame, int x, int y, UiAnchor anchor)` | Same as [GraphicsRegistry.DrawHud](#graphicsregistry), sized and placed as the player wants the HUD (the options' HUD size and HUD position): (x, y) is its place on the game's 256 x 224 screen, whatever the picture's shape, and it keeps its distance from `anchor`, at the HUD's size. E.g. (232, 200) with [UiAnchor.BottomRight](Triforge.Presentation.Ui.md#uianchor): 24 pixels from the right and from the bottom of any picture. |
 | `void DrawScreen(ModImage image, int frame, int x, int y, int priority = 2, bool flipX = false, bool flipY = false, bool flash = false)` | Same as [GraphicsRegistry.DrawWorld](#graphicsregistry) with a position on the screen (0, 0 = top left of the game's view). |
 | `void DrawScreenInFront(ModImage image, int x, int y)` | A picture on the screen in front of everything the game draws there but its HUD (an event's picture). |
 | `void DrawShadow(int x, int y)` | A small round shadow centerd on a world position. |
@@ -7086,15 +7087,19 @@ Drawings in HD over the game's picture while the game runs (notifications, track
 | `HeartColor HeartColor { get; set; }` | The color of Link's hearts at the top of the screen (the game's: red); on the file select: [HudDrawings.FileHeartColor](#huddrawings). |
 | `bool HideGameKeyIcon { get; set; }` | The HUD's small key icon left blank (as the game leaves it with no key), the count kept: a mod draws its own key there (Extended+'s celestial keys in the tower). Set it again each frame it is wanted. |
 | `bool HideGameMenuBigKey { get; set; }` | The item menu's big key (the dungeon items' box, its tile (28, 27)) not drawn while set, the mod drawing its own there; it is drawn as the menu opens (set it before Start is pressed). |
+| `bool IsAtEdges { get; }` | The HUD is at the edges of a wide picture now (the options' HUD position), not in its middle. |
 | `MagicMeterColor MagicColor { get; set; }` | The color of what fills the magic meter (the game's: green). |
+| `float Size { get; }` | The HUD's size the player chose (1: the game's; the options' HUD size), held to what the picture's shape has room for. Pictures drawn on the HUD with a [UiAnchor](Triforge.Presentation.Ui.md#uianchor) are drawn at it by themselves ([GraphicsRegistry.DrawHud](#graphicsregistry)); an HD drawing sizes itself with [UiPainter.HudZoom](Triforge.Presentation.Ui.md#uipainter) or [UiPainter.HudArea](Triforge.Presentation.Ui.md#uipainter). |
 
 **Methods**
 
 | | |
 |---|---|
 | `void Add(Action<UiPainter> draw)` | Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it. |
+| `UiAnchor AnchorOf(HudPart part)` | What a part of the game's HUD goes with now (where a mod moved it counts): for what a mod draws beside it. |
 | `void HideNumber(HudPart part, bool hidden)` | The number of a counter (rupees, bombs, arrows, keys) or the word over the hearts ([HudPart.Life](#hudpart)) left blank while its picture stays: a mod draws its own there ([HudDrawings.NumberAt](#huddrawings), [GraphicsRegistry.DrawHud](#graphicsregistry)). |
 | `(int, int) NumberAt(HudPart part)` | Where the number of a counter begins now (rupees, bombs, arrows, keys), or the word over the hearts, for [GraphicsRegistry.DrawHud](#graphicsregistry): 8 pixels a digit; it moves right when Link carries a thousand rupees. |
+| `(float, float) Place(UiAnchor anchor, float x, float y)` | Where a point of the game's 256 x 224 screen is on the picture when it goes with `anchor`, at the HUD's size and place (game pixels as `Game.Link.ScreenX`: the wide sides are negative / past 256). |
 | `void ResetParts()` | The game's HUD as the game lays it out again. |
 | `void SetPart(HudPart part, int dx, int dy, bool hidden)` | A part of the game's HUD moved by (dx, dy) tiles (8 pixels), or hidden; (0, 0, false): where the game has it. |
 | `static (int, int, int, int) PartArea(HudPart part)` | Where a part of the game's HUD is, in its 8-pixel tiles (32 a row, 5 rows; the magic meter a sixth). |

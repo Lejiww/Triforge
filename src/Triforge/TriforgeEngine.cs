@@ -417,12 +417,16 @@ public sealed class TriforgeEngine : Game
             // an effect's scene the options show, drawn first (the game's picture after it: the HD state is shared)
             if (_scenes != null && Presentation.Ui.UiScreens.IsOpen && _scenes.Draw(GraphicsDevice, Content, _spriteBatch, _runner.RenderFlags))
                 _renderer.Invalidate();
-            _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
-
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
             var view = GraphicsDevice.Viewport;
             int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
             var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
+            // the HUD at the edges starts past the touch screen's buttons: the magic meter's side, the hearts'
+            float px = (float)picture.Width / w, hud = HudPlacement.Scale * px;
+            var (insetLeft, insetRight) = Presentation.Input.TouchPad.ClearSides(picture, (int)(96 * hud), (int)(64 * hud));
+            (HudPlacement.InsetLeft, HudPlacement.InsetRight) = (insetLeft / px, insetRight / px);
+            _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
+
             // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
             bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
                              || _titleClip != null;

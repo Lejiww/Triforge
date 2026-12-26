@@ -33,6 +33,8 @@ public static class ConfigTranslation
             ("Graphics", "NewRenderer", B(d.FastRenderer)),
             ("Graphics", "Filter", d.Filter ?? ""),
             ("Graphics", "ScreenEffect", d.ScreenEffect ?? ""),
+            ("Graphics", "HudSize", I(d.HudSize)),
+            ("Graphics", "HudAtEdges", B(d.HudAtEdges)),
             ("Graphics", "MotionSmoothing", B(d.MotionSmoothing)),
             ("General", "ShowFps", I((int)d.ShowFps)),
             ("General", "ShowUps", I((int)d.ShowUps)),

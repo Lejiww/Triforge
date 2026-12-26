@@ -138,7 +138,7 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 | Screen effect | Off, Scanlines, CRT, LCD, NTSC, NTSC CRT, CRT Lottes, Aperture grille, Shadow mask, Slot mask, NTSC CRT Lottes, Game Boy, VHS, Bloom, Black and white, Sepia | Off | What kind of screen shows the picture. It combines with any filter. |
 | Brightness | 50% to 150%, by steps of 10% | 100% | How bright the game's picture is, after the filter and the effects. Above 100% the dark places get lighter the most: black stays black and white is not washed out. Below 100% the whole picture is dimmer. The menus drawn over the game (the pause menu, the options) keep their own light; the options show a live picture of the game beside the line. |
 | Motion smoothing | Off, On | On `*` | With an **FPS limit** above 60, the pictures between two of the game's frames show the scrolling and the characters part of the way. The game still runs at 60 frames per second; the picture shows about half a frame later. |
-| Fast renderer | Off, On | Off | A faster graphics engine that draws a whole line at once. It is always used for a wide or taller screen. |
+| Fast renderer | Off, On | Off | A faster graphics engine that draws a whole line at once. It is always used for a wide or taller screen and for a HUD of another size. |
 | Hair color | Original, Custom | Original | The color of Link's hair, picked in a color picker among the colors the Super Nintendo can show. Link drawn from other graphics keeps his own colors. |
 
 ### Speed
@@ -152,6 +152,8 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
+| HUD size | 50%, 75%, 100%, 125%, 150%, 175% | 100% | The size of the magic meter, the item, the counters and the hearts, and of what the mods add to them. A size too big for the aspect ratio is held to what fits: 100% at 4x3, about 155% at 16x9. The item menu and the texts keep their size. |
+| HUD position | Center, Edges | Center | Center keeps the HUD in the middle of a wide picture, as on the Super Nintendo's screen. Edges puts the magic meter and the counters at its left and the hearts at its right, whatever the aspect ratio. Works only with an aspect ratio wider than 4x3. |
 | Show FPS | Off, Title, Screen | Off | Pictures shown per second. Title puts it in the window title, Screen in the top right corner. |
 | Show UPS | Off, Title, Screen | Off | Game frames run per second. Sixty is the normal Super Nintendo speed. |
 | Show play time | Off, Title, Screen | Off | The time played on the game file. A plus after it: the game file was begun before its time was counted. |
@@ -162,7 +164,7 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 |---|---|---|---|
 | Menu text size | Normal, Large, Larger | Normal | The size of the text in the engine's menus: the pause menu, the options, the achievements and the mods' pages. The game's own text and its HUD keep their size. |
 
-The VIDEO tab's restore gives no filter, no effect, a brightness of 100% and a four by three picture; the window and screen settings are kept.
+The VIDEO tab's restore gives no filter, no effect, a brightness of 100%, the HUD's own size and place and a four by three picture; the window and screen settings are kept.
 
 ## HD EFFECTS
 

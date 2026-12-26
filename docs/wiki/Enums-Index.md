@@ -99,6 +99,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [TileBehavior](TileBehavior) | 9 | How the game treats a tile (its tile attribute): Link, enemies and shots all follow it. |
 | [TileLayer](TileLayer) | 4 | The game's layer a mod's tile picture goes on (see [TileRegistry.SetPicture](TileRegistry)). |
 | [TransportEventKind](TransportEventKind) | 3 | What happened on a transport: a connection opened or closed, a frame of bytes arrived. |
+| [UiAnchor](UiAnchor) | 9 | What a drawing on the HUD goes with when the player changes the HUD's size or puts it at the edges of a wide picture: a corner of the picture, the middle of a side, or its center. It keeps its distance from there, at the HUD's size. |
 | [UiTextSize](UiTextSize) | 4 | Size of text: the help and details, the lists, the titles. |
 | [WallSides](WallSides) | 6 | The sides where a sprite ran into a wall this frame (the game's sprite_wallcoll). |
 | [Weapon](Weapon) | 12 | The game's weapons, as their damage classes: what each does to an enemy depends on the enemy (the game's table), e.g. a boomerang stuns most enemies, fire burns some, an arrow kills others at once. |

@@ -1398,6 +1398,7 @@ Game.Graphics
     void DrawScreen(ModImage, int frame, int x, int y, ...);   // x, y on the game's 256-wide view (negative = wide sides)
     void DrawShadow(int x, int y);                             // centerd on x, y
     void DrawHud(ModImage, int frame, int x, int y);           // on the HUD layer (fixed, steady when the view shifts), above everything, untouched by the HD effects; x, y in BG3's own pixels (its scroll applied: the item menu slides with it)
+    void DrawHud(ModImage, int frame, int x, int y, UiAnchor anchor);   // 14.4: x, y on the 256 x 224 screen, sized and placed as the player wants the HUD (HD: UiPainter.HudArea / HudPoint)
     // behind every layer of the game, where it shows its backdrop color (later drawn = in front):
     void DrawBackdrop(ModImage, int frame, int x, int y, bool flipX = false, bool flipY = false);   // screen position
     void DrawBackdropWorld(ModImage, int frame, int x, int y);

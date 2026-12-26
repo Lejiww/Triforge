@@ -38,7 +38,7 @@ Game.Events.Frame.Ended.Subscribe(e =>
 | `DrawWorldStanding` | The same, sorted as something standing on the ground: Link walks behind it and in front of it. |
 | `DrawWorldInFront` | At a world position, over everything of the world. |
 | `DrawScreen`, `DrawScreenInFront` | At a screen position. |
-| `DrawHud` | With the game's HUD, hidden when it is. |
+| `DrawHud` | With the game's HUD. With a [UiAnchor](UiAnchor), at the size and the place the player gives the HUD ([Screens and Menus](Screens-and-Menus)). |
 | `DrawBackdrop`, `DrawBackdropTiled`, `DrawBackdropWorld` | Behind the game's picture. |
 | `DrawShadow` | The game's small shadow, at a world position. |
 

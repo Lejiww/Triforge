@@ -150,6 +150,33 @@ Game.Ui.Hud.SetPart(HudPart.Rupees, dx: 0, dy: 0, hidden: true);     // the game
 
 Pictures in the game's pixels are drawn with `Game.Graphics.DrawHud` ([Graphics](Graphics)).
 
+### At the player's HUD size
+
+The player can change the HUD's size and put it at the edges of a wide picture (the options' **HUD size** and **HUD
+position**). What a mod adds follows when it says what it goes with, a [UiAnchor](UiAnchor). Its place is given on the game's
+256 x 224 screen, whatever the aspect ratio:
+
+```csharp
+using Triforge.Presentation.Ui;
+
+// a picture of the game's pixels, 24 pixels from the right and the bottom
+var coin = context.LoadImage("Content/coin.png");
+if (Game.Graphics.IsHudShown)
+    Game.Graphics.DrawHud(coin, 0, 232, 200, UiAnchor.BottomRight);
+
+// an HD bar in the bottom left corner: 70 x 12 pixels of the HUD
+Game.Ui.Hud.Add(p =>
+{
+    if (!Game.Graphics.IsHudShown) return;
+    var area = p.HudArea(UiAnchor.BottomLeft, x: 16, y: 196, width: 70, height: 12);
+    p.Fill(area, UiTheme.Gold);
+});
+```
+
+- `p.HudPoint` gives a point, `p.HudScale` the window pixels of one HUD pixel, `p.HudZoom` the size alone (to multiply `p.S` by).
+- `Game.Ui.Hud.AnchorOf(HudPart.Rupees)` tells what a part of the game's HUD goes with, to draw beside it.
+- A picture drawn on the game's HUD with `DrawHud` and no anchor follows the part it is on. Drawn elsewhere, it stays put.
+
 ## Notices
 
 A notice slides in at the right edge of the game's picture, stays three seconds and fades.

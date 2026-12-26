@@ -38,8 +38,9 @@ public sealed class GameRunner
         var cfg = Config.Instance;
         int flags = 0;
         // Only the line renderer draws the extra side / bottom space (the per-pixel one blanks it, like the C).
+        // So does the HUD at another size (Ppu.Hud.cs leaves it out of its layer).
         // Enhancements read data the line renderer captures, so they need it too.
-        if (cfg.NewRenderer || cfg.ExtendedAspectRatio != 0 || cfg.ExtendY || ((cfg.EnhWater || cfg.EnhLights || cfg.EnhAtmosphere || cfg.EnhShadows || cfg.EnhCloudShadows || cfg.EnhDarkMiasma) && GameHost.PortAdditions)) flags |= Ppu.kPpuRenderFlags_NewRenderer;
+        if (cfg.NewRenderer || cfg.ExtendedAspectRatio != 0 || cfg.ExtendY || cfg.HudSize != 100 || ((cfg.EnhWater || cfg.EnhLights || cfg.EnhAtmosphere || cfg.EnhShadows || cfg.EnhCloudShadows || cfg.EnhDarkMiasma) && GameHost.PortAdditions)) flags |= Ppu.kPpuRenderFlags_NewRenderer;
         if (cfg.EnhancedMode7) flags |= Ppu.kPpuRenderFlags_4x4Mode7;
         if (cfg.ExtendY) flags |= Ppu.kPpuRenderFlags_Height240;
         if (cfg.NoSpriteLimits) flags |= Ppu.kPpuRenderFlags_NoSpriteLimits;

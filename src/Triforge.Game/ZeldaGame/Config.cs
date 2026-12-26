@@ -65,6 +65,8 @@ public class Config
     public bool FillScreen;
     public bool VSync;               // port: [Graphics] VSync, wait for the screen refresh when drawing
     public int FpsLimit = 60;        // port: [Graphics] FpsLimit, pictures per second (0 = no limit); the game itself stays at 60
+    public byte HudSize = 100;            // port: [Graphics] HudSize, the HUD's size in percent (HudPlacement)
+    public bool HudAtEdges;               // port: [Graphics] HudAtEdges, the HUD at the edges of a wide picture
     public bool MotionSmoothing = true;   // port: [Graphics] MotionSmoothing, pictures between the game's frames (FPS limit above 60)
     public byte GameSpeed = 1;       // port: [General] GameSpeed, 1 = normal, 2 = the whole game twice as fast
     public bool TurboKey = true;     // port: [General] TurboKey, Tab speeds the game up while held
@@ -638,6 +640,15 @@ public class Config
             else if (Util.StringEqualsNoCase(key, "MotionSmoothing"))
             {
                 return ParseBool(value, ref g_config.MotionSmoothing);
+            }
+            else if (Util.StringEqualsNoCase(key, "HudSize"))
+            {
+                g_config.HudSize = (byte)Math.Clamp(Atoi(value), HudPlacement.MinPercent, HudPlacement.MaxPercent);
+                return true;
+            }
+            else if (Util.StringEqualsNoCase(key, "HudAtEdges"))
+            {
+                return ParseBool(value, ref g_config.HudAtEdges);
             }
             else if (Util.StringEqualsNoCase(key, "FpsLimit"))
             {

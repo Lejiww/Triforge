@@ -238,6 +238,29 @@ internal static class TouchPad
         return right - width > picture.Center.X ? new Rectangle(picture.X - (picture.Right - right), picture.Y, picture.Width, picture.Height) : picture;
     }
 
+    /// <summary>
+    /// How far in from the picture's left and right sides its top is free of buttons, for signs of that size on each side
+    /// (window pixels).
+    /// </summary>
+    public static (int Left, int Right) ClearSides(Rectangle picture, int width, int height)
+    {
+        if (!Shown)
+            return (0, 0);
+        int left = picture.Left, right = picture.Right;
+        for (bool again = true; again;)
+        {
+            again = false;
+            foreach (var (_, box) in Parts())
+            {
+                if (box.Right > left && box.Intersects(new Rectangle(left, picture.Y, width, height)))
+                    (left, again) = (box.Right, true);
+                if (box.Left < right && box.Intersects(new Rectangle(right - width, picture.Y, width, height)))
+                    (right, again) = (box.Left, true);
+            }
+        }
+        return (left - picture.Left, picture.Right - right);
+    }
+
     /// <summary>Moves a part (the player's finger, window pixels) and keeps it so.</summary>
     public static void Move(Part part, Vector2 by)
     {

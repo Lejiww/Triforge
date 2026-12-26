@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Triforge.Modding;
+using Triforge.Presentation.Ui;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Api;
@@ -58,14 +60,44 @@ public sealed partial class HudDrawings
     /// <summary>Where a part of the game's HUD was put: moved by (Dx, Dy) tiles, or hidden.</summary>
     internal (int Dx, int Dy, bool Hidden) PartMoved(HudPart part) => _parts.GetValueOrDefault(part);
 
-    private void LayOut() => ModHost.Menus.HudLayout = _parts.Count == 0 && _blank.Count == 0 && _magic == MagicMeterColor.Green && _hearts == HeartColor.Red && _arrows == HudArrows.ByBow ? null : Layout;
+    /// <summary>
+    /// The HUD's size the player chose (1: the game's; the options' HUD size), held to what the picture's shape has room for.
+    /// Pictures drawn on the HUD with a <see cref="UiAnchor"/> are drawn at it by themselves
+    /// (<see cref="GraphicsRegistry.DrawHud(ModImage, int, int, int, UiAnchor)"/>); an HD drawing sizes itself with
+    /// <see cref="Presentation.Ui.UiPainter.HudZoom"/> or <see cref="Presentation.Ui.UiPainter.HudArea"/>.
+    /// </summary>
+    public float Size => HudPlacement.Scale;
+
+    /// <summary>The HUD is at the edges of a wide picture now (the options' HUD position), not in its middle.</summary>
+    public bool IsAtEdges => HudPlacement.AtEdges;
+
+    /// <summary>
+    /// Where a point of the game's 256 x 224 screen is on the picture when it goes with <paramref name="anchor"/>, at the
+    /// HUD's size and place (game pixels as <c>Game.Link.ScreenX</c>: the wide sides are negative / past 256).
+    /// </summary>
+    public (float X, float Y) Place(UiAnchor anchor, float x, float y) => HudPlacement.Place((int)anchor, x, y);
+
+    /// <summary>What a part of the game's HUD goes with now (where a mod moved it counts): for what a mod draws beside it.</summary>
+    public UiAnchor AnchorOf(HudPart part)
+    {
+        var (x, _, w, _) = PartArea(part);
+        int dx = _parts.GetValueOrDefault(part).Dx;
+        return dx == 0 ? part == HudPart.Life ? UiAnchor.TopRight : UiAnchor.TopLeft : (UiAnchor)HudPlacement.SideOf(x + dx, w);
+    }
+
+    private void LayOut()
+    {
+        HudPlacement.SetMoved(_parts.Where(p => !p.Value.Hidden && (p.Value.Dx != 0 || p.Value.Dy != 0))
+            .Select(p => { var a = PartArea(p.Key); return (a.X + p.Value.Dx, a.Y + p.Value.Dy, a.Width, a.Height); }));
+        ModHost.Menus.HudLayout = _parts.Count == 0 && _blank.Count == 0 && _magic == MagicMeterColor.Green && _hearts == HeartColor.Red && _arrows == HudArrows.ByBow ? null : Layout;
+    }
 
     private readonly HashSet<HudPart> _blank = new();
     private MagicMeterColor _magic;
 
     /// <summary>
     /// The number of a counter (rupees, bombs, arrows, keys) or the word over the hearts (<see cref="HudPart.Life"/>) left
-    /// blank while its picture stays: a mod draws its own there (<see cref="NumberAt"/>, <see cref="GraphicsRegistry.DrawHud"/>).
+    /// blank while its picture stays: a mod draws its own there (<see cref="NumberAt"/>, <see cref="GraphicsRegistry.DrawHud(ModImage, int, int, int)"/>).
     /// </summary>
     public void HideNumber(HudPart part, bool hidden)
     {
@@ -131,7 +163,7 @@ public sealed partial class HudDrawings
 
     /// <summary>
     /// Where the number of a counter begins now (rupees, bombs, arrows, keys), or the word over the hearts, for
-    /// <see cref="GraphicsRegistry.DrawHud"/>: 8 pixels a digit; it moves right when Link carries a thousand rupees.
+    /// <see cref="GraphicsRegistry.DrawHud(ModImage, int, int, int)"/>: 8 pixels a digit; it moves right when Link carries a thousand rupees.
     /// </summary>
     public (int X, int Y) NumberAt(HudPart part)
     {

@@ -17,7 +17,7 @@ namespace Triforge.Snes
         public ushort tileAdr;
     }
 
-    public class Ppu
+    public partial class Ppu
     {
         public const int kEnableLargeScreen = 1;
         // The C allows 96 extra columns per side (2:1). The port goes to 160 (576 wide, about 2.4:1 at 240 lines)
@@ -673,6 +673,8 @@ namespace Triforge.Snes
             BgLayer bglayer = bgLayer[layer];
             int shiftX = ShiftX(layer);
             int yy = y - ShiftY(layer) + bglayer.vScroll;
+            if (layer == 2 && IsMovedHudRow(yy))
+                return;   // port: the HUD is drawn at its own place and size (Ppu.Hud.cs)
             int sc_offs = bglayer.tilemapAdr + (((yy >> 3) & 0x1f) << 5);
             if ((yy & 0x100) != 0 && bglayer.tilemapHigher)
                 sc_offs += bglayer.tilemapWider ? 0x800 : 0x400;
@@ -904,6 +906,8 @@ namespace Triforge.Snes
             BgLayer bglayer = bgLayer[layer];
             int shiftX = ShiftX(layer);
             int yy = mosaicModulo[y] - ShiftY(layer) + bglayer.vScroll;
+            if (layer == 2 && IsMovedHudRow(yy))
+                return;   // port: as in DrawBackground_2bpp
             int sc_offs = bglayer.tilemapAdr + (((yy >> 3) & 0x1f) << 5);
             if ((yy & 0x100) != 0 && bglayer.tilemapHigher)
                 sc_offs += bglayer.tilemapWider ? 0x800 : 0x400;
@@ -1775,6 +1779,8 @@ namespace Triforge.Snes
 
             ClearBackdrop(bgBuffers[0]);
             DrawBackgrounds(y, false);
+            if (_hudOn)
+                NoteHudCover(y);
             if (enhCapture)
                 CaptureEnhLine(y);
 
@@ -2488,6 +2494,8 @@ namespace Triforge.Snes
             public bool Top;                       // above everything, the HUD and text included (mods' menus)
             public bool Screen;                    // X, Y fixed on the screen (the HUD): the view shift is taken when drawn
             public bool Front;                     // in front of the game's own sprites where both overlap
+            public byte Anchor;                    // with Screen: 0 as it is drawn, else what it goes with on the picture (HudPlacement's anchor + 1)
+            public byte PlacedAt;                  // Anchor, or the part of the HUD it was found on (BeginHud)
             public int[] FrontRects;               // in front of them only in these rectangles (x0, y0, x1, y1 each, as X, Y)
         }
 
@@ -2514,7 +2522,7 @@ namespace Triforge.Snes
             foreach (ref var o in CollectionsMarshal.AsSpan(hudObjs))
             {
                 int row = hy - o.Y, c = hx - o.X;
-                if ((uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
+                if (o.PlacedAt != 0 || (uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
                     continue;
                 ushort px = o.Image.Pixels[(o.SrcY + (o.VFlip ? o.Height - 1 - row : row)) * o.Image.Width + o.SrcX + (o.HFlip ? o.Width - 1 - c : c)];
                 if ((px & 0x8000) == 0)
@@ -2558,7 +2566,7 @@ namespace Triforge.Snes
                     {
                         ref var o = ref span[n];
                         int row = hy - o.Y, c = hx - o.X;
-                        if ((uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
+                        if (o.PlacedAt != 0 || (uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
                             continue;
                         ushort px = o.Image.Pixels[(o.SrcY + (o.VFlip ? o.Height - 1 - row : row)) * o.Image.Width + o.SrcX + (o.HFlip ? o.Width - 1 - c : c)];
                         if ((px & 0x8000) == 0)
@@ -2706,6 +2714,8 @@ namespace Triforge.Snes
                     }
                 }
 
+                if (_hudOn)
+                    NoteHudLine(line);
                 ClearBackdrop(objBuffer);
                 trueColorLine = false;
                 lineHasSprites = !forcedBlank && EvaluateSprites(line - 1 - viewShiftY);  // wide camera: world line
@@ -2763,6 +2773,8 @@ namespace Triforge.Snes
                 if (c == 0)
                     continue;
                 extTopColor[i] = 0;
+                if (_hudOn && line <= 240)
+                    _hudCovered[line * kPpuXPixels + i] = true;
                 if (enhCapture && line >= 1 && line <= 240)
                     enhInfo[(line - 1) * kPpuXPixels + i] = enhInfo[(line - 1) * kPpuXPixels + i] & ~0xfu | 2;   // like the HUD: the HD effects leave it as it is
                 int x = i - kPpuExtraLeftRight + extraLeftRight;

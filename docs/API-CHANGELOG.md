@@ -2,6 +2,14 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.4
+
+- **The HUD's size and place, for the mods too.** The player picks the HUD's size (50 to 175%) and puts it at the edges of a
+  wide picture. `Game.Graphics.DrawHud(image, frame, x, y, UiAnchor)`: a picture that follows, at the same size and as far from
+  its corner, side or center (`UiAnchor`). `UiPainter.HudArea`, `HudPoint`, `HudScale` and `HudZoom`: the same for an HD drawing.
+  `Game.Ui.Hud.Size`, `IsAtEdges`, `Place` and `AnchorOf` (what a part of the game's HUD goes with).
+- A picture drawn on the game's HUD with `DrawHud` and no anchor follows the part it is on; elsewhere it stays where it is.
+
 ## 14.3
 
 - **The player's files.** `Game.Ui.Files`: `Choose` (a file the player picks) and `Keep` (one written where they want), with

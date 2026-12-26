@@ -152,6 +152,8 @@ public static partial class ZeldaRtl
         DungBigRoom.BeginDrawing(Env.ppu);   // port: a mod's big room: its other parts from their copies
         DungeonWideView.BeginDrawing(Env.ppu);   // port: the wide camera's room transitions: the old and next rooms
 
+        Env.ppu.BeginHud();   // port: the HUD at its own place and size
+
         int height = (renderFlags & Ppu.kPpuRenderFlags_Height240) != 0 ? 240 : 224;
 
         // Port enhancement (HD atmosphere): the fog overlays (0x97, 0x9D: the Lost Woods...) are kept still on the
@@ -189,6 +191,7 @@ public static partial class ZeldaRtl
             WindowLine(hdmaChans[0], i);
             WindowLine(hdmaChans[1], i);
         }
+        Env.ppu.EndHud();
         if (fog)
         {
             Env.ppu.bgLayer[0].hScroll = fogH;

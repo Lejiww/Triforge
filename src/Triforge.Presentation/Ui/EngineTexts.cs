@@ -271,6 +271,7 @@ internal static class EngineTexts
     public static readonly EngineText OptionsNeedsFps = Add("options.needs.fps", "Works only with an FPS limit above 60.", "the options' help: Motion smoothing");
     public static readonly EngineText OptionsNeedsMap = Add("options.needs.map", "Works only with the Real world or the Parchment map.", "the options' help: Place names");
     public static readonly EngineText OptionsNeedsWide = Add("options.needs.wide", "Works only with a wide or taller screen.", "the options' help: Wide camera");
+    public static readonly EngineText OptionsNeedsWideRatio = Add("options.needs.wide.ratio", "Works only with an aspect ratio wider than 4x3.", "the options' help: HUD position");
     public static readonly EngineText OptionsChangedNote = Add("options.changed", "Changed: the original game has {0}", "the options' help: a setting not as in the original game ({0}: its choice)");
     public static readonly EngineText OptionsPendingOne = Add("options.pending.one", "1 change waits for the next start", "the options: settings taken at the next start");
     public static readonly EngineText OptionsPendingMany = Add("options.pending.many", "{0} changes wait for the next start", "the options: settings taken at the next start ({0}: how many)");

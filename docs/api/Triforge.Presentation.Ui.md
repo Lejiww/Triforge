@@ -54,6 +54,27 @@ Any text there is, the game's or the engine's: its name, the text it was made wi
 |---|---|
 | `void Reset()` | The original back. |
 
+<a id="uianchor"></a>
+## UiAnchor
+
+```csharp
+public enum UiAnchor
+```
+
+What a drawing on the HUD goes with when the player changes the HUD's size or puts it at the edges of a wide picture: a corner of the picture, the middle of a side, or its center. It keeps its distance from there, at the HUD's size.
+
+| Value | | |
+|---|---|---|
+| `TopLeft` | 0 | With the magic meter, the item's box and the counters. |
+| `Top` | 1 | The middle of the top. |
+| `TopRight` | 2 | With the hearts. |
+| `Left` | 3 | The middle of the left side. |
+| `Center` | 4 | The middle of the picture. |
+| `Right` | 5 | The middle of the right side. |
+| `BottomLeft` | 6 | The bottom left corner. |
+| `Bottom` | 7 | The middle of the bottom. |
+| `BottomRight` | 8 | The bottom right corner. |
+
 <a id="uiinput"></a>
 ## UiInput
 
@@ -114,6 +135,8 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `float GameScale { get; }` | Window pixels per game pixel. |
 | `Rectangle GameView { get; }` | Where the game's picture is in the window (window pixels). |
 | `int Height { get; }` | The window's height, pixels. |
+| `float HudScale { get; }` | Window pixels per pixel of the HUD: [UiPainter.GameScale](#uipainter) at the HUD's size. |
+| `float HudZoom { get; }` | The HUD's size the player chose (1: the game's), held to what the picture's shape has room for. A mod's HD drawing on the HUD is sized with it: `40 * p.S * p.HudZoom`. |
 | `float S { get; }` | The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it. |
 | `float TextZoom { get; }` | How much bigger the text is drawn than the design's (the options' Menu text size: 1, 1.15 or 1.3 on the screens, 1 over the playing game). Lines and boxes sized from [UiPainter.LineHeight](#uipainter) grow with it. |
 | `double Time { get; }` | The screens' clock in seconds, to animate with. |
@@ -141,6 +164,8 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `bool HintArea(string action, float x, float y, float width)` | A line of help of the screen's own ([UiPainter.Glyph](#uipainter), then its words) that the mouse presses as the key itself, the screen seeing that key and no click: "Confirm", "Back", "PrevTab", "NextTab", "PageUp", "PageDown" or "Clear" (another is left alone). `Hints` does it for its own. Its left at x, its text's top at y. Returns The mouse is on it: its words are drawn brighter. |
 | `float Hints(float x, float y, params (string, string)[] hints)` | Control hints along a line: pairs of a key and what it does. The engine's keys (`EngineTexts.Keys...`: confirm, back, the directions, the tabs, the pages) are drawn as the device the player used last presses them: the keyboard's keys, or the controller's own buttons (Xbox, PlayStation or Nintendo, through the player's bindings); any other key as a key cap. Returns the width used. |
 | `float HintsWidth(params (string, string)[] hints)` | The width `Hints` takes. |
+| `Rectangle HudArea(UiAnchor anchor, float x, float y, float width, float height)` | A rectangle of the game's 256 x 224 screen, in window pixels, placed and sized as the HUD is ([UiPainter.HudPoint](#uipainter)). |
+| `Vector2 HudPoint(UiAnchor anchor, float x, float y)` | A point of the game's 256 x 224 screen, in window pixels, placed as the HUD is: as far from `anchor` as on that screen, at the HUD's size and at the edges of a wide picture when the player puts the HUD there. ([UiPainter.GamePoint](#uipainter) is for what goes with the world.) |
 | `float Key(string key, float x, float y)` | A key or button name in a little box (control hints); returns its width. |
 | `void Line(Vector2 a, Vector2 b, float width, Color c)` | A straight line from `a` to `b`, `width` pixels wide. |
 | `float LineHeight(UiTextSize size)` | The height of a line of text of that size, window pixels. |
