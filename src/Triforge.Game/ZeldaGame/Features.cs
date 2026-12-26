@@ -49,6 +49,7 @@ public enum Features0 : uint
     CarriedObjectsOnTop = 131072,  // port-only enhancement (not in zelda3)
     MushroomOnce = 262144,         // port-only fix (not in zelda3)
     OpenWorld = 524288,            // port-only (not in zelda3): docs/dev/open-world.md
+    PondBigGifts = 1048576,        // port-only (not in zelda3)
 }
 
 /// <summary>
@@ -83,6 +84,9 @@ public static class Features
     // Port-only, not in zelda3: the open world (docs/dev/open-world.md) - no screen transition between the Light and
     // Dark World's areas where both sides look the same, a short fade where they do not; enemies live in Link's view.
     public const uint kFeatures0_OpenWorld = 524288;
+    // Port-only, not in zelda3: the fairy of the pond of happiness takes 100 rupees at once, or as many as all the
+    // upgrades left cost (Extensions/PondGifts.cs).
+    public const uint kFeatures0_PondBigGifts = 1048576;
 
     public static uint g_wanted_zelda_features;
 

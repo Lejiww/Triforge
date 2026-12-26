@@ -378,6 +378,11 @@ public static partial class Messaging
             int x = dialogue_msg_read_pos, y = dialogue_msg_src_offs;
             int nn = MessageByte(src + y + 1);
             dialogue_msg_src_offs = (ushort)(y + 2);
+            if ((nn & 1) != 0 && PondGifts.Hundreds(nn >> 1) is > 0 and var h)   // port: the pond's big gifts, three digits
+            {
+                SetW(kParseBuffer + x, (h | 0xa0) << 8);
+                x += 2;
+            }
             int v = W(0x1cf2 + (nn >> 1));
             if ((nn & 1) != 0)
                 v >>= 4;

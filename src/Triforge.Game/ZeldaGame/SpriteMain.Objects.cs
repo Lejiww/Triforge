@@ -1932,6 +1932,7 @@ public static partial class SpriteMain
                 sprite_graphics[k] = (byte)(i * 2);
                 Ram.Set_dialogue_number(0, kHappinessPondCostHex[i * 2]);  // WORD(dialogue_number[0]) = WORD(kHappinessPondCostHex[i * 2])
                 Ram.Set_dialogue_number(1, kHappinessPondCostHex[i * 2 + 1]);
+                PondGifts.Offer(k);   // port: bigger ones
                 Sprite.Sprite_ShowMessageUnconditional(0x14e);
                 sprite_ai_state[k] = 2;
                 flag_is_link_immobilized = 1;
@@ -1940,6 +1941,11 @@ public static partial class SpriteMain
             }
             break;
         case 2: {
+            if (PondGifts.Offered(k)) {   // port
+                if (!PondGifts.Take(k, choice_in_multiselect_box))
+                    HappinessPond_show_later_msg(k);
+                break;
+            }
             int i = sprite_graphics[k] + choice_in_multiselect_box;
             Ram.Set_dialogue_number(1, kHappinessPondCostHex[i]);
             if (link_rupees_goal < kHappinessPondCost[i]) {
@@ -1957,6 +1963,10 @@ public static partial class SpriteMain
             link_rupees_goal -= (ushort)i;
             link_rupees_in_pond += (byte)i;
             Ancilla.AddHappinessPondRupees(sprite_head_dir[k]);
+            if (PondGifts.Wishes(k) != 0) {   // port: (counted in the pond until the fairy comes)
+                sprite_ai_state[k] = 5;
+                return;
+            }
             if (link_rupees_in_pond >= 100) {
                 link_rupees_in_pond -= 100;
                 sprite_ai_state[k] = 5;
@@ -1974,6 +1984,8 @@ public static partial class SpriteMain
             break;
         case 5:
             if (sprite_delay_main[k] == 0) {
+                if (PondGifts.Wishes(k) != 0)
+                    link_rupees_in_pond -= 100;   // port: the first upgrade's
                 int j = Sprite.Sprite_SpawnDynamically(k, 0x72, out SpriteSpawnInfo info);
                 Sprite.Sprite_SetX(j, info.r0_x);
                 Sprite.Sprite_SetY(j, (ushort)(info.r2_y - 80));
@@ -2009,6 +2021,7 @@ public static partial class SpriteMain
         case 8: {
             int i = link_bomb_upgrades + 1;
             if (i != 8) {
+                i += PondGifts.MoreUpgrades(k, i);   // port
                 link_bomb_upgrades = (byte)i;
                 link_bomb_filler = kMaxBombsForLevelHex[i];
                 Ram.Set_dialogue_number(0, link_bomb_filler);
@@ -2046,6 +2059,7 @@ public static partial class SpriteMain
         case 12: {
             int i = link_arrow_upgrades + 1;
             if (i != 8) {
+                i += PondGifts.MoreUpgrades(k, i);   // port
                 link_arrow_upgrades = (byte)i;
                 link_arrow_filler = kMaxArrowsForLevelHex[i];
                 Ram.Set_dialogue_number(0, link_arrow_filler);

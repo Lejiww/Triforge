@@ -226,6 +226,8 @@ public sealed class GameFileOptions
     public bool MushroomOnce { get; set; }
     /// <summary>The open world (docs/dev/open-world.md): no screen transitions between the overworld's areas.</summary>
     public bool OpenWorld { get; set; }
+    /// <summary>The pond of happiness takes 100 rupees at once, or as many as all the upgrades left cost.</summary>
+    public bool PondBigGifts { get; set; }
     public bool BugFixes { get; set; }
     public bool GameChangingBugFixes { get; set; }
     public bool CancelBirdTravel { get; set; }
