@@ -53,7 +53,7 @@ internal sealed class PanelPainter
     public PanelMapView? MapWanted(Point size, bool playing)
     {
         var page = Page(size);
-        if (!playing || !_map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.DungeonFloor() != null)
+        if (!playing || !_map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
             return null;
         var (dark, at) = PanelMaps.Link();
         return PanelMapView.Of(page.Size, dark, _wholeMap ? null : at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2));
@@ -269,9 +269,11 @@ internal sealed class PanelPainter
     private void Map(UiPainter p, Rectangle r, PanelMapView? view, Texture2D ground)
     {
         p.Fill(r, UiTheme.Value);
-        if (PanelMaps.DungeonFloor() is { } plan)
+        if (PanelMaps.InDungeon is { } inside)
         {
-            Dungeon(p, r, plan);
+            if (!inside.Equals(_inside))   // (Link took the stairs: the floor he is on again)
+                (_inside, _floor) = (inside, inside.Floor);
+            Dungeon(p, r, PanelMaps.DungeonFloor(_floor));
             return;
         }
         var (dark, at) = PanelMaps.Link();
@@ -335,26 +337,88 @@ internal sealed class PanelPainter
         p.Pixels(16, 16, _head, Around(place(lx, ly), 16));
     }
 
-    private static void Dungeon(UiPainter p, Rectangle r, PanelMaps.Plan plan)
+    private (object Dungeon, int Floor)? _inside;
+    private int _floor;   // the one shown
+    private Ppu.ExtImage _plan;
+    private ushort[] _planTiles;
+    private (Ppu.ExtImage Picture, int X, int Y) _skull;
+    private int _skullOf = -1;
+
+    private void Dungeon(UiPainter p, Rectangle r, PanelMaps.Plan plan)
     {
-        float S = p.S, name = 70 * S;
+        // on the left the floor's name, between the two ways to another
+        float S = p.S, column = 104 * S, line = p.LineHeight(UiTextSize.Large), pad = kPad * S;
+        float arrow = Math.Min(76 * S, (r.Height - line - 4 * pad) / 2 / kTriforce);
+        float cx = r.X + pad / 2 + column / 2, cy = r.Center.Y;
         p.TextCentered(plan.Floor >= 0 ? EngineTexts.DungeonMapFloor.Format(plan.Floor + 1) : EngineTexts.DungeonMapBasement.Format(-plan.Floor),
-            r.X + name / 2, r.Center.Y - p.LineHeight(UiTextSize.Large) / 2, UiTheme.Gold, UiTextSize.Large);
-        int wide = Math.Max(5, plan.Rooms.Count == 0 ? 0 : plan.Rooms.Max(m => m.X) + 1), high = Math.Max(5, plan.Rooms.Count == 0 ? 0 : plan.Rooms.Max(m => m.Y) + 1);
-        float side = Math.Min((r.Width - 2 * name) / wide, (r.Height - 2 * kPad * S) / high);
-        float x0 = r.Center.X - side * wide / 2, y0 = r.Center.Y - side * high / 2;
+            cx, cy - line / 2, plan.Floor == _inside?.Floor ? UiTheme.Gold : UiTheme.Text, UiTextSize.Large);
+        foreach (int way in new[] { 1, -1 })
+        {
+            var next = plan.Next(way);
+            float high = arrow * kTriforce, y = way > 0 ? cy - line / 2 - pad - high : cy + line / 2 + pad;
+            Triforce(p, new Vector2(cx, y), arrow, way > 0, next != null);
+            if (next is int floor)
+                _touch.Add((new Rectangle(r.X, way > 0 ? r.Y : (int)cy, (int)(column + pad), r.Height / 2), () => _floor = floor));
+        }
+
+        var part = plan.Part;
+        float side = Math.Min((r.Width - 2 * (column + pad)) / part.Width, (r.Height - 2 * pad) / part.Height);
+        side = Math.Min(side, (r.Height - 2 * pad) / 2);   // (a dungeon of a single room a floor)
+        if (plan.Tiles != null)
+            side = Math.Max(1, (int)(side / kRoom)) * kRoom;   // (its pixels all the same size)
+        float x0 = (int)(r.Center.X - side * part.Width / 2), y0 = (int)(r.Center.Y - side * part.Height / 2);
+        if (plan.Tiles != null)
+        {
+            if (_plan == null || !plan.Tiles.AsSpan().SequenceEqual(_planTiles))
+                (_plan, _planTiles) = (Messaging.DungeonFloorPicture(plan.Tiles), plan.Tiles);
+            p.DrawPixels(_plan, new Rectangle(part.X * kRoom, part.Y * kRoom, part.Width * kRoom, part.Height * kRoom),
+                new Rectangle((int)x0, (int)y0, (int)(side * part.Width), (int)(side * part.Height)), fill: true);
+        }
+        (x0, y0) = (x0 - part.X * side, y0 - part.Y * side);
         foreach (var room in plan.Rooms)
         {
             var box = Within(new Rectangle((int)(x0 + room.X * side), (int)(y0 + room.Y * side), (int)side, (int)side), S);
-            p.Fill(box, room.Visited ? UiTheme.Bar : UiTheme.Row);
-            if (room.Boss)
+            if (plan.Tiles == null)
+                p.Fill(box, room.Visited ? UiTheme.Bar : UiTheme.Row);
+            if (room.Boss && plan.Tiles != null)
+            {
+                if (_skullOf != Ram.cur_palace_index_x2)
+                    (_skullOf, _skull) = (Ram.cur_palace_index_x2, Messaging.DungeonBossMark());
+                float pixel = side / kRoom;
+                p.DrawPixels(_skull.Picture, new Rectangle(0, 0, 8, 8), new Rectangle((int)(x0 + room.X * side + _skull.X * pixel),
+                    (int)(y0 + room.Y * side + _skull.Y * pixel), (int)(8 * pixel), (int)(8 * pixel)), fill: true);
+            }
+            else if (room.Boss)
                 p.Disc(box.Center.ToVector2(), side * 0.22f, UiTheme.Bad);
         }
-        if (plan.Link is var (x, y))
+        if (plan.Link is var (x, y1))
         {
-            var at = new Vector2(x0 + x * side, y0 + y * side);
-            p.Disc(at, Math.Max(4 * S, side * 0.13f), UiTheme.Value);
-            p.Disc(at, Math.Max(3 * S, side * 0.09f), UiTheme.RingColor);
+            var at = new Vector2(x0 + x * side, y0 + y1 * side);
+            p.Disc(at, Math.Clamp(side * 0.13f, 4 * S, 8 * S), UiTheme.Value);
+            p.Disc(at, Math.Clamp(side * 0.09f, 3 * S, 6 * S), UiTheme.RingColor);
         }
+    }
+
+    private const int kRoom = 16;               // a room's side on the dungeon's map, in pixels
+    private const float kTriforce = 0.866f;     // a triangle's height for its side
+
+    private static readonly Color kTriforceEdge = new(150, 98, 16), kTriforceFace = new(236, 184, 40), kTriforceLight = new(255, 226, 120);
+
+    // One of the Triforce's three triangles, pointing up or down, its top at `at`; dark where there is no floor that way.
+    private static void Triforce(UiPainter p, Vector2 at, float side, bool up, bool lit)
+    {
+        void Face(float inset, Color left, Color right)
+        {
+            // (moved in by the same width on its three sides)
+            float wide = side - inset * 3.464f, high = wide * kTriforce, top = at.Y + (up ? 2 * inset : inset);
+            for (int i = 0; i < (int)high; i++)
+            {
+                int half = (int)MathF.Round((up ? i + 1 : high - i) / high * wide / 2), x = (int)at.X, y = (int)top + i;
+                p.Fill(new Rectangle(x - half, y, half, 1), left);
+                p.Fill(new Rectangle(x, y, half, 1), right);
+            }
+        }
+        Face(0, lit ? kTriforceEdge : UiTheme.PanelLine, lit ? kTriforceEdge : UiTheme.PanelLine);
+        Face(Math.Max(1, side * 0.045f), lit ? kTriforceLight : UiTheme.Row, lit ? kTriforceFace : UiTheme.Row);
     }
 }

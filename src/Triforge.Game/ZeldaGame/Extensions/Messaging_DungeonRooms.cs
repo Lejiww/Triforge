@@ -1,4 +1,5 @@
 using System;
+using Triforge.Snes;
 using static Triforge.ZeldaGame.Ram;
 
 namespace Triforge.ZeldaGame;
@@ -30,6 +31,46 @@ public static partial class Messaging
             for (int i = 0; i < 25; i++)
                 rooms[i] = layout.ptr[layout.offset + from + i];
         return rooms;
+    }
+
+    /// <summary>A floor's side on the map, in tiles: five rooms of 2 x 2.</summary>
+    internal const int FloorTiles = 10;
+
+    private const int kBlankTile = 0xb00;
+
+    /// <summary>
+    /// A floor as the map draws it, 10 x 10 tiles (0: nothing there): each quarter of a room in its own shape once Link was in
+    /// it, and with the dungeon's map all the others, dim.
+    /// </summary>
+    internal static ushort[] DungeonFloorTiles(int floor)
+    {
+        var tiles = new ushort[FloorTiles * FloorTiles];
+        var layout = GetDungmapFloorLayout();
+        var rooms = DungeonFloorRooms(floor);
+        int mask = kUpperBitmasks[cur_palace_index_x2 >> 1], here = DungeonMapRoom();
+        for (int i = 0; i < rooms.Length; i++)
+        {
+            if (rooms[i] == NoRoom)
+                continue;
+            int count = 0;   // (as DungeonMap_DrawSingleRowOfRooms finds the room's shape)
+            for (int k = 0; layout.ptr[layout.offset + k] != rooms[i]; k++)
+                count += layout.ptr[layout.offset + k] != NoRoom ? 1 : 0;
+            int shape = GetOtherDungmapInfo(count) * 4, seen = (Get_save_dung_info(rooms[i]) | (rooms[i] == here ? dung_quadrants_visited : 0)) & 0xf;
+            for (int q = 0; q < 4; q++)
+                if (DungeonMap_RoomQuadrant(kDungMap_Tab23[shape + q], seen, 8 >> q, mask) is var tile && tile != kBlankTile)
+                    tiles[(i / 5 * 2 + q / 2) * FloorTiles + i % 5 * 2 + q % 2] = tile;
+        }
+        return tiles;
+    }
+
+    /// <summary>The picture of <see cref="DungeonFloorTiles"/>, 80 x 80, with the map's own graphics and colors from the game's data.</summary>
+    internal static Ppu.ExtImage DungeonFloorPicture(ushort[] tiles) => LoadGfx.DungeonMapPicture(tiles, FloorTiles, cur_palace_index_x2 >> 1);
+
+    /// <summary>The boss's skull, and where the map puts it in his room (pixels of the 16 a room has).</summary>
+    internal static (Ppu.ExtImage Picture, int X, int Y) DungeonBossMark()
+    {
+        int dung = cur_palace_index_x2 >> 1, at = kDungMap_Tab37[dung];
+        return (LoadGfx.DungeonMapSkull(dung), at >> 8 & 0xff, at & 0xff);
     }
 
     /// <summary>The room Link is in, as the map shows it (three rooms stand for others there).</summary>

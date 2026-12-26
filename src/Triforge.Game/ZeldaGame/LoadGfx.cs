@@ -492,6 +492,50 @@ public static partial class LoadGfx
         return new Ppu.ExtImage(side, side, px);
     }
 
+    /// <summary>
+    /// Tiles of the dungeon map (<paramref name="columns"/> a row, 0: none) as a picture, from the game's data, nothing of the game
+    /// touched: the map has its rooms in the dungeon's own sprite sheets (InitializeTilesets with 0x80 | the dungeon).
+    /// </summary>
+    internal static Ppu.ExtImage DungeonMapPicture(ushort[] tiles, int columns, int dungeon)
+    {
+        const int kFirstPalette = 2, kPalettes = 6;
+        var sheets = new byte[4][];
+        var image = new Ppu.ExtImage(columns * 8, tiles.Length / columns * 8, new ushort[tiles.Length * 64]);
+        for (int i = 0; i < tiles.Length; i++)
+            if ((tiles[i] >> 10 & 7) - kFirstPalette is >= 0 and < kPalettes and var palette)
+                DungeonMapTile(image, i % columns * 8, i / columns * 8, tiles[i], dungeon, sheets, Assets.kPalette_PalaceMapBg_idx, palette * 16);
+        return image;
+    }
+
+    /// <summary>The boss's skull on the dungeon map, 8 x 8.</summary>
+    internal static Ppu.ExtImage DungeonMapSkull(int dungeon)
+    {
+        const int kSkull = 0x331;   // (a sprite's tile, in the same sheets; its palette the first of the sprites', without its color 0)
+        var image = new Ppu.ExtImage(8, 8, new ushort[64]);
+        DungeonMapTile(image, 0, 0, kSkull, dungeon, new byte[4][], Assets.kPalette_MainSpr_idx, -1);
+        return image;
+    }
+
+    private static void DungeonMapTile(Ppu.ExtImage image, int left, int top, int tile, int dungeon, byte[][] sheets, int palettes, int firstColor)
+    {
+        const int kFirst = 0x300, kSheetTiles = 64, kTileBytes = 24;
+        int n = (tile & 0x3ff) - kFirst, slot = n / kSheetTiles;
+        if (n < 0 || kSpriteTilesets[0x80 | dungeon, slot] is not (> 0 and var pack))
+            return;
+        if (sheets[slot] == null)
+            Decomp_spr(sheets[slot] = new byte[0x2000], 0, pack);
+        byte[] sheet = sheets[slot];
+        int high = SheetIsHigh(pack) ? 8 : 0, from = n % kSheetTiles * kTileBytes;
+        for (int y = 0; y < 8; y++)
+            for (int x = 0; x < 8; x++)
+            {
+                int row = (tile & 0x8000) != 0 ? 7 - y : y, bit = (tile & 0x4000) != 0 ? x : 7 - x;
+                int color = sheet[from + row * 2] >> bit & 1 | (sheet[from + row * 2 + 1] >> bit & 1) << 1 | (sheet[from + 16 + row] >> bit & 1) << 2;
+                if (color != 0)
+                    image.Pixels[(top + y) * image.Width + left + x] = (ushort)(Assets.GetAssetU16(palettes, firstColor + (color | high)) | 0x8000);
+            }
+    }
+
     private static void DecompAndUpload2bpp(int vramOfs, int pack)
     {
         Decomp_spr(g_ram, 0x14000, pack);
@@ -509,12 +553,14 @@ public static partial class LoadGfx
     private static void LoadSpriteGraphics(int vramOfs, int gfx_pack, int decompRamOfs)
     {
         Decomp_spr(g_ram, decompRamOfs, gfx_pack);
-        if (gfx_pack == 0x52 || gfx_pack == 0x53 || gfx_pack == 0x5a || gfx_pack == 0x5b ||
-            gfx_pack == 0x5c || gfx_pack == 0x5e || gfx_pack == 0x5f)
+        if (SheetIsHigh(gfx_pack))
             Do3To4High(Env.vram, vramOfs, g_ram, decompRamOfs);
         else
             Do3To4Low(Env.vram, vramOfs, g_ram, decompRamOfs);
     }
+
+    // The sheets that take the second half of their palettes.
+    private static bool SheetIsHigh(int gfx_pack) => gfx_pack is 0x52 or 0x53 or 0x5a or 0x5b or 0x5c or 0x5e or 0x5f;
 
     /// <summary>
     /// Load background graphics, decompress and convert 3bpp to 4bpp.

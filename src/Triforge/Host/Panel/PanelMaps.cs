@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Xna.Framework;
 using Triforge.Api;
 using Triforge.Snes;
 using Triforge.ZeldaGame;
@@ -67,42 +68,59 @@ internal static class PanelMaps
     /// <summary>A room on a floor's plan: its column and row there, whether Link was in it.</summary>
     public readonly record struct PlanRoom(int X, int Y, bool Visited, bool Boss);
 
-    /// <summary>A dungeon's floor: its rooms, and where Link is on it (in rooms, from its left and its top).</summary>
-    public sealed record Plan(int Floor, IReadOnlyList<PlanRoom> Rooms, (float X, float Y)? Link);
-
-    /// <summary>The floor Link is on in a dungeon; null when he is in none.</summary>
-    public static Plan DungeonFloor()
+    /// <summary>
+    /// A dungeon's floor. Of the game's dungeons, its picture as their map draws it (<paramref name="Tiles"/>, which it is made of)
+    /// and the part of it any floor of the dungeon uses, in rooms; of the mods', its rooms alone.
+    /// </summary>
+    /// <param name="Floors">All the dungeon's floors, the lowest first.</param>
+    /// <param name="Link">Where Link is on it (in rooms, from its left and its top); null: on another one.</param>
+    public sealed record Plan(int Floor, int[] Floors, IReadOnlyList<PlanRoom> Rooms, (float X, float Y)? Link, ushort[] Tiles, Rectangle Part)
     {
-        int floor = (sbyte)dung_cur_floor;
+        /// <summary>The next floor up (1) or down (-1); null: there is none.</summary>
+        public int? Next(int way) => Array.IndexOf(Floors, Floor) + way is var i && i >= 0 && i < Floors.Length ? Floors[i] : null;
+    }
+
+    /// <summary>The dungeon Link is in, and its floor he is on; null when he is in none.</summary>
+    public static (object Dungeon, int Floor)? InDungeon =>
+        DungeonRegistry.Instance.CurrentMod is { } mod ? (mod, (sbyte)dung_cur_floor)
+        : Messaging.InMappedDungeon ? ((int)cur_palace_index_x2, (sbyte)dung_cur_floor) : null;
+
+    /// <summary>A floor of the dungeon Link is in (<see cref="InDungeon"/>).</summary>
+    public static Plan DungeonFloor(int floor)
+    {
+        int on = (sbyte)dung_cur_floor;
         float inX = (link_x_coord & 0x1ff) / 512f, inY = (link_y_coord & 0x1ff) / 512f;
         if (DungeonRegistry.Instance.CurrentMod is { } mod)
         {
             // (as its own map lays them out: by their numbers, 16 by 16 a bank)
             static (int X, int Y) Place(int room) => ((room >> 8) * 16 + (room & 15), room >> 4 & 15);
-            var on = mod.MapRooms().Where(r => r.floor == floor).Select(r => r.room).Append(dungeon_room_index).Distinct().ToList();
-            int left = on.Min(r => Place(r).X), top = on.Min(r => Place(r).Y);
+            var floors = mod.MapRooms().Select(r => r.floor).Append(on).Distinct().Order().ToArray();
+            var ids = mod.MapRooms().Where(r => r.floor == floor).Select(r => r.room);
+            var there = (floor == on ? ids.Append(dungeon_room_index) : ids).Distinct().ToList();
+            if (there.Count == 0)
+                return new Plan(floor, floors, Array.Empty<PlanRoom>(), null, null, new Rectangle(0, 0, 5, 5));
+            int left = there.Min(r => Place(r).X), top = there.Min(r => Place(r).Y);
+            var part = new Rectangle(0, 0, Math.Max(5, there.Max(r => Place(r).X) - left + 1), Math.Max(5, there.Max(r => Place(r).Y) - top + 1));
             var (hx, hy) = Place(dungeon_room_index);
-            return new Plan(floor, on.Select(r => new PlanRoom(Place(r).X - left, Place(r).Y - top, mod.WasVisited(r) || r == dungeon_room_index,
-                mod.HasCompass && r == mod.BossRoomNumber)).ToList(), (hx - left + inX, hy - top + inY));
+            return new Plan(floor, floors, there.Select(r => new PlanRoom(Place(r).X - left, Place(r).Y - top, mod.WasVisited(r) || floor == on && r == dungeon_room_index,
+                mod.HasCompass && r == mod.BossRoomNumber)).ToList(), floor == on ? (hx - left + inX, hy - top + inY) : null, null, part);
         }
-        if (!Messaging.InMappedDungeon)
-            return null;
-        int here = Messaging.DungeonMapRoom();
-        var boss = Messaging.DungeonBoss();
-        var rooms = new List<PlanRoom>();
-        (float, float)? link = null;
-        var ids = Messaging.DungeonFloorRooms(floor);
-        for (int i = 0; i < ids.Length; i++)
+        var (low, high) = Messaging.DungeonFloors();
+        var all = Enumerable.Range(low, high - low + 1).Append(on).Distinct().Order().ToArray();
+        // the same part for every floor: they stay above one another as they change
+        int x0 = 5, y0 = 5, x1 = 0, y1 = 0;
+        foreach (int f in all)
         {
-            if (ids[i] == Messaging.NoRoom)
-                continue;
-            bool isHere = ids[i] == here, visited = isHere || (Get_save_dung_info(ids[i]) & 0xf) != 0;
-            if (isHere)
-                link = (i % 5 + inX, i / 5 + inY);
-            bool isBoss = boss is var (room, on) && on == floor && room == ids[i];
-            if (visited || isBoss || Messaging.HasDungeonMap)
-                rooms.Add(new PlanRoom(i % 5, i / 5, visited, isBoss));
+            var used = Messaging.DungeonFloorRooms(f);
+            for (int i = 0; i < used.Length; i++)
+                if (used[i] != Messaging.NoRoom)
+                    (x0, y0, x1, y1) = (Math.Min(x0, i % 5), Math.Min(y0, i / 5), Math.Max(x1, i % 5 + 1), Math.Max(y1, i / 5 + 1));
         }
-        return new Plan(floor, rooms, link);
+        var rooms = Messaging.DungeonFloorRooms(floor);
+        int here = Array.IndexOf(rooms, Messaging.DungeonMapRoom());
+        var boss = Messaging.DungeonBoss() is var (room, its) && its == floor && Array.IndexOf(rooms, room) is >= 0 and var at
+            ? new[] { new PlanRoom(at % 5, at / 5, false, true) } : Array.Empty<PlanRoom>();
+        return new Plan(floor, all, boss, floor == on && here >= 0 ? (here % 5 + inX, here / 5 + inY) : null, Messaging.DungeonFloorTiles(floor),
+            x1 == 0 ? new Rectangle(0, 0, 5, 5) : new Rectangle(x0, y0, x1 - x0, y1 - y0));
     }
 }
