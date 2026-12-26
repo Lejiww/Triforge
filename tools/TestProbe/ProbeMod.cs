@@ -2032,6 +2032,74 @@ public sealed class ProbeMod : Mod
         // first start (no intro, no bed); the rules forced by PSTORY (e.g. "Equipment=1;MasterSword=1;SaveOnDeath=0")
         // and the ending room moved to PENDROOM (hex, "none": no ending). Logs the point, the room Link begins in and
         // every rule's answer once he walks around.
+        // PROBE=areatour:AA (with PENEMIES=1, TF_FAST=1): warped to area AA (hex) once Link is up, he walks over all of it, through
+        // walls and unhurt, row after row; what the area's list has at a place of the picture and that is not loaded there for 40
+        // frames is logged ("tour: missing"), then the count of all that was seen.
+        if (p.StartsWith("areatour:"))
+        {
+            int at = Convert.ToInt32(p.Split(':')[1], 16), tourT = -1, leg = 0, legT = 0, wmax = 0, stuck = 0, sideT = 0, wasX = 0, wasY = 0;
+            bool sideUp = false;
+            var exitT = Game.World.Exits.Add((AreaId)at, 6, 6);
+            var way = new List<(int X, int Y)>();
+            var waits = new Dictionary<int, int>();
+            var met = new HashSet<int>();
+            var lacking = new HashSet<int>();
+            Game.Events.Input.Read.Subscribe(e =>
+            {
+                if (tourT < 200 || leg >= way.Count) return;
+                e.Held = Buttons.None;
+                int dx = way[leg].X - Game.Link.X, dy = way[leg].Y - Game.Link.Y;
+                // held by a statue or a sign: a step aside, the other way each time
+                stuck = Game.Link.X == wasX && Game.Link.Y == wasY ? stuck + 1 : 0;
+                (wasX, wasY) = (Game.Link.X, Game.Link.Y);
+                if (stuck >= 30) { stuck = 0; sideUp = !sideUp; sideT = 45; }
+                if (sideT > 0) { sideT--; e.Held |= Math.Abs(dx) > 5 ? sideUp ? Buttons.Up : Buttons.Down : sideUp ? Buttons.Left : Buttons.Right; }
+                else if (Math.Abs(dx) > 5) e.Held |= dx > 0 ? Buttons.Right : Buttons.Left;
+                else if (Math.Abs(dy) > 5) e.Held |= dy > 0 ? Buttons.Down : Buttons.Up;
+                else { leg++; legT = 0; }
+                if (++legT > 1200) { ctx.Log($"tour: leg {leg} given up at {Game.Link.X:x},{Game.Link.Y:x}"); leg++; legT = 0; }
+            });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (tourT < 0) { if (Game.World.IsPlaying) { tourT = 0; Game.World.ModWorlds.Warp(null, exitT); } return; }
+                Game.Memory.cheatWalkThroughWalls = 1;
+                Game.Link.Health = Game.Link.MaxHealth;
+                if (++tourT < 200 || !Game.World.IsPlaying) return;
+                int bx = Triforge.ZeldaGame.Ram.sprcoll_x_base, by = Triforge.ZeldaGame.Ram.sprcoll_y_base, w = Triforge.ZeldaGame.Ram.sprcoll_x_size, h = Triforge.ZeldaGame.Ram.sprcoll_y_size;
+                if (way.Count == 0)
+                {
+                    for (int y = 60, k = 0; y < h; y += 190, k++)
+                    {
+                        int yy = by + Math.Min(y, h - 60);
+                        way.Add((bx + (k % 2 == 0 ? 50 : w - 50), yy));
+                        way.Add((bx + (k % 2 == 0 ? w - 50 : 50), yy));
+                    }
+                    ctx.Log($"tour: area {at:x} {w}x{h}, whole screen {Triforge.ZeldaGame.ViewReach.WholeScreen}, {way.Count} legs");
+                }
+                int here = Enumerable.Range(0, 14).Count(i => Triforge.ZeldaGame.Ram.sprite_state[i] != 0);
+                wmax = Math.Max(wmax, here);
+                Triforge.ZeldaGame.ViewReach.Refresh();
+                int l = Triforge.ZeldaGame.Ram.BG2HOFS_copy2 - Triforge.ZeldaGame.ViewReach.Left, r = Triforge.ZeldaGame.Ram.BG2HOFS_copy2 + 240 + Triforge.ZeldaGame.ViewReach.Right;
+                int top = Triforge.ZeldaGame.Ram.BG2VOFS_copy2, bot = top + 208;
+                for (int blk = 0; blk < 0x1000; blk++)
+                {
+                    int ty = Triforge.ZeldaGame.Ram.Get_sprite_where_in_overworld(blk);
+                    if (ty == 0 || ty >= 0xf4) continue;
+                    int sx = bx + (blk >> 8 & 3) * 256 + (blk & 15) * 16, sy = by + (blk >> 10) * 256 + (blk & 0xf0);
+                    if (sx < l || sx > r || sy < top || sy > bot) { waits[blk] = 0; continue; }
+                    met.Add(blk);
+                    bool loaded = (Triforge.ZeldaGame.Ram.Get_overworld_sprite_was_loaded(blk >> 3) & 0x80 >> (blk & 7)) != 0;
+                    waits[blk] = loaded ? 0 : waits.GetValueOrDefault(blk) + 1;
+                    if (waits[blk] == 40 && lacking.Add(blk))
+                        ctx.Log($"tour: missing {(SpriteId)(ty - 1)} at {sx:x},{sy:x} (Link {Game.Link.X:x},{Game.Link.Y:x}, {here} of 14 slots taken)");
+                }
+                if (leg == way.Count && way.Count > 0)
+                {
+                    leg++;
+                    ctx.Log($"tour: area {at:x} done at frame {tourT}: {met.Count} seen, {lacking.Count} missing at some time, at most {wmax} of 14 slots taken");
+                }
+            });
+        }
         if (p.StartsWith("story"))
         {
             if (p.Split(':') is { Length: > 1 } sa)

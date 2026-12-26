@@ -568,6 +568,16 @@ public static class OwBigArea
             s_sprLoaded[i] = false;
     }
 
+    /// <summary>Where the sprite of list index <paramref name="blk"/> (sprite_N_word) starts from, in the world's pixels: kept here or in the game's own list.</summary>
+    public static (int X, int Y) StartOf(ushort blk)
+    {
+        int x = Ram.sprcoll_x_base, y = Ram.sprcoll_y_base;
+        if (!IsKept(blk))
+            return (x + ((blk >> 8 & 3) << 8 | (blk & 15) << 4), y + (blk >> 10 << 8 | blk & 0xf0));
+        int i = s_sprExt ? blk : blk & ~RegisteredBit;
+        return i < s_sprN ? (x + s_sprX[i], y + s_sprY[i]) : (x, y);
+    }
+
     // ---- Save states (Modding/ModStates.cs) ----
     // Layout: 12 ints (the game's and the decoded area's geometry; the first one's bit 1 marks a layout with the
     // sprites, its bit 2 this one), the whole grid (its length, then its words), then the sprites: kept, here too,

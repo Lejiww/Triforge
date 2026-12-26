@@ -2803,6 +2803,8 @@ public static partial class Sprite
     private static int Overworld_AllocSprite(byte type)
     {
         int i = (type == 0x58) ? 4 : (type == 0xd0) ? 5 : (type == 0xeb || type == 0x53 || type == 0xf3) ? 14 : 13;
+        if (ViewReach.WholeScreen && !ViewReach.IsScanningArea)
+            LeaveRoomFarFromLink(i);   // port: the wide view keeps the area's sprites alive: the farthest one leaves its slot
         for (; i >= 0; i--)
         {
             if (sprite_state[i] == 0 || (sprite_type[i] == 0x41 && sprite_C[i] != 0)) break;
@@ -2810,6 +2812,36 @@ public static partial class Sprite
         if (i < 0)
             i = OpenWorld.AllocBeyond16();   // port: the open world has no 16-sprite limit
         return i;
+    }
+
+    // Port customisation (wide view, ViewReach.WholeScreen): the C removes an area's sprite as it goes off the view, which
+    // leaves its slot to the next one Link comes near. The wide view keeps them all alive, and some areas hold more of them
+    // than there are slots (the Desert of Mystery and Lake Hylia, 23): when one comes near and few slots are left, the
+    // farthest from the view goes, as the C would have removed it, and comes back as Link nears its place again (one that
+    // starts from a place in the view stays: it would not come back there).
+    // Two slots stay free for what enemies, bushes and pots drop, as ActivateWholeArea leaves them.
+    private static void LeaveRoomFarFromLink(int last)
+    {
+        int free = 0, farthest = -1, distance = 0;
+        for (int j = last; j >= 0; j--)
+        {
+            if (sprite_state[j] == 0)
+            {
+                free++;
+                continue;
+            }
+            int rx = (short)(Sprite_GetX(j) - BG2HOFS_copy2), ry = (short)(Sprite_GetY(j) - BG2VOFS_copy2);
+            if (sprite_state[j] != 9 || sprite_N_word[j] == 0xffff || (sprite_defl_bits[j] & 0x80) != 0 || !ViewReach.PastCRange(rx, ry))
+                continue;
+            var (startX, startY) = OwBigArea.StartOf(sprite_N_word[j]);
+            if (!ViewReach.PastCRange((short)(startX - BG2HOFS_copy2), (short)(startY - BG2VOFS_copy2)))
+                continue;
+            int d = System.Math.Max(System.Math.Abs(rx - 128), System.Math.Abs(ry - 112));
+            if (d > distance)
+                (farthest, distance) = (j, d);
+        }
+        if (farthest >= 0 && free <= (last >= 13 ? 2 : 0))
+            Sprite_KillSelf(farthest);
     }
 
     /// <summary>Port (the open world): a slot for an area sprite of value <paramref name="typePlus1"/> (the game's list value).</summary>

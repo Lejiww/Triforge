@@ -37,6 +37,9 @@ public static class ViewReach
 
     public static void EndMaxScope() => s_maxScope = false;
 
+    /// <summary>Between <see cref="BeginMaxScope"/> and <see cref="EndMaxScope"/>: the scroll position is the scan's, not the view's.</summary>
+    public static bool IsScanningArea => s_maxScope;
+
     public static void Refresh()
     {
         if (s_maxScope)
