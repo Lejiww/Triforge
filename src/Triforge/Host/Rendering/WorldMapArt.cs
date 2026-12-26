@@ -124,9 +124,25 @@ public static class WorldMapArt
     /// more of his world's map made ahead (a few screens, then the worker, then about 4 MB into the texture).</summary>
     public static void Warm(GraphicsDevice gd)
     {
-        if (!GameHost.PortAdditions || Config.Instance.WorldMap < 2 || Ram.main_module_index is not (0x09 or 0x0b))
+        if (!GameHost.PortAdditions || Config.Instance.WorldMap < 2
+            || Ram.main_module_index is not (0x09 or 0x0b) && !(OnPanel && Ram.main_module_index == 0x07 && !Messaging.InMappedDungeon))
             return;
         Step(gd, MapWorld, finish: false);
+    }
+
+    /// <summary>A panel beside the game can show the map (<see cref="ForPanel"/>): made ahead in the houses and the caves too.</summary>
+    internal static bool OnPanel { get; set; }
+
+    /// <summary>A world's map for the panel beside the game, with what its fog hides brought up to date: made as
+    /// <see cref="Warm"/> makes it, a little at each call. False until it is ready.</summary>
+    internal static bool ForPanel(GraphicsDevice gd, bool dark, out Texture2D world, out Texture2D shore)
+    {
+        int w = dark ? 1 : 0;
+        Step(gd, w, finish: false);
+        (world, shore) = (s_textures[w], s_shores[w]);
+        if (world != null && Engine.Settings.SettingsStore.Current.MapFog)
+            FillFog(gd, w);
+        return world != null;
     }
 
     // A map's texture (some hundred megabytes with its smaller sizes: the driver takes a tenth of a second to make room

@@ -15,7 +15,7 @@ namespace Triforge.Host.Rendering;
 /// Content/Shaders/Screen.fx; the HQx filters in their own Shaders/Hqx.fx). Every pass but the last draws into a
 /// picture-sized render target; the last one draws on the screen. Without any pass the pixels are drawn as they are.
 /// </summary>
-public sealed class ShaderPipeline
+public sealed partial class ShaderPipeline
 {
     private readonly GraphicsDevice _gd;
     private readonly ContentManager _content;
@@ -206,15 +206,8 @@ public sealed class ShaderPipeline
 
     private Texture2D WorldMap(Texture2D picture, int w, int h)
     {
-        if (_worldMapFailed)
+        if (!LoadWorldMap())
             return null;
-        try { _worldMapEffect ??= _content.Load<Effect>("Shaders/WorldMap"); }
-        catch (Exception ex)
-        {
-            _worldMapFailed = true;
-            GameLog.LogOnce("worldmap_err", $"World map shader load failed: {ex.Message}");
-            return null;
-        }
         var ppu = ZeldaRtl.Env.ppu;
         var m = WorldMapZoom.KeepMap ? WorldMapZoom.Mode7 : ppu.m7Frame;   // (the map closing: its plane as it was)
         var fx = _worldMapEffect;
@@ -224,12 +217,9 @@ public sealed class ShaderPipeline
         fx.Parameters["PictureSize"]?.SetValue(new Vector2(_snesWidth, _snesHeight));
         SpriteLayer(fx, "SpriteColors", ref _spritesSnes, ref _spritesShown, w, h);
         SpriteLayer(fx, "SpriteMask", ref _spritesMaskSnes, ref _spritesMaskShown, w, h);
-        fx.CurrentTechnique = fx.Techniques[WorldMapArt.Parchment ? "Parchment" : "WorldMap"];
+        var labels = MapLook(fx, WorldMapArt.DarkWorld, WorldMapArt.Texture, WorldMapArt.Shore, WorldMapArt.FogOn);
         fx.Parameters["SpriteTexture"]?.SetValue(_spritesShown);
         fx.Parameters["SpriteMaskTexture"]?.SetValue(_spritesMaskShown);
-        fx.Parameters["WorldTexture"]?.SetValue(WorldMapArt.Texture);
-        fx.Parameters["ShoreTexture"]?.SetValue(WorldMapArt.Shore);
-        fx.Parameters["FogTexture"]?.SetValue(WorldMapArt.Fog);
         fx.Parameters["MapZoom"]?.SetValue(WorldMapZoom.Amount);
         fx.Parameters["GameView"]?.SetValue(WorldMapZoom.GameView);
         if (!WorldMapZoom.KeepMap && (m[0] != 0 || m[7] != 0))   // (once the map is drawn)
@@ -264,28 +254,11 @@ public sealed class ShaderPipeline
         fx.Parameters["EventFish"]?.SetValue(events ? WorldMapEvents.Fish : new Vector4(0, 0, 0, -1000));
         fx.Parameters["EventMonster"]?.SetValue(events ? WorldMapEvents.Monster : new Vector4(0, 0, 1, -1000));
         fx.Parameters["EventMonsterLook"]?.SetValue(WorldMapEvents.MonsterLook);
-        fx.Parameters["PropsTexture"]?.SetValue(Props());
-        var look = Api.Game.World.Map.Look;   // (a mod's: the hour, the season, the weather)
-        fx.Parameters["MapNight"]?.SetValue(Math.Clamp(look.Night, 0f, 1f));
-        fx.Parameters["MapClouds"]?.SetValue(Math.Clamp(look.Clouds, 0f, 1f));
-        fx.Parameters["MapOvercast"]?.SetValue(Math.Clamp(look.Overcast, 0f, 1f));
-        fx.Parameters["MapRain"]?.SetValue(Math.Clamp(look.Rain, 0f, 1f));
-        fx.Parameters["MapSnow"]?.SetValue(Math.Clamp(look.Snow, 0f, 1f));
-        fx.Parameters["MapAutumn"]?.SetValue(Math.Clamp(look.Autumn, 0f, 1f));
-        fx.Parameters["MapTint"]?.SetValue(new Vector4(look.Red, look.Green, look.Blue, look.Saturation));
-        fx.Parameters["FogOn"]?.SetValue(WorldMapArt.FogOn && WorldMapArt.Fog != null ? 1f : 0f);
-        fx.Parameters["NoiseTexture"]?.SetValue(_hd.NoiseTexture());
         fx.Parameters["Mode7"]?.SetValue(new Vector3(m[0], m[1], m[2]));
         fx.Parameters["Mode7Origin"]?.SetValue(new Vector4(m[3], m[4], m[5], m[6]));
         fx.Parameters["Mode7Perspective"]?.SetValue(new Vector2(m[7], m[8]));
         fx.Parameters["SideSpace"]?.SetValue((float)ppu.extraLeftRight);
         fx.Parameters["Fade"]?.SetValue(WorldMapZoom.Running ? 1f : ppu.enhFade);   // (the camera moving: the map in full light)
-        fx.Parameters["CloudTime"]?.SetValue(_hd.CloudTime);
-        fx.Parameters["DarkWorld"]?.SetValue(WorldMapArt.DarkWorld ? 1f : 0f);
-        fx.Parameters["WorldMargin"]?.SetValue((float)WorldMapArt.Margin / WorldMapArt.TextureSize);
-        var names = Engine.Settings.SettingsStore.General.Effects.MapNames;
-        bool named = names == Engine.Settings.MapNamesMode.Always || names == Engine.Settings.MapNamesMode.Parchment && WorldMapArt.Parchment;
-        var labels = named ? WorldMapLabels.For(WorldMapArt.DarkWorld ? 1 : 0, _gd, _content, _spriteBatch) : null;
         // Link as the game drew him, kept on the map while the camera pulls back, goes through the names' texture (all
         // of the shader's 8 are taken; the names are not drawn until the camera is far up)
         bool still = WorldMapZoom.StillMix > 0f;
@@ -303,6 +276,45 @@ public sealed class ShaderPipeline
         _gd.SetRenderTarget(rt);
         DrawQuad(fx, new Rectangle(0, 0, w, h), w, h, SamplerState.AnisotropicClamp);   // (the world's mipmaps, seen tilted)
         return rt;
+    }
+
+    private bool LoadWorldMap()
+    {
+        if (_worldMapFailed)
+            return false;
+        try { _worldMapEffect ??= _content.Load<Effect>("Shaders/WorldMap"); }
+        catch (Exception ex)
+        {
+            _worldMapFailed = true;
+            GameLog.LogOnce("worldmap_err", $"World map shader load failed: {ex.Message}");
+        }
+        return !_worldMapFailed;
+    }
+
+    // The map of a world, wherever it is drawn: its style, the land, the sky, the weather. Gives the places' names (null: none shown).
+    private Texture2D MapLook(Effect fx, bool dark, Texture2D world, Texture2D shore, bool fog)
+    {
+        fx.CurrentTechnique = fx.Techniques[WorldMapArt.Parchment ? "Parchment" : "WorldMap"];
+        fx.Parameters["WorldTexture"]?.SetValue(world);
+        fx.Parameters["ShoreTexture"]?.SetValue(shore);
+        fx.Parameters["FogTexture"]?.SetValue(WorldMapArt.Fog);
+        fx.Parameters["PropsTexture"]?.SetValue(Props());
+        var look = Api.Game.World.Map.Look;   // (a mod's: the hour, the season, the weather)
+        fx.Parameters["MapNight"]?.SetValue(Math.Clamp(look.Night, 0f, 1f));
+        fx.Parameters["MapClouds"]?.SetValue(Math.Clamp(look.Clouds, 0f, 1f));
+        fx.Parameters["MapOvercast"]?.SetValue(Math.Clamp(look.Overcast, 0f, 1f));
+        fx.Parameters["MapRain"]?.SetValue(Math.Clamp(look.Rain, 0f, 1f));
+        fx.Parameters["MapSnow"]?.SetValue(Math.Clamp(look.Snow, 0f, 1f));
+        fx.Parameters["MapAutumn"]?.SetValue(Math.Clamp(look.Autumn, 0f, 1f));
+        fx.Parameters["MapTint"]?.SetValue(new Vector4(look.Red, look.Green, look.Blue, look.Saturation));
+        fx.Parameters["FogOn"]?.SetValue(fog && WorldMapArt.Fog != null ? 1f : 0f);
+        fx.Parameters["NoiseTexture"]?.SetValue(_hd.NoiseTexture());
+        fx.Parameters["CloudTime"]?.SetValue(_hd.CloudTime);
+        fx.Parameters["DarkWorld"]?.SetValue(dark ? 1f : 0f);
+        fx.Parameters["WorldMargin"]?.SetValue((float)WorldMapArt.Margin / WorldMapArt.TextureSize);
+        var names = Engine.Settings.SettingsStore.General.Effects.MapNames;
+        bool named = names == Engine.Settings.MapNamesMode.Always || names == Engine.Settings.MapNamesMode.Parchment && WorldMapArt.Parchment;
+        return named ? WorldMapLabels.For(dark ? 1 : 0, _gd, _content, _spriteBatch) : null;
     }
 
     // The world map's own pixel art (Content/Map/props.png: the ships, the sea serpent), read the first time.

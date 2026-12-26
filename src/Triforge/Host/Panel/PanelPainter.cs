@@ -2,21 +2,24 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using Triforge.Api;
 using Triforge.Engine.Settings;
+using Triforge.Host.Rendering;
 using Triforge.Presentation.Ui;
+using Triforge.Snes;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Host.Panel;
 
 /// <summary>
 /// What the panel beside the game shows (<see cref="SidePanel"/>), whatever its shape: the item on Y, the hearts, the magic and
-/// the counters along its top; under them, where there is room, the items and Link's equipment, or the map.
+/// the counters along its top; under them, where there is room, the game's own item menu, or the map chosen in the options.
 /// </summary>
 internal sealed class PanelPainter
 {
     // The panel's design is this wide; the rest in the same units (p.S pixels each).
-    private const float kWide = 620, kPad = 12, kStatus = 64, kTabs = 42, kGear = 40, kLeast = 110;
+    private const float kWide = 620, kPad = 12, kStatus = 64, kTabs = 42, kLeast = 110;
 
     private readonly List<(Rectangle Box, Action Do)> _touch = new();
     private bool _map, _wholeMap;
@@ -36,7 +39,28 @@ internal sealed class PanelPainter
         return false;
     }
 
-    public void Draw(UiPainter p, bool playing)
+    // The page under the tabs, in a panel of that size; empty: no room for one.
+    private static Rectangle Page(Point size)
+    {
+        float S = size.X / kWide, pad = kPad * S;
+        if (size.Y - kStatus * S - 3 * pad < kLeast * S)
+            return Rectangle.Empty;
+        float y = kStatus * S + 2 * pad + (kTabs + kPad * 0.75f) * S;
+        return new Rectangle((int)pad, (int)y, (int)(size.X - 2 * pad), (int)(size.Y - pad - y));
+    }
+
+    /// <summary>The view of the Real world map or the Parchment the next drawing wants (null: none), drawn before it.</summary>
+    public PanelMapView? MapWanted(Point size, bool playing)
+    {
+        var page = Page(size);
+        if (!playing || !_map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.DungeonFloor() != null)
+            return null;
+        var (dark, at) = PanelMaps.Link();
+        return PanelMapView.Of(page.Size, dark, _wholeMap ? null : at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2));
+    }
+
+    /// <summary>Draws the panel, over <paramref name="ground"/> where it shows the map <see cref="MapWanted"/> asked for.</summary>
+    public void Draw(UiPainter p, bool playing, PanelMapView? view, Texture2D ground)
     {
         _touch.Clear();
         p.S = p.Width / kWide;
@@ -47,17 +71,16 @@ internal sealed class PanelPainter
             p.Logo((p.Width - wide) / 2, (p.Height - h) / 2, h);
             return;
         }
-        float status = kStatus * S, rest = p.Height - status - 3 * pad;
-        bool alone = rest < kLeast * S;
+        float status = kStatus * S;
+        var page = Page(new Point(p.Width, p.Height));
+        bool alone = page.IsEmpty;
         Status(p, new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad), (int)(p.Width - 2 * pad), (int)status));
         if (alone)
             return;
         float y = status + 2 * pad, tab = (p.Width - 2 * pad) / 2;
         Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelItems, !_map, () => _map = false);
         Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelMap, _map, () => _map = true);
-        y += (kTabs + kPad * 0.75f) * S;
-        var page = new Rectangle((int)pad, (int)y, (int)(p.Width - 2 * pad), (int)(p.Height - pad - y));
-        if (_map) Map(p, page);
+        if (_map) Map(p, page, ground != null ? view : null, ground);
         else Items(p, page);
     }
 
@@ -72,14 +95,26 @@ internal sealed class PanelPainter
 
     private static ItemRegistry Bag => ItemRegistry.Instance;
 
-    private static void Status(UiPainter p, Rectangle r)
+    // An icon of the HUD, as it was while the HUD's own graphics and colors are not there (a map is open).
+    private ModImage Icon(string name, Func<ModImage> now)
+    {
+        if (_hudThere || !_icons.ContainsKey(name))
+            _icons[name] = now();
+        return _icons[name];
+    }
+
+    private readonly Dictionary<string, ModImage> _icons = new();
+    private bool _hudThere;
+
+    private void Status(UiPainter p, Rectangle r)
     {
         float S = p.S;
         var link = PlayerCharacter.Instance;
+        _hudThere = HudView.HasOwnGraphics(ZeldaRtl.Env.ppu);
         var box = new Rectangle(r.X, r.Y, r.Height, r.Height);
         p.Fill(box, UiTheme.Value);
         p.Frame(box, UiTheme.Gold, Math.Max(1, (int)(2 * S)));
-        var onY = ModItemRegistry.Instance.Equipped?.Icon ?? Bag.EquippedBottle?.Icon ?? Bag.Equipped?.Icon;
+        var onY = Icon("Y", () => ModItemRegistry.Instance.Equipped?.Icon ?? Bag.EquippedBottle?.Icon ?? Bag.Equipped?.Icon);
         p.Image(onY, 0, Within(box, 7 * S));
 
         // the hearts: two rows of ten, or of as many as it takes
@@ -87,7 +122,7 @@ internal sealed class PanelPainter
         int unit = Math.Max(1, (int)(Math.Min(21 * S, 210 * S / row) / 8)), side = unit * 8;
         int x0 = box.Right + (int)(12 * S);
         var color = HudDrawings.Instance.HeartColor;
-        ModImage full = Bag.HeartIcon(color), empty = Bag.HeartIcon(color, false);
+        ModImage full = Icon("heart", () => Bag.HeartIcon(color)), empty = Icon("empty", () => Bag.HeartIcon(color, false));
         for (int i = 0; i < hearts; i++)
         {
             var at = new Rectangle(x0 + i % row * side, r.Y + i / row * side, side, side);
@@ -112,11 +147,11 @@ internal sealed class PanelPainter
             p.Image(icon, 0, new Rectangle((int)x, (int)(y + (ch - size) / 2), (int)(size * 1.3f), (int)size));
             p.Text(number, x + size * 1.3f + 6 * S, y + (ch - p.LineHeight(UiTextSize.Large)) / 2, UiTheme.Text, UiTextSize.Large);
         }
-        Counter(0, Bag.RupeeIcon, link.Rupees.ToString());
-        Counter(1, Bag.BombIcon, link.Bombs.ToString());
-        Counter(2, Bag.ArrowIcon, link.Arrows.ToString());
+        Counter(0, Icon("rupee", () => Bag.RupeeIcon), link.Rupees.ToString());
+        Counter(1, Icon("bomb", () => Bag.BombIcon), link.Bombs.ToString());
+        Counter(2, Icon("arrow", () => Bag.ArrowIcon), link.Arrows.ToString());
         if (Ram.link_num_keys != 0xff)   // (counted in the dungeons only)
-            Counter(3, Bag.KeyIcon, link.Keys.ToString());
+            Counter(3, Icon("key", () => Bag.KeyIcon), link.Keys.ToString());
     }
 
     private static Color MagicColor => HudDrawings.Instance.MagicColor switch
@@ -133,41 +168,68 @@ internal sealed class PanelPainter
 
     // ---------------------------------------------------------------- the items
 
+    private const int kMenuLeft = 1, kMenuTop = 5, kMenuWide = 30, kMenuHigh = 25, kItemsHigh = 15;   // the menu's boxes, in its tiles
+
+    private readonly List<Hud.MenuCell> _cells = new();
+    private Ppu.ExtImage _menu;
+    private ushort[] _menuTiles;
+    private int _menuGraphics, _page, _pageOfY;
+
+    // The game's own item menu: all of it, or on a panel too low for that its upper boxes alone (the items, the one on Y,
+    // the pendants or the bottles), larger.
     private void Items(UiPainter p, Rectangle r)
     {
-        float S = p.S;
-        if (r.Height > (kGear + 150) * S)
+        float Scale(int high) => Math.Min(r.Width / (kMenuWide * 8f), r.Height / (high * 8f));
+        bool whole = Scale(kMenuHigh) >= 0.61f * Scale(kItemsHigh);
+        int high = whole ? kMenuHigh : kItemsHigh;
+        if (_pageOfY != Hud.MenuPageOfY)
+            _page = _pageOfY = Hud.MenuPageOfY;
+        int pages = Hud.MenuPages;
+        _page = Math.Min(_page, pages - 1);
+
+        var tiles = Hud.MenuTiles(_page, !whole, _cells);
+        int graphics = HudView.Graphics(ZeldaRtl.Env.ppu);
+        if (_menu == null || _menu.Height != high * 8 || graphics != _menuGraphics || !tiles.AsSpan().SequenceEqual(_menuTiles))
         {
-            Gear(p, new Rectangle(r.X, (int)(r.Bottom - kGear * S), r.Width, (int)(kGear * S)));
-            r.Height -= (int)((kGear + kPad) * S);
+            _menu = new Ppu.ExtImage(kMenuWide * 8, high * 8, new ushort[kMenuWide * high * 64]);
+            HudView.Paint(_menu, tiles, Hud.MenuSide, kMenuLeft, kMenuTop);
+            (_menuTiles, _menuGraphics) = (tiles, graphics);
         }
+        float tile = 8 * Scale(high);
+        var at = new Vector2(r.Center.X - kMenuWide * tile / 2, r.Center.Y - high * tile / 2);
+        Rectangle Tiles(float x, float y, float w, float h) =>
+            new((int)(at.X + (x - kMenuLeft) * tile), (int)(at.Y + (y - kMenuTop) * tile), (int)(w * tile), (int)(h * tile));
+        p.DrawPixels(_menu, new Rectangle(0, 0, _menu.Width, _menu.Height), Tiles(kMenuLeft, kMenuTop, kMenuWide, high), fill: true);
+
         var mods = ModItemRegistry.Instance.Owned;
-        int count = Bag.YItems.Count + mods.Count;
-        // as many a row as makes the squares the largest
-        int columns = Enumerable.Range(5, Math.Max(1, count - 4)).MaxBy(n => Side(n, count));
-        float Side(int n, int all) => Math.Min(r.Width / (float)n, r.Height / (float)((all + n - 1) / n));
-        float side = Math.Min(Side(columns, count), 100 * S);
-        int rows = (count + columns - 1) / columns;
-        float x0 = r.X + (r.Width - side * columns) / 2, y0 = r.Y + (r.Height - side * rows) / 2;
-        var equipped = Bag.Equipped;
-        var ofMod = ModItemRegistry.Instance.Equipped;
-        for (int i = 0; i < count; i++)
+        foreach (var cell in _cells)
         {
-            var box = Within(new Rectangle((int)(x0 + i % columns * side), (int)(y0 + i / columns * side), (int)side, (int)side), 2 * S);
-            if (i >= Bag.YItems.Count)
+            var box = Tiles(cell.X - 0.5f, cell.Y - 0.5f, 3, 3);   // (up to the next one's)
+            if (cell.OfMod > 0)
             {
-                var mine = mods[i - Bag.YItems.Count];
-                Slot(p, box, mine.Icon, mine == ofMod, () => ModItemRegistry.Instance.Equip(mine));
-                continue;
+                if (cell.OfMod > mods.Count)
+                    continue;
+                var mine = mods[cell.OfMod - 1];
+                p.Image(mine.Icon, 0, Tiles(cell.X, cell.Y, 2, 2));
+                Equips(box, () => ModItemRegistry.Instance.Equip(mine));
             }
-            var item = Bag.YItems[i];
-            if (!item.Has)
-                p.Fill(box, UiTheme.Value);
-            else if (item.YItem == ItemId.Bottle)
-                Slot(p, box, (Bag.EquippedBottle ?? NextBottle(null)).Icon, item == equipped, () => NextBottle(Bag.EquippedBottle)?.Equip());
-            else
-                Slot(p, box, item.Icon, item == equipped, () => item.Equip());
+            else if (cell.Bottle > 0)
+                Equips(box, () => Bag.Bottles[cell.Bottle - 1].Equip());
+            else if (Bag.YItems[cell.Item - 1] is var item)
+                Equips(box, item.YItem == ItemId.Bottle ? () => NextBottle(Bag.EquippedBottle)?.Equip() : () => item.Equip());
         }
+        if (ModItemRegistry.Instance.Equipped is { } onY)
+            p.Image(onY.Icon, 0, Tiles(25, 6, 2, 2));
+        if (pages == 1)
+            return;
+        // the mods' items: a mark for each page on the box's lower edge, which turns to the next
+        for (int i = 0; i < pages; i++)
+        {
+            var mark = Tiles(10 - pages + 2 * i + 0.5f, 19, 1, 1);
+            p.Disc(mark.Center.ToVector2(), mark.Width * 0.6f, UiTheme.Value);
+            p.Disc(mark.Center.ToVector2(), mark.Width * 0.4f, i == _page ? UiTheme.Gold : UiTheme.Dim);
+        }
+        _touch.Add((Tiles(1, 18.5f, 20, 1.5f), () => _page = (_page + 1) % pages));
     }
 
     // The bottle after that one, round the four: touched again, the bottles come one after the other.
@@ -180,35 +242,18 @@ internal sealed class PanelPainter
         return null;
     }
 
-    private void Slot(UiPainter p, Rectangle box, ModImage icon, bool on, Action equip)
+    private void Equips(Rectangle box, Action equip) => _touch.Add((box, () =>
     {
-        p.Fill(box, on ? UiTheme.CaseOn : UiTheme.Row);
-        if (on)
-            p.Frame(box, UiTheme.Gold, Math.Max(2, (int)(3 * p.S)));
-        p.Image(icon, 0, Within(box, box.Width * 0.12f));
-        _touch.Add((box, () =>
-        {
-            // as L and R do it in the game: Link free to act, the item on Y not in use
-            if (!WorldRegistry.Instance.IsPlaying || (Ram.joypad1H_last & 0x40) != 0)
-                return;
-            equip();
-            Ram.sound_effect_2 = 32;
-        }));
-    }
-
-    private static void Gear(UiPainter p, Rectangle r)
-    {
-        var icons = Enum.GetValues<Equipment>().Where(e => e == Equipment.Armor || Bag.Level(e) != 0).Select(e => Bag[e].Icon)
-            .Concat(Bag.Pendants.Where(d => d.Has).Select(d => d.Icon)).Concat(Bag.Crystals.Where(c => c.Has).Select(c => c.Icon)).ToList();
-        p.Fill(r, UiTheme.Value);
-        float each = Math.Min(r.Height, r.Width / (float)icons.Count), x = r.X + (r.Width - each * icons.Count) / 2;
-        for (int i = 0; i < icons.Count; i++)
-            p.Image(icons[i], 0, Within(new Rectangle((int)(x + i * each), r.Y, (int)each, r.Height), 3 * p.S));
-    }
+        // as L and R do it in the game: Link free to act, the item on Y not in use
+        if (!WorldRegistry.Instance.IsPlaying || (Ram.joypad1H_last & 0x40) != 0)
+            return;
+        equip();
+        Ram.sound_effect_2 = 32;
+    }));
 
     // ---------------------------------------------------------------- the map
 
-    private void Map(UiPainter p, Rectangle r)
+    private void Map(UiPainter p, Rectangle r, PanelMapView? view, Texture2D ground)
     {
         p.Fill(r, UiTheme.Value);
         if (PanelMaps.DungeonFloor() is { } plan)
@@ -217,9 +262,17 @@ internal sealed class PanelPainter
             return;
         }
         var (dark, at) = PanelMaps.Link();
+        _touch.Add((r, () => _wholeMap = !_wholeMap));
+        if (view is { } seen)
+        {
+            p.Picture(ground, r);
+            p.Clip(r);
+            Marks(p, dark, at, (x, y) => seen.PointOf(x, y) + r.Location.ToVector2());
+            p.Clip(null);
+            return;
+        }
         if (PanelMaps.World(dark) is not { } world)
             return;
-        _touch.Add((r, () => _wholeMap = !_wholeMap));
         // the world as wide as the page around Link, or the whole of it
         const int kSide = PanelMaps.WorldSide;
         float scale = (_wholeMap ? Math.Min(r.Width, r.Height) : Math.Max(r.Width, r.Height)) / (float)kSide;
@@ -238,24 +291,35 @@ internal sealed class PanelPainter
                     int x = X(s % 8 * 32), y = Y(s / 8 * 32);
                     p.Fill(new Rectangle(x, y, X(s % 8 * 32 + 32) - x, Y(s / 8 * 32 + 32) - y), UiTheme.BarBack);
                 }
-        if (at is var (lx, ly))
-            Head(p, X(lx), Y(ly));
+        Marks(p, dark, at, (x, y) => new Vector2(X(x), Y(y)));
         p.Clip(null);
     }
 
-    private static uint[] s_head;
-    private static int s_headOf = -1;
+    private const double kFrame = 1000 / 60.0;   // (milliseconds: the marks blink at the game's pace)
 
-    // Link's own head where he is.
-    private static void Head(UiPainter p, int x, int y)
+    private readonly Dictionary<(Messaging.PanelMark, bool), Ppu.ExtImage> _marks = new();
+    private uint[] _head;
+    private (int Mail, int Hair) _headOf = (-1, 0);
+
+    // The game's marks and Link's head, each at its place (a place on the world's picture: where it shows).
+    private void Marks(UiPainter p, bool dark, (float X, float Y)? link, Func<float, float, Vector2> place)
     {
-        if (s_headOf != LinkHeads.Mail)
-            (s_headOf, s_head) = (LinkHeads.Mail, LinkHeads.Head(LinkHeads.Shown[0], LinkHeads.Mail, Config.Instance.LinkHairColor));
-        int side = 16 * Math.Max(1, (int)MathF.Round(2 * p.S));
-        float ring = side * 0.62f;
-        p.Disc(new Vector2(x, y), ring, UiTheme.Gold);
-        p.Disc(new Vector2(x, y), ring - Math.Max(2, 3 * p.S), UiTheme.Value);
-        p.Pixels(16, 16, s_head, new Rectangle(x - side / 2, y - side / 2, side, side));
+        int scale = Math.Max(1, (int)MathF.Round(1.6f * p.S));
+        Rectangle Around(Vector2 at, int pixels) => new((int)at.X - pixels * scale / 2, (int)at.Y - pixels * scale / 2, pixels * scale, pixels * scale);
+        foreach (var mark in Messaging.MarksOf(dark, (uint)(Environment.TickCount64 / kFrame)))
+        {
+            var key = (mark with { X = 0, Y = 0 }, dark);
+            if (!_marks.TryGetValue(key, out var picture))
+                _marks[key] = picture = Messaging.MarkPicture(mark, dark);
+            if (picture != null)
+                p.DrawPixels(picture, new Rectangle(0, 0, picture.Width, picture.Height), Around(place(mark.X / 16f, mark.Y / 16f), picture.Width));
+        }
+        if (link is not var (lx, ly))
+            return;
+        var now = (LinkHeads.Mail, Config.Instance.LinkHairColor);
+        if (_headOf != now)
+            (_headOf, _head) = (now, LinkHeads.Head(LinkHeads.Shown[0], now.Mail, now.LinkHairColor));
+        p.Pixels(16, 16, _head, Around(place(lx, ly), 16));
     }
 
     private static void Dungeon(UiPainter p, Rectangle r, PanelMaps.Plan plan)
