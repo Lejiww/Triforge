@@ -34,6 +34,16 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   connected. The player's choices (`EngineSettings.Touch`: when it shows, opacity, size, places, cross under the thumb,
   vibration, fast-forward) are the TOUCH tab of the options, on Android only (`GameSettings.kOnlyOnTouch`; what means
   nothing there is in `kNotOnTouch`). The places are moved in `TouchLayoutScreen`.
+- **Held upright** (`Upright`): the picture along the top, the pad along the foot, the panel between them. `GameActivity`
+  asks the system for the orientation the player chose (`Display.ScreensChosen`); the picture takes its new shape when
+  the window did (`Display.Turned`).
+- **The panel** (`Host/SidePanel`, drawn by `Host/Panel`): the hearts, the counters, the items, the map, drawn into a picture
+  of its own fifteen times a second. It only reads the game, but for an item touched. While it shows, the game's HUD is
+  left out of the picture (`IHostServices.HudAway`), its tilemap put back after each frame.
+- **A second screen** (`SecondDisplay`): a `Presentation` that never takes the keys, holding a surface. The game's thread draws the
+  panel's picture there with the game's own GL context, made current on that surface for the time of one quad. Nothing in Android tells
+  a built-in screen from a television: the device's or the screen's name does (`SecondDisplay.BuiltIn`), to be completed
+  with the consoles to come.
 - **The screens under a finger**: the engine's own (`UiScreen.TouchSized`) are drawn bigger, with no pad, and a Back button
   (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) is drawn the same way when it says
   `MadeForTouch`; else it was made for keys and a pointer: it is drawn between two columns of buttons
@@ -41,7 +51,8 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   game.
 - **A phone on this PC**: `--TF_TOUCH=DENSITY` draws and reads the touch screen as on a phone of that density (a phone of
   2772x1272 at half its size: `1.9375` in a window of 1386x636), `--TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2"` touches it, and
-  `--TF_GLYPHS=xbox` with them is a phone with a controller connected.
+  `--TF_GLYPHS=xbox` with them is a phone with a controller connected. A window higher than wide is a phone held upright.
+  `--TF_SECONDSCREEN=1240x1080` with a `TF_SHOT` run saves what a second screen of that size shows beside each picture.
 - **The launcher's page on a phone**: `ui/phone.js` (its pages) and `ui/phone.css` (`html.android`), put in the page by
   `Assets.Page(phone: true)` and in no other system's. The state, the words and what the buttons do stay `app.js`'s. One
   column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a

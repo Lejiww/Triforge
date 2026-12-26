@@ -107,7 +107,7 @@ On Android only: the buttons drawn over the game. The launcher shows this tab as
 | Buttons on the screen | Auto, Always, Never | Auto | Auto hides the buttons while a controller is connected. With Never, the phone's Back opens the pause menu. |
 | Opacity | 10% to 100% | 40% | How much the buttons hide the game under them. |
 | Button size | 70% to 130% | 100% | How big the buttons are. |
-| Move the buttons | Open | - | Drag the cross and each group of buttons where your thumbs want them. **Reset** puts them all back. In the game only. |
+| Move the buttons | Open | - | Drag the cross and each group of buttons where your thumbs want them, once for landscape and once for portrait. **Reset** puts them all back. In the game only. |
 | Cross under the thumb | Off, On | Off | The cross comes under your thumb wherever it lands on the left of the screen, and follows it. |
 | Vibration | Off, On | Off | A light tap under the finger for each button pressed. |
 | Fast-forward button | Off, On | Off | One more button: a press makes the game run faster, another brings it back to normal. **Turbo speed** (CONTROLS) sets how fast. |
@@ -127,6 +127,14 @@ The options that only mean something on a computer (the window, the keyboard) ar
 | Aspect ratio | Auto, 4x3, 16x9, 16x10, 18x9, 21x9 | 4x3 | Shows more of the world on the sides. Auto matches the shape of the screen or of the chosen resolution. Rooms stay dark past their walls. |
 | Taller screen | Off, On | Off | Shows sixteen more lines at the bottom of the picture. |
 | Wide camera | Off, On | On `*` | With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges. |
+
+On Android, in place of the window's options:
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Screen orientation | Landscape, Auto, Portrait | Landscape | Which way you hold the screen. Auto turns with it. In portrait the game is at the top in its own 4:3 shape, the buttons at the bottom, and between them the hearts, the counters, the items and the map. |
+| Second screen | Auto, Always, Never | Auto | Shows the hearts, the counters, the items and the map on the device's other screen. Auto does it on the consoles with two screens (AYN Thor, Ayaneo Pocket DS). Always does it on any screen connected, a television too: it then shows this instead of a copy of the game. |
+| HUD beside the game | Off, On | On | While the hearts and the counters show on the second screen, or under the game in portrait, they are not drawn over the game too. |
 
 A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 
