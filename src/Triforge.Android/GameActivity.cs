@@ -22,6 +22,7 @@ public sealed class GameActivity : AndroidGameActivity
     public const string Arguments = "args";
 
     private TriforgeEngine _engine;
+    private SecondDisplay _second;
 
     protected override void OnCreate(Bundle bundle)
     {
@@ -46,6 +47,7 @@ public sealed class GameActivity : AndroidGameActivity
             WholeScreen();
             Fingers(view);
             Files();
+            Screens();
             BackPress.Listen(this, Presentation.Input.TouchPad.PressMenu);
             _engine.Run();
         }
@@ -55,6 +57,37 @@ public sealed class GameActivity : AndroidGameActivity
             CrashReport.Write(ex);
             Finish();
         }
+    }
+
+    // The way the player holds the screen, and the other screen of a device that has two: as the options say, at once.
+    private void Screens()
+    {
+        _second = new SecondDisplay(this);
+        void Chosen()
+        {
+            var turn = Engine.Settings.SettingsStore.General.Display.Orientation switch
+            {
+                Engine.Settings.ScreenTurn.Auto => ScreenOrientation.FullUser,
+                Engine.Settings.ScreenTurn.Portrait => ScreenOrientation.UserPortrait,
+                _ => ScreenOrientation.UserLandscape,
+            };
+            if (RequestedOrientation != turn)   // (called at each change of the options)
+                RequestedOrientation = turn;
+            _second.Place();
+        }
+        Host.Display.ScreensChosen = () => RunOnUiThread(Chosen);
+    }
+
+    protected override void OnStart()
+    {
+        base.OnStart();
+        _second?.Front(true);
+    }
+
+    protected override void OnStop()
+    {
+        _second?.Front(false);
+        base.OnStop();
     }
 
     private void WholeScreen()
@@ -247,6 +280,7 @@ public sealed class GameActivity : AndroidGameActivity
 
     protected override void OnDestroy()
     {
+        _second?.Close();
         base.OnDestroy();
         Process.KillProcess(Process.MyPid());
     }

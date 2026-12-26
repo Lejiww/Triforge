@@ -20,6 +20,8 @@ namespace Triforge.Host.DevTools;
 /// its left or right button, turns its wheel by so many steps (+ up);
 /// TF_OPEN=pause / quit / options / hud (its pieces moved) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
+/// TF_SECONDSCREEN=WxH: as on a device with a second screen of that size (with TF_TOUCH too): what it shows is saved beside
+/// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;..." taps it there at those frames;
 /// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>).
 /// </summary>
 public sealed class TestRun
@@ -68,6 +70,7 @@ public sealed class TestRun
     {
         ReadFingers(frame);
         ReadMouse(frame);
+        ReadSecondScreen(frame);
         string shot = Triforge.LaunchArgs.Get("TF_SHOT");
         if (string.IsNullOrEmpty(shot))
             return;
@@ -98,6 +101,30 @@ public sealed class TestRun
             var ft = r[0].Split('-');
             _hold.Add((uint.Parse(ft[0]), uint.Parse(ft[1]), int.Parse(r[1])));
         }
+    }
+
+    private Texture2D _second;   // what a second screen would show
+
+    private void ReadSecondScreen(Func<uint> frame)
+    {
+        var parts = (Triforge.LaunchArgs.Get("TF_SECONDSCREEN") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries);
+        var size = (parts.Length == 0 ? "" : parts[0]).Split('x');
+        if (size.Length != 2 || !int.TryParse(size[0], out int w) || !int.TryParse(size[1], out int h))
+            return;
+        var taps = new Queue<int[]>();
+        foreach (string tap in parts[1..])
+            taps.Enqueue(Array.ConvertAll(tap.Split(':', ','), int.Parse));
+        SecondScreen.Show = (_, _, picture) =>
+        {
+            if (taps.TryPeek(out var next) && frame() >= next[0])
+            {
+                taps.Dequeue();
+                SecondScreen.Touch(next[1] / (float)w, next[2] / (float)h);
+            }
+            _second = picture;
+            return true;
+        };
+        SecondScreen.Size = new Point(w, h);
     }
 
     private readonly List<(uint From, uint To, Vector2 At, Vector2 End)> _touches = new();
@@ -225,6 +252,9 @@ public sealed class TestRun
         uint f = _shotFrames[0];
         _shotFrames.RemoveAt(0);
         SavePicture(gd, Path.Combine(_shotDir, $"shot_{f}.png"));
+        if (_second is { IsDisposed: false })
+            using (var file = File.Create(Path.Combine(_shotDir, $"second_{f}.png")))
+                _second.SaveAsPng(file, _second.Width, _second.Height);
         return _shotFrames.Count == 0;
     }
 

@@ -76,7 +76,8 @@ public static class HudView
         ppu.hudPieces.Clear();
         ppu.hudKept = null;
         ppu.hudAlways = Sample = false;
-        if (!GameHost.PortAdditions || !Editing && !GameHost.Services.HudMoved)
+        bool away = !Editing && GameHost.Services.HudAway;
+        if (!GameHost.PortAdditions || !Editing && !away && !GameHost.Services.HudMoved)
             return;
         bool there = HudIsThere(ppu);
         if (!there && !Editing)
@@ -94,6 +95,16 @@ public static class HudView
 
         if (there)
             LeavePicturesToPieces(ppu);
+        if (away)
+        {
+            for (int at = kMap; at < kMap + Size; at++)
+                if ((ppu.vram[at] & 0x3ff) != 0x7f)
+                {
+                    s_left.Add((at, ppu.vram[at]));
+                    ppu.vram[at] = kBlank;
+                }
+            return;
+        }
         var tiles = there ? ppu.vram.AsSpan(kMap, Size).ToArray() : s_ownTiles ??= Hud.SampleTiles();
         if (!there)
             LoadOwn();
@@ -197,7 +208,11 @@ public static class HudView
         ppu.hudKept = kept;
     }
 
-    private static void Tile(Ppu ppu, Ppu.ExtImage image, int x, int y, ushort tile, bool there)
+    private static void Tile(Ppu ppu, Ppu.ExtImage image, int x, int y, ushort tile, bool there) =>
+        Tile(there ? ppu : null, image, x, y, tile, s_ownGraphics, s_ownColors);
+
+    // With the video memory of `now`, or (null) those graphics and colors.
+    private static void Tile(Ppu now, Ppu.ExtImage image, int x, int y, ushort tile, ushort[] graphics, ushort[] colors)
     {
         int number = tile & 0x3ff, palette = tile >> 10 & 7;
         if (number == 0x7f)
@@ -205,7 +220,7 @@ public static class HudView
         for (int r = 0; r < 8; r++)
         {
             int row = (tile & 0x8000) != 0 ? 7 - r : r;
-            int bits = there ? (int)ppu.Row2bpp(ppu.bgLayer[2].tileAdr + number * 8 + row) : s_ownGraphics[number * 8 + row & s_ownGraphics.Length - 1];
+            int bits = now != null ? (int)now.Row2bpp(now.bgLayer[2].tileAdr + number * 8 + row) : graphics[number * 8 + row & graphics.Length - 1];
             if (bits == 0)
                 continue;
             for (int c = 0; c < 8; c++)
@@ -213,10 +228,54 @@ public static class HudView
                 int b = (tile & 0x4000) != 0 ? c : 7 - c;
                 int v = bits >> b & 1 | (bits >> 8 + b & 1) << 1;
                 if (v != 0)
-                    image.Pixels[(y + r) * image.Width + x + c] = (ushort)((there ? ppu.cgram[palette * 4 + v] : s_ownColors[palette * 4 + v]) | 0x8000);
+                    image.Pixels[(y + r) * image.Width + x + c] = (ushort)((now?.cgram ?? colors)[palette * 4 + v] | 0x8000);
             }
         }
     }
+
+    private static readonly ushort[] s_seenGraphics = new ushort[0x1000], s_seenColors = new ushort[32];
+    private static bool s_seen;
+
+    /// <summary>
+    /// A picture of tiles of the HUD's layer (the panel's item menu), in <paramref name="image"/>: with the graphics
+    /// and the colors the HUD had when it was last on the screen (a map, the title put others in their place), before that the
+    /// game data's.
+    /// </summary>
+    internal static void Paint(Ppu.ExtImage image, ushort[] tiles, int columns, int left, int top)
+    {
+        Array.Clear(image.Pixels);
+        for (int y = 0; y < image.Height / 8; y++)
+            for (int x = 0; x < image.Width / 8; x++)
+                Tile(null, image, x * 8, y * 8, tiles[(top + y) * columns + left + x], s_seen ? s_seenGraphics : s_ownGraphics, s_seen ? s_seenColors : s_ownColors);
+    }
+
+    /// <summary>The HUD's own graphics and colors are in the video memory (the maps put theirs in their place).</summary>
+    internal static bool HasOwnGraphics(Ppu ppu)
+    {
+        const int kMessaging = 0x0e, kDungeonMap = 3, kWorldMap = 7, kFluteMap = 0x0a;
+        return !(main_module_index == kMessaging && submodule_index is (kDungeonMap or kWorldMap or kFluteMap)) && HudIsThere(ppu);
+    }
+
+    /// <summary>What <see cref="Paint"/> draws with, up to date; a number that changes when it does.</summary>
+    internal static int Graphics(Ppu ppu)
+    {
+        int from = ppu.bgLayer[2].tileAdr;
+        if (HasOwnGraphics(ppu) && from + s_seenGraphics.Length <= ppu.vram.Length)
+        {
+            Span<ushort> graphics = ppu.vram.AsSpan(from, s_seenGraphics.Length), colors = ppu.cgram.AsSpan(0, s_seenColors.Length);
+            if (!s_seen || !graphics.SequenceEqual(s_seenGraphics) || !colors.SequenceEqual(s_seenColors))
+            {
+                graphics.CopyTo(s_seenGraphics);
+                colors.CopyTo(s_seenColors);
+                s_seen = true;
+                s_version++;
+            }
+        }
+        if (!s_seen)
+            LoadOwn();
+        return s_version;
+    }
+    private static int s_version;
 
     // The two sheets of the HUD's tiles and its palettes, from the game's data.
     private static void LoadOwn()

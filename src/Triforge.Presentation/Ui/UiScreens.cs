@@ -425,6 +425,19 @@ internal static class UiScreens
         p.End();
     }
 
+    private static readonly List<Texture2D> s_partPool = new();   // (its own: the screens' textures are not thrown away for it)
+
+    /// <summary>Something drawn in the HD look into the picture set as the target (the panel beside the game), measured by that picture.</summary>
+    internal static void PaintPart(SpriteBatch sb, GraphicsDevice gd, Action<UiPainter> draw)
+    {
+        if (!UiTheme.Ready)
+            return;
+        var p = new UiPainter(sb, gd, s_partPool, s_time);
+        p.Begin();
+        try { draw(p); }
+        finally { p.End(); }
+    }
+
     /// <summary>The P key's pause: a dark band across the game's picture with "PAUSE".</summary>
     public static void DrawPaused(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
     {
