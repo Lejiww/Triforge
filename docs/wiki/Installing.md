@@ -120,8 +120,9 @@ Menus are used with a finger: tap a line, drag a page to scroll it.
 **In portrait, or on two screens.** Under **Video**, set **Screen orientation** to **Portrait** (or **Auto**, which turns
 with the phone): the game is at the top, the buttons at the bottom. Between them are the hearts, the magic and the
 counters, and where the screen is long enough two pages. **Items** is the game's own item menu: touch an item to put it
-on Y, touch the bottle to choose among the four. **Map** is the world as the **World map** option has it, or the floor of
-the dungeon you are in; touch the world to see the whole of it. On a console with a
+on Y, touch the bottle to choose among the four. **Map** is the world as the **World map** option has it, or the dungeon Link
+is in: its rooms in their own shapes as he finds them, the others dim once he has the dungeon's map. The golden triangles go up and
+down its floors. On a console with a
 second screen, such as the AYN Thor or the Ayaneo Pocket DS, the same panel fills that screen and the game keeps the
 other to itself. If it does not show there, set **Second screen** to **Always**.
 

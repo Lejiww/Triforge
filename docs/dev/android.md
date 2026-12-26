@@ -40,7 +40,8 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
 - **The panel** (`Host/SidePanel`, drawn by `Host/Panel`): the hearts, the counters, the items, the map, drawn into a picture
   of its own fifteen times a second. It only reads the game, but for an item touched. The items are the menu's own drawing
   code run into the game's buffer, which is put back (`Hud.MenuTiles`); the Real world map and the Parchment are the game's map
-  shader with a view of its own (`ShaderPipeline.PanelMap`), the other two the game's flat picture. While it shows, the game's HUD is
+  shader with a view of its own (`ShaderPipeline.PanelMap`), the other two the game's flat picture. A dungeon's
+  floors are drawn from the tiles of the game's own dungeon map (`Messaging.DungeonFloorTiles`). While it shows, the game's HUD is
   left out of the picture (`IHostServices.HudAway`), its tilemap put back after each frame.
 - **A second screen** (`SecondDisplay`): a `Presentation` that never takes the keys, holding a surface. The game's thread draws the
   panel's picture there with the game's own GL context, made current on that surface for the time of one quad. Nothing in Android tells
