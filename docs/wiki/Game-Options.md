@@ -123,12 +123,12 @@ The options that only mean something on a computer (the window, the keyboard) ar
 | Resolution | Auto, then each display mode of the main screen (640x480 and above) | Auto | Auto uses **Window size** in a window and the desktop resolution in fullscreen. A resolution sizes the window exactly, or switches the screen to it in fullscreen. |
 | Window size | x1, x2, x3, x4, x5, x6 | x3 | Size of the window as a multiple of the Super Nintendo picture. Choosing one sets **Resolution** back to Auto. |
 | Fullscreen | Off, On | Off | Shows the game on the whole screen. |
-
-A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 | Fill screen | Off, On | Off | Scales the picture to fill the window or the screen. Off keeps every pixel the same size, which can leave black borders. |
 | Aspect ratio | Auto, 4x3, 16x9, 16x10, 18x9, 21x9 | 4x3 | Shows more of the world on the sides. Auto matches the shape of the screen or of the chosen resolution. Rooms stay dark past their walls. |
 | Taller screen | Off, On | Off | Shows sixteen more lines at the bottom of the picture. |
 | Wide camera | Off, On | On `*` | With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges. |
+
+A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 
 ### The picture
 
@@ -152,6 +152,8 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
+| Spread the HUD | Off, On | Off | With a wide screen the magic and the item go to the left of the picture, the counters to its middle and the hearts to its right, with the same space between them, instead of staying where the 4:3 picture ends. On a phone they stop beside the touch buttons. |
+| Move the HUD | Open | | Puts each part of the game's display where you want it, over the game: the hearts, the magic, the item, the counters, the keys, the items on L, R and X, and what your mods add, whatever the mod: anything one of them showed in the last two minutes can be moved. With the controller or the keyboard, choose a part, pick it up, move it, put it down; or drag it with the mouse or a finger. **Put back** and **Put all back** undo it. Each profile of the launcher keeps its own places. |
 | Show FPS | Off, Title, Screen | Off | Pictures shown per second. Title puts it in the window title, Screen in the top right corner. |
 | Show UPS | Off, Title, Screen | Off | Game frames run per second. Sixty is the normal Super Nintendo speed. |
 | Show play time | Off, Title, Screen | Off | The time played on the game file. A plus after it: the game file was begun before its time was counted. |
@@ -235,7 +237,7 @@ The keys and buttons themselves are described in [Controls](Controls).
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Change buttons | Open | - | Opens the buttons screen: the key and the controller input of each Super Nintendo button and of the pause menu. See [Controls](Controls#in-the-options). |
+| Change buttons | Open | - | Opens the buttons screen: the key and the controller input of each Super Nintendo button, what opens the pause menu and what saves and quits at once (several inputs held together), and what confirms and goes back in the menus only. See [Controls](Controls#in-the-options). |
 
 ### Speed
 

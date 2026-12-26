@@ -81,7 +81,7 @@ public sealed class TriforgeEngine : Game
 
         _display = new Display(_graphics, Window);
         _runner = new GameRunner(_audio, _autoTest);
-        _input = new InputRouter(OpenPauseMenu, ToggleAutoTest, _runner.StateSlot);
+        _input = new InputRouter(OpenPauseMenu, SaveAndQuit, ToggleAutoTest, _runner.StateSlot);
         if (DevPanelLink.Active)
             _panel = new DevPanelSession(_runner, _input, () => { _exitConfirmed = true; Quit(); }, () => Window.Handle,
                 () => _mods?.WaitingForPlayer == true, () => _mods?.Continue());
@@ -166,7 +166,9 @@ public sealed class TriforgeEngine : Game
         {
             case "pause": OpenPauseMenu(null); break;
             case "quit": OpenPauseMenu("Quit"); break;
+            case "hud": Presentation.Ui.UiScreens.Open(new Presentation.Ui.HudLayoutScreen()); break;
             case "options": Presentation.Ui.UiScreens.Open(new Presentation.Ui.OptionsScreen()); break;
+            case "buttons": Presentation.Ui.UiScreens.Open(new Presentation.Ui.ButtonsScreen()); break;
         }
         _saves.Load();
         _panel?.Started();
@@ -182,6 +184,34 @@ public sealed class TriforgeEngine : Game
         reset: _runner.Reset,
         quit: () => { _exitConfirmed = true; Quit(); }, ask));
 
+    // The inputs that save and quit (L + R + Start + Select): the game saved, then the choice of the game file, the title's
+    // pictures passed at once. False: it cannot be saved at this moment; the last time it is asked instead, as in the pause menu.
+    private bool SaveAndQuit(bool lastTime)
+    {
+        var screens = Api.ModScreens.Instance;
+        // (a mod's screen opened just now: Start, pressed a little before the others, opened its item menu)
+        bool leaves = Presentation.Ui.UiScreens.OnlyMenus || Presentation.Ui.UiScreens.Count == 1 && Presentation.Ui.UiScreens.Top is Api.ModHdScreen { Age: < 1 };
+        if (Engine.Settings.SettingsStore.CurrentFile == 0 || Presentation.Ui.UiScreens.IsOpen && !leaves || screens.IsOpen)
+            return true;   // no game file played, or a screen that waits for something else
+        if (!GameSave.CanSave())
+        {
+            if (lastTime && !Presentation.Ui.UiScreens.IsOpen)
+                OpenPauseMenu("Reset");
+            return lastTime;
+        }
+        Presentation.Ui.UiScreens.CloseAll();
+        lock (_audio.Lock) { GameSave.Save(); }
+        _runner.Reset();
+        const int kFiles = 1, kMost = 3000;
+        int frames = 0;
+        for (long began = Environment.TickCount64; frames < kMost && ZeldaGame.Ram.main_module_index != kFiles && Environment.TickCount64 - began < 4000; frames++)
+            RunGameFrame(frames % 8 < 2 ? JoypadButtons.Start : 0, speed: 1, silent: true);
+        GameLog.Log($"Saved, and back at the game files ({frames} frames)");
+        _input.ScreenOpen();   // (what is still held is not for the game files)
+        _clock.Hold();
+        return true;
+    }
+
     private void ToggleAutoTest()
     {
         _autoTest.Toggle();
@@ -194,6 +224,8 @@ public sealed class TriforgeEngine : Game
             TitleClip.Hide(Window);
         if (_over)
             return;
+        bool scriptedKeys = _testRun.HoldKeys(_runner.FrameCount);
+        Presentation.Input.PlayerKeys.Update();
         Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, needed: _mods.Loading);
         _panel?.Update();
         if (_mods.Loading)
@@ -225,8 +257,11 @@ public sealed class TriforgeEngine : Game
             return;
         }
         if (_testRun.OpenDue(_runner.FrameCount, Presentation.Ui.UiScreens.IsOpen, out string ask))
-            OpenPauseMenu(ask);
-        _input.Update(IsActive);
+        {
+            if (ask == "Hud") Presentation.Ui.UiScreens.Open(new Presentation.Ui.HudLayoutScreen());
+            else OpenPauseMenu(ask);
+        }
+        _input.Update(IsActive || scriptedKeys, _testRun.Active ? _testRun.HeldButtons(_runner.FrameCount) : 0);
         IsMouseVisible = Presentation.Ui.UiScreens.IsOpen;
 
         bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
@@ -261,7 +296,7 @@ public sealed class TriforgeEngine : Game
         bool runs = Api.ModScreens.Instance.RunsGame;
         if (_testRun.Active)
         {
-            buttons |= _testRun.HeldButtons(_runner.FrameCount);
+            buttons |= Presentation.Input.InputBindings.ScriptedInMenus(_testRun.HeldButtons(_runner.FrameCount));
             if (!runs)
                 _runner.CountPausedFrame();
         }
@@ -288,7 +323,7 @@ public sealed class TriforgeEngine : Game
             _runner.CountPausedFrame();
         }
         _scenes?.MakeMissing();   // (the previews' scenes made in the background the first time a menu opens)
-        Presentation.Ui.UiScreens.Update(gameTime.ElapsedGameTime.TotalSeconds, IsActive, scripted);
+        Presentation.Ui.UiScreens.Update(gameTime.ElapsedGameTime.TotalSeconds, IsActive || Presentation.Input.PlayerKeys.Scripted != null, scripted);
         // the inspector's Run: the game goes on under it (no button of the player's); its Step: one frame
         if (Presentation.Ui.UiScreens.RunsGame)
         {
@@ -417,12 +452,15 @@ public sealed class TriforgeEngine : Game
             // an effect's scene the options show, drawn first (the game's picture after it: the HD state is shared)
             if (_scenes != null && Presentation.Ui.UiScreens.IsOpen && _scenes.Draw(GraphicsDevice, Content, _spriteBatch, _runner.RenderFlags))
                 _renderer.Invalidate();
+            if (Presentation.Ui.HudPlaces.TakeRedraw())
+                _renderer.Invalidate();   // (the player moves the HUD's pieces, the game waiting)
             _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
 
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
             var view = GraphicsDevice.Viewport;
             int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
             var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
+            Presentation.Ui.HudPlaces.Shown(picture, w, h);
             // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
             bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
                              || _titleClip != null;

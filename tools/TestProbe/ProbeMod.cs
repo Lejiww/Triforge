@@ -26,6 +26,18 @@ public sealed class ProbeMod : Mod
 
     private int _pendingRoom = -1;
 
+    // the parts the player can move, as the screen that moves them has them (internal to the engine)
+    private static void LogHudPieces(ModContext ctx, int frame)
+    {
+        const System.Reflection.BindingFlags any = System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic;
+        var pieces = typeof(Triforge.Presentation.Ui.UiPainter).Assembly.GetType("Triforge.Presentation.Ui.HudPlaces").GetMethod("Pieces", any);
+        foreach (System.Runtime.CompilerServices.ITuple one in (System.Collections.IEnumerable)pieces.Invoke(null, null))
+        {
+            var type = one[0].GetType();
+            ctx.Log($"hud: {frame} {type.GetField("Id").GetValue(one[0])} \"{((Func<string>)type.GetField("Name").GetValue(one[0]))()}\" {one[1]}");
+        }
+    }
+
     private static void BrokenStep() => throw new InvalidOperationException("the probe failed on purpose (PFAIL)");
 
     // Its part on the server: none - the tests' aids are this game's own.
@@ -194,6 +206,8 @@ public sealed class ProbeMod : Mod
             ProbePictures.Start(ctx);
         if (p == "bus")
             ProbeBus.Start(ctx);
+        if (p == "echo")
+            ProbeKeys.Start_(ctx);
         if (p == "busreverb")
             ProbeReverb.Start(ctx);
         if (p == "rooms")
@@ -1101,6 +1115,92 @@ public sealed class ProbeMod : Mod
                         ctx.Log($"raw text {m} shown");
                     }
             });
+        }
+        // PSTAND=1: at frame 200 of play, a heart piece at Link's left and a small key at his right, shown as another item
+        // (Game.Items.Looks.Standing), on the ground and falling, and a heart piece as the game has it further left.
+        if (Game.Launch.Has("PSTAND"))
+        {
+            int sf = 0;
+            Game.Items.Looks.Standing = (s, r) => s.Sprite is { } lying && lying.X > Game.Link.X - 40 ? ReceiptId.Hookshot : null;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (Game.World.IsPlaying && ++sf == 200)
+                {
+                    Game.Sprites[SpriteId.HeartPiece].Spawn(Game.Link.X - 56, Game.Link.Y + 8);
+                    Game.Sprites[SpriteId.HeartPiece].Spawn(Game.Link.X - 28, Game.Link.Y + 8);
+                    Game.Sprites[SpriteId.SmallKey].Spawn(Game.Link.X + 28, Game.Link.Y + 8);
+                }
+            });
+        }
+        // PHUD=1 (die: Link dies at frame 260 of play): a part of the mod's own on the HUD (Game.Ui.Hud.AddPart), its word drawn in it, a square in HD around the
+        // hearts (PlaceOf), items on L, R and X; where each part of the HUD shows is logged at frame 200 of play.
+        if (Game.Launch.Get("PHUD") != null)
+        {
+            var part = Game.Ui.Hud.AddPart("Probe.Word", "The probe's word", 100, 60, 48, 12);
+            var word = ModImage.Text("PROBE", 0xff20ffff, false);
+            int hf = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                part.Shown = Game.Graphics.IsHudShown;
+                if (part.Shown)
+                    Game.Graphics.DrawHud(word, 0, 100, 60);
+                if (!Game.World.IsPlaying)
+                    return;
+                Triforge.ZeldaGame.Ram.g_ram[0x656] = 2;   // (X; L and R: the two bytes after)
+                (Triforge.ZeldaGame.Ram.g_ram[0x657], Triforge.ZeldaGame.Ram.g_ram[0x658]) = (4, 11);
+                if (++hf == 260 && Game.Launch.Get("PHUD") == "die")
+                    Game.Link.Kill();
+                if (hf == 200)
+                {
+                    foreach (HudPart p in Enum.GetValues<HudPart>())
+                        ctx.Log($"hud: {p} {Game.Ui.Hud.PlaceOf(p)}");
+                    ctx.Log($"hud: the mod's {part.Place}");
+                }
+            });
+            Game.Ui.Hud.Add(p =>
+            {
+                var b = Game.Ui.Hud.PlaceOf(HudPart.Life);
+                var (from, to) = (p.GamePoint(b.X, b.Y), p.GamePoint(b.Right, b.Bottom));
+                p.Frame(new Microsoft.Xna.Framework.Rectangle((int)from.X, (int)from.Y, (int)(to.X - from.X), (int)(to.Y - from.Y)), Microsoft.Xna.Framework.Color.Cyan, 2);
+            });
+        }
+        // PHUDMODS=1: what a mod draws on the HUD without a word about where the player may want it: a counter of three pictures
+        // under the hearts, another from the free space before the hearts into them, a clock near the foot, two drawings in HD (a list at the left that grows, a line over Link's head that
+        // follows him), a black veil. What of them the player can move, and where it shows, is logged at frame 200 of play and at its end.
+        if (Game.Launch.Get("PHUDMODS") != null)
+        {
+            var digits = new[] { "7", "4", "2" }.Select(t => ModImage.Text(t, 0xff20ffff, false)).ToArray();
+            var clock = ModImage.Text("12:34", 0xffffff20, false);
+            int mf = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (Game.World.IsPlaying)
+                    mf++;
+                if (!Game.Graphics.IsHudShown)
+                    return;
+                for (int i = 0; i < 3; i++)
+                    Game.Graphics.DrawHud(digits[i], 0, 200 + i * 8, 44);
+                for (int i = 0; i < 3; i++)
+                    Game.Graphics.DrawHud(digits[i], 0, 146 + i * 10, 24);
+                Game.Graphics.DrawHud(clock, 0, 108, 200);
+                if (mf is 200 or 400)
+                    LogHudPieces(ctx, mf);
+            });
+            Game.Ui.Hud.Add(p =>
+            {
+                float y = p.GamePoint(0, 80).Y;
+                for (int i = 0; i < 1 + mf / 100 % 4; i++, y += 40 * p.S)
+                {
+                    p.Panel(new Microsoft.Xna.Framework.Rectangle((int)(p.GameView.X + 12 * p.S), (int)y, (int)(200 * p.S), (int)(36 * p.S)));
+                    p.Text($"Line {i + 1}", p.GameView.X + 24 * p.S, y + 4 * p.S, Microsoft.Xna.Framework.Color.White);
+                }
+            });
+            Game.Ui.Hud.Add(p =>
+            {
+                if (Game.World.IsPlaying)
+                    p.TextCentered("Link", p.GamePoint(Game.Link.ScreenX + 8, 0).X, p.GamePoint(0, Game.Link.ScreenY - 12).Y, Microsoft.Xna.Framework.Color.Cyan);
+            });
+            Game.Ui.Hud.Add(p => p.Fill(new Microsoft.Xna.Framework.Rectangle(0, 0, p.Width, p.Height), Microsoft.Xna.Framework.Color.Black * 0.15f));
         }
         // PFLOORSHOW=FRAME:FLOOR[,FRAME:FLOOR...]: at that frame of play, the dungeon floor FLOOR (signed) as the floor
         // indicator shows it (dung_cur_floor, hud_floor_changed_timer = 1): the indicator of each version checked.
@@ -4956,6 +5056,36 @@ public sealed class ProbeMod : Mod
                     System.IO.File.WriteAllText(ctx.PathOf($"garea_{a:x2}.txt"), txt.ToString());
                     ctx.Log($"game area {a:x2}: {tw} x {th}");
                 }
+                // PAREATILES=1: every tile either world uses, in each of those areas' graphics (tiles_AA.bin: 256 RGB pixels a
+                // tile, in the order of tiles.txt: its number, then the behavior of its four 8 x 8 parts), to mend the
+                // open world's borders (docs/dev/open-world.md)
+                if (Game.Launch.Get("PAREATILES") == "1")
+                {
+                    var used = new SortedSet<int>();
+                    foreach (var a in pas.Split(',').Select(x => Convert.ToInt32(x, 16)))
+                        foreach (int t in Game.World.Overworld.GameAreaMap((AreaId)a))
+                            used.Add(t);
+                    int to8 = Triforge.ZeldaGame.Assets.kMap16ToMap8_idx, attrs = Triforge.ZeldaGame.Assets.kMap8DataToTileAttr_idx;
+                    System.IO.File.WriteAllLines(ctx.PathOf("tiles.txt"), used.Select(t => t.ToString("x3") + string.Concat(Enumerable.Range(0, 4).Select(q =>
+                    {
+                        int w = Triforge.ZeldaGame.Assets.GetAssetU16(to8, t * 4 + q), b = Triforge.ZeldaGame.Assets.GetAssetU8(attrs, w & 0x1ff);
+                        return " " + (b >= 0x10 && b < 0x1c ? b | w >> 14 : b).ToString("x2");
+                    }))));
+                    foreach (var a in pas.Split(',').Select(x => Convert.ToInt32(x, 16)))
+                    {
+                        var all = new byte[used.Count * 768];
+                        int at = 0;
+                        foreach (int t in used)
+                            foreach (uint c in Game.Graphics.TilePixels((AreaId)a, t, false))
+                            {
+                                all[at++] = (byte)c;
+                                all[at++] = (byte)(c >> 8);
+                                all[at++] = (byte)(c >> 16);
+                            }
+                        System.IO.File.WriteAllBytes(ctx.PathOf($"tiles_{a:x2}.bin"), all);
+                    }
+                    ctx.Log($"{used.Count} tiles written for each area");
+                }
             });
         }
         // PMAP7=1: once the game's world map is open, its mode 7 plane (128 x 128 tiles of 8 x 8, VRAM) drawn in its colors
@@ -5073,6 +5203,25 @@ public sealed class ProbeMod : Mod
                 for (int y = ty0; y < ty0 + tsh; y++)
                     ctx.Log($"tiles {(int?)Game.World.Overworld.CurrentArea:x2} y{y}: " + string.Join(" ", Enumerable.Range(tx0, tsw).Select(x => Game.World.Overworld.GetTile(x, y).ToString("x3")))
                             + "  | game " + string.Join(" ", Enumerable.Range(tx0, tsw).Select(x => game[y, x].ToString("x3"))));
+            });
+        }
+        // POWMAP=1 (the open world): the world's map as it is shown, once Link has been outdoors for 300 frames (owmap_00.bin
+        // or owmap_40.bin: 256 x 256 map16 numbers of 16 bits; with PROBE=area:...)
+        if (Game.Launch.Get("POWMAP") == "1")
+        {
+            int out300 = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying || Game.World.IsIndoors || ++out300 != 300) return;
+                var all = new byte[256 * 256 * 2];
+                int missing = 0;
+                for (int y = 0; y < 256; y++)
+                    for (int x = 0; x < 256; x++)
+                        if (Triforge.ZeldaGame.OpenWorld.TryRead(x * 16, y * 16, out ushort t16))
+                            BitConverter.GetBytes(t16).CopyTo(all, (y * 256 + x) * 2);
+                        else missing++;
+                System.IO.File.WriteAllBytes(ctx.PathOf($"owmap_{Game.Memory.overworld_area_index & 0x40:x2}.bin"), all);
+                ctx.Log($"owmap: written, {missing} tiles missing");
             });
         }
         if (p.StartsWith("area:"))

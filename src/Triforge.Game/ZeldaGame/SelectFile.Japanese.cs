@@ -527,14 +527,7 @@ public static partial class SelectFile
             sound_effect_1 = 0x2c;
             if (selectfile_R16 == 0)
             {
-                int srcSlot = selectfile_R20 >> 1;
-                int dstSlot = selectfile_R18 >> 1;
-                byte[] sram = ZeldaRtl.Env.sram;
-                Array.Copy(sram, srcSlot * 0x500, sram, dstSlot * 0x500, 0x500);   // CopyFile_CopyData
-                Set_selectfile_arr1(dstSlot, 1);
-                ZeldaRtl.ZeldaWriteSram();
-                GameHost.Events.OnFileCopied(srcSlot + 1, dstSlot + 1);   // port: the mods' data of the file goes with it
-                NameLanguages.Copy(srcSlot, dstSlot);
+                CopyFileData(selectfile_R20 >> 1, selectfile_R18 >> 1);   // CopyFile_CopyData
             }
             ReturnToFileSelect();
             selectfile_R16 = 0;

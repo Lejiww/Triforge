@@ -171,6 +171,7 @@ public static partial class ZeldaRtl
             Env.ppu.bgLayer[0].vScroll = (ushort)(fogV + Ram.BG2VOFS_copy2);
         }
 
+        HudView.BeginDrawing(Env.ppu);   // port: the HUD's pieces the player (or a wide picture) has elsewhere
         for (int i = 0; i <= height; i++)
         {
             if (i == (GameCode.Has(CodeDifference.RasterInterruptAt56) ? 56 : 128) && Ram.irq_flag != 0)
@@ -189,6 +190,7 @@ public static partial class ZeldaRtl
             WindowLine(hdmaChans[0], i);
             WindowLine(hdmaChans[1], i);
         }
+        HudView.EndDrawing(Env.ppu);
         if (fog)
         {
             Env.ppu.bgLayer[0].hScroll = fogH;

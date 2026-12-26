@@ -113,7 +113,7 @@ internal static class GameSettings
         ("VIDEO", Input.TouchPad.Exists ? "The screen" : "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
         ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
-        ("VIDEO", "Shown on the screen", new[] { "ShowFps", "ShowUps", "ShowPlayTime" }),
+        ("VIDEO", "Shown on the screen", new[] { "HudAtEdges", "HudLayout", "ShowFps", "ShowUps", "ShowPlayTime" }),
         ("VIDEO", "Menus", new[] { "MenuTextSize" }),
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
@@ -341,6 +341,14 @@ internal static class GameSettings
             "Shows sixteen more lines at the bottom of the picture."),
         Toggle("VIDEO", "WideCamera", "Wide camera", () => G.Effects.WideCamera, v => G.Effects.WideCamera = v,
             "With a wide or taller screen the view stays inside the current area at its edges so no black band shows. Link is then off center near the edges."),
+        Toggle("VIDEO", "HudAtEdges", "Spread the HUD", () => G.Display.HudAtEdges, v => G.Display.HudAtEdges = v,
+            "With a wide screen the magic and the item go to the left of the picture, the counters to its middle and the hearts to its right, with the same space between them, instead of staying where the 4:3 picture ends."),
+        new Setting
+        {
+            Tab = "VIDEO", Key = "HudLayout", Label = "Move the HUD", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+            Run = () => UiScreens.Open(new HudLayoutScreen()),
+            Help = "Put each part of the game's display where you want it: the hearts, the magic, the item, the counters, the keys, and what your mods add. With the controller, the keyboard, the mouse or a finger.",
+        },
         HairColor(),
         Counter("ShowFps", "Show FPS",
             () => G.Display.ShowFps, v => G.Display.ShowFps = v,
@@ -477,8 +485,8 @@ internal static class GameSettings
         Get = () => 0, Set = v => { },
         Run = () => UiScreens.Open(new ButtonsScreen()),
         Help = Input.TouchPad.Exists
-            ? "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, and which opens the pause menu. The buttons on the screen have their own tab, Touch."
-            : "The keyboard key and the controller button of each Super Nintendo button, and the inputs that open the pause menu. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
+            ? "The buttons of a controller or a keyboard connected to this device: which one does each Super Nintendo button, which open the pause menu, which save and quit at once, and which confirm in the menus. The buttons on the screen have their own tab, Touch."
+            : "The keyboard key and the controller button of each Super Nintendo button. Also what opens the pause menu and what saves and quits at once (several held together), and what confirms and goes back in the menus only. Every connected controller uses the same buttons. In the menus the arrows, Enter, Escape, Q and E always work too.",
     };
 
     // The lines that only work with another one (or a choice of another): their parent's key, or a test of their own.
@@ -507,6 +515,10 @@ internal static class GameSettings
             case "MapNames":
                 s.Applies = () => G.Effects.WorldMap is WorldMapStyle.RealWorld or WorldMapStyle.Parchment;
                 s.Needs = () => EngineTexts.OptionsNeedsMap.Text;
+                break;
+            case "HudAtEdges":
+                s.Applies = () => !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
+                s.Needs = () => EngineTexts.OptionsNeedsWideOnly.Text;
                 break;
             case "WideCamera":
                 s.Applies = () => G.Display.TallerScreen || !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);

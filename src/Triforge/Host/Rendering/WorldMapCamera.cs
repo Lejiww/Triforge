@@ -44,6 +44,9 @@ public static class WorldMapCamera
     private static bool Shown => WorldMapArt.Texture != null && Ram.main_module_index == 0x0e && Ram.submodule_index == 7
                                  && Ram.overworld_map_state is >= 3 and <= 5;
 
+    /// <summary>The button that opens and closes the map (a <see cref="JoypadButtons"/> bit): X, Select while X holds an item.</summary>
+    public static int MapButton => Messaging.ItemHoldsX ? JoypadButtons.Select : JoypadButtons.X;
+
     // The game's map shows the whole world (its zoom out): X closes it there.
     private static bool WholeWorld => (Ram.overworld_map_flags & 0x7f) == 0;
 
@@ -52,7 +55,7 @@ public static class WorldMapCamera
     /// <summary>The game's buttons this frame (each frame batch, before the game runs): the camera takes its own.</summary>
     public static int Filter(int buttons)
     {
-        int pressed = buttons & ~s_prevButtons;
+        int pressed = buttons & ~s_prevButtons, map = MapButton;
         s_prevButtons = buttons;
         if (!Shown)
         {
@@ -65,13 +68,13 @@ public static class WorldMapCamera
         // as soon as it takes the player's buttons
         int asked = 0;
         if (WorldMapZoom.Opening && !s_wholeAsked && !WholeWorld && Ram.overworld_map_state == 5 && Ram.g_ram[0xB2] == 0
-            && (buttons & JoypadButtons.X) == 0)
+            && (buttons & map) == 0)
         {
             s_wholeAsked = true;
-            asked = JoypadButtons.X;
+            asked = map;
         }
         s_held = buttons;
-        if ((pressed & JoypadButtons.X) != 0 && Active)
+        if ((pressed & map) != 0 && Active)
         {
             // the game's map close on Link: X passes (the game shows the whole world); on the whole world, an X that
             // brings the view back is all it does
@@ -85,9 +88,9 @@ public static class WorldMapCamera
             s_zoomTo = 1f;
             s_panTo = Vector2.Zero;
         }
-        if ((buttons & JoypadButtons.X) == 0)
+        if ((buttons & map) == 0)
             s_xEaten = false;
-        int taken = JoypadButtons.L | JoypadButtons.R | JoypadButtons.Directions | (s_xEaten ? JoypadButtons.X : 0);
+        int taken = JoypadButtons.L | JoypadButtons.R | JoypadButtons.Directions | (s_xEaten ? map : 0);
         return buttons & ~taken | asked;
     }
 

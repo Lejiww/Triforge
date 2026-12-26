@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Triforge.Modding;
+using Triforge.Presentation.Ui;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Api;
@@ -31,10 +32,28 @@ public sealed partial class HudDrawings
 
     private HudDrawings() { }
 
-    /// <summary>Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it.</summary>
-    public void Add(System.Action<Presentation.Ui.UiPainter> draw) => Presentation.Ui.UiScreens.AddHud(draw ?? throw new System.ArgumentNullException(nameof(draw)));
+    /// <summary>
+    /// Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it. The player can move it (the
+    /// options' Move the HUD), under the mod's name: all it draws then shows there, by itself. With a name of its own:
+    /// <see cref="Add(string, string, Action{UiPainter})"/>; never moved: <see cref="AddFixed"/>.
+    /// </summary>
+    public void Add(Action<UiPainter> draw) => UiScreens.AddHud(draw ?? throw new ArgumentNullException(nameof(draw)));
 
-    /// <summary>Where a part of the game's HUD is, in its 8-pixel tiles (32 a row, 5 rows; the magic meter a sixth).</summary>
+    /// <summary>
+    /// The same under a name of its own among the parts the player moves: a drawing for each thing to be moved apart.
+    /// </summary>
+    /// <param name="id">Its name in the player's settings, never another one after: letters, digits, dots ("MyMod.Compass").</param>
+    /// <param name="name">Its name as the player reads it.</param>
+    /// <param name="draw">What draws it; it draws at the usual place, moved by the player or not (<see cref="UiPainter.Moved"/>).</param>
+    public ModHudPart Add(string id, string name, Action<UiPainter> draw) => new(id, name, draw ?? throw new ArgumentNullException(nameof(draw)));
+
+    /// <summary>The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle.</summary>
+    public void AddFixed(Action<UiPainter> draw) => UiScreens.AddHud(draw ?? throw new ArgumentNullException(nameof(draw)), isFixed: true);
+
+    /// <summary>
+    /// Where the game has a part of its HUD, in its 8-pixel tiles (32 a row, 5 rows; the magic meter a sixth). Where it shows
+    /// now, moved by the player or not: <see cref="PlaceOf"/>.
+    /// </summary>
     public static (int X, int Y, int Width, int Height) PartArea(HudPart part) => part switch
     {
         HudPart.MagicMeter => (2, 0, 3, 6),

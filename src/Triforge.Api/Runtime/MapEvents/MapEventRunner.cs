@@ -58,15 +58,20 @@ internal sealed class MapEventRunner
     }
 
     // the timer counted while Link plays, and drawn; the number asked drawn
+    private ModHudPart _timerPart;   // (the player can move it)
     private void TimerAndNumberFrame()
     {
+        if (_timerPart != null) _timerPart.Shown = false;
         if (_timer > 0 && Game.World.IsPlaying && (Game.Memory.main_module_index is 7 or 9) && Game.Memory.submodule_index == 0) _timer--;
         var g = Game.Graphics;
         if (_timer >= 0 && g.IsHudShown)
         {
             int s = TimerSeconds;
             if (s != _timerShown || _timerImage == null) { _timerShown = s; _timerImage = ModImage.Text($"{s / 60}:{s % 60:D2}"); }
-            g.DrawHud(_timerImage, 0, (256 - _timerImage.FrameWidth) / 2, 40);
+            int x = (256 - _timerImage.FrameWidth) / 2;
+            _timerPart ??= Game.Ui.Hud.AddPart("Timer", "Timer", x, 40, 0, 0);
+            (_timerPart.Area, _timerPart.Shown) = (new Box(x, 40, _timerImage.FrameWidth, _timerImage.FrameHeight), true);
+            g.DrawHud(_timerImage, 0, x, 40);
         }
         if (_number is { Done: false } nb)
         {

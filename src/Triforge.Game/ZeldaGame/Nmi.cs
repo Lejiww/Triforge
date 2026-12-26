@@ -280,6 +280,8 @@ public static partial class Nmi
             }
             else
                 CopyToVram(Ram.word_7E0219, Ram.kRam_HudTileIndicesBuffer, 165 * 2);
+            if (Ram.word_7E0219 == 0x6040)
+                HudView.Sent(Env.vram.AsSpan(0x6040, HudView.Size));   // port: what the HUD's pieces are drawn from
         }
 
         // C: if (flag_update_cgram_in_nmi) { memcpy(g_zenv.ppu->cgram, main_palette_buffer, 0x200) }

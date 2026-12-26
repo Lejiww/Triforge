@@ -127,7 +127,7 @@ namespace Triforge.Snes
         public ushort[] pastVram;
         public int pastVramFrom;
 
-        private uint Row2bpp(int adr) =>
+        internal uint Row2bpp(int adr) =>
             pastVram != null && (uint)(adr - 0x8000 - pastVramFrom) < (uint)pastVram.Length ? pastVram[adr - 0x8000 - pastVramFrom] : vram[adr & 0x7fff];
 
         public Ppu()
@@ -341,16 +341,19 @@ namespace Triforge.Snes
             return win;
         }
 
-        private PpuWindows PpuWindowsCalc(int layer)
+        private PpuWindows PpuWindowsCalc(int layer) => PpuWindowsCalc(layer, layer != 2);
+
+        // wide: over the whole picture, as the world's layers; else the console's 256 pixels (BG3)
+        private PpuWindows PpuWindowsCalc(int layer, bool wide)
         {
             PpuWindows win = new PpuWindows(0);
             uint winflags = GetWindowFlags(layer);
-            int wsx = layer != 2 ? viewShiftX : 0;   // wide camera: windows move with the world layers
+            int wsx = wide ? viewShiftX : 0;   // wide camera: windows move with the world layers
             int window1left = this.window1left - wsx, window1right = this.window1right - wsx;
             int window2left = this.window2left - wsx, window2right = this.window2right - wsx;
             int nr = 1;
-            int window_right = 256 + (layer != 2 ? extraRightCur : 0);
-            win.edges[0] = (short)(-(layer != 2 ? extraLeftCur : 0));
+            int window_right = 256 + (wide ? extraRightCur : 0);
+            win.edges[0] = (short)(-(wide ? extraLeftCur : 0));
             win.edges[1] = (short)window_right;
 
             bool w1_ena = (winflags & kWindow1Enabled) != 0 && window1left <= window1right;
@@ -1138,6 +1141,10 @@ namespace Triforge.Snes
             public const int LowFirst = 0x4400, LowWords = 0x0c00;
             public ushort[] Colors = new ushort[256];               // BGR555
             public bool[] Kept = new bool[256];                     // colors the area's palettes do not load: the game's own (CGRAM) on the ground
+            /// <summary>Its background tiles that Link's area has too: only they take that area's colors near its border
+            /// (<see cref="extBankBlend"/>). The palette of another picture holds other things' colors there: a hedge
+            /// would turn as blue as the river.</summary>
+            public bool[] Shared = new bool[BgWords / 16];
             public ushort[][] ObjRows = new ushort[8][];             // the sprite palettes as true colors (| 0x8000)
             public void MakeRows()
             {
@@ -1230,6 +1237,8 @@ namespace Triforge.Snes
             {
                 int vi = (map.tileAdr + (tile & 0x3ff) * 16 + ((tile & 0x8000) != 0 ? 7 - row : row)) & 0x7fff;
                 int bi = vi - AreaBank.BgFirst;
+                if (bank != null && (uint)bi < AreaBank.BgWords && !bank.Shared[bi >> 4])
+                    blend = 0;
                 uint bits = bank != null && (uint)bi < AreaBank.BgWords - 8
                     ? (uint)(bank.BgChars[bi] | (bank.BgChars[bi + 8] << 16))
                     : (uint)(vram[vi] | (vram[(vi + 8) & 0x7fff] << 16));
@@ -1254,6 +1263,8 @@ namespace Triforge.Snes
             int ta = (tile & 0x8000) != 0 ? tileadr1 : tileadr0;
             int vi = (ta + (int)(tile & 0x3ff) * 16) & 0x7fff;
             int bi = vi - AreaBank.BgFirst;
+            if ((uint)bi < AreaBank.BgWords && !bank.Shared[bi >> 4])
+                blend = 0;
             uint bits = (uint)bi < AreaBank.BgWords - 8
                 ? (uint)(bank.BgChars[bi] | (bank.BgChars[bi + 8] << 16))
                 : (uint)(vram[vi] | (vram[(vi + 8) & 0x7fff] << 16));
@@ -2039,7 +2050,7 @@ namespace Triforge.Snes
                             lx -= lx % mosaicSize;
                             ly -= (ly - 1) % mosaicSize;
                         }
-                        if (curLayer == 2 && curPriority != 0 && hudObjs.Count != 0 && HudPixel(lx, ly, out int hc))
+                        if (curLayer == 2 && curPriority != 0 && HudPictures.Count != 0 && HudPixel(lx, ly, out int hc))
                         {
                             // port: a mods' HUD picture's pixel, a high priority BG3 pixel like the game's HUD tiles
                             layer = 2;
@@ -2488,7 +2499,9 @@ namespace Triforge.Snes
             public bool Top;                       // above everything, the HUD and text included (mods' menus)
             public bool Screen;                    // X, Y fixed on the screen (the HUD): the view shift is taken when drawn
             public bool Front;                     // in front of the game's own sprites where both overlap
+            public bool Shadow;                    // the game's own shadow of a sprite, drawn as a picture (the HD shadows add none there)
             public int[] FrontRects;               // in front of them only in these rectangles (x0, y0, x1, y1 each, as X, Y)
+            public string Of;                      // on the HUD: what it is a part of there (IHostServices.HudPictureShift); null: nothing told
         }
 
         /// <summary>Front to back. Filled by the mod layer during a game frame, emptied before the next one.</summary>
@@ -2500,6 +2513,80 @@ namespace Triforge.Snes
         /// exactly as on the game's HUD (a warp's mosaic, the spotlight, a transition...).
         /// </summary>
         public readonly System.Collections.Generic.List<ExtObj> hudObjs = new();
+
+        /// <summary>
+        /// The HUD's pieces shown elsewhere than the game puts them (ZeldaGame/HudView), front to back, X and Y as in
+        /// <see cref="hudObjs"/>: drawn over the finished lines, on the whole picture (its wide sides, black or not), with
+        /// BG3's scroll, mosaic and windows and the picture's brightness. Empty: nothing of it runs.
+        /// </summary>
+        public readonly System.Collections.Generic.List<ExtObj> hudPieces = new();
+        /// <summary>The mods' HUD pictures that stay where they are (the others are on a piece moved): null, all of <see cref="hudObjs"/>.</summary>
+        public System.Collections.Generic.List<ExtObj> hudKept;
+        /// <summary>The pieces show whatever the layers, the windows and the brightness are (the player moves them).</summary>
+        public bool hudAlways;
+        private System.Collections.Generic.List<ExtObj> HudPictures => hudKept ?? hudObjs;
+
+        private void DrawHudPieces(int line)
+        {
+            if (forcedBlank && !hudAlways || !hudAlways && !IsScreenEnabled(0, 2))
+                return;
+            int scale = GetCurrentRenderScale(renderFlags);
+            if (scale != 1 && !hudAlways)
+                return;
+            BgLayer bg = bgLayer[2];
+            int hs = hudAlways ? 0 : bg.hScroll & 0x3ff, vs = hudAlways ? 0 : bg.vScroll & 0x3ff;
+            if (hs >= 0x200) hs -= 0x400;
+            if (vs >= 0x200) vs -= 0x400;
+            if (vs <= -224)
+                return;   // the item menu is all the way down: the HUD is past the picture's foot
+            bool mos = !hudAlways && IsMosaicEnabled(2);
+            int m = Math.Max(1, (int)mosaicSize);
+            int hy = (mos ? mosaicModulo[line] : line) - 1 + vs;
+            int from = -extraLeftRight, to = 256 + extraLeftRight;
+            PpuWindows win = hudAlways || !IsScreenWindowed(0, 2) ? PpuWindowsClear(0) : PpuWindowsCalc(2, true);
+            // (a black side beside the room is as the picture's edge next to it)
+            win.edges[0] = (short)from;
+            win.edges[win.nr] = (short)to;
+            int start = (line - 1) * (int)renderPitch * scale;
+            if (start < 0)
+                return;
+            var span = CollectionsMarshal.AsSpan(hudPieces);
+            for (int n = span.Length - 1; n >= 0; n--)   // (the front one last)
+            {
+                ref var o = ref span[n];
+                int row = hy - o.Y;
+                if ((uint)row >= (uint)o.Height || o.Image == null)
+                    continue;
+                int src = (o.SrcY + (o.VFlip ? o.Height - 1 - row : row)) * o.Image.Width + o.SrcX;
+                for (int windex = 0; windex < win.nr; windex++)
+                {
+                    if ((win.bits & (1 << windex)) != 0)
+                        continue;
+                    int left = Math.Max(win.edges[windex], o.X - hs - (mos ? m : 0)), right = Math.Min(win.edges[windex + 1], o.X - hs + o.Width + (mos ? m : 0));
+                    for (int x = left; x < right; x++)
+                    {
+                        int c = (mos ? x - (((x % m) + m) % m) : x) + hs - o.X;
+                        if ((uint)c >= (uint)o.Width)
+                            continue;
+                        ushort px = o.Image.Pixels[src + (o.HFlip ? o.Width - 1 - c : c)];
+                        if ((px & 0x8000) == 0)
+                            continue;
+                        uint color = hudAlways ? Bright(px) : Rgb((ushort)(px & 0x7fff));
+                        if (enhCapture && line <= 240)
+                        {
+                            ref uint info = ref enhInfo[(line - 1) * kPpuXPixels + x + kPpuExtraLeftRight];
+                            info = info & ~0xfu | 2;   // the HUD's layer: the HD effects leave it as it is
+                        }
+                        int dst = start + (x - from) * 4 * scale;
+                        for (int sy = 0; sy < scale; sy++)
+                            for (int sx = 0; sx < scale; sx++)
+                                if (dst + sy * (int)renderPitch + sx * 4 + 4 <= renderBuffer.Length)
+                                    WriteUint32(renderBuffer, dst + sy * (int)renderPitch + sx * 4, color);
+                    }
+                }
+            }
+        }
+
         private readonly ushort[][] hudColor = { new ushort[kPpuXPixels], new ushort[kPpuXPixels] };
         private readonly bool[] hudLine = new bool[2];
 
@@ -2511,7 +2598,7 @@ namespace Triforge.Snes
             if (hs >= 0x200) hs -= 0x400;
             if (vs >= 0x200) vs -= 0x400;
             int hx = x + hs, hy = y - 1 + vs;
-            foreach (ref var o in CollectionsMarshal.AsSpan(hudObjs))
+            foreach (ref var o in CollectionsMarshal.AsSpan(HudPictures))
             {
                 int row = hy - o.Y, c = hx - o.X;
                 if ((uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
@@ -2529,7 +2616,7 @@ namespace Triforge.Snes
         private void DrawHudObjs(int y, int subIdx, ushort zhi)
         {
             hudLine[subIdx] = false;
-            if (hudObjs.Count == 0 || !IsScreenEnabled(subIdx, 2))
+            if (HudPictures.Count == 0 || !IsScreenEnabled(subIdx, 2))
                 return;
             PpuWindows win = GetWindows(subIdx, 2);
             BgLayer bg = bgLayer[2];
@@ -2539,7 +2626,7 @@ namespace Triforge.Snes
             bool mos = IsMosaicEnabled(2);
             int m = Math.Max(1, (int)mosaicSize);
             int hy = (mos ? mosaicModulo[y] : y) - 1 + vs;   // the HUD row this line shows (like the layer's yy)
-            var span = CollectionsMarshal.AsSpan(hudObjs);
+            var span = CollectionsMarshal.AsSpan(HudPictures);
             ushort[] dstz = bgBuffers[subIdx];
             ushort[] col = hudColor[subIdx];
             ushort z = (ushort)(zhi + 0x80);
@@ -2639,6 +2726,13 @@ namespace Triforge.Snes
         private uint Rgb(ushort c) =>
             (uint)(brightnessMult[c & 0x1f] << 16 | brightnessMult[(c >> 5) & 0x1f] << 8 | brightnessMult[(c >> 10) & 0x1f]);
 
+        // The same at the screen's full brightness, whatever it is now.
+        private static uint Bright(ushort c)
+        {
+            static uint Eight(int v) => (uint)(v << 3 | v >> 2);
+            return Eight(c & 0x1f) << 16 | Eight(c >> 5 & 0x1f) << 8 | Eight(c >> 10 & 0x1f);
+        }
+
         private static bool InRects(int[] r, int x, int y)
         {
             if (r == null)
@@ -2721,6 +2815,8 @@ namespace Triforge.Snes
                     int clrLen = 4 * (256 + extraLeftRight * 2);
                     if (clrOfs >= 0 && clrOfs + clrLen <= renderBuffer.Length)
                         Array.Clear(renderBuffer, clrOfs, clrLen);
+                    if (hudPieces.Count != 0)
+                        DrawHudPieces(line);   // (under a picture shorter than the screen: Link's death on a taller one)
                     return;
                 }
 
@@ -2746,6 +2842,8 @@ namespace Triforge.Snes
                             Array.Clear(renderBuffer, clr2Ofs, clr1Len);
                     }
                 }
+                if (hudPieces.Count != 0)
+                    DrawHudPieces(line);
                 if (extTopLine)
                     DrawExtTop(line);
             }

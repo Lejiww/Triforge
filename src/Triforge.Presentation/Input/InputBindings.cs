@@ -152,15 +152,65 @@ internal static class InputBindings
     public static readonly InputBinding[] Keyboard = (InputBinding[])DefaultKeyboard.Clone();
     public static readonly InputBinding[] Controller = (InputBinding[])DefaultController.Clone();
 
-    // ---- The pause menu's own inputs (not a SNES button): one or two held together (a combination) on the keyboard
+    // ---- The pause menu's own inputs (not a SNES button): one, or several held together (a combination) on the keyboard
     // and on a controller. Escape always opens it too. settings.json: controls.keyboardMenu / gamepadMenu "A & B".
-    public static readonly InputBinding[] DefaultMenuKeyboard = { InputBinding.Key(Keys.Escape), InputBinding.None };
-    public static readonly InputBinding[] DefaultMenuController = { InputBinding.Pad(PadInput.RightStick), InputBinding.None };
+    /// <summary>The most inputs a combination holds.</summary>
+    public const int Together = 4;
+    public static readonly InputBinding[] DefaultMenuKeyboard = { InputBinding.Key(Keys.Escape), default, default, default };
+    public static readonly InputBinding[] DefaultMenuController = { InputBinding.Pad(PadInput.RightStick), default, default, default };
     public static readonly InputBinding[] MenuKeyboard = (InputBinding[])DefaultMenuKeyboard.Clone();
     public static readonly InputBinding[] MenuController = (InputBinding[])DefaultMenuController.Clone();
 
-    /// <summary>The pause menu's inputs held now: all of the keyboard's (one or two), or all of a controller's.</summary>
-    public static bool MenuHeld(KeyboardState kb) => AllHeld(MenuKeyboard, kb) || AllHeld(MenuController, kb) || TouchPad.MenuHeld;
+    /// <summary>The pause menu's inputs held now: all of the keyboard's, or all of a controller's.</summary>
+    public static bool MenuHeld(KeyboardState kb) => AllHeld(MenuKeyboard, kb) || AllHeld(MenuController, kb) || TouchPad.MenuHeld
+        || AllHeld(s_shoulders, kb) && MenuIsShoulders;
+
+    /// <summary>The pause menu's inputs on one side as they work now (see <see cref="MenuIsShoulders"/>).</summary>
+    public static InputBinding[] MenuInputs(bool keyboard) => keyboard ? MenuKeyboard : MenuIsShoulders ? s_shoulders : MenuController;
+
+    // A controller with no right stick to click, as the Super Nintendo's: L and R together open the pause menu, until the
+    // player chooses something else.
+    private static bool MenuIsShoulders => MenuController.AsSpan().SequenceEqual(DefaultMenuController) && InputDevice.NoRightStick;
+    private static InputBinding[] s_shoulders = { Controller[(int)SnesButton.L], Controller[(int)SnesButton.R] };
+
+    // ---- Saving and going back to the game files at once: several inputs held together, the SNES's L, R, Start and
+    // Select until the player chooses others. settings.json: controls.keyboardSaveQuit / gamepadSaveQuit.
+    private static InputBinding[] s_quitKeyboard, s_quitController;   // null: the SNES buttons, empty: nothing
+    private static readonly SnesButton[] s_quitButtons = { SnesButton.L, SnesButton.R, SnesButton.Start, SnesButton.Select };
+
+    /// <summary>The inputs that save and go back to the game files on one side, held together; empty: none.</summary>
+    public static InputBinding[] QuitInputs(bool keyboard)
+    {
+        if ((keyboard ? s_quitKeyboard : s_quitController) is { } chosen)
+            return chosen;
+        var side = keyboard ? Keyboard : Controller;
+        var r = Array.ConvertAll(s_quitButtons, b => side[(int)b]);
+        return Array.Exists(r, b => b.IsNone) ? Array.Empty<InputBinding>() : r;
+    }
+
+    /// <summary>The inputs that save and go back to the game files are held now, all of them.</summary>
+    public static bool QuitHeld(KeyboardState kb) => AllHeld(QuitInputs(true), kb) || AllHeld(QuitInputs(false), kb);
+
+    /// <summary>The game's buttons (joypad bits) among those inputs: Start and Select are not for the game while the others are held.</summary>
+    public static int QuitBits
+    {
+        get
+        {
+            int bits = 0;
+            foreach (bool keyboard in new[] { true, false })
+                foreach (var b in QuitInputs(keyboard))
+                    if (Array.IndexOf(keyboard ? Keyboard : Controller, b) is >= 0 and var i)
+                        bits |= 1 << Bit[i];
+            return bits;
+        }
+    }
+
+    /// <summary>Sets the inputs that save and go back to the game files on one side (empty: none) and saves.</summary>
+    public static void SetQuit(bool keyboard, InputBinding[] inputs)
+    {
+        if (keyboard) s_quitKeyboard = inputs; else s_quitController = inputs;
+        Save();
+    }
 
     private static bool AllHeld(InputBinding[] combo, KeyboardState kb)
     {
@@ -169,11 +219,79 @@ internal static class InputBindings
         {
             if (b.IsNone)
                 continue;
-            if (!IsBindingHeld(b, kb))
+            if (!IsBindingHeld(b, kb) && !IsScripted(b))
                 return false;
             any = true;
         }
         return any;
+    }
+
+    /// <summary>The game's buttons a test script holds now (TF_HOLD), as a controller's own.</summary>
+    internal static int Scripted { get; set; }
+
+    private static bool IsScripted(InputBinding b) =>
+        Scripted != 0 && Array.IndexOf(Controller, b) is >= 0 and var i && (Scripted & 1 << Bit[i]) != 0;
+
+    // ---- The buttons in the menus: the game's, with the player's own to confirm and to go back when they want others
+    // there (the one that had that input gets the other's place). settings.json: controls.keyboardInMenus / gamepadInMenus.
+    private static readonly InputBinding[] s_chosenKeyboard = new InputBinding[2], s_chosenController = new InputBinding[2];   // confirm, back; none: the game's A, B
+    private static InputBinding[] s_menusKeyboard = DefaultKeyboard, s_menusController = DefaultController;
+
+    /// <summary>One side's inputs as the menus read them, in the SNES buttons' order (A confirms, B goes back).</summary>
+    public static InputBinding[] InMenus(bool keyboard) => keyboard ? s_menusKeyboard : s_menusController;
+
+    /// <summary>Sets what confirms (or goes back) in the menus on one side; none: as in the game. The other takes its old input when it had this one. Saves.</summary>
+    public static void SetInMenus(bool keyboard, bool confirm, InputBinding input)
+    {
+        var chosen = keyboard ? s_chosenKeyboard : s_chosenController;
+        var now = InMenus(keyboard);
+        int mine = confirm ? 0 : 1, other = 1 - mine;
+        var (had, others) = (now[(int)(confirm ? SnesButton.A : SnesButton.B)], now[(int)(confirm ? SnesButton.B : SnesButton.A)]);
+        chosen[mine] = input;
+        if (input.IsNone)
+            chosen[other] = InputBinding.None;   // (the two go back together: one alone would leave both on the same input)
+        else if (others == input)
+            chosen[other] = had;
+        Save();
+    }
+
+    private static InputBinding[] MadeForMenus(InputBinding[] side, InputBinding[] chosen)
+    {
+        var r = (InputBinding[])side.Clone();
+        foreach (var (button, input) in new[] { (SnesButton.A, chosen[0]), (SnesButton.B, chosen[1]) })
+        {
+            if (input.IsNone)
+                continue;
+            int had = Array.IndexOf(r, input);
+            if (had >= 0)
+                r[had] = r[(int)button];
+            r[(int)button] = input;
+        }
+        return r;
+    }
+
+    /// <summary>The game's buttons held by a test script, as the menus read them.</summary>
+    internal static int ScriptedInMenus(int bits)
+    {
+        if (bits == 0 || s_chosenController[0].IsNone && s_chosenController[1].IsNone)
+            return bits;
+        int r = 0;
+        for (int i = 0; i < Count; i++)
+            if ((bits & 1 << Bit[i]) != 0)
+                r |= 1 << Bit[!Controller[i].IsNone && Array.IndexOf(s_menusController, Controller[i]) is >= 0 and var at ? at : i];
+        return r;
+    }
+
+    /// <summary>Counts the changes of the bindings: an input held through one is not a new press of what it does now.</summary>
+    internal static int Changes { get; private set; }
+
+    // What follows from the bindings, after any change of them.
+    private static void Follow()
+    {
+        Changes++;
+        s_shoulders = new[] { Controller[(int)SnesButton.L], Controller[(int)SnesButton.R] };
+        s_menusKeyboard = MadeForMenus(Keyboard, s_chosenKeyboard);
+        s_menusController = MadeForMenus(Controller, s_chosenController);
     }
 
     /// <summary>The input a test run holds now (TF_PRESS), none otherwise.</summary>
@@ -213,21 +331,31 @@ internal static class InputBindings
         }
     }
 
-    /// <summary>Sets the pause menu's keyboard or controller inputs (one, or two held together) and saves.</summary>
-    public static void SetMenu(bool keyboard, InputBinding first, InputBinding second)
+    /// <summary>Sets the pause menu's keyboard or controller inputs (one, or several held together; none: nothing) and saves.</summary>
+    public static void SetMenu(bool keyboard, params InputBinding[] inputs)
     {
         var side = keyboard ? MenuKeyboard : MenuController;
-        side[0] = first;
-        side[1] = second == first ? InputBinding.None : second;
+        var kept = inputs.Where(b => !b.IsNone).Distinct().ToArray();
+        for (int i = 0; i < Together; i++)
+            side[i] = i < kept.Length ? kept[i] : InputBinding.None;
         Save();
     }
 
     /// <summary>Puts the pause menu's inputs back to Escape and the right stick's click, and saves.</summary>
     public static void ResetMenu()
     {
-        Array.Copy(DefaultMenuKeyboard, MenuKeyboard, 2);
-        Array.Copy(DefaultMenuController, MenuController, 2);
+        Array.Copy(DefaultMenuKeyboard, MenuKeyboard, Together);
+        Array.Copy(DefaultMenuController, MenuController, Together);
         Save();
+    }
+
+    /// <summary>Puts everything that is not a SNES button back as it came: the pause menu, saving and quitting, the menus' two buttons; saves.</summary>
+    public static void ResetOthers()
+    {
+        s_quitKeyboard = s_quitController = null;
+        Array.Clear(s_chosenKeyboard);
+        Array.Clear(s_chosenController);
+        ResetMenu();
     }
 
     /// <summary>Stick and trigger travel that counts as pressed (from [gamepad] Deadzone).</summary>
@@ -247,11 +375,12 @@ internal static class InputBindings
     /// held for it, so what is typed in another window, or a key left held when the focus went, does nothing.</summary>
     public static bool WindowActive = true;
 
-    /// <summary>The SNES buttons (game joypad bits) held on the keyboard.</summary>
-    public static int KeyboardBits(KeyboardState kb)
+    /// <summary>The SNES buttons (game joypad bits) held on the keyboard; <paramref name="menus"/>: as the menus read them.</summary>
+    public static int KeyboardBits(KeyboardState kb, bool menus = false)
     {
         if (!WindowActive)
             return 0;
+        var Keyboard = menus ? s_menusKeyboard : InputBindings.Keyboard;
         int bits = 0;
         for (int i = 0; i < Count; i++)
             if (Keyboard[i].Kind == BindingKind.Key && kb.IsKeyDown((Keys)Keyboard[i].Code))
@@ -259,9 +388,10 @@ internal static class InputBindings
         return bits;
     }
 
-    /// <summary>The SNES buttons (game joypad bits) held on any controller.</summary>
-    public static int ControllerBits()
+    /// <summary>The SNES buttons (game joypad bits) held on any controller; <paramref name="menus"/>: as the menus read them.</summary>
+    public static int ControllerBits(bool menus = false)
     {
+        var Controller = menus ? s_menusController : InputBindings.Controller;
         int bits = TouchPad.Bits;
         if (!WindowActive)
             return 0;
@@ -282,7 +412,7 @@ internal static class InputBindings
                 if (s.X > Deadzone) bits |= 1 << Bit[(int)SnesButton.Right];
             }
         }
-        if (HasJoyBindings())
+        if (HasJoyBindings(Controller))
             for (int j = 0; j < kJoysticks; j++)
             {
                 if (IsGamepad(j))
@@ -301,9 +431,9 @@ internal static class InputBindings
     public static bool IsHeld(SnesButton b, KeyboardState kb) =>
         ((KeyboardBits(kb) | ControllerBits()) & 1 << Bit[(int)b]) != 0;
 
-    private static bool HasJoyBindings()
+    private static bool HasJoyBindings(InputBinding[] side)
     {
-        foreach (var c in Controller)
+        foreach (var c in side)
             if (c.Kind is BindingKind.JoyButton or BindingKind.JoyAxis or BindingKind.JoyHat)
                 return true;
         return false;
@@ -387,7 +517,7 @@ internal static class InputBindings
     /// </summary>
     public static void ResetDetection()
     {
-        s_prevKeys = new HashSet<Keys>(Microsoft.Xna.Framework.Input.Keyboard.GetState().GetPressedKeys());
+        s_prevKeys = new HashSet<Keys>(PlayerKeys.State.GetPressedKeys());
         s_prevController.Clear();
         foreach (var b in HeldControllerInputs())
             s_prevController.Add(b);
@@ -403,7 +533,7 @@ internal static class InputBindings
             if (s_injected.Count != 0)
                 return s_injected.Dequeue();
         var found = InputBinding.None;
-        var keys = new HashSet<Keys>(Microsoft.Xna.Framework.Input.Keyboard.GetState().GetPressedKeys());
+        var keys = new HashSet<Keys>(PlayerKeys.State.GetPressedKeys());
         foreach (var k in keys)
             if (!s_prevKeys.Contains(k) && found.IsNone)
                 found = InputBinding.Key(k);
@@ -420,7 +550,7 @@ internal static class InputBindings
 
     private static List<InputBinding> HeldControllerInputs()
     {
-        var r = new List<InputBinding>();
+        var r = Controller.Where(b => !b.IsNone && IsScripted(b)).ToList();
         for (int p = 0; p < kPads; p++)
         {
             var gp = GamePad.GetState(p);
@@ -451,6 +581,10 @@ internal static class InputBindings
         return r;
     }
 
+    /// <summary>Every input held now on the keyboard, or on the controllers (a test script's buttons too).</summary>
+    public static List<InputBinding> HeldNow(bool keyboard) =>
+        keyboard ? PlayerKeys.State.GetPressedKeys().Select(InputBinding.Key).ToList() : HeldControllerInputs();
+
     /// <summary>The names of the controllers connected now.</summary>
     public static List<string> ConnectedControllers()
     {
@@ -478,8 +612,8 @@ internal static class InputBindings
     /// </summary>
     public static string ReservedBy(InputBinding b)
     {
-        if (!b.IsNone && Array.IndexOf(b.IsKeyboard ? MenuKeyboard : MenuController, b) >= 0)
-            return "the pause menu";
+        if (!b.IsNone && (b.IsKeyboard ? MenuKeyboard : MenuController) is var menu && menu[0] == b && menu[1].IsNone)
+            return "the pause menu";   // (an input of a combination does its own work too)
         if (b.Kind != BindingKind.Key)
             return null;
         var k = (Keys)b.Code;
@@ -544,15 +678,20 @@ internal static class InputBindings
     {
         Array.Copy(DefaultKeyboard, Keyboard, Count);
         Array.Copy(DefaultController, Controller, Count);
-        Array.Copy(DefaultMenuKeyboard, MenuKeyboard, 2);
-        Array.Copy(DefaultMenuController, MenuController, 2);
+        Array.Copy(DefaultMenuKeyboard, MenuKeyboard, Together);
+        Array.Copy(DefaultMenuController, MenuController, Together);
         var c = SettingsStore.General.Controls;
         ReadLine(c.Keyboard, Keyboard, true);
         ReadLine(c.Gamepad, Controller, false);
         ReadMenu(c.KeyboardMenu, MenuKeyboard, true);
         ReadMenu(c.GamepadMenu, MenuController, false);
+        s_quitKeyboard = ReadQuit(c.KeyboardSaveQuit, true);
+        s_quitController = ReadQuit(c.GamepadSaveQuit, false);
+        ReadInMenus(c.KeyboardInMenus, s_chosenKeyboard, true);
+        ReadInMenus(c.GamepadInMenus, s_chosenController, false);
         Deadzone = Math.Clamp(c.Deadzone, 0f, 0.95f);
         StickAsDpad = c.StickAsDpad;
+        Follow();
         Changed?.Invoke();
     }
 
@@ -560,10 +699,30 @@ internal static class InputBindings
     {
         if (string.IsNullOrWhiteSpace(line))
             return;
-        string[] parts = line.Split('&');
+        var read = ReadCombination(line, keyboard);
+        for (int i = 0; i < Together; i++)
+            into[i] = i < read.Length ? read[i] : InputBinding.None;
+    }
+
+    private static InputBinding[] ReadCombination(string line, bool keyboard) =>
+        line.Split('&').Select(p => InputBinding.Parse(p, keyboard)).Where(b => !b.IsNone).Distinct().Take(Together).ToArray();
+
+    // "": the SNES's buttons (null); "none", or one input alone: nothing
+    private static InputBinding[] ReadQuit(string line, bool keyboard) => string.IsNullOrWhiteSpace(line) ? null
+        : ReadCombination(line, keyboard) is { Length: > 1 } read ? read : Array.Empty<InputBinding>();
+
+    private static string QuitLine(InputBinding[] combo) => combo == null ? "" : combo.Length == 0 ? "none" : MenuLine(combo);
+
+    private static void ReadInMenus(string line, InputBinding[] into, bool keyboard)
+    {
+        string[] parts = (line ?? "").Split(',');
         for (int i = 0; i < 2; i++)
             into[i] = i < parts.Length ? InputBinding.Parse(parts[i], keyboard) : InputBinding.None;
+        if (!into[0].IsNone && into[0] == into[1])
+            into[1] = InputBinding.None;
     }
+
+    private static string InMenusLine(InputBinding[] chosen) => chosen[0].IsNone && chosen[1].IsNone ? "" : Line(chosen);
 
     private static string MenuLine(InputBinding[] combo) =>
         string.Join(" & ", Array.FindAll(combo, b => !b.IsNone).Select(b => b.IniName));
@@ -585,8 +744,13 @@ internal static class InputBindings
         c.Gamepad = Line(Controller);
         c.KeyboardMenu = MenuLine(MenuKeyboard);
         c.GamepadMenu = MenuLine(MenuController);
+        c.KeyboardSaveQuit = QuitLine(s_quitKeyboard);
+        c.GamepadSaveQuit = QuitLine(s_quitController);
+        c.KeyboardInMenus = InMenusLine(s_chosenKeyboard);
+        c.GamepadInMenus = InMenusLine(s_chosenController);
         c.Deadzone = Deadzone;
         c.StickAsDpad = StickAsDpad;
+        Follow();
         SettingsStore.Save();
         Changed?.Invoke();
     }

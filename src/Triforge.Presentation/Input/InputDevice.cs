@@ -55,12 +55,51 @@ internal static class InputDevice
     /// <summary>--TF_GLYPHS names a controller.</summary>
     internal static bool ForcedController => Forced is not (null or GlyphStyle.Keyboard);
 
+    /// <summary>
+    /// Controllers are connected and none has a right stick to click (the Super Nintendo's and its like, or one the system does
+    /// not recognise). A test run says it with --TF_GLYPHS=snes.
+    /// </summary>
+    public static bool NoRightStick
+    {
+        get
+        {
+            if ((Triforge.LaunchArgs.Get("TF_GLYPHS") ?? "").Equals("snes", StringComparison.OrdinalIgnoreCase))
+                return true;
+            long now = Environment.TickCount64;
+            if (s_sticksRead == 0 || now - s_sticksRead > 1000)
+                (s_sticksRead, s_noRightStick) = (now, ReadSticks());
+            return s_noRightStick;
+        }
+    }
+
+    private static long s_sticksRead;
+    private static bool s_noRightStick;
+
+    private static bool ReadSticks()
+    {
+        try
+        {
+            bool any = false;
+            for (int p = 0; p < 4; p++)
+                if (GamePad.GetCapabilities(p) is { IsConnected: true } c)
+                {
+                    if (c.HasRightStickButton)
+                        return false;
+                    any = true;
+                }
+            for (int j = 0; j < 8 && !any; j++)
+                any = Joystick.GetCapabilities(j) is { IsConnected: true, IsGamepad: false };
+            return any;
+        }
+        catch (Exception) { return false; }   // no controller support
+    }
+
     private static GlyphStyle? Forced => (Triforge.LaunchArgs.Get("TF_GLYPHS") ?? "").ToLowerInvariant() switch
     {
         "keyboard" => GlyphStyle.Keyboard,
         "xbox" => GlyphStyle.Xbox,
         "playstation" => GlyphStyle.PlayStation,
-        "nintendo" => GlyphStyle.Nintendo,
+        "nintendo" or "snes" => GlyphStyle.Nintendo,
         _ => null,
     };
 
@@ -72,7 +111,7 @@ internal static class InputDevice
     {
         if (!active && ScriptedMouse == null)
             return;
-        var kb = Keyboard.GetState();
+        var kb = PlayerKeys.State;
         var mouse = ScriptedMouse?.Invoke() ?? Mouse.GetState();
         if (!s_primed)
         {

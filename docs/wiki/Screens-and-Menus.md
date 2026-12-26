@@ -150,6 +150,46 @@ Game.Ui.Hud.SetPart(HudPart.Rupees, dx: 0, dy: 0, hidden: true);     // the game
 
 Pictures in the game's pixels are drawn with `Game.Graphics.DrawHud` ([Graphics](Graphics)).
 
+The player can move all of it (the options' Video tab: Spread the HUD, Move the HUD), a mod's drawings like the game's own, and
+the mod has nothing to do: it draws at the same place as ever. A picture drawn with `DrawHud` on a part of the game's HUD goes
+with that part; the others, those that touch taken together, and each drawing given to `Game.Ui.Hud.Add` are parts of their own
+under the mod's name. A drawing that covers the picture, or that follows something in the world, is not one.
+
+What a mod may add: a name for each of its parts, one drawing for each thing to be moved apart, and `AddFixed` for what is no
+part of the HUD.
+
+```csharp
+using Triforge.Presentation.Ui;
+
+// pictures in the game's pixels: the box they are drawn in
+var clock = Game.Ui.Hud.AddPart("MyMod.Clock", "Clock", x: 72, y: 34, width: 48, height: 12);
+var time = ModImage.Text("12:40", 0xfff8f8f8, false);
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    clock.Shown = Game.Graphics.IsHudShown;
+    if (clock.Shown)
+        Game.Graphics.DrawHud(time, 0, 72, 34);      // shown where the player put the clock
+});
+
+// a drawing in HD: its box is known by itself
+Game.Ui.Hud.Add("MyMod.Shield", "Shield", p =>
+{
+    var life = Game.Ui.Hud.PlaceOf(HudPart.Life);    // where the hearts show now, the game's pixels
+    var under = p.GamePoint(life.X, life.Bottom);    // the window's
+    p.Text("Shielded", under.X, under.Y, UiTheme.Gold, UiTextSize.Small);
+});
+
+// a mark over Link: it stays on him
+Game.Ui.Hud.AddFixed(p =>
+{
+    var over = p.GamePoint(Game.Link.ScreenX + 8, Game.Link.ScreenY - 12);
+    p.TextCentered("!", over.X, over.Y, UiTheme.Gold);
+});
+```
+
+In a drawing, `p.Moved` tells that the player put it elsewhere (nothing to make way for any more), and `p.WhereShown(box)` where
+one of its boxes is in the window, for what is tapped or clicked.
+
 ## Notices
 
 A notice slides in at the right edge of the game's picture, stays three seconds and fades.

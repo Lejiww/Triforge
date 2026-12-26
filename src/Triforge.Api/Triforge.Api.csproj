@@ -15,7 +15,7 @@
     <!-- The modding API's version (ModApi.Version), the library's own: a mod's library records the one it was built
          with, and the game refuses a mod built for another major version or a newer minor one. Major: a change that
          can break mods. Minor: additions only. Its changes: docs/API-CHANGELOG.md. -->
-    <ModApiVersion>14.3</ModApiVersion>
+    <ModApiVersion>14.4</ModApiVersion>
     <AssemblyVersion>$(ModApiVersion).0.0</AssemblyVersion>
   </PropertyGroup>
   <ItemGroup>

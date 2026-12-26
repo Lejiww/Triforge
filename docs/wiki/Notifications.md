@@ -15,7 +15,7 @@ Notifications, in HD at the right edge of the game's picture under the hearts: a
 
 | Member | What it does |
 |---|---|
-| `float Bottom { get; }` | Where the cards shown end, down the screen (HD pixels; 0: none shown): what a mod draws at the right edge can go under them. |
+| `float Bottom { get; }` | Where the cards shown end, down the screen (HD pixels; 0: none shown, or the player has them elsewhere): what a mod draws at the right edge can go under them. |
 
 **Methods**
 

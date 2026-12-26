@@ -18,7 +18,7 @@ namespace Triforge.Host.DevTools;
 /// there, sliding to the second place (with TF_TOUCH=density, a computer's run as on a phone of that density);
 /// TF_MOUSE="FRAME:X,Y;FRAME:X,Y:L;FRAME:X,Y:R;FROM-TO:X,Y:L;FRAME:X,Y:W-3;..." moves the mouse (window pixels) from that frame on, presses
 /// its left or right button, turns its wheel by so many steps (+ up);
-/// TF_OPEN=pause / quit / options opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
+/// TF_OPEN=pause / quit / options / hud (its pieces moved) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
 /// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>).
 /// </summary>
@@ -47,7 +47,7 @@ public sealed class TestRun
         string open = Triforge.LaunchArgs.Get("TF_OPEN");
         if (open != null && open.Contains(':') && open[(open.IndexOf(':') + 1)..].Split(',') is var ats && int.TryParse(ats[0], out int openAt))
         {
-            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : null, null);
+            (_openAt, _openAsk, open) = (openAt, open.StartsWith("quit") ? "Quit" : open.StartsWith("hud") ? "Hud" : null, null);
             foreach (var a in ats.Skip(1)) if (int.TryParse(a, out int more)) _openMore.Enqueue(more);
         }
         return open;
@@ -85,6 +85,12 @@ public sealed class TestRun
             var q = pr.Split(':', 3);
             if (q.Length == 3 && uint.TryParse(q[0], out uint at))
                 _presses.Add((at, q[1] == "key", q[2]));
+        }
+        foreach (var k in (Triforge.LaunchArgs.Get("TF_KEYS") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var r = k.Split(':');
+            var ft = r[0].Split('-');
+            _keys.Add((uint.Parse(ft[0]), uint.Parse(ft[1]), Array.ConvertAll(r[1].Split(','), n => (Microsoft.Xna.Framework.Input.Keys)Presentation.Input.InputBinding.Parse(n, keyboard: true).Code)));
         }
         foreach (var h in (Triforge.LaunchArgs.Get("TF_HOLD") ?? "").Split(';', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -187,6 +193,17 @@ public sealed class TestRun
                 Triforge.Diagnostics.GameLog.Log($"TF_PRESS: {_presses[i].Name} at frame {frame} ({(b.IsNone ? "unknown" : b.DisplayName)})");
                 _presses.RemoveAt(i);
             }
+    }
+
+    private readonly List<(uint From, uint To, Microsoft.Xna.Framework.Input.Keys[] Keys)> _keys = new();
+
+    /// <summary>TF_KEYS="FROM-TO:C,V,Return;...": the keyboard's keys held at those frames, the real keyboard left out. Whether the run has some.</summary>
+    public bool HoldKeys(uint frame)
+    {
+        if (_keys.Count == 0)
+            return false;
+        Presentation.Input.PlayerKeys.Scripted = _keys.Where(k => frame >= k.From && frame <= k.To).SelectMany(k => k.Keys).Distinct().ToArray();
+        return true;
     }
 
     public int HeldButtons(uint frame)

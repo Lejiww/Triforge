@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Triforge.Presentation.Ui;
 
 using Triforge.Api;
@@ -15,6 +16,10 @@ internal sealed class ModUiHost : IUiHost
         var mod = ModLoader.OwnerOf(draw.Method.Module.Assembly);
         if (mod != null) ModLog.Error(mod, "HdHud", ex);
     }
+
+    public string OwnerOf(Delegate draw) => ModLoader.OwnerOf(draw.Method.Module.Assembly)?.Id;
+
+    public string ModName(string id) => ModLoader.Loaded.FirstOrDefault(m => m.Id == id)?.Name;
 
     // logged under its mod's id (a mod's HD screen) or the engine's
     public void ScreenFailed(UiScreen screen, string where, Exception ex)

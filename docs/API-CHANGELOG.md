@@ -2,6 +2,18 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.4
+
+- **The HUD where the player wants it.** The options' Video tab has "Spread the HUD" (a wide screen: the magic and the item at the
+  left, the counters in the middle, the hearts at the right) and "Move the HUD" (each part put anywhere, with the controller,
+  the mouse or a finger). What the mods draw is moved like the game's own, with nothing to change in them: pictures of
+  `Game.Graphics.DrawHud` on a part of the game's HUD go with it, the others and each drawing of `Game.Ui.Hud.Add` are parts under
+  the mod's name.
+- `Game.Ui.Hud.PlaceOf(part)`: where a part of the game's shows now. `Game.Ui.Hud.AddPart(id, name, x, y, width, height)` and
+  `Game.Ui.Hud.Add(id, name, draw)` (`ModHudPart`): a part with a name of its own, pictures or a drawing in HD.
+  `Game.Ui.Hud.AddFixed(draw)`: a drawing the player does not move. `UiPainter.Moved`, `UiPainter.WhereShown(box)`.
+- `Game.Controls.SetMenu` takes up to four inputs held together (it was two).
+
 ## 14.3
 
 - **The player's files.** `Game.Ui.Files`: `Choose` (a file the player picks) and `Keep` (one written where they want), with

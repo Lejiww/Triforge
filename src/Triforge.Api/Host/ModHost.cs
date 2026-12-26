@@ -407,6 +407,7 @@ internal sealed class ModMenuHost : IMenuHost
     public Action<ushort[]> HudLayout;
     public bool LaysOutHud => HudLayout != null;
     public void LayoutHud(ushort[] tiles) => HudLayout?.Invoke(tiles);
+    public (int Dx, int Dy, bool Hidden) HudPieceMoved(HudPiece piece) => HudLayout == null ? default : Triforge.Api.HudDrawings.Instance.PartMoved((Triforge.Api.HudPart)piece);
     public int[] WarePrices;   // the game data's own prices (wares 7-13), 0: the game's, -1: free
     // the game data's own shops, by room and the area Link came in from: each place's ware (0 the game's, -1 empty,
     // 7-13) and price (0 the game's or WarePrices', -1 free)

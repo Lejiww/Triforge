@@ -1,5 +1,6 @@
 // The controller in the launcher. The cross or the left stick moves the ring to the nearest control that way; two buttons press it and
-// go back, at the same places as in the game's own menus (the right one presses, the bottom one goes back); the shoulders turn the menu's
+// go back, at the same places as in the game's own menus (the right one presses, the bottom one goes back, or the other way round where
+// the player chose so for the chosen profile's menus: the game's Buttons page, Confirm); the shoulders turn the menu's
 // pages, the right stick scrolls, and a field to fill opens a keyboard on the screen. Nothing is listened to while a game is played, nor while
 // another program is in front. (Android has no use for it: the system gives its page a controller as keys.)
 'use strict';
@@ -173,7 +174,11 @@ const PAD = (() => {
   }
 
   // ---- the signs of the controller held: the names its maker gave the buttons
-  const names = id => /054c|sony|dualshock|dualsense|playstation/i.test(id) ? ['○', '✕', 'L1', 'R1'] : /057e|nintendo|switch|joy-con/i.test(id) ? ['A', 'B', 'L', 'R'] : ['B', 'A', 'LB', 'RB'];
+  const nintendo = id => /057e|nintendo|switch|joy-con/i.test(id);
+  // the bottom button presses: the game reads a controller's buttons by their names, and Nintendo's bottom one is B
+  const bottomPresses = id => (S.data?.profiles?.find(p => p.id === S.data.selected)?.confirms || '') === (nintendo(id) ? 'B' : 'A');
+  const names = id => { const [a, b, ...s] = signs(id); return bottomPresses(id) ? [b, a, ...s] : [a, b, ...s]; };
+  const signs = id => /054c|sony|dualshock|dualsense|playstation/i.test(id) ? ['○', '✕', 'L1', 'R1'] : nintendo(id) ? ['A', 'B', 'L', 'R'] : ['B', 'A', 'LB', 'RB'];
   function hints(id) {
     let h = document.getElementById('padhints');
     if (!h) { h = document.createElement('div'); h.id = 'padhints'; h.setAttribute('aria-hidden', 'true'); document.body.appendChild(h); }
@@ -190,7 +195,8 @@ const PAD = (() => {
     const b = gp.buttons.map(x => x.pressed || x.value > 0.5), ax = gp.axes, hat = gp.mapping !== 'standard' && ax.length > 9 ? Math.round((ax[9] + 1) * 3.5) : -1;
     const x = ax[0] || 0, y = ax[1] || 0, side = Math.abs(x) > Math.abs(y);
     const way = b[12] || hat === 0 || !side && y < -0.6 ? 'up' : b[13] || hat === 4 || !side && y > 0.6 ? 'down' : b[14] || hat === 6 || side && x < -0.6 ? 'left' : b[15] || hat === 2 || side && x > 0.6 ? 'right' : null;
-    return { way, press: b[1], back: b[0], l: b[4], r: b[5], any: b.some(Boolean) || !!way, scroll: Math.abs(ax[3] || 0) > 0.25 && gp.mapping === 'standard' ? ax[3] : 0, id: gp.id };
+    const [press, back] = bottomPresses(gp.id) ? [b[0], b[1]] : [b[1], b[0]];
+    return { way, press, back, l: b[4], r: b[5], any: b.some(Boolean) || !!way, scroll: Math.abs(ax[3] || 0) > 0.25 && gp.mapping === 'standard' ? ax[3] : 0, id: gp.id };
   }
   function tick(now) {
     const pads = [...(navigator.getGamepads?.() || [])].filter(g => g && g.connected);
@@ -215,6 +221,22 @@ const PAD = (() => {
     before = p;
     keep();
   }
+  // A system may type keys of its own for the controller's buttons (Steam's desktop layout: Escape for one, Enter for the other): the
+  // button does its work here already, that key does nothing. One that comes with no button is the player's: the ring goes, the next is taken.
+  const typedKeys = new Set();
+  const pressed = () => [...(navigator.getGamepads?.() || [])].some(g => g && g.connected && read(g).any);
+  function typedForIt(e) {
+    if (!typedKeys.has(e.code)) {
+      if (e.type === 'keyup' || !on && !pressed() || !/^(Enter|NumpadEnter|Escape|Space|Tab|Backspace|Page|Arrow)/.test(e.code)) return false;
+      typedKeys.add(e.code);
+      let button = pressed();
+      const until = performance.now() + 60, look = () => { button ||= pressed(); if (!button && performance.now() < until) setTimeout(look, 8); else if (!button) show(false); };
+      look();
+    }
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    return true;
+  }
   const start = () => { if (!looping) { looping = true; requestAnimationFrame(tick); } };
   window.addEventListener('gamepadconnected', start);
   start();
@@ -222,6 +244,7 @@ const PAD = (() => {
   let mx = -1, my = -1;
   window.addEventListener('pointermove', e => { if (mx >= 0 && Math.hypot(e.screenX - mx, e.screenY - my) > 6) show(false); [mx, my] = [e.screenX, e.screenY]; }, true);
   window.addEventListener('pointerdown', () => show(false), true);
-  window.addEventListener('keydown', e => { if (e.isTrusted) show(false); }, true);
+  window.addEventListener('keydown', e => { if (e.isTrusted && !typedForIt(e)) show(false); }, true);
+  window.addEventListener('keyup', e => { if (e.isTrusted && typedForIt(e)) typedKeys.delete(e.code); }, true);
   return { scope, controls, next, first, focus, rectOf };
 })();

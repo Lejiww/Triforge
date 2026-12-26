@@ -940,23 +940,34 @@ public static partial class SelectFile
             sound_effect_1 = 0x2c;
             if (selectfile_R16 == 0)
             {
-                int srcSlot = selectfile_R20 >> 1;
-                int dstSlot = selectfile_R18 >> 1;
-                // The phantom source file (see CopyFile_SelectionAndBlinker) makes the C read past its 8 KB SRAM buffer
-                // (heap memory: not reproducible). Out-of-range bytes are read mirrored, like a cartridge's SRAM.
-                byte[] sram = ZeldaRtl.Env.sram;
-                if (srcSlot <= 2)
-                    Array.Copy(sram, srcSlot * 0x500, sram, dstSlot * 0x500, 0x500);
-                else
-                    for (int i = 0; i != 0x500; i++)
-                        sram[dstSlot * 0x500 + i] = sram[(srcSlot * 0x500 + i) & 0x1fff];
-                Set_selectfile_arr1(dstSlot, 1);
-                ZeldaRtl.ZeldaWriteSram();
-                GameHost.Events.OnFileCopied(srcSlot + 1, dstSlot + 1);   // port: the mods' data of the file goes with it
-                NameLanguages.Copy(srcSlot, dstSlot);
+                CopyFileData(selectfile_R20 >> 1, selectfile_R18 >> 1);
             }
             ReturnToFileSelect();
             selectfile_R16 = 0;
+        }
+    }
+
+    // The phantom source file (see CopyFile_SelectionAndBlinker) makes the C read past its 8 KB SRAM buffer
+    // (heap memory: not reproducible). Out-of-range bytes are read mirrored, like a cartridge's SRAM.
+    private static void CopyFileData(int srcSlot, int dstSlot)
+    {
+        byte[] sram = ZeldaRtl.Env.sram;
+        if (srcSlot <= 2)
+            Array.Copy(sram, srcSlot * 0x500, sram, dstSlot * 0x500, 0x500);
+        else
+            for (int i = 0; i != 0x500; i++)
+                sram[dstSlot * 0x500 + i] = sram[(srcSlot * 0x500 + i) & 0x1fff];
+        Set_selectfile_arr1(dstSlot, 1);
+        ZeldaRtl.ZeldaWriteSram();
+        if (srcSlot <= 2)
+        {
+            GameHost.Events.OnFileCopied(srcSlot + 1, dstSlot + 1);   // port: the mods' data of the file goes with it
+            NameLanguages.Copy(srcSlot, dstSlot);
+        }
+        else   // port: a file from nowhere, nothing goes with it
+        {
+            GameHost.Events.OnFileErased(dstSlot + 1);
+            NameLanguages.Forget(dstSlot);
         }
     }
 

@@ -1,11 +1,17 @@
 {
  "latest": {
-  "version": "1.0.3",
-  "date": "2026-12-25",
+  "version": "1.0.4",
+  "date": "2026-12-26",
   "url": "https://github.com/Lejiww/Triforge/releases/latest",
-  "notes": "A crowd of enemies that blinked, HD water where there was none, a world map that shook, the digging game that did not end, and items on L and R that were forgotten. New: a Realistic style for the HD water."
+  "notes": "The HUD where you want it: spread over a wide screen, or each part moved by hand, what the mods add included. Save and quit with one press of L + R + Start + Select, a brightness setting, and corrections for the Steam Deck and the open world."
  },
  "items": [
+  {
+   "date": "2026-12-26",
+   "kind": "Release",
+   "title": "Triforge 1.0.4",
+   "text": "Many of you asked for it: the HUD goes where you want it. Spread the HUD, for a wide screen, puts the magic and the item at the left, the counters in the middle and the hearts at the right. Move the HUD lets you put each part anywhere, with the controller, the mouse or a finger, and what your mods add too. L + R + Start + Select held together saves and goes straight back to the choice of the game file. The pause menu can open with several buttons held together, for controllers with no right stick, and you can choose the buttons that confirm and go back in the menus without changing the game's. The picture can be made brighter or darker. On a Steam Deck, the launcher and the desktop's own keys no longer double your buttons. In the open world, cliffs and plateaus that were cut between two areas now meet. The world map closes as its line of help says, even with an item on X. On a Mac, Cmd + G takes a screenshot, and on every system the pictures go to your profile's folder. Thank you for your reports, and a big thank you to Crono, who made the brightness setting and the launcher that closes on a Steam Deck, corrected a call from Zelda that could lock the game at a door, and listed the open world's borders one by one!"
+  },
   {
    "date": "2026-12-25",
    "kind": "Release",

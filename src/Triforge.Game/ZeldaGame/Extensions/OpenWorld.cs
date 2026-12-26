@@ -693,6 +693,7 @@ public static class OpenWorld
             }
             s_banks[cell] = bank;
         }
+        s_sharedWith = null;
         if (built != 0)
             Triforge.Diagnostics.GameLog.Log($"openworld: {built} area banks made in {sw.ElapsedMilliseconds} ms");
     }
@@ -724,7 +725,8 @@ public static class OpenWorld
     private static readonly Triforge.Snes.Ppu.BankBlendSource s_bankBlend = BankBlendAt;
 
     // The band past Link's area where a neighbour's ground goes from the colors the game shows (Link's area's, as the C
-    // draws the next area while it slides) to its own: no hard line where two areas' colors meet.
+    // draws the next area while it slides) to its own: no hard line where two areas' colors meet. Only the pictures both
+    // areas have (Ppu.AreaBank.Shared).
     private const int kBlendBand = 128;
 
     /// <summary>How much the ground at a world place takes the colors of Link's area (0-256): all at its border, none past the band.</summary>
@@ -738,6 +740,19 @@ public static class OpenWorld
         return d >= kBlendBand ? 0 : d <= 0 ? 256 : 256 - d * 256 / kBlendBand;
     }
 
+    private static Triforge.Snes.Ppu.AreaBank s_sharedWith;   // the bank of Link's area the others' Shared are for
+
+    private static void FindSharedTiles(Triforge.Snes.Ppu.AreaBank live)
+    {
+        if (live == s_sharedWith)
+            return;
+        s_sharedWith = live;
+        foreach (var bank in s_banks)
+            if (bank != null)
+                for (int t = 0; t < bank.Shared.Length; t++)
+                    bank.Shared[t] = bank.BgChars.AsSpan(t * 16, 16).SequenceEqual(live.BgChars.AsSpan(t * 16, 16));
+    }
+
     /// <summary>
     /// Before the PPU draws (OwExtTilemap.BeginFrame): the neighbours drawn with their own graphics. Their colors follow
     /// what the game does to its own this frame (a fade, a mod's tint): PaletteFade's tables.
@@ -745,6 +760,8 @@ public static class OpenWorld
     public static void BeforeDraw(Triforge.Snes.Ppu ppu)
     {
         bool on = Active && s_liveArea >= 0 && s_banks[s_liveArea & 0x3f] != null;
+        if (on)
+            FindSharedTiles(s_banks[s_liveArea & 0x3f]);
         ppu.extBankSource = on ? s_bankSource : null;
         ppu.extBankBlend = on ? s_bankBlend : null;
     }

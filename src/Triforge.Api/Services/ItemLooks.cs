@@ -73,6 +73,27 @@ public sealed partial class ItemLooks
         int middle = key && type != 0x3b ? 4 : 8, priority = (sprite_oam_flags[k] ^ sprite_obj_prio[k]) >> 4 & 3;
         GraphicsRegistry.Instance.DrawWorld(icon, 0, ZeldaGame.Sprite.Sprite_GetX(k) + middle - icon.FrameWidth / 2,
                               ZeldaGame.Sprite.Sprite_GetY(k) + 16 - icon.FrameHeight - sprite_z[k], priority);
+        ShadowUnder(k);
         return true;
+    }
+
+    // The game's own shadow of the sprite, drawn as a picture under the item's: the game's sprites are all in front of the
+    // mods' pictures, its shadow would hide the item's foot. (A key up a torch has none until it falls, then the item's is
+    // in the torch's middle.)
+    private static void ShadowUnder(int k)
+    {
+        if ((sprite_flags3[k] & 0x10) == 0)
+            return;
+        int entry = oam_cur_ptr + (sprite_flags2[k] & 0x1f) * 4;
+        bool small = g_ram[entry + 2] == 0x38;
+        if (g_ram[entry + 1] == 0xf0 || !small && g_ram[entry + 2] != 0x6c)
+            return;   // (none drawn this frame)
+        g_ram[entry + 1] = 0xf0;
+        bool bonk = sprite_type[k] == 0x3b && sprite_graphics[k] == 1;
+        if (bonk && sprite_ai_state[k] == 0)
+            return;
+        byte flags = g_ram[entry + 3];
+        GraphicsRegistry.Instance.DrawGameShadow(GraphicsRegistry.Instance.SpriteChars(g_ram[entry + 2], small ? 8 : 16, flags >> 1 & 7),
+            ZeldaGame.Sprite.Sprite_GetX(k) + (bonk ? 4 : 0), ZeldaGame.Sprite.Sprite_GetY(k) + (small ? 11 : 10), flags >> 4 & 3);
     }
 }

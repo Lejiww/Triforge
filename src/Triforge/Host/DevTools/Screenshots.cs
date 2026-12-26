@@ -7,13 +7,14 @@ using Triforge.Diagnostics;
 namespace Triforge.Host.DevTools;
 
 /// <summary>
-/// The PPU's raw pictures saved as BMP next to the game: F11 (a count of the lit pixels goes to the
-/// log at a few frames), and TF_SMOOTHDUMP="FRAME,FRAME...": every in-between picture of those game frames (motion smoothing).
+/// The PPU's raw pictures saved as BMP: F11 (Cmd+G on a Mac too, whose system keeps F11 for itself) in the profile's
+/// Screenshots folder - the game's own may be read only, or replaced by an update -, a count of the lit pixels in the log at a
+/// few frames, and TF_SMOOTHDUMP="FRAME,FRAME...": every in-between picture of those game frames (motion smoothing).
 /// </summary>
 public sealed class Screenshots
 {
     private static readonly int[] s_smoothDump = Triforge.LaunchArgs.Get("TF_SMOOTHDUMP")?.Split(',').Select(int.Parse).ToArray() ?? Array.Empty<int>();
-    private bool _f11Held;
+    private bool _held;
 
     /// <summary>TF_SMOOTHDUMP: this frame's pictures at 0, 1/4 ... of the way, drawn by <paramref name="draw"/> (into the buffer, at that part).</summary>
     public static void SmoothDump(uint frame, int picturesThisFrame, int w, int h, Action<byte[], double> draw)
@@ -42,19 +43,19 @@ public sealed class Screenshots
             GameLog.Log($"[RENDER] F{frame} pixels={w}x{h} nonBlack={nonBlack}/{w * h} ({100.0 * nonBlack / (w * h):F1}%)");
         }
 
-        if (Keyboard.GetState().IsKeyDown(Keys.F11) && !_f11Held)
-        {
-            _f11Held = true;
+        var keys = Presentation.Input.PlayerKeys.State;
+        bool wanted = keys.IsKeyDown(Keys.F11)
+            || OperatingSystem.IsMacOS() && keys.IsKeyDown(Keys.G) && (keys.IsKeyDown(Keys.LeftWindows) || keys.IsKeyDown(Keys.RightWindows));
+        if (wanted && !_held)
             try
             {
-                string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"screenshot_f{frame}.bmp");
+                string path = Path.Combine(ZeldaGame.GameFolders.Profile, "Screenshots", $"screenshot_{DateTime.Now:yyyyMMdd_HHmmss_fff}.bmp");
+                Directory.CreateDirectory(Path.GetDirectoryName(path));
                 SaveBmp(path, pixels, w, h);
                 GameLog.Log($"[SCREENSHOT] Saved to {path}");
             }
             catch (Exception ex) { GameLog.Log($"[SCREENSHOT] Error: {ex.Message}"); }
-        }
-        else if (!Keyboard.GetState().IsKeyDown(Keys.F11))
-            _f11Held = false;
+        _held = wanted;
     }
 
     /// <summary>A 24-bit BMP of a BGR0 picture.</summary>

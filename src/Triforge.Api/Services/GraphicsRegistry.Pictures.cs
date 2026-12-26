@@ -1,4 +1,8 @@
 using System;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using Triforge.Presentation.Ui;
 using Triforge.Snes;
 using Triforge.ZeldaGame;
 using static Triforge.ZeldaGame.Ram;
@@ -113,14 +117,14 @@ public sealed partial class GraphicsRegistry
     }
 
     private void Queue(ModImage image, int frame, int x, int y, int priority, bool flipX, bool flipY, bool flash,
-                              int depth, bool front = false, int[] rects = null)
+                              int depth, bool front = false, int[] rects = null, bool shadow = false)
     {
         image.FrameOrigin(frame, out int sx, out int sy);
         s_queue.Add((depth, s_queue.Count, new Ppu.ExtObj
         {
             Image = image.Pixels, SrcX = sx, SrcY = sy, Width = image.FrameWidth, Height = image.FrameHeight,
             X = x, Y = y, Priority = (byte)Math.Clamp(priority, 0, 3), HFlip = flipX, VFlip = flipY, Flash = flash,
-            Front = front, FrontRects = rects,
+            Front = front, FrontRects = rects, Shadow = shadow,
         }));
     }
 
@@ -136,8 +140,11 @@ public sealed partial class GraphicsRegistry
     /// <summary>
     /// Same as <see cref="DrawScreen"/> on the HUD layer (the game's status bar and menus, which stay put when
     /// the wide camera moves the world), above everything (the HUD's tiles included). Draw it while
-    /// <see cref="IsHudShown"/> for a part of the game's HUD.
+    /// <see cref="IsHudShown"/> for a part of the game's HUD. The player can move it (the options' Move the HUD): a picture on
+    /// a part of the game's HUD goes with it, the others are a part of their own under the mod's name (or the one it gives:
+    /// <see cref="HudDrawings.AddPart"/>).
     /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]   // (whose code calls is asked)
     public void DrawHud(ModImage image, int frame, int x, int y)
     {
         if (image == null)
@@ -147,6 +154,7 @@ public sealed partial class GraphicsRegistry
         {
             Image = image.Pixels, SrcX = sx, SrcY = sy, Width = image.FrameWidth, Height = image.FrameHeight,
             X = x, Y = y, Screen = true,   // drawn into the game's HUD layer (BG3): its effects, windows and fades
+            Of = Modding.ModLoader.OwnerOf(Assembly.GetCallingAssembly())?.Id,
             Priority = 3,
         }));
     }
@@ -208,6 +216,10 @@ public sealed partial class GraphicsRegistry
         s_shadow ??= MakeShadow();
         Queue(s_shadow, 0, x - 6 - BG2HOFS_copy2, y - 2 - BG2VOFS_copy2, 2, false, false, false, int.MinValue);   // behind all
     }
+
+    // A sprite's shadow, the game's own, at a world position: behind every picture.
+    internal void DrawGameShadow(ModImage image, int x, int y, int priority) =>
+        Queue(image, 0, x - BG2HOFS_copy2, y - BG2VOFS_copy2, priority, false, false, false, int.MinValue, shadow: true);
 
     private ModImage MakeShadow()
     {
@@ -274,6 +286,7 @@ public sealed partial class GraphicsRegistry
         hud.Clear();
         foreach (var q in s_queue)
             (q.obj.Screen ? hud : list).Add(q.obj);   // the HUD's pictures go into the game's HUD layer (BG3)
+        HudPlaces.See(CollectionsMarshal.AsSpan(hud), IsHudShown);
         // The backdrop's list is front to back too: the last drawn first.
         var back = Ppu.backObjs;
         back.Clear();

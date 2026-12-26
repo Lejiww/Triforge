@@ -1,32 +1,38 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Triforge.Presentation.Input;
 
 namespace Triforge.Presentation.Ui;
 
 /// <summary>
-/// The buttons (the options' Controls, Change buttons): a line per Super Nintendo button and one for the pause menu,
-/// each with what it does, its keyboard key and its controller input. Choose a cell, confirm, then press the new key
-/// (the keyboard column) or the new controller input (the controller column): taken at once and saved. An input
-/// another button had moves there (the two swap); the engine's own keys are refused. Clear unbinds a cell; the last
+/// The buttons (the options' Controls, Change buttons): a line per Super Nintendo button, one for the pause menu, one to save
+/// and quit, and the two of the menus (what confirms, what goes back), each with what it does, its keyboard key and its
+/// controller input. Choose a cell, confirm, then press the new key (the keyboard column) or the new controller input (the
+/// controller column): taken at once and saved. The pause menu, saving and quitting take several inputs held together: they
+/// are taken when one of them is let go. An input another button had moves there (the two swap); the engine's own keys are
+/// refused. Clear unbinds a cell (the menus' two: as in the game again); the last
 /// line puts every button back (asked first). Beside the lines, when there is room, the Super Nintendo controller
 /// (SnesPad): the chosen button glows on it, and a button held lights up.
 /// </summary>
 internal sealed class ButtonsScreen : UiScreen
 {
-    // The lines, top to bottom: the directions, the face buttons, the shoulders, Start and Select; then the pause menu.
+    // The lines, top to bottom: the directions, the face buttons, the shoulders, Start and Select; then what is not a button
+    // of the Super Nintendo's.
     private static readonly SnesButton[] kOrder =
     {
         SnesButton.Up, SnesButton.Down, SnesButton.Left, SnesButton.Right, SnesButton.A, SnesButton.B, SnesButton.X,
         SnesButton.Y, SnesButton.L, SnesButton.R, SnesButton.Start, SnesButton.Select,
     };
-    private const int MenuRow = 12, RestoreRow = 13, Rows = 14;
+    private const int MenuRow = 12, QuitRow = 13, ConfirmRow = 14, BackRow = 15, RestoreRow = 16, Rows = 17;
     private const double ListenFor = 6;
 
     private int _row, _col, _top, _visible = Rows;
     private bool _listening;
     private double _listenSince, _quietUntil;
+    private readonly List<InputBinding> _together = new();   // the inputs held for a line that takes several
+    private readonly HashSet<InputBinding> _before = new();   // those already down when it began: not for it until let go
     private string _status;
     private Color _statusInk;
     private readonly List<(Rectangle Rect, int Row, int Col)> _cells = new();
@@ -64,7 +70,7 @@ internal sealed class ButtonsScreen : UiScreen
             return;
         }
         if (input.Wheel != 0) (_top, _scrolled) = (Math.Clamp(_top - input.Wheel, 0, Math.Max(0, Rows - _visible)), true);
-        if (input.Up || input.Down) _scrolled = false;
+        if (input.Up || input.Down) (_scrolled, _status) = (false, null);
         if (input.Up) _row = (_row + Rows - 1) % Rows;
         if (input.Down) _row = (_row + 1) % Rows;
         if ((input.Left || input.Right) && _row != RestoreRow) _col = 1 - _col;
@@ -92,7 +98,7 @@ internal sealed class ButtonsScreen : UiScreen
                 Array.Empty<(string, string)>(), EngineTexts.ButtonsRestoreYes, EngineTexts.ButtonsRestoreNo), () =>
             {
                 InputBindings.Reset();
-                InputBindings.ResetMenu();
+                InputBindings.ResetOthers();
                 Status(EngineTexts.ButtonsRestored, UiTheme.Ok);
             }));
             return;
@@ -100,7 +106,11 @@ internal sealed class ButtonsScreen : UiScreen
         _listening = true;
         _listenSince = Age;
         InputBindings.ResetDetection();
-        Status(_col == 0 ? EngineTexts.ButtonsPressKey.Text : EngineTexts.ButtonsPressPad.Text, UiTheme.Section);
+        _together.Clear();
+        _before.Clear();
+        _before.UnionWith(InputBindings.HeldNow(_col == 0));
+        Status(_row == MenuRow ? EngineTexts.ButtonsPressTogether : _row == QuitRow ? EngineTexts.ButtonsPressSeveral
+            : _col == 0 ? EngineTexts.ButtonsPressKey : EngineTexts.ButtonsPressPad, UiTheme.Section);
     }
 
     private void Clear()
@@ -108,20 +118,107 @@ internal sealed class ButtonsScreen : UiScreen
         if (_row == RestoreRow)
             return;
         bool keyboard = _col == 0;
+        if (_row is ConfirmRow or BackRow)
+        {
+            InputBindings.SetInMenus(keyboard, _row == ConfirmRow, InputBinding.None);
+            Status(EngineTexts.ButtonsAsInGame, UiTheme.Dim);
+            return;
+        }
         if (_row == MenuRow)
-            InputBindings.SetMenu(keyboard, InputBinding.None, InputBinding.None);
+            InputBindings.SetMenu(keyboard);
+        else if (_row == QuitRow)
+            InputBindings.SetQuit(keyboard, Array.Empty<InputBinding>());
         else
             InputBindings.Clear(kOrder[_row], keyboard);
         Status(EngineTexts.ButtonsCleared.Format(RowName(_row)), UiTheme.Dim);
     }
 
+    // Several inputs held together: each joins while the others are down, all are taken when one is let go.
+    private void ListenTogether()
+    {
+        bool keyboard = _col == 0;
+        var held = InputBindings.HeldNow(keyboard);
+        _before.IntersectWith(held);
+        if (Age - _listenSince > ListenFor || Escaped(keyboard, held))
+        {
+            Stop();
+            Status(EngineTexts.ButtonsCancelled, UiTheme.Dim);
+            return;
+        }
+        if (_together.Count > 0 && _together.Exists(b => !held.Contains(b)))
+        {
+            Take(keyboard, _together.ToArray());
+            return;
+        }
+        foreach (var b in held)
+            if (!_before.Contains(b) && !_together.Contains(b) && _together.Count < InputBindings.Together)
+                _together.Add(b);
+    }
+
+    // Escape gives up, but where it can be the answer: the pause menu's key.
+    private bool Escaped(bool keyboard, List<InputBinding> held)
+    {
+        var escape = InputBinding.Key(Microsoft.Xna.Framework.Input.Keys.Escape);
+        return keyboard ? _row != MenuRow && held.Contains(escape) && !_before.Contains(escape)
+            : PlayerKeys.State.IsKeyDown(Microsoft.Xna.Framework.Input.Keys.Escape);
+    }
+
+    // What was held together for the pause menu, or for saving and quitting: kept, or refused with the reason.
+    private void Take(bool keyboard, InputBinding[] inputs)
+    {
+        Stop();
+        var one = inputs[0];
+        int game = Array.IndexOf(keyboard ? InputBindings.Keyboard : InputBindings.Controller, one);
+        if (inputs.Length == 1 && game >= 0)
+        {
+            Status(EngineTexts.ButtonsAloneIs.Format(one.DisplayName, ButtonName((SnesButton)game)), UiTheme.Bad);
+            return;
+        }
+        if (inputs.Length == 1 && _row == QuitRow)
+        {
+            Status(EngineTexts.ButtonsNeedsMore.Format(one.DisplayName), UiTheme.Bad);
+            return;
+        }
+        foreach (var b in inputs)
+            if (InputBindings.ReservedBy(b) is { } kept && kept != "the pause menu")
+            {
+                Status(EngineTexts.ButtonsReserved.Format(b.DisplayName, kept), UiTheme.Bad);
+                return;
+            }
+        // the same ones cannot do both
+        var other = _row == QuitRow ? InputBindings.MenuInputs(keyboard) : InputBindings.QuitInputs(keyboard);
+        if (other.Where(b => !b.IsNone).ToHashSet().SetEquals(inputs))
+        {
+            Status(EngineTexts.ButtonsReserved.Format(Names(inputs), RowName(_row == QuitRow ? MenuRow : QuitRow)), UiTheme.Bad);
+            return;
+        }
+        if (_row == QuitRow) InputBindings.SetQuit(keyboard, inputs);
+        else InputBindings.SetMenu(keyboard, inputs);
+        Status(EngineTexts.ButtonsSet.Format(RowName(_row), Names(inputs)), UiTheme.Ok);
+    }
+
+    private static string Names(InputBinding[] inputs) => string.Join(" + ", inputs.Select(b => b.DisplayName));
+
+    // The keys that always do their own work in the menus: none of them can confirm or go back instead.
+    private static bool OfTheMenus(InputBinding b) => b.IsKeyboard && (Microsoft.Xna.Framework.Input.Keys)b.Code is
+        Microsoft.Xna.Framework.Input.Keys.Enter or Microsoft.Xna.Framework.Input.Keys.Space or Microsoft.Xna.Framework.Input.Keys.Back
+        or Microsoft.Xna.Framework.Input.Keys.Q or Microsoft.Xna.Framework.Input.Keys.E or Microsoft.Xna.Framework.Input.Keys.Delete
+        or Microsoft.Xna.Framework.Input.Keys.PageUp or Microsoft.Xna.Framework.Input.Keys.PageDown
+        or Microsoft.Xna.Framework.Input.Keys.Up or Microsoft.Xna.Framework.Input.Keys.Down
+        or Microsoft.Xna.Framework.Input.Keys.Left or Microsoft.Xna.Framework.Input.Keys.Right;
+
     // Listening: the first new input of the column's device; Escape (or the time running out) gives up.
     private void Listen()
     {
+        if (_row is MenuRow or QuitRow)
+        {
+            ListenTogether();
+            return;
+        }
         var got = InputBindings.DetectPress();
         bool keyboard = _col == 0;
         if (Age - _listenSince > ListenFor
-            || got.Kind == BindingKind.Key && (Microsoft.Xna.Framework.Input.Keys)got.Code == Microsoft.Xna.Framework.Input.Keys.Escape && !(keyboard && _row == MenuRow))
+            || got.Kind == BindingKind.Key && (Microsoft.Xna.Framework.Input.Keys)got.Code == Microsoft.Xna.Framework.Input.Keys.Escape)
         {
             Stop();
             Status(EngineTexts.ButtonsCancelled, UiTheme.Dim);
@@ -129,32 +226,26 @@ internal sealed class ButtonsScreen : UiScreen
         }
         if (got.IsNone || got.IsKeyboard != keyboard)
             return;   // nothing yet, or the other device's
-        if (_row == MenuRow)
-        {
-            int taken = Array.IndexOf(keyboard ? InputBindings.Keyboard : InputBindings.Controller, got);
-            if (taken >= 0)
-            {
-                Stop();
-                Status(EngineTexts.ButtonsTaken.Format(got.DisplayName, ButtonName((SnesButton)taken)), UiTheme.Bad);
-                return;
-            }
-            string kept = InputBindings.ReservedBy(got);
-            if (kept != null && kept != "the pause menu")
-            {
-                Stop();
-                Status(EngineTexts.ButtonsReserved.Format(got.DisplayName, kept), UiTheme.Bad);
-                return;
-            }
-            InputBindings.SetMenu(keyboard, got, InputBinding.None);
-            Stop();
-            Status(EngineTexts.ButtonsSet.Format(RowName(_row), got.DisplayName), UiTheme.Ok);
-            return;
-        }
         string reserved = InputBindings.ReservedBy(got);
         if (reserved != null)
         {
             Stop();
             Status(EngineTexts.ButtonsReserved.Format(got.DisplayName, reserved), UiTheme.Bad);
+            return;
+        }
+        if (_row is ConfirmRow or BackRow)
+        {
+            Stop();
+            int way = Array.IndexOf(keyboard ? InputBindings.Keyboard : InputBindings.Controller, got);
+            if (way is >= (int)SnesButton.Up and <= (int)SnesButton.Right)
+                Status(EngineTexts.ButtonsTaken.Format(got.DisplayName, ButtonName((SnesButton)way)), UiTheme.Bad);
+            else if (OfTheMenus(got))
+                Status(EngineTexts.ButtonsOfMenus.Format(got.DisplayName), UiTheme.Bad);
+            else
+            {
+                InputBindings.SetInMenus(keyboard, _row == ConfirmRow, got);
+                Status(EngineTexts.ButtonsSet.Format(RowName(_row), got.DisplayName), UiTheme.Ok);
+            }
             return;
         }
         var button = kOrder[_row];
@@ -179,11 +270,22 @@ internal sealed class ButtonsScreen : UiScreen
         SnesButton.Right => EngineTexts.ButtonsRight, _ => b.ToString(),
     };
 
-    private static string RowName(int row) => row == MenuRow ? EngineTexts.ButtonsMenu.Text : ButtonName(kOrder[row]);
+    private static string RowName(int row) => row switch
+    {
+        MenuRow => EngineTexts.ButtonsMenu, QuitRow => EngineTexts.ButtonsQuit, ConfirmRow => EngineTexts.ButtonsConfirm,
+        BackRow => EngineTexts.ButtonsBack, _ => ButtonName(kOrder[row]),
+    };
+
+    private static string RowHelp(int row) => row switch
+    {
+        MenuRow => EngineTexts.ButtonsMenuHelp, QuitRow => EngineTexts.ButtonsQuitHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
+        BackRow => EngineTexts.ButtonsBackHelp, RestoreRow => EngineTexts.ButtonsRestoreHelp, _ => EngineTexts.ButtonsHelp,
+    };
 
     private static string RowWhat(int row) => row switch
     {
-        MenuRow => EngineTexts.ButtonsMenuWhat,
+        MenuRow => EngineTexts.ButtonsMenuWhat, QuitRow => EngineTexts.ButtonsQuitWhat,
+        ConfirmRow or BackRow => EngineTexts.ButtonsInMenusWhat,
         _ => kOrder[row] switch
         {
             SnesButton.Up or SnesButton.Down or SnesButton.Left or SnesButton.Right => EngineTexts.ButtonsMoveWhat,
@@ -257,7 +359,7 @@ internal sealed class ButtonsScreen : UiScreen
             if (selRow) p.Fill(new Rectangle(nr.X, nr.Y, Math.Max(2, (int)(4 * S)), nr.Height), UiTheme.Gold);
             // the button's own picture (the Super Nintendo's), its name, what it does
             float gx = nr.X + 18 * S, gcy = y + rowH / 2;
-            float gw = row == MenuRow ? 0
+            float gw = row >= MenuRow ? 0
                 : kOrder[row] is SnesButton.Up or SnesButton.Down ? p.PadButton("UpDown", gx, gcy)
                 : kOrder[row] is SnesButton.Left or SnesButton.Right ? p.PadButton("LeftRight", gx, gcy)
                 : p.PadButton(kOrder[row].ToString(), gx, gcy);
@@ -273,26 +375,32 @@ internal sealed class ButtonsScreen : UiScreen
                 bool sel = selRow && col == _col;
                 p.Fill(c, sel ? UiTheme.Gold : UiTheme.Value);
                 if (sel) p.Ringed(c);
-                if (sel && _listening)
+                var inputs = sel && _listening && _together.Count > 0 ? _together : Inputs(row, col == 0);
+                if (sel && _listening && _together.Count == 0)
                 {
                     int left = Math.Max(1, (int)Math.Ceiling(ListenFor - (Age - _listenSince)));
-                    p.TextCentered((col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenText);
+                    p.TextCentered((row is MenuRow or QuitRow ? EngineTexts.ButtonsWaitTogether : col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenText);
                     continue;
                 }
-                var inputs = Inputs(row, col == 0);
                 if (inputs.Count == 0)
                 {
                     p.TextCentered(EngineTexts.ButtonsNone, c.Center.X, ty, sel ? UiTheme.ChosenText : UiTheme.Faint);
                     continue;
                 }
-                // the inputs (two for a pause menu held together), centred: key names, or the controller's buttons
-                float total = 0;
-                for (int i = 0; i < inputs.Count; i++)
-                    total += (i > 0 ? p.Measure(" + ", UiTextSize.Normal).X : 0) + InputWidth(p, inputs[i], col == 0, style);
+                // the inputs (several when they are held together), centred: key names, or the controller's buttons
+                float Total(string between) => inputs.Sum(b => InputWidth(p, b, col == 0, style)) + (inputs.Count - 1) * p.Measure(between, UiTextSize.Normal).X;
+                string plus = col == 0 || Total(" + ") <= c.Width - 12 * S ? " + " : " ";
+                float total = Total(plus);
+                if (col == 0 && total > c.Width - 12 * S)   // (keys with long names: smaller)
+                {
+                    p.TextCentered(p.Ellipsis(string.Join(plus, inputs.Select(b => b.DisplayName)), c.Width - 12 * S, UiTextSize.Small), c.Center.X,
+                        ty + (p.LineHeight(UiTextSize.Normal) - p.LineHeight(UiTextSize.Small)) / 2, sel ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Small);
+                    continue;
+                }
                 float ix = c.Center.X - total / 2;
                 for (int i = 0; i < inputs.Count; i++)
                 {
-                    if (i > 0) ix += p.Text(" + ", ix, ty, sel ? UiTheme.ChosenText : UiTheme.Dim);
+                    if (i > 0) ix += p.Text(plus, ix, ty, sel ? UiTheme.ChosenText : UiTheme.Dim);
                     if (col == 0)
                         ix += p.Text(inputs[i].DisplayName, ix, ty, sel ? UiTheme.ChosenText : UiTheme.Text);
                     else
@@ -313,7 +421,7 @@ internal sealed class ButtonsScreen : UiScreen
 
         // the status: what just happened, else what the chosen line does
         float sy = panel.Bottom + 12 * S;
-        string status = _status ?? (_row == RestoreRow ? EngineTexts.ButtonsRestoreHelp.Text : _row == MenuRow ? EngineTexts.ButtonsMenuHelp.Text : EngineTexts.ButtonsHelp.Text);
+        string status = _status ?? RowHelp(_row);
         p.Text(p.Ellipsis(status, W - 2 * M, UiTextSize.Normal), M, sy, _status != null ? _statusInk : UiTheme.Dim);
 
         p.Hints(M, H - 42 * S, (EngineTexts.KeysUpDown, EngineTexts.HintChoose), (EngineTexts.KeysLeftRight, EngineTexts.HintColumn),
@@ -347,7 +455,7 @@ internal sealed class ButtonsScreen : UiScreen
         p.TextCentered("L", At(new Vector2(150, 28)).X, At(new Vector2(150, 28)).Y, ink, UiTextSize.Small);
         p.TextCentered("R", At(new Vector2(850, 28)).X, At(new Vector2(850, 28)).Y, ink, UiTextSize.Small);
 
-        var kb = Microsoft.Xna.Framework.Input.Keyboard.GetState();
+        var kb = PlayerKeys.State;
         float pulse = 0.5f + 0.5f * MathF.Sin((float)p.Time * (_listening ? 9 : 4));
         foreach (var b in kOrder)
         {
@@ -366,18 +474,19 @@ internal sealed class ButtonsScreen : UiScreen
     private static float InputWidth(UiPainter p, InputBinding b, bool keyboard, GlyphStyle style) =>
         keyboard ? p.Measure(b.DisplayName, UiTextSize.Normal).X : p.ControllerGlyph(b, style, 0, 0, false);
 
-    // A line's inputs on one side: a button's one, or the pause menu's (one, or two held together).
+    // A line's inputs on one side: a button's one, or those held together.
     private static List<InputBinding> Inputs(int row, bool keyboard)
     {
         var r = new List<InputBinding>();
-        if (row == MenuRow)
+        r.AddRange(row switch
         {
-            foreach (var b in keyboard ? InputBindings.MenuKeyboard : InputBindings.MenuController)
-                if (!b.IsNone)
-                    r.Add(b);
-        }
-        else if ((keyboard ? InputBindings.Keyboard : InputBindings.Controller)[(int)kOrder[row]] is { IsNone: false } one)
-            r.Add(one);
+            MenuRow => InputBindings.MenuInputs(keyboard),
+            QuitRow => InputBindings.QuitInputs(keyboard),
+            ConfirmRow => new[] { InputBindings.InMenus(keyboard)[(int)SnesButton.A] },
+            BackRow => new[] { InputBindings.InMenus(keyboard)[(int)SnesButton.B] },
+            _ => new[] { (keyboard ? InputBindings.Keyboard : InputBindings.Controller)[(int)kOrder[row]] },
+        });
+        r.RemoveAll(b => b.IsNone);
         return r;
     }
 }

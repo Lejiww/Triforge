@@ -30,6 +30,15 @@ public interface IHostServices
 
     /// <summary>Motion smoothing: the offset every picture adds to the wide-camera shift ((0, 0) without).</summary>
     (int X, int Y) ViewShiftOffset();
+
+    /// <summary>A piece of the HUD may show elsewhere than the game puts it (<see cref="HudShift"/>); false: none does.</summary>
+    bool HudMoved { get; }
+
+    /// <summary>How far from where the game puts it a piece of the HUD shows, in the game's pixels ((0, 0): there).</summary>
+    (int X, int Y) HudShift(HudPiece piece);
+
+    /// <summary>How far a mods' picture drawn on the HUD at that box shows from there: as the piece it is on, or as what it is a part of (<see cref="Snes.Ppu.ExtObj.Of"/>).</summary>
+    (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of);
 }
 
 /// <summary>
@@ -47,4 +56,7 @@ public sealed class HeadlessServices : IHostServices
     public void ImposeViewShape((int Sides, bool Taller, bool WideCamera)? shape) { }
     public void NoteViewShift(int x, int y) { }
     public (int X, int Y) ViewShiftOffset() => (0, 0);
+    public bool HudMoved => false;
+    public (int X, int Y) HudShift(HudPiece piece) => (0, 0);
+    public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => (0, 0);
 }

@@ -75,7 +75,10 @@ internal static class TouchPad
     /// </summary>
     public static int Column { get; private set; }
 
-    /// <summary>The player is moving its buttons (Ui.TouchLayoutScreen): it shows and does nothing.</summary>
+    /// <summary>The player has it over the game as he plays.</summary>
+    public static bool ShownInGame => Set.Buttons switch { TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching };
+
+    /// <summary>The player is moving its buttons (Ui.TouchLayoutScreen), or the HUD beside them: it shows and does nothing.</summary>
     public static bool Editing { get; set; }
 
     /// <summary>The game's joypad bits held on it.</summary>

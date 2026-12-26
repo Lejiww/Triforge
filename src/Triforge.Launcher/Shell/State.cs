@@ -76,6 +76,7 @@ internal static class State
         id = p.Id,
         name = p.Name,
         notes = p.Notes,
+        confirms = p.Confirms,
         rom = GameData.Of(p) is { } r ? new { sha1 = r.Sha1, name = r.Shown, label = r.Label } : null,
         lastPlayed = p.LastPlayed,
         frames = p.Frames,

@@ -90,20 +90,20 @@ public sealed partial class GameControls
 
     /// <summary>Every SNES button held now, as the player bound them (keyboard and every controller).</summary>
     public Buttons Held =>
-        (Buttons)(InputBindings.KeyboardBits(Microsoft.Xna.Framework.Input.Keyboard.GetState()) | InputBindings.ControllerBits());
+        (Buttons)(InputBindings.KeyboardBits(PlayerKeys.State) | InputBindings.ControllerBits());
 
     /// <summary>The SNES button held now, as the player bound it (keyboard or any controller).</summary>
     public bool IsHeld(Buttons b) =>
-        InputBindings.IsHeld(Snes(b), Microsoft.Xna.Framework.Input.Keyboard.GetState());
+        InputBindings.IsHeld(Snes(b), PlayerKeys.State);
 
-    // ---- The pause menu (not a SNES button): Escape always, plus one input or two held together on the keyboard
-    // and one or two on a controller (default: Escape and the right stick's click).
+    // ---- The pause menu (not a SNES button): Escape always, plus one input or several held together on the keyboard
+    // and on a controller (default: Escape and the right stick's click, L and R together with no right stick).
 
-    /// <summary>The pause menu's keyboard inputs (one, or two held together; empty: Escape only).</summary>
+    /// <summary>The pause menu's keyboard inputs (one, or up to four held together; empty: Escape only).</summary>
     public IReadOnlyList<ControlInput> MenuKeyboard => Combo(InputBindings.MenuKeyboard);
 
-    /// <summary>The pause menu's controller inputs (one, or two held together; empty: none).</summary>
-    public IReadOnlyList<ControlInput> MenuController => Combo(InputBindings.MenuController);
+    /// <summary>The pause menu's controller inputs (one, or up to four held together; empty: none).</summary>
+    public IReadOnlyList<ControlInput> MenuController => Combo(InputBindings.MenuInputs(keyboard: false));
 
     private List<ControlInput> Combo(InputBinding[] side)
     {
@@ -115,22 +115,22 @@ public sealed partial class GameControls
     }
 
     /// <summary>
-    /// Sets the pause menu's inputs: one, or two held together, all keyboard or all controller (that side is
+    /// Sets the pause menu's inputs: one, or up to four held together, all keyboard or all controller (that side is
     /// replaced) and saves. Returns null, or why they were refused. An input of a SNES button may be part of a
     /// combination (Select + Start...): the game also sees it, as on the console.
     /// </summary>
     public string SetMenu(params ControlInput[] inputs)
     {
-        if (inputs == null || inputs.Length is < 1 or > 2 || Array.Exists(inputs, i => i == null))
-            return "One input, or two held together.";
+        if (inputs == null || inputs.Length is < 1 or > InputBindings.Together || Array.Exists(inputs, i => i == null))
+            return "One input, or up to four held together.";
         bool keyboard = inputs[0].IsKeyboard;
-        if (inputs.Length == 2 && inputs[1].IsKeyboard != keyboard)
-            return "Both on the keyboard, or both on a controller.";
+        if (Array.Exists(inputs, i => i.IsKeyboard != keyboard))
+            return "All on the keyboard, or all on a controller.";
         if (inputs.Length == 1 && !keyboard && Array.IndexOf(InputBindings.Controller, inputs[0].Binding) is int i && i >= 0)
             return $"{inputs[0].Name} is the controller's {All[i]}: hold a second input with it to make a combination.";
         if (inputs.Length == 1 && keyboard && Array.IndexOf(InputBindings.Keyboard, inputs[0].Binding) is int j && j >= 0)
             return $"{inputs[0].Name} is the key of {All[j]}: hold a second key with it to make a combination.";
-        InputBindings.SetMenu(keyboard, inputs[0].Binding, inputs.Length == 2 ? inputs[1].Binding : InputBinding.None);
+        InputBindings.SetMenu(keyboard, Array.ConvertAll(inputs, i => i.Binding));
         return null;
     }
 
@@ -139,7 +139,7 @@ public sealed partial class GameControls
 
     /// <summary>One input held now (to see a combination being made).</summary>
     public bool IsHeld(ControlInput input) =>
-        input != null && InputBindings.IsBindingHeld(input.Binding, Microsoft.Xna.Framework.Input.Keyboard.GetState());
+        input != null && InputBindings.IsBindingHeld(input.Binding, PlayerKeys.State);
 
     /// <summary>
     /// Shakes the controller in the player's hands for <paramref name="milliseconds"/> (up to 5000): the slow heavy motor at

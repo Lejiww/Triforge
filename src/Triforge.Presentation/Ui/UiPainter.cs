@@ -87,7 +87,7 @@ public sealed class UiPainter
     /// The height <paramref name="y"/>, or lower while the card of an achievement shows at the top of the picture: what a mod
     /// draws there over the game goes down under that card as it comes, and back.
     /// </summary>
-    public float UnderAchievement(float y) => AchievementToast.Place is { IsEmpty: false } card
+    public float UnderAchievement(float y) => !Moved && AchievementToast.Place is { IsEmpty: false } card
         ? MathHelper.Lerp(y, Math.Max(y, card.Bottom + 10 * S), AchievementToast.Presence) : y;
 
     internal UiPainter(SpriteBatch sb, GraphicsDevice gd, List<Texture2D> pool, double time)
@@ -102,7 +102,8 @@ public sealed class UiPainter
         S = Math.Min(Height / 720f, Width / 1280f);   // the design's 1280 x 720 fits, whatever the window's shape
     }
 
-    internal void Begin() => _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
+    internal void Begin() => Begin(BlendState.AlphaBlend, SamplerState.LinearClamp);
+    private void Begin(BlendState blend, SamplerState sampler) => _sb.Begin(SpriteSortMode.Deferred, blend, sampler, null, Raster, null, _to);
 
     private static readonly RasterizerState s_scissor = new() { ScissorTestEnable = true, CullMode = CullMode.None };
     private bool _clipped;
@@ -113,14 +114,78 @@ public sealed class UiPainter
     {
         _sb.End();
         _clipped = r != null;
+        _clip = r;
         if (r is Rectangle c)
         {
+            c.Offset(_by);
             c.Offset(_gd.Viewport.X, _gd.Viewport.Y);   // (the cut is counted from the window's corner)
             _gd.ScissorRectangle = Rectangle.Intersect(c, _gd.Viewport.Bounds);
         }
         Begin();
     }
     internal void End() => _sb.End();
+
+    // ---- A drawing the player moved (HudDrawing) ----
+
+    private Point _by;
+    private Matrix? _to;
+    private Rectangle? _clip;
+
+    /// <summary>
+    /// The player put this drawing at a place of their own (the options' Move the HUD): it shows there by itself. What it makes
+    /// way for at its usual place is not in its way there.
+    /// </summary>
+    public bool Moved { get; internal set; }
+
+    /// <summary>
+    /// Where a box of this drawing shows in the window, moved by the player or not: for what is clicked or tapped on it.
+    /// </summary>
+    /// <param name="drawn">The box as the mod draws it, window pixels.</param>
+    public Rectangle WhereShown(Rectangle drawn)
+    {
+        drawn.Offset(_by);
+        return drawn;
+    }
+
+    /// <summary>From now on everything is drawn that far from where it is said to be.</summary>
+    internal void MoveBy(Point by)
+    {
+        if (by == _by)
+            return;
+        End();
+        _by = by;
+        _to = by == Point.Zero ? null : Matrix.CreateTranslation(by.X, by.Y, 0);
+        Begin();
+    }
+
+    /// <summary>The box of all that was drawn since it was emptied, where it is said to be.</summary>
+    internal Rectangle Seen { get; set; }
+
+    private void See(Rectangle r, Color c)
+    {
+        if (c.A == 0 || r.Width <= 0 || r.Height <= 0)
+            return;
+        if (_clip is { } clip)
+            r = Rectangle.Intersect(r, clip);
+        if (!r.IsEmpty)
+            Seen = Seen.IsEmpty ? r : Rectangle.Union(Seen, r);
+    }
+
+    // a picture, all of it or a part
+    private void Put(Texture2D tex, Rectangle to, Rectangle? part, Color c, SpriteEffects turned = SpriteEffects.None)
+    {
+        See(to, c);
+        _sb.Draw(tex, to, part, c, 0, Vector2.Zero, turned, 0);
+    }
+
+    private float Write(SpriteFont f, string text, float x, float y, Color c, float scale)
+    {
+        var at = new Vector2(MathF.Round(x), MathF.Round(y));
+        var size = f.MeasureString(text) * scale;
+        See(new Rectangle((int)at.X, (int)at.Y, (int)MathF.Ceiling(size.X), (int)MathF.Ceiling(size.Y)), c);
+        _sb.DrawString(f, text, at, c, 0, Vector2.Zero, scale, SpriteEffects.None, 0);
+        return size.X;
+    }
 
     /// <summary>
     /// From now on the window is only its middle, between two columns that wide (0: all of it again): a mod's screen
@@ -171,7 +236,7 @@ public sealed class UiPainter
         if (l == null)
             return 0;
         float w = height * l.Width / l.Height;
-        _sb.Draw(l, new Rectangle((int)x, (int)y, (int)w, (int)height), Color.White * Alpha);
+        Put(l, new Rectangle((int)x, (int)y, (int)w, (int)height), null, Color.White * Alpha);
         return w;
     }
 
@@ -183,7 +248,7 @@ public sealed class UiPainter
         // (over the whole window: the help of the keys drawn before is covered, the mouse does not press it any more)
         if (KeyAreas is { Count: > 0 } && r.X <= 0 && r.Y <= 0 && r.Right >= Width && r.Bottom >= Height)
             KeyAreas.Clear();
-        _sb.Draw(UiTheme.Pixel, r, c * Alpha);
+        Put(UiTheme.Pixel, r, null, c * Alpha);
     }
 
     /// <summary>A panel: dark rounded inside, a thin golden frame (brighter with an accent).</summary>
@@ -225,7 +290,7 @@ public sealed class UiPainter
 
     /// <summary>A crisp disc.</summary>
     public void Circle(Vector2 c, float r, Color color) =>
-        _sb.Draw(UiTheme.Circle, new Rectangle((int)MathF.Round(c.X - r), (int)MathF.Round(c.Y - r), (int)MathF.Round(2 * r), (int)MathF.Round(2 * r)), color * Alpha);
+        Put(UiTheme.Circle, new Rectangle((int)MathF.Round(c.X - r), (int)MathF.Round(c.Y - r), (int)MathF.Round(2 * r), (int)MathF.Round(2 * r)), null, color * Alpha);
 
     // A round texture (64 x 64) drawn as a rounded rectangle: its quarters at the corners, its middle lines along the
     // sides, its middle stretched inside.
@@ -235,7 +300,7 @@ public sealed class UiPainter
         if (rad < 1) { Fill(r, c); return; }
         c *= Alpha;
         int h = t.Width / 2;
-        void D(Rectangle dst, Rectangle src) { if (dst.Width > 0 && dst.Height > 0) _sb.Draw(t, dst, src, c); }
+        void D(Rectangle dst, Rectangle src) { if (dst.Width > 0 && dst.Height > 0) Put(t, dst, src, c); }
         int iw = r.Width - 2 * rad, ih = r.Height - 2 * rad;
         D(new Rectangle(r.X, r.Y, rad, rad), new Rectangle(0, 0, h, h));
         D(new Rectangle(r.Right - rad, r.Y, rad, rad), new Rectangle(h, 0, h, h));
@@ -265,12 +330,13 @@ public sealed class UiPainter
     /// <param name="r">Its radius, pixels.</param>
     /// <param name="color">Its color.</param>
     public void Disc(Vector2 c, float r, Color color) =>
-        _sb.Draw(UiTheme.Dot, new Rectangle((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r)), color * Alpha);
+        Put(UiTheme.Dot, new Rectangle((int)(c.X - r), (int)(c.Y - r), (int)(2 * r), (int)(2 * r)), null, color * Alpha);
 
     /// <summary>A straight line from <paramref name="a"/> to <paramref name="b"/>, <paramref name="width"/> pixels wide.</summary>
     public void Line(Vector2 a, Vector2 b, float width, Color c)
     {
         var d = b - a;
+        See(new Rectangle((int)(Math.Min(a.X, b.X) - width / 2), (int)(Math.Min(a.Y, b.Y) - width / 2), (int)(Math.Abs(d.X) + width), (int)(Math.Abs(d.Y) + width)), c * Alpha);
         _sb.Draw(UiTheme.Pixel, a, null, c * Alpha, MathF.Atan2(d.Y, d.X), new Vector2(0, 0.5f), new Vector2(d.Length(), width), SpriteEffects.None, 0);
     }
 
@@ -341,10 +407,7 @@ public sealed class UiPainter
         if (string.IsNullOrEmpty(text))
             return 0;
         var f = Font(size);
-        string t = Safe(f, text);
-        float sc = Scale(size);
-        _sb.DrawString(f, t, new Vector2(MathF.Round(x), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
-        return f.MeasureString(t).X * sc;
+        return Write(f, Safe(f, text), x, y, color * Alpha, Scale(size));
     }
 
     /// <summary>Text with its top left at (x, y), <paramref name="zoom"/> times its size's letters (a line that must fit); returns its width.</summary>
@@ -353,10 +416,7 @@ public sealed class UiPainter
         if (string.IsNullOrEmpty(text))
             return 0;
         var f = Font(size);
-        string t = Safe(f, text);
-        float sc = Scale(size) * zoom;
-        _sb.DrawString(f, t, new Vector2(MathF.Round(x), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
-        return f.MeasureString(t).X * sc;
+        return Write(f, Safe(f, text), x, y, color * Alpha, Scale(size) * zoom);
     }
 
     /// <summary>Text with its top right at (right, y).</summary>
@@ -375,8 +435,7 @@ public sealed class UiPainter
         var f = Font(size);
         string t = Safe(f, text);
         float sc = Scale(size) * zoom;
-        var m = f.MeasureString(t) * sc;
-        _sb.DrawString(f, t, new Vector2(MathF.Round(cx - m.X / 2), MathF.Round(y)), color * Alpha, 0, Vector2.Zero, sc, SpriteEffects.None, 0);
+        Write(f, t, cx - f.MeasureString(t).X * sc / 2, y, color * Alpha, sc);
         return f.LineSpacing * sc;
     }
 
@@ -591,7 +650,7 @@ public sealed class UiPainter
             return PadButton(part, x, cy, draw);   // the cross, its ways lit
         if (Input.TouchPad.Shown)
             return TouchGlyph(snes.Value, x, cy, draw);
-        return ControllerGlyph(Input.InputBindings.Controller[(int)snes], style, x, cy, draw);
+        return ControllerGlyph(Input.InputBindings.InMenus(keyboard: false)[(int)snes], style, x, cy, draw);
     }
 
     /// <summary>
@@ -859,9 +918,8 @@ public sealed class UiPainter
             s_images.Add(ext, tex);
         }
         _sb.End();
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, Raster);
-        _sb.Draw(tex, Sharp(source.Width, source.Height, dest), source, Color.White * Alpha, 0, Vector2.Zero,
-                 flipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0);
+        Begin(BlendState.AlphaBlend, SamplerState.PointClamp);
+        Put(tex, Sharp(source.Width, source.Height, dest), source, Color.White * Alpha, flipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         _sb.End();
         Begin();
     }
@@ -895,8 +953,8 @@ public sealed class UiPainter
         if (tex == null)
             return Point.Zero;
         _sb.End();
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
-        _sb.Draw(tex, dest, source, Color.White * (Alpha * alpha));
+        Begin();
+        Put(tex, dest, source, Color.White * (Alpha * alpha));
         _sb.End();
         Begin();
         return new Point(tex.Width, tex.Height);
@@ -910,8 +968,8 @@ public sealed class UiPainter
         int sw = (int)(dest.Width / k), sh = (int)(dest.Height / k);
         var src = new Rectangle((tex.Width - sw) / 2, top + (th - sh) / 2, sw, sh);
         _sb.End();
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.Opaque, SamplerState.LinearClamp, null, Raster);
-        _sb.Draw(tex, dest, src, Color.White * Alpha);
+        Begin(BlendState.Opaque, SamplerState.LinearClamp);
+        Put(tex, dest, src, Color.White * Alpha);
         _sb.End();
         Begin();
     }
@@ -944,8 +1002,8 @@ public sealed class UiPainter
         int sw = (int)(dest.Width / k), sh = (int)(dest.Height / k);
         var src = new Rectangle((e.Tex.Width - sw) / 2, (e.Tex.Height - sh) / 2, sw, sh);
         _sb.End();
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, null, Raster);
-        _sb.Draw(e.Tex, dest, src, Color.White * Alpha);
+        Begin();
+        Put(e.Tex, dest, src, Color.White * Alpha);
         _sb.End();
         Begin();
         return true;
@@ -984,8 +1042,8 @@ public sealed class UiPainter
         }
         t.SetData(px);
         _sb.End();
-        _sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, Raster);
-        _sb.Draw(t, Sharp(w, h, dest), Color.White * Alpha);
+        Begin(BlendState.AlphaBlend, SamplerState.PointClamp);
+        Put(t, Sharp(w, h, dest), null, Color.White * Alpha);
         _sb.End();
         Begin();
     }

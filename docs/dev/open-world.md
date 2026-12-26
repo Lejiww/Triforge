@@ -134,11 +134,25 @@ the one in video memory.
 - Tests: PROBE=owborders (every border, both worlds: 29 + 28, all as expected), PROBE=owsprites (every area's sprites
   after a load, option off against on: none the game does not have), PROBE=owtour (a walk with enemies).
 
-### 2026-12-24: borders that do not meet
+### 2026-12-24 / 25: borders that do not meet
 - The game's maps stop short at some borders (a wood or a cliff cut in a straight line): it never shows two areas at
-  once. `Extensions/OwBorders.cs` lays the missing tiles over the map when an area is decoded, under the mods' tiles,
-  only with the option on and only where Link cannot go. Done: the desert's corner (28 / 29 / 30 / 32 / 3a). Other
-  borders of both worlds still have such cuts: lines in its table, and the area's check value.
+  once. `Extensions/OwBorders.cs` lays the missing tiles over the map when an area is decoded, under the mods' tiles, only
+  with the option on. Three tables (both worlds, Light, Dark), 720 tiles in the Light World and 584 in the Dark World, and
+  each area's check value: the sum of the game's own tiles under the mended ones, so that a map changed in the editor stays.
+- A tile is changed only where Link cannot go, or for one with the same behavior: where he can walk, swim, jump off a ledge
+  or come by the mirror is the same before and after, in both worlds.
+- Done: the desert's corner (28 / 29 / 30 / 32 / 3a), around the Eastern Palace and the Palace of Darkness (15, 16, 1d, 1e, 25 and
+  55, 56, 5d, 5e, 65), the ravine under them (1e / 2e / 2f / 37), Lake Hylia's sides (34 / 35 / 3c, 35 / 37), the mountain (03 / 05), the
+  south of the bridge in both worlds.
+- Left as the game has them: the waterfalls (0f / 17), the back of the castle and of the pyramid, seen from the north (13 / 1b, 14 / 1b), the
+  two woods' and a few cliffs' ends beside a path (18 / 22, 1a / 22, 05 / 07, 32 / 3a...): nothing of the game's own fits there
+  without changing a place where Link goes.
+- To add some: a tile beside another must be a pair the game itself has inside an area (the slopes: d0 d2 going down to the
+  right, 17e 183 to the left). `PAREAS=... PAREATILES=1` of the Probe gives every tile's picture and behaviors, `POWMAP=1` the world's
+  map as it is shown (to compare with what was meant).
+- The neighbours' ground takes the colors of Link's area near the border (`BankBlendAt`): only the pictures both areas have
+  (`Ppu.AreaBank.Shared`). The others keep their colors: seen from the river, the Palace of Darkness's hedges turned blue, and
+  the castle's walls were tinted too.
 
 ### 2026-12-25: the option turned off during a game
 - The camera may stand past Link's area then, where the game's own transitions never end (they slide until the camera is at

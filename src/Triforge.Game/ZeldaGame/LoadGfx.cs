@@ -436,6 +436,34 @@ public static partial class LoadGfx
             HudTiles_AddQuarter();
     }
 
+    /// <summary>The HUD's tiles 0-0x1ff (2 bits, 8 words each) from the game's data, nothing of the game touched.</summary>
+    internal static ushort[] HudGraphics()
+    {
+        var words = new ushort[0x1000];
+        var bytes = new byte[0x2000];
+        int at = 0;
+        foreach (int pack in new[] { 0x6a, 0x6b, 0x69 })
+        {
+            Array.Clear(bytes);
+            if (GameHost.World.SpriteSheet(pack) is { } own)
+                own.CopyTo(bytes, 0);
+            else if (Assets.kSprGfx(pack) is var sheet)
+                Decompress(bytes, 0, sheet.ptr, sheet.offset);
+            for (int i = 0; i < 0x400; i++)
+                words[at++] = (ushort)(bytes[i * 2] | bytes[i * 2 + 1] << 8);
+        }
+        return words;
+    }
+
+    /// <summary>The HUD's eight palettes of four colors (Palette_Load_HUD), from the game's data.</summary>
+    internal static ushort[] HudColors()
+    {
+        var colors = new ushort[32];
+        for (int i = 0; i < colors.Length; i++)
+            colors[i] = Assets.GetAssetU16(Assets.kHudPalData_idx, i);
+        return colors;
+    }
+
     private static void DecompAndUpload2bpp(int vramOfs, int pack)
     {
         Decomp_spr(g_ram, 0x14000, pack);

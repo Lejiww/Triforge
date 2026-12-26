@@ -18,10 +18,13 @@ internal static class ButtonItems
 
     private static ModImage s_box;
     private static readonly ModImage[] s_letters = new ModImage[kButtons.Length];
+    private static ModHudPart s_part;   // the player can move them (the options' Move the HUD)
 
     /// <summary>After a game frame: the boxes of the buttons that have an item.</summary>
     public static void Draw()
     {
+        s_part ??= HudDrawings.Instance.AddPart("ButtonItems", Presentation.Ui.EngineTexts.HudButtonItems.Text, Left, Top, 0, 0);
+        s_part.Shown = false;
         if (!GameHost.PortAdditions || (enhanced_features0 & Features.kFeatures0_SwitchLR) == 0 || !SettingsStore.Current.ShowLRItems
             || !GraphicsRegistry.Instance.IsHudShown)
             return;
@@ -41,6 +44,9 @@ internal static class ButtonItems
             g.DrawHud(letter, 0, x + Size + 2, y + (Size - letter.Height) / 2);
             y += Step;
         }
+        s_part.Name = Presentation.Ui.EngineTexts.HudButtonItems.Text;
+        s_part.Area = new Box(x, Top + dy * 8, Size + 10, y - Top - dy * 8 - 2);
+        s_part.Shown = y > Top + dy * 8;
     }
 
     // The box of Y made to the size of a picture: a gold line with round corners, a white one, black inside.

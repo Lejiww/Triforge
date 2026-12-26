@@ -50,6 +50,25 @@ public sealed class Profile
         Save();
     }
 
+    /// <summary>
+    /// The controller's button that confirms in its game's menus, by its name in settings.json ("A", "B"...), where the player
+    /// chose another than the game's; null: the game's. The launcher's pages follow it.
+    /// </summary>
+    [JsonIgnore]
+    public string Confirms
+    {
+        get
+        {
+            try
+            {
+                using var s = JsonDocument.Parse(File.ReadAllText(Path.Combine(Folder, "settings.json")));
+                return s.RootElement.TryGetProperty("controls", out var c) && c.TryGetProperty("gamepadInMenus", out var line) && line.ValueKind == JsonValueKind.String
+                    && line.GetString().Split(',')[0].Trim() is { Length: > 0 } name ? name : null;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return null; }
+        }
+    }
+
     /// <summary>Its mods: those the game loads, then those turned off.</summary>
     [JsonIgnore]
     public IReadOnlyList<InstalledMod> Mods =>

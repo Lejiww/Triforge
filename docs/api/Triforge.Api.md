@@ -3376,8 +3376,8 @@ The player's controls: for each SNES button ([Buttons](#buttons), one at a time)
 | `IReadOnlyList<ScreenFinger> Fingers { get; }` | The fingers on a touch screen that are on none of the buttons drawn over the game, in the order they came (always empty on a computer): a mod's own gestures over the game's picture. Places are window pixels, as those a HUD drawing uses ([UiPainter.GamePoint](Triforge.Presentation.Ui.md#uipainter)). |
 | `Buttons Held { get; }` | Every SNES button held now, as the player bound them (keyboard and every controller). |
 | `Buttons HeldBefore { get; }` | The buttons the player held on the frame before (before the mods changed them): a button still held is not pressed again. |
-| `IReadOnlyList<ControlInput> MenuController { get; }` | The pause menu's controller inputs (one, or two held together; empty: none). |
-| `IReadOnlyList<ControlInput> MenuKeyboard { get; }` | The pause menu's keyboard inputs (one, or two held together; empty: Escape only). |
+| `IReadOnlyList<ControlInput> MenuController { get; }` | The pause menu's controller inputs (one, or up to four held together; empty: none). |
+| `IReadOnlyList<ControlInput> MenuKeyboard { get; }` | The pause menu's keyboard inputs (one, or up to four held together; empty: Escape only). |
 
 **Methods**
 
@@ -3396,7 +3396,7 @@ The player's controls: for each SNES button ([Buttons](#buttons), one at a time)
 | `void ResetAll()` | Puts every SNES button back to the defaults, and saves. |
 | `void ResetMenu()` | Puts the pause menu's inputs back to Escape and the right stick's click, and saves. |
 | `string Set(Buttons b, ControlInput input, out Buttons swappedWith)` | Binds an input to a SNES button (a key replaces its key, anything else its controller input) and saves. When another button had that input, the two swap: `swappedWith` is that button (else None). Returns null, or why the input was refused (a key the engine keeps for itself: Escape, F1-F12, P...). |
-| `string SetMenu(params ControlInput[] inputs)` | Sets the pause menu's inputs: one, or two held together, all keyboard or all controller (that side is replaced) and saves. Returns null, or why they were refused. An input of a SNES button may be part of a combination (Select + Start...): the game also sees it, as on the console. |
+| `string SetMenu(params ControlInput[] inputs)` | Sets the pause menu's inputs: one, or up to four held together, all keyboard or all controller (that side is replaced) and saves. Returns null, or why they were refused. An input of a SNES button may be part of a combination (Select + Start...): the game also sees it, as on the console. |
 | `void StartListening()` | Starts listening for a new input: what is held now does not count (call it when the player asks). |
 | `void StopVibration()` | Stops the vibration at once. |
 | `void Vibrate(float strong, float weak, int milliseconds)` | Shakes the controller in the player's hands for `milliseconds` (up to 5000): the slow heavy motor at `strong`, the quick light one at `weak`, 0 to 1. Several at once: the strongest is felt. On a phone played with the buttons on its screen, the phone shakes. Nothing happens with the keyboard, or when the player turned the vibration off: never say something by it alone. |
@@ -6783,7 +6783,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `void DrawBackdropTiled(ModImage image, int frame, int offsetX, int offsetY)` | Fills the whole view's backdrop with a frame of a picture repeated, shifted by (offsetX, offsetY): e.g. a sky moving at half the camera's speed for depth (offsetX = -Game.Camera.X / 2). |
 | `void DrawBackdropWorld(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawBackdrop](#graphicsregistry) at a world position (it scrolls with the view). |
 | `void DrawGamePicture()` | The game's OAM pieces of one actor drawn again (a look: `LookRunner.Pieces`), in the game's order: all at the actor's depth (the lowest piece's bottom), the first OAM entry in front of the next ones, as the PPU shows them (each piece put in by its own bottom, a boss's overlapping rings would mix their halves). |
-| `void DrawHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawScreen](#graphicsregistry) on the HUD layer (the game's status bar and menus, which stay put when the wide camera moves the world), above everything (the HUD's tiles included). Draw it while [GraphicsRegistry.IsHudShown](#graphicsregistry) for a part of the game's HUD. |
+| `void DrawHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawScreen](#graphicsregistry) on the HUD layer (the game's status bar and menus, which stay put when the wide camera moves the world), above everything (the HUD's tiles included). Draw it while [GraphicsRegistry.IsHudShown](#graphicsregistry) for a part of the game's HUD. The player can move it (the options' Move the HUD): a picture on a part of the game's HUD goes with it, the others are a part of their own under the mod's name (or the one it gives: [HudDrawings.AddPart](#huddrawings)). |
 | `void DrawScreen(ModImage image, int frame, int x, int y, int priority = 2, bool flipX = false, bool flipY = false, bool flash = false)` | Same as [GraphicsRegistry.DrawWorld](#graphicsregistry) with a position on the screen (0, 0 = top left of the game's view). |
 | `void DrawScreenInFront(ModImage image, int x, int y)` | A picture on the screen in front of everything the game draws there but its HUD (an event's picture). |
 | `void DrawShadow(int x, int y)` | A small round shadow centerd on a world position. |
@@ -7092,12 +7092,16 @@ Drawings in HD over the game's picture while the game runs (notifications, track
 
 | | |
 |---|---|
-| `void Add(Action<UiPainter> draw)` | Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it. |
+| `void Add(Action<UiPainter> draw)` | Draws over the game's HUD in HD each picture (the game paused or not), as the mod draws it. The player can move it (the options' Move the HUD), under the mod's name: all it draws then shows there, by itself. With a name of its own: [HudDrawings.Add](#huddrawings); never moved: [HudDrawings.AddFixed](#huddrawings). |
+| `ModHudPart Add(string id, string name, Action<UiPainter> draw)` | The same under a name of its own among the parts the player moves: a drawing for each thing to be moved apart. `id`: Its name in the player's settings, never another one after: letters, digits, dots ("MyMod.Compass"). `name`: Its name as the player reads it. `draw`: What draws it; it draws at the usual place, moved by the player or not ([UiPainter.Moved](Triforge.Presentation.Ui.md#uipainter)). |
+| `void AddFixed(Action<UiPainter> draw)` | The same for what is no part of the HUD, that the player does not move: a mark on something in the world, a darkness, a message in the middle. |
+| `ModHudPart AddPart(string id, string name, int x, int y, int width, int height)` | A part the mod adds to the HUD, that the player can move as the game's own (the options' Move the HUD): what the mod draws in that box with [GraphicsRegistry.DrawHud](#graphicsregistry), at the same place as ever, shows where the player put it. Made once, as the mod loads; [ModHudPart.Shown](#modhudpart) says when it is there. `id`: Its name in the player's settings, never another one after: letters, digits, dots ("MyMod.Clock"). `name`: Its name as the player reads it. `x`: Its left as the mod draws it, the game's pixels. `y`: Its top. `width`: Its width. `height`: Its height. |
 | `void HideNumber(HudPart part, bool hidden)` | The number of a counter (rupees, bombs, arrows, keys) or the word over the hearts ([HudPart.Life](#hudpart)) left blank while its picture stays: a mod draws its own there ([HudDrawings.NumberAt](#huddrawings), [GraphicsRegistry.DrawHud](#graphicsregistry)). |
 | `(int, int) NumberAt(HudPart part)` | Where the number of a counter begins now (rupees, bombs, arrows, keys), or the word over the hearts, for [GraphicsRegistry.DrawHud](#graphicsregistry): 8 pixels a digit; it moves right when Link carries a thousand rupees. |
+| `Box PlaceOf(HudPart part)` | Where a part of the game's HUD shows now, in the game's pixels ([UiPainter.GamePoint](Triforge.Presentation.Ui.md#uipainter); the wide sides are below 0 and past 256): where the game has it, where the HUD spread over a wide screen has it, or where the player put it. Empty while it is hidden. What a mod draws with [GraphicsRegistry.DrawHud](#graphicsregistry) on a part goes with it by itself; what it draws in HD beside one starts from here. |
 | `void ResetParts()` | The game's HUD as the game lays it out again. |
 | `void SetPart(HudPart part, int dx, int dy, bool hidden)` | A part of the game's HUD moved by (dx, dy) tiles (8 pixels), or hidden; (0, 0, false): where the game has it. |
-| `static (int, int, int, int) PartArea(HudPart part)` | Where a part of the game's HUD is, in its 8-pixel tiles (32 a row, 5 rows; the magic meter a sixth). |
+| `static (int, int, int, int) PartArea(HudPart part)` | Where the game has a part of its HUD, in its 8-pixel tiles (32 a row, 5 rows; the magic meter a sixth). Where it shows now, moved by the player or not: [HudDrawings.PlaceOf](#huddrawings). |
 
 <a id="hudpart"></a>
 ## HudPart
@@ -9172,6 +9176,30 @@ sealed class MyScreen : ModHdScreen
 | `virtual bool MadeForTouch { get; }` | This screen is made for the fingers too (a phone). False: on a touch screen it is drawn between two columns of the controller's buttons, at its usual size, a tap being a click and a drag the wheel. True: it has the whole screen and no button beside it, everything a little bigger ([UiPainter.S](Triforge.Presentation.Ui.md#uipainter)), and a Back button at the bottom left. The screen then does its part: it fits 1080 x 500 times S (a wide phone; keep 64 * S free at the bottom), what is tapped is 44 * S high or more, and it scrolls by the pixel ([UiInput.Drag](Triforge.Presentation.Ui.md#uiinput)). [UiPainter.Touching](Triforge.Presentation.Ui.md#uipainter) tells it apart while drawing. On a computer nothing changes. |
 | `override bool ShowsGame { get; }` | Always false: the theme's background covers the game (it does not show through as under a pause menu). |
 
+<a id="modhudpart"></a>
+## ModHudPart
+
+```csharp
+public sealed class ModHudPart
+```
+
+A part a mod adds to the HUD, that the player can move: the pictures of a box ([HudDrawings.AddPart](#huddrawings)) or a drawing in HD ([HudDrawings.Add](#huddrawings)).
+
+**Properties**
+
+| | |
+|---|---|
+| `Box Area { get; set; }` | The box the mod draws it in, the game's pixels: it may change (more to show). A drawing in HD: the box of what it last drew, always known by itself. |
+| `string Name { get; set; }` | Its name as the player reads it. |
+| `Box Place { get; }` | Where it shows now, the game's pixels: [ModHudPart.Area](#modhudpart), moved as the player did. |
+| `bool Shown { get; set; }` | It is on the HUD now: false, the player does not see it among the parts to move. A drawing in HD: whether it drew something last; set to false, it is not drawn any more. |
+
+**Methods**
+
+| | |
+|---|---|
+| `void Remove()` | Takes it away: what the mod draws in that box is no part with a name any more; a drawing in HD is not drawn any more. |
+
 <a id="modimage"></a>
 ## ModImage
 
@@ -10015,7 +10043,7 @@ Notifications, in HD at the right edge of the game's picture under the hearts: a
 
 | | |
 |---|---|
-| `float Bottom { get; }` | Where the cards shown end, down the screen (HD pixels; 0: none shown): what a mod draws at the right edge can go under them. |
+| `float Bottom { get; }` | Where the cards shown end, down the screen (HD pixels; 0: none shown, or the player has them elsewhere): what a mod draws at the right edge can go under them. |
 
 **Methods**
 

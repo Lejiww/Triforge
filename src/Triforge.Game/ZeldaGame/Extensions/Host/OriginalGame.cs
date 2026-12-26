@@ -206,6 +206,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public int WarePrice(int ware, int price) => price;
     public bool LaysOutHud => false;
     public void LayoutHud(ushort[] tiles) { }
+    public (int Dx, int Dy, bool Hidden) HudPieceMoved(HudPiece piece) => default;
     public void DrawWarePrice(int x, int y, int price) { }
     public void OnItemMenuOpened() { }
     public bool ItemMenuTakesInput(bool lrHoldItems) => false;

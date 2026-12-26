@@ -61,6 +61,15 @@ internal static class AudioIcons
     /// <summary>The height taken in the corner by what was drawn last, in game pixels (0: nothing).</summary>
     public static int Height { get; private set; }
 
+    /// <summary>The box of the window the signs drawn now would take, in that corner; empty: none.</summary>
+    private static Rectangle Box(Rectangle picture, int snesWidth, int top, int speed)
+    {
+        int signs = (speed > 1 ? 1 : 0) + (Config.Instance.SoundEffects ? 0 : 1) + (Config.Instance.Music ? 0 : 1);
+        float px = (float)picture.Width / snesWidth;
+        int width = (int)((signs * (Size + Gap) - Gap) * px);
+        return new Rectangle(picture.Right - (int)(Margin * px) - width, picture.Y + (int)((Margin + top) * px), width, (int)(Size * px));
+    }
+
     /// <param name="top">game pixels taken at the top of the corner by another overlay (FPS counter)</param>
     public static void Draw(SpriteBatch batch, GraphicsDevice device, Rectangle picture, int snesWidth, int top = 0, int speed = 1)
     {
@@ -70,7 +79,10 @@ internal static class AudioIcons
         var cfg = Config.Instance;
         if (cfg.Music && cfg.SoundEffects && speed <= 1)
             return;
-        Height = Size + Gap;
+        // (under the hearts where the player has them in that corner)
+        int down = Ui.HudPlaces.UnderPieces(Box(picture, snesWidth, top, speed));
+        top += down;
+        Height = down + Size + Gap;
         s_speaker ??= Build(device, kSpeaker);
         s_note ??= Build(device, kNote);
 

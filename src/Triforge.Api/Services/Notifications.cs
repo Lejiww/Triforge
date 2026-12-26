@@ -49,7 +49,7 @@ public sealed partial class Notifications
     private readonly List<Notification> s_cards = new();
     private bool s_hooked;
 
-    /// <summary>Where the cards shown end, down the screen (HD pixels; 0: none shown): what a mod draws at the right edge can go under them.</summary>
+    /// <summary>Where the cards shown end, down the screen (HD pixels; 0: none shown, or the player has them elsewhere): what a mod draws at the right edge can go under them.</summary>
     public float Bottom { get; private set; }
 
     /// <summary>
@@ -81,7 +81,7 @@ public sealed partial class Notifications
         if (s_hooked)
             return;
         s_hooked = true;
-        HudDrawings.Instance.Add(Draw);
+        HudDrawings.Instance.Add("Notifications", EngineTexts.HudNotifications.Text, Draw);
         EventHub.Instance.Frame.Ended.Subscribe(_ => Update());
     }
 
@@ -156,7 +156,7 @@ public sealed partial class Notifications
             }
             y += (h + 6 * s) * Math.Min(1f, 0.3f + slide);
         }
-        Bottom = y;
+        Bottom = p.Moved ? 0 : y;
         p.Alpha = 1f;
     }
 }

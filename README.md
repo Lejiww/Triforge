@@ -58,7 +58,7 @@ patched ROM, a hack or a fan translation is refused. To check your file, the SHA
 | **🧩 Mods in C#** | One `using Triforge.Api;` and the whole game is objects: Link, enemies, items, rooms, the overworld, texts, sounds, graphics, events. Every type has its page in the docs, and every example there is compiled. |
 | **🗺️ The GD Editor** (pre-alpha) | A first demo, not finished at all: things are missing and it has bugs. Make a game without code, in the way of RPG Maker: maps, events with commands, the game's database. Test it in one click, share it as one file. |
 | **🌐 Online play, by the mods** | A player hosts, or a dedicated server runs alone; everyone has the same mods at the same versions, and the server never sends a file. What is played together comes from a mod: today the [Randomizer](https://github.com/Lejiww/Triforge-mods/blob/main/RANDOMIZER.md) (beta). The mod that shows the other players in the game itself is not released yet. |
-| **✨ Modern comfort** | Widescreen, motion smoothed above 60 pictures per second, HD effects (lights, water, reflections), controllers, keys and buttons to choose. |
+| **✨ Modern comfort** | Widescreen, motion smoothed above 60 pictures per second, HD effects (lights, water, reflections), controllers, keys and buttons to choose, each part of the HUD where you want it. |
 
 ## Play
 
@@ -193,7 +193,7 @@ launcher, place `zelda3_assets.dat` in `src/Triforge/Assets/`: it is copied to t
 ## Thanks
 
 - **[Crono (rages4calm)](https://github.com/rages4calm)**, who has sent corrections since the first day: nine in 1.0.1, four in 1.0.2,
-  seven in 1.0.3. Among them, the enemies that no longer blink and the *Realistic* style of the HD water, waves
+  seven in 1.0.3, three in 1.0.4. Among them, the enemies that no longer blink and the *Realistic* style of the HD water, waves
   simulated in Blender included. [All of them](https://github.com/Lejiww/Triforge/pulls?q=is%3Apr+author%3Arages4calm).
 - Everyone who writes a report, here or on [Discord](https://discord.gg/kHYyqwqM4s): most of each update comes from them.
 

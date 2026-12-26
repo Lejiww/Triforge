@@ -28,4 +28,7 @@ public sealed class EngineServices : IHostServices
     }
     public void NoteViewShift(int x, int y) => MotionSmoothing.NoteShift(x, y);
     public (int X, int Y) ViewShiftOffset() => (MotionSmoothing.ShiftDX, MotionSmoothing.ShiftDY);
+    public bool HudMoved => Presentation.Ui.HudPlaces.Any;
+    public (int X, int Y) HudShift(HudPiece piece) => Presentation.Ui.HudPlaces.Shift(piece);
+    public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => Presentation.Ui.HudPlaces.PictureShift(x, y, width, height, of);
 }

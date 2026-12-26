@@ -7,6 +7,8 @@ public interface IMenuHost
     bool LaysOutHud { get; }
     /// <summary>The HUD's 165 tiles (32 a row) as the game made them, laid out again in place.</summary>
     void LayoutHud(ushort[] tiles);
+    /// <summary>Where <see cref="LayoutHud"/> puts a piece of the HUD: moved by (Dx, Dy) tiles, or hidden.</summary>
+    (int Dx, int Dy, bool Hidden) HudPieceMoved(HudPiece piece);
     /// <summary>A shop's ware (7 red potion ... 13 bee): its price, the game's given (the game data's own when changed).</summary>
     int WarePrice(int ware, int price);
     /// <summary>A ware whose price is not the game's: its price drawn under it (screen pixels of the ware's top left).</summary>

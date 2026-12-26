@@ -1091,6 +1091,9 @@ internal static class HdScene
         foreach (var (entry, high) in ppu.extOam)   // (and those past the 128)
             if ((entry >> 16 & 0x1ff) is 0x6c or 0x38 && (entry >> 24 & 0x0e) == 0x08)
                 s_gameShadows.Add(((int)(entry & 0xff) + (high & 1) * 256, (int)(entry >> 8 & 0xff)));
+        foreach (var o in ppu.extObjs)   // (and those drawn as pictures, under an item shown as another)
+            if (o.Shadow)
+                s_gameShadows.Add((o.X, o.Y));
     }
 
     // A game shadow under the character at (relX, relY): the game puts it at its X, 2 to 11 pixels below its Y.

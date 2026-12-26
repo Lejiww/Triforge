@@ -270,5 +270,8 @@ public static class DedicatedServer
         public void ImposeViewShape((int Sides, bool Taller, bool WideCamera)? shape) { }
         public void NoteViewShift(int x, int y) { }
         public (int X, int Y) ViewShiftOffset() => (0, 0);
+        public bool HudMoved => false;
+        public (int X, int Y) HudShift(HudPiece piece) => (0, 0);
+        public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => (0, 0);
     }
 }

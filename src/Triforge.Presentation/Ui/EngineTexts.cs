@@ -271,6 +271,7 @@ internal static class EngineTexts
     public static readonly EngineText OptionsNeedsFps = Add("options.needs.fps", "Works only with an FPS limit above 60.", "the options' help: Motion smoothing");
     public static readonly EngineText OptionsNeedsMap = Add("options.needs.map", "Works only with the Real world or the Parchment map.", "the options' help: Place names");
     public static readonly EngineText OptionsNeedsWide = Add("options.needs.wide", "Works only with a wide or taller screen.", "the options' help: Wide camera");
+    public static readonly EngineText OptionsNeedsWideOnly = Add("options.needs.wideonly", "Works only with a wide screen: see Aspect ratio.", "the options' help: Spread the HUD");
     public static readonly EngineText OptionsChangedNote = Add("options.changed", "Changed: the original game has {0}", "the options' help: a setting not as in the original game ({0}: its choice)");
     public static readonly EngineText OptionsPendingOne = Add("options.pending.one", "1 change waits for the next start", "the options: settings taken at the next start");
     public static readonly EngineText OptionsPendingMany = Add("options.pending.many", "{0} changes wait for the next start", "the options: settings taken at the next start ({0}: how many)");
@@ -287,6 +288,27 @@ internal static class EngineTexts
     public static readonly EngineText TouchLayoutReset = Add("touch.layout.reset", "Reset", "the touch screen's buttons moved (options, Touch)");
     public static readonly EngineText TouchLayoutDone = Add("touch.layout.done", "Done", "the touch screen's buttons moved (options, Touch)");
 
+    public static readonly EngineText HudLayoutTitle = Add("hud.layout.title", "Move the HUD", "the HUD's pieces moved (options, Video)");
+    public static readonly EngineText HudLayoutText = Add("hud.layout.text", "Hearts, items, counters, what your mods add: put each one where you want it.", "the HUD's pieces moved (options, Video)");
+    public static readonly EngineText HudLayoutTextTouch = Add("hud.layout.text.touch", "Drag each piece where you want it.", "the HUD's pieces moved with the fingers (options, Video)");
+    public static readonly EngineText HudLayoutPickUp = Add("hud.layout.pickup", "Pick up", "the HUD's pieces moved: the keys' help");
+    public static readonly EngineText HudLayoutMove = Add("hud.layout.move", "Move", "the HUD's pieces moved: the keys' help, a piece picked up");
+    public static readonly EngineText HudLayoutPutDown = Add("hud.layout.putdown", "Put down", "the HUD's pieces moved: the keys' help, a piece picked up");
+    public static readonly EngineText HudLayoutCancel = Add("hud.layout.cancel", "Cancel", "the HUD's pieces moved: the keys' help, a piece picked up");
+    public static readonly EngineText HudLayoutOneBack = Add("hud.layout.oneback", "Put back", "the HUD's pieces moved: the keys' help, one piece to its usual place");
+    public static readonly EngineText HudLayoutReset = Add("hud.layout.reset", "Put all back", "the HUD's pieces moved: every piece to its usual place");
+    public static readonly EngineText HudLayoutDone = Add("hud.layout.done", "Done", "the HUD's pieces moved (options, Video)");
+    public static readonly EngineText HudMagic = Add("hud.magic", "Magic", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudItemBox = Add("hud.itembox", "Item", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudRupees = Add("hud.rupees", "Rupees", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudBombs = Add("hud.bombs", "Bombs", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudArrows = Add("hud.arrows", "Arrows", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudKeys = Add("hud.keys", "Keys", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudLife = Add("hud.life", "Life", "a piece of the HUD, its name (options, Video, Move the HUD)");
+    public static readonly EngineText HudFloor = Add("hud.floor", "Floor, big bomb", "a piece of the HUD, its name: a dungeon's floor, the big bomb's countdown (options, Video, Move the HUD)");
+    public static readonly EngineText HudNotifications = Add("hud.notifications", "Messages of what is found", "a piece of the HUD, its name: the mods' cards at the right (options, Video, Move the HUD)");
+    public static readonly EngineText HudButtonItems = Add("hud.buttonitems", "Items on L, R and X", "a piece of the HUD, its name (options, Video, Move the HUD)");
+
     public static readonly EngineText ButtonsTitle = Add("buttons.title", "Buttons", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsNoPad = Add("buttons.nopad", "No controller connected", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPads = Add("buttons.pads", "Connected: {0}", "the buttons (options, Controls, Change buttons)");
@@ -294,11 +316,11 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsController = Add("buttons.controller", "Controller", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRestore = Add("buttons.restore", "Restore every button…", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRestoreTitle = Add("buttons.restore.title", "Restore every button?", "the buttons (options, Controls, Change buttons)");
-    public static readonly EngineText ButtonsRestoreText = Add("buttons.restore.text", "Every Super Nintendo button and the pause menu get back the keys and controller buttons the game came with.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreText = Add("buttons.restore.text", "Every line of this page gets back the keys and controller buttons the game came with.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRestoreYes = Add("buttons.restore.yes", "Restore", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRestoreNo = Add("buttons.restore.no", "Cancel", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRestored = Add("buttons.restored", "Every button has its first key and controller button back.", "the buttons (options, Controls, Change buttons)");
-    public static readonly EngineText ButtonsRestoreHelp = Add("buttons.restore.help", "Puts back the keys and controller buttons the game came with, for every button.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsRestoreHelp = Add("buttons.restore.help", "Puts back the keys and controller buttons the game came with, for every line.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPressKey = Add("buttons.presskey", "Press the new key. Escape cancels.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsPressPad = Add("buttons.presspad", "Press the new controller button. Escape cancels.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsWaitKey = Add("buttons.waitkey", "Press a key…  {0}", "the buttons (options, Controls, Change buttons)");
@@ -314,6 +336,9 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsLeft = Add("buttons.left", "Left", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsRight = Add("buttons.right", "Right", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsMenu = Add("buttons.menu", "Pause menu", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsQuit = Add("buttons.quit", "Save and quit", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsConfirm = Add("buttons.confirm", "Confirm", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsBack = Add("buttons.back", "Go back", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsNone = Add("buttons.none", "-", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsMoveWhat = Add("buttons.what.move", "Move", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsAWhat = Add("buttons.what.a", "Lift, talk, read, dash", "the buttons (options, Controls, Change buttons)");
@@ -323,9 +348,21 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsLRWhat = Add("buttons.what.lr", "Switch items (Game file option)", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsStartWhat = Add("buttons.what.start", "Item menu", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSelectWhat = Add("buttons.what.select", "Options", "the buttons (options, Controls, Change buttons)");
-    public static readonly EngineText ButtonsMenuWhat = Add("buttons.what.menu", "Opens this menu", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMenuWhat = Add("buttons.what.menu", "One, or more together", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsQuitWhat = Add("buttons.what.quit", "Held together", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsInMenusWhat = Add("buttons.what.inmenus", "In the menus only", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsHelp = Add("buttons.help", (Input.TouchPad.Exists ? "Choose a line, then press the new key or button. An input another button had moves to it." : "Confirm, then press the new input. An input another button had moves to it."), "the buttons (options, Controls, Change buttons)");
-    public static readonly EngineText ButtonsMenuHelp = Add("buttons.menu.help", "The input that opens the pause menu. Escape always opens it too.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMenuHelp = Add("buttons.menu.help", "What opens the pause menu: one button, or several held together. Escape always opens it too.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsQuitHelp = Add("buttons.quit.help", "Held while playing: saves the game, then back to the game files.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsConfirmHelp = Add("buttons.confirm.help", "What confirms in the menus. The game itself keeps its own buttons. Enter always confirms too.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsBackHelp = Add("buttons.back.help", "What goes back in the menus. The game itself keeps its own buttons. Escape always goes back too.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsPressTogether = Add("buttons.presstogether", "Press one, or hold several together, then let go. Escape cancels.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsPressSeveral = Add("buttons.pressseveral", "Hold two to four together, then let go. Escape cancels.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsWaitTogether = Add("buttons.waittogether", "Hold them…  {0}", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsNeedsMore = Add("buttons.needsmore", "{0} alone is not enough: hold another one with it.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsAloneIs = Add("buttons.aloneis", "{0} alone is the Super Nintendo {1}: hold another one with it.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsOfMenus = Add("buttons.ofmenus", "{0} already has its own work in the menus: choose another key.", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsAsInGame = Add("buttons.asingame", "In the menus, Confirm and Go back are the game's own buttons again.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText HintColumn = Add("hints.column", "Keyboard / controller", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText HintRebind = Add("hints.rebind", "Change", "the buttons (options, Controls, Change buttons)");
 

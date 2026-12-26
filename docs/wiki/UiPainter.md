@@ -20,6 +20,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `float GameScale { get; }` | Window pixels per game pixel. |
 | `Rectangle GameView { get; }` | Where the game's picture is in the window (window pixels). |
 | `int Height { get; }` | The window's height, pixels. |
+| `bool Moved { get; }` | The player put this drawing at a place of their own (the options' Move the HUD): it shows there by itself. What it makes way for at its usual place is not in its way there. |
 | `float S { get; }` | The scale of the design: 1 when the design's 1280 x 720 just fits the window, more in a bigger window. Multiply sizes by it. |
 | `float TextZoom { get; }` | How much bigger the text is drawn than the design's (the options' Menu text size: 1, 1.15 or 1.3 on the screens, 1 over the playing game). Lines and boxes sized from [UiPainter.LineHeight](UiPainter) grow with it. |
 | `double Time { get; }` | The screens' clock in seconds, to animate with. |
@@ -69,6 +70,7 @@ Drawing of the HD screens at the window's size: the theme's background, panels, 
 | `Rectangle Toggle(float right, float y, bool on, bool focused)` | An on / off switch with its knob, its right edge at x, centerd on y. |
 | `void Triangle(Vector2 c, int dir, float size, Color color)` | A small solid triangle pointing left (-1) or right (+1), centred at c (the values' arrows). |
 | `float UnderAchievement(float y)` | The height `y`, or lower while the card of an achievement shows at the top of the picture: what a mod draws there over the game goes down under that card as it comes, and back. |
+| `Rectangle WhereShown(Rectangle drawn)` | Where a box of this drawing shows in the window, moved by the player or not: for what is clicked or tapped on it. `drawn`: The box as the mod draws it, window pixels. |
 | `List<string> Wrap(string text, float width, UiTextSize size, int maxLines = 2147483647)` | The text cut into lines no wider than `width`, at spaces (a word wider than that, a folder's path, goes on over the next lines); a line break in the text starts a new line. Past `maxLines` the rest is dropped and the last line kept ends with "…". |
 
 **Types used here:** [UiTextSize](UiTextSize)

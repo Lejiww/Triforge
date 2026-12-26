@@ -9,8 +9,8 @@ namespace Triforge.Presentation.Ui;
 /// <summary>
 /// What the player did this frame, from the keyboard, the controllers and the mouse: directions (repeating while
 /// held), confirm / back, the previous / next tab, a page up / down, and the mouse (position, a click, the wheel).
-/// Through the player's bindings (Input.InputBindings): the SNES directions, A (confirm), B (back), L / R (tabs),
-/// Y / X (page up / down); and always the arrows, Enter / Space, Escape / Backspace, Q / E and Page up / down.
+/// Through the player's bindings (Input.InputBindings): the SNES directions, A (confirm), B (back) or the two buttons chosen
+/// for the menus, L / R (tabs), Y / X (page up / down); and always the arrows, Enter / Space, Escape / Backspace, Q / E and Page up / down.
 /// </summary>
 public sealed class UiInput
 {
@@ -24,6 +24,8 @@ public sealed class UiInput
     public bool Left { get; internal set; }
     /// <summary>Right pressed this frame, or repeating while held.</summary>
     public bool Right { get; internal set; }
+    /// <summary>The directions held now, however long (-1, 0 or 1 each way): something carried across the screen.</summary>
+    internal Point Held { get; set; }
     /// <summary>Confirm pressed this frame (A, Enter, Space).</summary>
     public bool Confirm { get; internal set; }
     /// <summary>Back pressed this frame (B, Escape, Backspace, the right mouse button).</summary>
@@ -186,6 +188,13 @@ internal static class UiScreens
             return false;
         }
     }
+
+    /// <summary>Only the pause menu and the options are open: the game's own menus, that can be left at any time.</summary>
+    public static bool OnlyMenus => s_stack.TrueForAll(s => s is PauseScreen or OptionsScreen);
+
+    /// <summary>How many screens are open, one over the other.</summary>
+    public static int Count => s_stack.Count;
+
     public static UiScreen Top => s_stack.Count != 0 ? s_stack[^1] : null;
 
     /// <summary>The top screen lets the game run under it (<see cref="UiScreen.RunsGame"/>).</summary>
@@ -355,34 +364,50 @@ internal static class UiScreens
     /// <summary>The screens' text size (the options' Menu text size): 1, 1.15 or 1.3.</summary>
     internal static float TextZoom => Math.Clamp(Engine.Settings.SettingsStore.General.Display.MenuTextSize, 100, 130) / 100f;
 
-    private static readonly List<Action<UiPainter>> s_hud = new();
+    private static readonly List<HudDrawing> s_hud = new();
 
     /// <summary>The layer running other screens beside these (the mods'), set at start.</summary>
     public static IUiHost Host { get; set; } = new StandaloneUiHost();
 
-    /// <summary>A drawing over the game's picture while the game runs (Game.Ui.Hud).</summary>
-    public static void AddHud(Action<UiPainter> draw) { lock (s_hud) s_hud.Add(draw); }
+    /// <summary>
+    /// A drawing over the game's picture while the game runs (Game.Ui.Hud): a mod's, the player can move it among the HUD's pieces,
+    /// unless it is said fixed.
+    /// </summary>
+    public static HudDrawing AddHud(Action<UiPainter> draw, bool isFixed = false) => AddHud(new HudDrawing(draw, isFixed));
+
+    /// <summary>The same with a name of its own.</summary>
+    public static HudDrawing AddHud(HudDrawing drawing)
+    {
+        lock (s_hud) s_hud.Add(drawing);
+        return drawing;
+    }
+
+    public static void RemoveHud(HudDrawing drawing)
+    {
+        HudPlaces.Remove(drawing.Piece);
+        lock (s_hud) s_hud.Remove(drawing);
+    }
 
     /// <summary>
     /// Draws the HD HUD drawings over the game's picture, under the screens; none while a screen is open (the game
-    /// waits then).
+    /// waits then), but the one where the player moves them.
     /// </summary>
     public static void DrawHud(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
     {
-        Action<UiPainter>[] draws;
+        HudDrawing[] draws;
         lock (s_hud) draws = s_hud.ToArray();
-        if (draws.Length == 0 || s_stack.Count != 0 || Host.OtherScreenOpen)
+        if (draws.Length == 0 || s_stack.Count != 0 && Top is not HudLayoutScreen || Host.OtherScreenOpen)
             return;
         var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
         p.Begin();
         foreach (var d in draws)
         {
             p.Alpha = 1f;
-            try { d(p); }
+            try { d.Paint(p); }
             catch (Exception ex)
             {
-                Host.HudFailed(d, ex);
-                lock (s_hud) s_hud.Remove(d);
+                Host.HudFailed(d.Draw, ex);
+                RemoveHud(d);
             }
         }
         p.End();
@@ -419,7 +444,7 @@ internal static class UiScreens
     // A screen that throws: reported, then closed.
     private static void Fail(UiScreen s, string where, Exception ex) => Host.ScreenFailed(s, where, ex);
 
-    private static int s_prevBits;
+    private static int s_prevBits, s_bindings;
     private static bool s_prevMenu;
 
     private static string TakeTyped(bool active)
@@ -434,11 +459,12 @@ internal static class UiScreens
 
     private static UiInput Read(bool active, int scripted, double seconds)
     {
-        var kb = active ? Keyboard.GetState() : default;
+        var kb = active ? Input.PlayerKeys.State : default;
         var pad = active ? GamePad.GetState(PlayerIndex.One) : default;
         // The SNES buttons as the player bound them (keyboard and every controller), plus a test script's (same bits).
-        int bits = (active ? Input.InputBindings.KeyboardBits(kb) | Input.InputBindings.ControllerBits() : 0) | scripted;
-        bool menu = active && Input.InputBindings.MenuHeld(kb);   // the pause menu's own inputs go back too
+        int bits = (active ? Input.InputBindings.KeyboardBits(kb, menus: true) | Input.InputBindings.ControllerBits(menus: true) : 0)
+            | Input.InputBindings.ScriptedInMenus(scripted);
+        bool menu = (active || scripted != 0) && Input.InputBindings.MenuHeld(kb);   // the pause menu's own inputs go back too
         if (s_justOpened)
         {
             // A screen just opened: what is held now is what opened it, not a press for the new screen.
@@ -449,9 +475,17 @@ internal static class UiScreens
             s_held = -2;
             s_speed = 0;
         }
+        else if (s_bindings != Input.InputBindings.Changes)
+        {
+            // The buttons were just changed: the one still down (it confirmed that) may do something else now.
+            s_prevBits = bits;
+            s_prevMenu = menu;
+        }
+        s_bindings = Input.InputBindings.Changes;
         var mouse = Input.InputDevice.ScriptedMouse?.Invoke() ?? (active ? Mouse.GetState() : s_prevMouse);
         bool K(Keys k) => kb.IsKeyDown(k) && !s_prevKb.IsKeyDown(k);
         bool Held(Input.SnesButton b) => (bits & 1 << Input.InputBindings.Bit[(int)b]) != 0;
+        int Way(Keys k, Input.SnesButton b) => kb.IsKeyDown(k) || Held(b) ? 1 : 0;
         bool P(Input.SnesButton b) => Held(b) && (s_prevBits & 1 << Input.InputBindings.Bit[(int)b]) == 0;
 
         // Directions repeat while held: the first move at once, then after RepeatDelay every RepeatEvery seconds.
@@ -482,6 +516,7 @@ internal static class UiScreens
         {
             Up = fire && dir == 0, Down = fire && dir == 1, Left = fire && dir == 2, Right = fire && dir == 3,
             PageUp = fire && dir == 4, PageDown = fire && dir == 5,
+            Held = new Point(Way(Keys.Right, Input.SnesButton.Right) - Way(Keys.Left, Input.SnesButton.Left), Way(Keys.Down, Input.SnesButton.Down) - Way(Keys.Up, Input.SnesButton.Up)),
             HoldsPageUp = kb.IsKeyDown(Keys.PageUp) || Held(Input.SnesButton.Y),
             PressedAt = mouse.LeftButton == ButtonState.Pressed ? mouse.Position : null,
             // SNES A confirms, B goes back, L / R switch tabs; Enter / Space, Escape / Backspace and Q / E always do.

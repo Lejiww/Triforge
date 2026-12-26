@@ -8,27 +8,34 @@ namespace Triforge.Host;
 /// <summary>
 /// The keyboard and the controllers each update: the SNES buttons through the player's bindings
 /// (Presentation.Input.InputBindings, settings.json controls) and the host's own keys - P pause, the turbo key,
-/// Escape / the menu input for the pause menu, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
+/// Escape / the menu input for the pause menu, the inputs that save and quit, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
 /// mode F3 the debug overlay (F3+B its hitboxes; Shift / Ctrl+F3 still the slot's) and Ctrl+I the inspector. A screen
 /// that takes the keyboard (the inspector) leaves only Ctrl+I.
 /// </summary>
 public sealed class InputRouter
 {
     private readonly Action<string> _openPauseMenu;
+    private readonly Func<bool, bool> _saveAndQuit;
     private readonly Action _toggleAutoTest;
     private readonly Action<int, int> _stateSlot;
 
     private KeyboardState _prevKeyboard;
     private int _inputState;          // the keyboard and the controllers' buttons
+    private int _screenState;         // the same as the menus read them (the player's own buttons there)
     private byte _gamepadButtons;     // the controllers' directions (dropped when the keyboard holds one)
     private bool _menuHeld;
+    private long _quitSince;          // the inputs that save and quit are held since then (0: they are not, -1: dealt with)
+    private int _quitDown, _quitKept; // the game's buttons among them: those down, those that are not for the game
     private bool _screenWasOpen;      // a screen was open: the game ignores the buttons until they are released
 
     /// <param name="openPauseMenu">opens the pause menu, on a question ("Reset") or none</param>
+    /// <param name="saveAndQuit">saves and goes back to the game files; false: not at this moment, asked again while the
+    /// inputs are held, the last time with true</param>
     /// <param name="stateSlot">(ZeldaRtl.kSaveLoad_*, slot)</param>
-    public InputRouter(Action<string> openPauseMenu, Action toggleAutoTest, Action<int, int> stateSlot)
+    public InputRouter(Action<string> openPauseMenu, Func<bool, bool> saveAndQuit, Action toggleAutoTest, Action<int, int> stateSlot)
     {
         _openPauseMenu = openPauseMenu;
+        _saveAndQuit = saveAndQuit;
         _toggleAutoTest = toggleAutoTest;
         _stateSlot = stateSlot;
     }
@@ -42,23 +49,25 @@ public sealed class InputRouter
     /// <summary>The dev panel's turbo: on until turned off.</summary>
     public bool TurboLatched { get; set; }
 
-    /// <summary>The buttons for a screen over the paused game: keyboard and controllers together.</summary>
-    public int ScreenButtons => _inputState | _gamepadButtons;
+    /// <summary>The buttons for a screen over the paused game: keyboard and controllers together, as the menus read them.</summary>
+    public int ScreenButtons => _screenState;
 
     /// <summary>A screen is open over the game: its buttons are not the game's once it closes.</summary>
     public void ScreenOpen() => _screenWasOpen = true;
 
-    /// <summary>Reads the keyboard and the controllers (only while the window has the focus).</summary>
-    public void Update(bool windowActive)
+    /// <summary>Reads the keyboard and the controllers (only while the window has the focus); <paramref name="scripted"/>: a test's buttons.</summary>
+    public void Update(bool windowActive, int scripted = 0)
     {
+        Presentation.Input.InputBindings.Scripted = scripted;
         // Keys typed in another window (or one left held when the focus went) must not move Link.
         Presentation.Input.InputBindings.WindowActive = windowActive;
-        KeyboardState kb = windowActive ? Keyboard.GetState() : default;
+        KeyboardState kb = windowActive ? Presentation.Input.PlayerKeys.State : default;
         GamePad.GetState(PlayerIndex.One);
 
         int padBits = windowActive ? Presentation.Input.InputBindings.ControllerBits() : 0;
         _inputState = Presentation.Input.InputBindings.KeyboardBits(kb) | padBits & ~0xf0;
         _gamepadButtons = (byte)(padBits & 0xf0);
+        _screenState = !windowActive ? 0 : Presentation.Input.InputBindings.KeyboardBits(kb, menus: true) | Presentation.Input.InputBindings.ControllerBits(menus: true);
 
         // the inspector types and has its own keys: the host's wait (only Ctrl+I closes it)
         bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
@@ -68,13 +77,15 @@ public sealed class InputRouter
                 || Presentation.Input.TouchPad.FastForward;   // the key left of 1 (² on AZERTY)
 
         // The pause menu: Escape, or the player's menu key / controller input (one, or two held together)
-        bool menuHeld = windowActive && Presentation.Input.InputBindings.MenuHeld(kb);
+        bool menuHeld = (windowActive || scripted != 0) && Presentation.Input.InputBindings.MenuHeld(kb);
         bool menuPressed = Pressed(kb, Keys.Escape) || menuHeld && !_menuHeld;
         _menuHeld = menuHeld;
         if (menuPressed && Api.ModScreens.Instance.IsOpen)
             Api.ModScreens.Instance.Current.Close();   // it leaves a mod's screen first
         else if (menuPressed && !Presentation.Ui.UiScreens.IsOpen)
             _openPauseMenu(null);   // pause menu instead of closing the game at once (an HD screen takes it as Back)
+
+        SaveAndQuit(keysFree && (windowActive || scripted != 0) && Presentation.Input.InputBindings.QuitHeld(kb));
 
         if (keysFree && Pressed(kb, Keys.F12))
             _toggleAutoTest();
@@ -104,6 +115,30 @@ public sealed class InputRouter
         _prevKeyboard = kb;
     }
 
+    // The inputs that save and quit, held together: done at once, or as soon as the game can be saved (it is between two
+    // rooms); after a second it is asked for the last time.
+    private void SaveAndQuit(bool held)
+    {
+        if (!held)
+            _quitSince = 0;
+        else if (_quitSince == 0)
+            _quitSince = Environment.TickCount64;
+        if (_quitSince > 0 && _saveAndQuit(Environment.TickCount64 - _quitSince > 1000))
+            _quitSince = -1;
+    }
+
+    // Of the inputs that save and quit, the ones pressed with two others down (or that end a combination of two) are not the
+    // game's until they are let go: Start would open the item menu, Select the options.
+    private int WithoutQuit(int inputs)
+    {
+        int all = Presentation.Input.InputBindings.QuitBits, down = inputs & all, pressed = down & ~_quitDown;
+        if (System.Numerics.BitOperations.PopCount((uint)down) >= Math.Clamp(System.Numerics.BitOperations.PopCount((uint)all), 2, 3))
+            _quitKept |= pressed;
+        _quitKept &= down;
+        _quitDown = down;
+        return inputs & ~_quitKept;
+    }
+
     /// <summary>
     /// The game's buttons this frame, with <paramref name="scripted"/> ones added (autotest, TF_HOLD). A screen just
     /// closed: the buttons still down (the one that closed it) are not presses for the game (the file select would
@@ -116,7 +151,7 @@ public sealed class InputRouter
         if ((_inputState & 0xf0) != 0)
             _gamepadButtons = 0;
         inputs |= _gamepadButtons;
-        inputs |= scripted;
+        inputs = WithoutQuit(inputs | scripted);
         if (_screenWasOpen)
         {
             const int kButtons = JoypadButtons.All & ~JoypadButtons.Directions;

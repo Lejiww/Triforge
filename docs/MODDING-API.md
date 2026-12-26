@@ -1454,6 +1454,11 @@ drawn, over the game's picture, under the screens (not called while one is open)
 state in the mod's frame updates (the drawing may run several times per game frame); place things with
 `p.GameView` / `p.GamePoint(x, y)`. A drawing that throws is logged and taken away. Example: Extended+'s Forge/Loot.cs
 Toasts (cards at the right under the hearts) and Quests/QuestHud.cs (the quest tracker at the left).
+ModApi 14.4: the player moves the HUD's parts (options, Video), a mod's drawings by themselves too: what is drawn with
+`Game.Graphics.DrawHud` on a part of the game's goes with it, the rest is a part under the mod's name, as is each drawing of
+`Game.Ui.Hud.Add`. `Game.Ui.Hud.PlaceOf(part)` says where a part shows now; `AddPart(id, name, x, y, width, height)` (Living
+World's time) and `Add(id, name, draw)` (Extended+'s requests) give a part its own name; `AddFixed(draw)` is never moved (the
+fishing line, in the world).
 ModApi 3.7: `Game.Ui.Hud.HideGameKeyIcon` (the HUD's small key icon left blank, the count kept) and
 `Game.Ui.Hud.HideGameMenuBigKey` (the item menu's big key, tile (28, 27), not drawn): set them each frame they are
 wanted, the mod draws its own there (Extended+'s Tower/Floors/CelestialKeys.cs). `ItemGivingArgs.Picture` /

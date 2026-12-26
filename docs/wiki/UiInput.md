@@ -7,7 +7,7 @@
 public sealed class UiInput
 ```
 
-What the player did this frame, from the keyboard, the controllers and the mouse: directions (repeating while held), confirm / back, the previous / next tab, a page up / down, and the mouse (position, a click, the wheel). Through the player's bindings (Input.InputBindings): the SNES directions, A (confirm), B (back), L / R (tabs), Y / X (page up / down); and always the arrows, Enter / Space, Escape / Backspace, Q / E and Page up / down.
+What the player did this frame, from the keyboard, the controllers and the mouse: directions (repeating while held), confirm / back, the previous / next tab, a page up / down, and the mouse (position, a click, the wheel). Through the player's bindings (Input.InputBindings): the SNES directions, A (confirm), B (back) or the two buttons chosen for the menus, L / R (tabs), Y / X (page up / down); and always the arrows, Enter / Space, Escape / Backspace, Q / E and Page up / down.
 
 **Properties**
 
