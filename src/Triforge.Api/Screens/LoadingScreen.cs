@@ -1,3 +1,4 @@
+using Triforge.Presentation.Input;
 using Triforge.Presentation.Ui;
 using System;
 using System.Collections.Generic;
@@ -128,7 +129,10 @@ internal sealed class LoadingScreen
     {
         var vp = _gd.Viewport;
         int w = vp.Width, h = vp.Height;
-        float s = h / 720f;
+        // a phone held upright: the screen's width gives the sizes, and all of it stays above the touch buttons
+        bool upright = Upright.Is(w, h);
+        float s = upright ? w / 640f : h / 720f;
+        int bottom = upright ? Upright.Parts(w, h, 256, 224).Panel.Bottom : h;
         float alpha = _quick ? 1 : (float)Math.Min(1, _time / FadeIn);
         if (_endTime >= 0 && !_quick)
             alpha *= (float)Math.Max(0, 1 - (_time - _endTime) / FadeOut);
@@ -138,7 +142,7 @@ internal sealed class LoadingScreen
 
         // Background: flat; the logo on top.
         Fill(sb, new Rectangle(0, 0, w, h), Top * alpha);
-        float logoW = Math.Min(w * 0.5f, 680 * s);
+        float logoW = Math.Min(w * (upright ? 0.72f : 0.5f), 680 * s);
         float logoH = _logo != null ? logoW * _logo.Height / _logo.Width : 0;
         float logoY = h * 0.07f;
         if (_logo != null)
@@ -150,7 +154,7 @@ internal sealed class LoadingScreen
 
         // Phase, bar, percentage.
         var lines = ModLoading.Lines;
-        float barW = w * 0.64f, barH = 16 * s, barX = (w - barW) / 2, barY = logoY + logoH + 84 * s;
+        float barW = w * (upright ? 0.88f : 0.64f), barH = 16 * s, barX = (w - barW) / 2, barY = logoY + logoH + 84 * s;
         string phaseName = ModLoading.Phase, phase = EngineTexts.LoadingWord(phaseName);
         double left = _holdStart >= 0 ? Math.Max(0, HoldSeconds - (_time - _holdStart)) : -1;
         if (left >= 0)
@@ -179,12 +183,12 @@ internal sealed class LoadingScreen
             + (failed > 0 ? EngineTexts.LoadingCouldNotLoad.Format(failed) : "")
             + (errors > 0 ? (errors > 1 ? EngineTexts.LoadingErrorsCount : EngineTexts.LoadingErrorCount).Format(errors) : "")
             + (warnings > 0 ? (warnings > 1 ? EngineTexts.LoadingWarningsCount : EngineTexts.LoadingWarningCount).Format(warnings) : "");
-        DrawText(sb, _text, count, new Vector2(barX, barY + barH + 8 * s), Dim * alpha, s);
+        DrawText(sb, _text, Ellipsis(count, barW / s), new Vector2(barX, barY + barH + 8 * s), Dim * alpha, s);
 
         if (_waiting)
         {
-            DrawProblems(sb, barX, barY + barH + 58 * s, barW, h - 44 * s, s, alpha);
-            DrawFooter(sb, w, h, s, alpha);
+            DrawProblems(sb, barX, barY + barH + 58 * s, barW, bottom - 44 * s, s, alpha);
+            DrawFooter(sb, w, bottom, s, alpha);
             sb.End();
             return;
         }
@@ -192,7 +196,7 @@ internal sealed class LoadingScreen
         // The mods in a framed panel under a section title, one row each "id  name | step"; the one loading now chosen
         // (the row lighter, its step orange in a white ring).
         float rowH = 44 * s, gap = 4 * s, pad = 20 * s;
-        float panelY = barY + barH + 44 * s, listY = panelY + 58 * s, listBottom = h - 52 * s;
+        float panelY = barY + barH + 44 * s, listY = panelY + 58 * s, listBottom = bottom - 52 * s;
         int fit = Math.Max(1, (int)((listBottom - listY) / (rowH + gap)));
         int first = 0;
         for (int i = 0; i < lines.Count; i++)
@@ -228,10 +232,11 @@ internal sealed class LoadingScreen
             float cy = y + rowH / 2;
             DrawIcon(sb, l.State, new Vector2(barX + 20 * s, cy), 9 * s, alpha);
             float x = barX + 40 * s, ty = cy - _title.LineSpacing * s * 0.72f / 2;
-            DrawText(sb, _title, l.Id, new Vector2(x, ty), (now ? Color.White : Text) * alpha, s * 0.72f);
-            x += _title.MeasureString(l.Id).X * s * 0.72f + 12 * s;
+            string id = Ellipsis(l.Id, (val.X - 12 * s - x) / (s * 0.72f), _title);
+            DrawText(sb, _title, id, new Vector2(x, ty), (now ? Color.White : Text) * alpha, s * 0.72f);
+            x += _title.MeasureString(id).X * s * 0.72f + 12 * s;
             string nameVer = (l.Name.Length != 0 && l.Name != l.Id ? l.Name + "  " : "") + (l.Version.Length != 0 ? "v" + l.Version : "");
-            nameVer = Ellipsis(nameVer, Math.Max(10, (val.X - 12 * s - x) / (s * 0.85f)));
+            nameVer = val.X - 12 * s - x < 40 * s ? "" : Ellipsis(nameVer, (val.X - 12 * s - x) / (s * 0.85f));
             DrawText(sb, _text, nameVer, new Vector2(x, cy - _text.LineSpacing * s * 0.85f / 2), Dim * alpha, s * 0.85f);
             string stepText = EngineTexts.LoadingWord(l.Step);
             if (l.State is ModLoadState.Ready or ModLoadState.Done && l.Errors + l.Warnings > 0)
@@ -246,7 +251,7 @@ internal sealed class LoadingScreen
             DrawText(sb, _text, step, new Vector2(val.X + vw / 2f - _text.MeasureString(step).X * s * 0.85f / 2, cy - _text.LineSpacing * s * 0.85f / 2), stepCol * alpha, s * 0.85f);
         }
 
-        DrawFooter(sb, w, h, s, alpha);
+        DrawFooter(sb, w, bottom, s, alpha);
         sb.End();
     }
 
@@ -307,6 +312,7 @@ internal sealed class LoadingScreen
             shown++;
         }
         string prompt = EngineTexts.LoadingPrompt;
+        ts = Math.Min(ts, width / _text.MeasureString(prompt).X);
         DrawText(sb, _text, prompt, new Vector2(x + width / 2 - _text.MeasureString(prompt).X * ts / 2, promptY + 6 * s),
                  Gold * (alpha * (0.75f + 0.25f * MathF.Sin((float)_time * 3))), ts);
     }
@@ -429,12 +435,13 @@ internal sealed class LoadingScreen
         return text;
     }
 
-    private string Ellipsis(string text, float maxWidth)
+    private string Ellipsis(string text, float maxWidth, SpriteFont font = null)
     {
-        text = Safe(_text, text ?? "");
-        if (_text.MeasureString(text).X <= maxWidth)
+        font ??= _text;
+        text = Safe(font, text ?? "");
+        if (font.MeasureString(text).X <= maxWidth)
             return text;
-        while (text.Length > 1 && _text.MeasureString(text + "…").X > maxWidth)
+        while (text.Length > 1 && font.MeasureString(text + "…").X > maxWidth)
             text = text[..^1];
         return text + "…";
     }
