@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Triforge.Diagnostics;
 using Triforge.Engine.Settings;
 using Triforge.Host.Panel;
+using Triforge.Host.Rendering;
 using Triforge.Presentation.Input;
 using Triforge.Presentation.Ui;
 using Triforge.ZeldaGame;
@@ -17,7 +18,7 @@ namespace Triforge.Host;
 /// </summary>
 internal sealed class SidePanel
 {
-    private const int kEvery = 66;   // milliseconds between two drawings: it has counters and a map, nothing that moves
+    private const int kEvery = 66;   // milliseconds between two drawings: nothing on it moves fast
 
     private readonly PanelPainter _painter = new();
     private RenderTarget2D _picture;
@@ -40,6 +41,7 @@ internal sealed class SidePanel
         _under = second == Point.Zero && Upright.Is(window.Width, window.Height)
             ? Upright.Parts(window.Width, window.Height, gameWidth, gameHeight).Panel : Rectangle.Empty;
         bool shown = second != Point.Zero || PanelPainter.Fits(_under.Size);
+        WorldMapArt.OnPanel = shown;
         HasHud = shown && Playing && SettingsStore.General.Display.HudOnPanel;
 
         bool free = Playing && !UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen;
@@ -51,7 +53,7 @@ internal sealed class SidePanel
     }
 
     /// <summary>Before the game's picture: the panel's own drawn again when it is time.</summary>
-    public void Prepare(GraphicsDevice gd, SpriteBatch batch)
+    public void Prepare(GraphicsDevice gd, SpriteBatch batch, ShaderPipeline shaders)
     {
         var second = Second;
         var size = second != Point.Zero ? second : _under.Size;
@@ -71,9 +73,14 @@ internal sealed class SidePanel
             _picture?.Dispose();
             _picture = new RenderTarget2D(gd, size.X, size.Y, false, SurfaceFormat.Color, DepthFormat.None, 0, RenderTargetUsage.PreserveContents);
         }
-        gd.SetRenderTarget(_picture);
-        gd.Clear(UiTheme.Top);
-        try { UiScreens.PaintPart(batch, gd, p => _painter.Draw(p, Playing)); }
+        try
+        {
+            var view = _painter.MapWanted(size, Playing);
+            var ground = view is { } wanted ? shaders.PanelMap(wanted) : null;
+            gd.SetRenderTarget(_picture);
+            gd.Clear(UiTheme.Top);
+            UiScreens.PaintPart(batch, gd, p => _painter.Draw(p, Playing, view, ground));
+        }
         catch (Exception ex) { GameLog.LogOnce("panel", $"the panel beside the game: {ex.Message}\n{ex.StackTrace}"); }
         finally { gd.SetRenderTarget(null); }
     }

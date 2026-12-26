@@ -2,6 +2,7 @@ using System;
 using static Triforge.ZeldaGame.Ram;
 using static Triforge.ZeldaGame.ZeldaRtl;
 using Triforge.Diagnostics;
+using Triforge.Snes;
 
 namespace Triforge.ZeldaGame;
 
@@ -462,6 +463,33 @@ public static partial class LoadGfx
         for (int i = 0; i < colors.Length; i++)
             colors[i] = Assets.GetAssetU16(Assets.kHudPalData_idx, i);
         return colors;
+    }
+
+    /// <summary>
+    /// A sprite of the world map (its tiles 0x60-0x7f, WorldMap_LoadSpriteGFX's) of <paramref name="tiles"/> x
+    /// <paramref name="tiles"/> tiles, from the game's data, nothing of the game touched. Null: no such sprite.
+    /// </summary>
+    internal static Ppu.ExtImage MapSprite(int tile, int palette, int tiles, bool flipX, bool flipY, bool dark)
+    {
+        const int kMapSprites = 0x10, kFirst = 0x60, kCount = 32, kTileBytes = 24, kPaletteColors = 15;
+        var sheet = GetCompSpritePtr(kGraphicsHalfSlotPacks[kMapSprites - 1]);
+        if (sheet.ptr == null || palette is < 1 or > 4)
+            return null;
+        int side = tiles * 8;
+        var px = new ushort[side * side];
+        for (int y = 0; y < side; y++)
+            for (int x = 0; x < side; x++)
+            {
+                int n = tile + (y >> 3) * 16 + (x >> 3) - kFirst;
+                if (n is < 0 or >= kCount)
+                    continue;
+                int from = sheet.offset + (kCount + n) * kTileBytes, row = y & 7, bit = 7 - (x & 7);
+                int color = sheet.ptr[from + row * 2] >> bit & 1 | (sheet.ptr[from + row * 2 + 1] >> bit & 1) << 1 | (sheet.ptr[from + 16 + row] >> bit & 1) << 2;
+                if (color != 0)   // (the second half of its palette)
+                    px[(flipY ? side - 1 - y : y) * side + (flipX ? side - 1 - x : x)] = (ushort)(0x8000
+                        | Assets.GetAssetU16(Assets.kPalette_MainSpr_idx, (dark ? 60 : 0) + (palette - 1) * kPaletteColors + color + 7));
+            }
+        return new Ppu.ExtImage(side, side, px);
     }
 
     private static void DecompAndUpload2bpp(int vramOfs, int pack)

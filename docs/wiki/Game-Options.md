@@ -132,8 +132,8 @@ On Android, in place of the window's options:
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Screen orientation | Landscape, Auto, Portrait | Landscape | Which way you hold the screen. Auto turns with it. In portrait the game is at the top in its own 4:3 shape, the buttons at the bottom, and between them the hearts, the counters, the items and the map. |
-| Second screen | Auto, Always, Never | Auto | Shows the hearts, the counters, the items and the map on the device's other screen. Auto does it on the consoles with two screens (AYN Thor, Ayaneo Pocket DS). Always does it on any screen connected, a television too: it then shows this instead of a copy of the game. |
+| Screen orientation | Landscape, Auto, Portrait | Landscape | Which way you hold the screen. Auto turns with it. In portrait the game is at the top in its own 4:3 shape, the buttons at the bottom, and between them the hearts, the counters, the item menu and the map (the **World map** you chose). |
+| Second screen | Auto, Always, Never | Auto | Shows the hearts, the counters, the item menu and the map on the device's other screen. Auto does it on the consoles with two screens (AYN Thor, Ayaneo Pocket DS). Always does it on any screen connected, a television too: it then shows this instead of a copy of the game. |
 | HUD beside the game | Off, On | On | While the hearts and the counters show on the second screen, or under the game in portrait, they are not drawn over the game too. |
 
 A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.

@@ -458,7 +458,7 @@ public sealed class TriforgeEngine : Game
                 _renderer.Invalidate();
             if (Presentation.Ui.HudPlaces.TakeRedraw())
                 _renderer.Invalidate();   // (the player moves the HUD's pieces, the game waiting)
-            _sidePanel.Prepare(GraphicsDevice, _spriteBatch);
+            _sidePanel.Prepare(GraphicsDevice, _spriteBatch, _shaders);
             _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
 
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
