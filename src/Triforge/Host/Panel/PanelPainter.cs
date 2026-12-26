@@ -144,7 +144,7 @@ internal sealed class PanelPainter
         void Counter(int i, ModImage icon, string number)
         {
             float x = cx + i % 2 * cw, y = r.Y + i / 2 * ch, size = 26 * S;
-            p.Image(icon, 0, new Rectangle((int)x, (int)(y + (ch - size) / 2), (int)(size * 1.3f), (int)size));
+            p.DrawPixels(icon.Pixels, Drawn(icon.Pixels), new Rectangle((int)x, (int)(y + (ch - size) / 2), (int)(size * 1.3f), (int)size));
             p.Text(number, x + size * 1.3f + 6 * S, y + (ch - p.LineHeight(UiTextSize.Large)) / 2, UiTheme.Text, UiTextSize.Large);
         }
         Counter(0, Icon("rupee", () => Bag.RupeeIcon), link.Rupees.ToString());
@@ -152,6 +152,19 @@ internal sealed class PanelPainter
         Counter(2, Icon("arrow", () => Bag.ArrowIcon), link.Arrows.ToString());
         if (Ram.link_num_keys != 0xff)   // (counted in the dungeons only)
             Counter(3, Icon("key", () => Bag.KeyIcon), link.Keys.ToString());
+    }
+
+    // The part of a picture that holds something: the bomb's is half as wide as its tiles, and would come out small.
+    private static Rectangle Drawn(Ppu.ExtImage image)
+    {
+        int left = image.Width, top = image.Height, right = 0, bottom = 0;
+        for (int i = 0; i < image.Pixels.Length; i++)
+            if ((image.Pixels[i] & 0x8000) != 0)
+            {
+                int x = i % image.Width, y = i / image.Width;
+                (left, top, right, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(right, x + 1), Math.Max(bottom, y + 1));
+            }
+        return right == 0 ? new Rectangle(0, 0, image.Width, image.Height) : new Rectangle(left, top, right - left, bottom - top);
     }
 
     private static Color MagicColor => HudDrawings.Instance.MagicColor switch
