@@ -34,6 +34,9 @@ public sealed class FrameClock
     /// <summary>The speed of the last frames run (1, or the turbo's).</summary>
     public int Speed { get; set; } = 1;
 
+    /// <summary>The time the game is given for a second of the clock's, 1 or less: slow motion.</summary>
+    public double Rate { get; set; } = 1;
+
     public double Now => _clock.Elapsed.TotalSeconds;
 
     /// <summary>The pictures wait for the screen's refresh, each of them.</summary>
@@ -99,6 +102,7 @@ public sealed class FrameClock
         }
         if (InStep)
             dt = Refreshes(dt, now);
+        dt *= Rate;
         if (!FrameByFrame)
         {
             GameFrames += dt * GameHz * speed;

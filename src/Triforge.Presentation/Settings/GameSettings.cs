@@ -36,6 +36,7 @@ internal sealed class Setting
     public string IconFile;       // optional: a picture shown before the label (a mod's icon; "" : the engine's Triforce)
     public Func<bool> Applies;    // optional: false while the line has no effect (another line it works with is off)
     public Func<string> Needs;    // what it works with (the help's note while it does not apply)
+    public bool InDebugMenu;      // shown with the debug menu only
     public bool IsDependent;      // drawn under the line it works with
     public bool Changed => Run == null && Value == null && Original >= 0 && Original < (Choices?.Length ?? 0) && Current != Original;
     public bool Available => Applies?.Invoke() != false;
@@ -85,13 +86,14 @@ internal static class GameSettings
 
     public static readonly List<Setting> All = Build();
 
-    /// <summary>Settings of a tab; OriginalGameOnly ones are hidden while a modified game is played.</summary>
-    public static List<Setting> InTab(int tab)
+    /// <summary>Settings of a tab; OriginalGameOnly ones are hidden while a modified game is played, the
+    /// debug menu's while it is off (<paramref name="hidden"/>: with them, for their texts).</summary>
+    public static List<Setting> InTab(int tab, bool hidden = false)
     {
         string name = Tabs[tab];
         if (name == "MODS")
             return new List<Setting>(s_modLines);
-        var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly));
+        var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu));
         if (name != "TOUCH")   // (the original game had none of it)
             l.Add(ResetLine(tab));
         return l;
@@ -125,9 +127,9 @@ internal static class GameSettings
         ("CONTROLS", "Buttons", new[] { "Buttons" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
         ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone", "Vibration" }),
-        ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress" }),
+        ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress", "BugLog", "DebugMenu" }),
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
-        ("SYSTEM", "Making mods", new[] { "DebugMode" }),
+        ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
     };
 
     /// <summary>
@@ -475,7 +477,12 @@ internal static class GameSettings
             "Pressing a button during the opening story and the title sequence jumps straight to the file select screen instead of waiting."),
         Toggle("SYSTEM", "DimFlashes", "Dim flashes", () => G.System.DimFlashes, v => G.System.DimFlashes = v,
             "Softens the bright full screen flashes such as lightning like in the Virtual Console releases. Easier on the eyes."),
+        Toggle("SYSTEM", "BugLog", "Bug log", () => G.System.BugLog, v => G.System.BugLog = v,
+            "Keeps what happens as you play, in this profile's folder, so that Report bug (the pause menu) can show it. Turn it off if the game is slow on this device."),
+        Toggle("SYSTEM", "DebugMenu", "Debug menu", () => DebugMenu, v => (G.System.DebugMenu, G.System.DebugMode) = (v, v && G.System.DebugMode),
+            "Shows the Debug options under this page: the mod makers' tools, and the bug logs of players to watch or play again. Turning it off turns the debug mode off too. To report a bug you do not need it: use Report bug in the pause menu."),
         DebugLine(),
+        ReplayLine(),
     }.Where(OnThisSystem).Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
 
     // The keyboard key and the controller input of each SNES button: a screen of its own.
@@ -528,14 +535,29 @@ internal static class GameSettings
         return s;
     }
 
+    // (a player whose debug mode was already on sees the line that turns it off)
+    private static bool DebugMenu => G.System.DebugMenu || G.System.DebugMode;
+
     // The debug mode: the mod makers' tools. Turning it on is asked first: what it is for, its keys.
     private static Setting DebugLine()
     {
         var s = Toggle("SYSTEM", "DebugMode", "Debug mode", () => G.System.DebugMode, v => G.System.DebugMode = v,
             "The tools of the mod makers: the inspector over the game, live. Always on when the game is started from a mod's project in Visual Studio. While it is on, the achievements earned are not marked clean.");
+        s.InDebugMenu = true;
         s.AskBefore = v => v != 1 ? null : DebugQuestion();
         return s;
     }
+
+    /// <summary>Asks for a replay and opens it (the program sets it).</summary>
+    public static Action OpenReplay;
+
+    // A player's replay (.tfreplay: a bug report's, the bug log's own), played here.
+    private static Setting ReplayLine() => new()
+    {
+        Tab = "SYSTEM", Key = "OpenReplay", InDebugMenu = true, Label = "Replay", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+        Run = () => OpenReplay?.Invoke(),
+        Help = "Opens a replay (.tfreplay), from a bug report or from this profile's own bug log: go to any moment of it, at any speed, and play on from there. Your saves are not touched.",
+    };
 
     // The debug mode's tools are made for 720p at least: a smaller window is made 1280 x 720 first (asked), a smaller
     // screen cannot have them.

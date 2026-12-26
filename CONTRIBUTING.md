@@ -17,6 +17,9 @@ Open an [issue](https://github.com/Lejiww/Triforge/issues) and say:
 The [troubleshooting page](docs/wiki/Troubleshooting.md) says where the logs are. **Never attach your ROM, nor the game's data**
 (`zelda3_assets.dat`, the `LauncherData/roms` folder). Look at a file before you attach it: it is public once posted.
 
+To fix a problem from a player's report, see [Bug reports and replays](docs/wiki/Bug-Reports-and-Replays.md); an AI agent reads
+[docs/AI-BUG-REPORTS.md](docs/AI-BUG-REPORTS.md).
+
 A problem of a mod goes to the [mod catalogue's issues](https://github.com/Lejiww/Triforge-mods/issues).
 
 ## Proposing a change

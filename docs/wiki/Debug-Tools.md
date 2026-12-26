@@ -1,7 +1,7 @@
 # Debug tools
 
 The mod makers' tools are part of the game. They work in the **debug mode**: on when the game is started by
-**Play** from a mod's project, or turned on in the options (SYSTEM > Debug mode). They need a window of 1280 x 720
+**Play** from a mod's project, or turned on in the options (SYSTEM: **Debug menu**, then **Debug mode**). They need a window of 1280 x 720
 at least.
 
 ## The dev panel
@@ -101,3 +101,7 @@ int wave = Game.Launch.Get("MYMOD_WAVE", 1);
 - Save states keep the mods' data that is in `context.FileData` and in `sprite.Data<T>()`; a mod's own variables
   are not brought back.
 - The API's comments show in the editor as you type.
+
+## A player's bug report
+
+A report can be opened in the debug mode too, with a breakpoint in your mod: see [Bug reports and replays](Bug-Reports-and-Replays).

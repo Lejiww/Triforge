@@ -263,6 +263,8 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Autosave | Off, On | Off | Keeps the exact moment you quit apart from the game files (a save state) and resumes it the next time the game starts. The game files themselves are written only when you save in the game. Achievements earned after such a resume are not clean until the game file is opened again from the file select. See [Saves and Backups](Saves-and-Backups#autosave). |
 | Skip the intro | Off, On | Off | A button pressed during the opening story and the title sequence jumps straight to the file select screen. |
+| Bug log | Off, On | On | Keeps what happens as you play, so that a bug you mark can be reported: see [The bug log](Troubleshooting#the-bug-log). Turn it off if the game is slow on your device. |
+| Debug menu | Off, On | Off | Shows the Debug options below. Turning it off turns the debug mode off too. |
 
 ### Comfort
 
@@ -270,11 +272,14 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Dim flashes | Off, On | Off | Softens the bright full screen flashes such as lightning. |
 
-### Making mods
+### Debug
+
+Shown when **Debug menu** is on.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Debug mode | Off, On | Off | The tools of the mod makers (`Ctrl+I`: the inspector, `F3`: the debug overlay). The game asks before turning it on; it needs a window of at least 1280 x 720. Achievements earned with it on are not clean. |
+| Replay | Open | | Opens a replay (`.tfreplay`), from a bug report or this profile's bug log, to go to any moment of it and play on from there: see [Watching a replay](Troubleshooting#watching-a-replay). |
 
 ## MODS
 

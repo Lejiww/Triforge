@@ -29,8 +29,9 @@ These keys belong to Triforge itself, not to a Super Nintendo button.
 
 | Key | Does |
 |---|---|
-| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first: with progress not saved yet, **Save and return to title** or **Save and quit** is chosen, so pressing A again is enough; else **Back**). On a controller: a click of the right stick (R3); on one with no right stick, as the Super Nintendo's, L and R held together. |
+| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first: with progress not saved yet, **Save and return to title** or **Save and quit** is chosen, so pressing A again is enough; else **Back**), and **Mark this moment for bug report** ([the bug log](Troubleshooting#the-bug-log)). On a controller: a click of the right stick (R3); on one with no right stick, as the Super Nintendo's, L and R held together. |
 | `C` + `V` + `Enter` + `Right Shift` | Held together: saves the game and goes straight back to the choice of the game file. On a controller: L, R, Start and Select. See [Save and quit at once](#save-and-quit-at-once). |
+| `M` | Marks this moment for a bug report: see [the bug log](Troubleshooting#the-bug-log). On a controller: a click of the left stick (L3). Can be changed with the other buttons. |
 | `P` | Pauses the game, and resumes it. |
 | Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo key** is on. |
 | `F1` … `F10` | Loads save state 1 … 10. |
@@ -100,12 +101,13 @@ The bindings are general settings of the profile, kept in its `settings.json` un
 
 ### In the options
 
-Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then four more, and two columns: the keyboard key and the controller input.
+Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then five more, and two columns: the keyboard key and the controller input.
 
 | Line | What it is |
 |---|---|
 | **Pause menu** | One input, or up to four held together |
 | **Save and quit** | Two to four inputs held together |
+| **Mark a bug** | One input, or two to four held together |
 | **Confirm**, **Go back** | In the menus only: the game keeps its own buttons |
 
 1. Choose a line and a column (`←` `→`), then confirm.

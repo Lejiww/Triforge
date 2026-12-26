@@ -37,7 +37,17 @@ public static class SettingsStore
     public static int CurrentFile { get; private set; }
 
     /// <summary>The options in effect: the game file's being played, else the new games' defaults.</summary>
-    public static GameFileOptions Current => CurrentFile != 0 ? FileOptions(CurrentFile) : General.NewGameDefaults;
+    public static GameFileOptions Current => Imposed ?? (CurrentFile != 0 ? FileOptions(CurrentFile) : General.NewGameDefaults);
+
+    /// <summary>Another player's options, in effect instead while his game is played here (a bug report); never written. Null: none.</summary>
+    public static GameFileOptions Imposed { get; private set; }
+
+    /// <summary>Those options in effect from now on (null: the player's own again).</summary>
+    public static void Impose(GameFileOptions options)
+    {
+        Imposed = options;
+        ApplyCurrent();
+    }
 
     /// <summary>Raised after options were applied to the game while it runs (a game file opened or closed).</summary>
     public static event Action Applied;

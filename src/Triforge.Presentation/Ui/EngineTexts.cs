@@ -159,7 +159,7 @@ internal static class EngineTexts
         foreach (var tab in GameSettings.Tabs)
             Tab(tab);
         for (int i = 0; i < GameSettings.Tabs.Length; i++)
-            foreach (var s in GameSettings.InTab(i))
+            foreach (var s in GameSettings.InTab(i, hidden: true))
             {
                 if (IsReset(s))
                     continue;
@@ -246,6 +246,50 @@ internal static class EngineTexts
     public static readonly EngineText PauseFile = Add("pause.file", "Game file {0}", "the pause menu: the game file played ({0}: 1, 2 or 3)");
     public static readonly EngineText PauseNoFile = Add("pause.nofile", "No game file is played", "the pause menu: on the title and the file select");
     public static readonly EngineText PauseNotSaved = Add("pause.notsaved", "Progress not saved yet", "the pause menu: the game file changed since it was saved");
+    public static readonly EngineText PauseReport = Add("pause.report", "Mark this moment for bug report", "the pause menu");
+    public static readonly EngineText ReportTitle = Add("report.title", "Your bug report is saved", "a bug reported from the pause menu");
+    public static readonly EngineText ReportText = Add("report.text", "Post it on Discord with your report.", "a bug reported from the pause menu");
+    public static readonly EngineText ReportTitleMany = Add("report.title.many", "Your {0} bug reports are saved", "the marked moments reported, closing the game ({0}: how many)");
+    public static readonly EngineText ReportTextMany = Add("report.text.many", "Post them on Discord.", "the marked moments reported, closing the game");
+    public static readonly EngineText ReportMarked = Add("report.marked", "Marked for a bug report", "a moment marked while playing");
+    public static readonly EngineText ReportMarkedText = Add("report.marked.text", "Keep playing and report it when you close the game, or report it now.", "a moment marked from the pause menu");
+    public static readonly EngineText ReportNow = Add("report.now", "Report now", "a moment marked from the pause menu: a button");
+    public static readonly EngineText ReportPlayOn = Add("report.playon", "Keep playing", "a moment marked from the pause menu: a button");
+    public static readonly EngineText ReportAskOne = Add("report.ask.one", "You marked 1 moment as a bug. Report it?", "closing the game with a moment marked");
+    public static readonly EngineText ReportAskMany = Add("report.ask.many", "You marked {0} moments as bugs. Report them?", "closing the game with moments marked ({0}: how many)");
+    public static readonly EngineText ReportAskText = Add("report.ask.text", "A replay of your session will load. Please move to the exact moment the bug happened, and click '{0}'.", "closing the game with a moment marked ({0}: the button)");
+    public static readonly EngineText ReportShow = Add("report.show", "Show me", "closing the game with a moment marked: a button");
+    public static readonly EngineText ReportQuit = Add("report.quit", "Abandon bug report and quit game", "closing the game with a moment marked: a button");
+    public static readonly EngineText ReportThis = Add("report.this", "Create the bug log", "a marked moment shown before it is reported: a button");
+    public static readonly EngineText ReportNext = Add("report.next", "Next mark", "a marked moment shown before it is reported: a button");
+    public static readonly EngineText ReportMove = Add("report.move", "Move to the exact moment the bug happened, then choose '{0}'", "a marked moment shown before it is reported ({0}: the button)");
+    public static readonly EngineText ReportCount = Add("report.count", "Report {0}/{1}", "a marked moment shown before it is reported ({0}: which one, {1}: how many)");
+    public static readonly EngineText ReportMoveNext = Add("report.move.next", "Report saved. Next mark: move to the exact moment, then choose '{0}'", "the next marked moment, shown once a report is saved ({0}: the button)");
+    public static readonly EngineText ReportFirst = Add("report.first", "Found a bug?", "told once, the first time a game is played");
+    public static readonly EngineText ReportFirstText = Add("report.first.text", "Mark the moment you see it, then keep playing. You can report it when you close the game. Nothing is sent automatically.", "told once, the first time a game is played");
+    public static readonly EngineText ReportFirstHow = Add("report.first.how", "To mark a moment for a bug report:", "told once, the first time a game is played");
+    public static readonly EngineText ReportFirstBoth = Add("report.first.both", "Press {0} on keyboard or {1} on controller to mark the moment while playing, or in the {2} pause menu, choose '{3}'.", "told once, the first time a game is played ({0}, {1}: the buttons, {2}: what opens the pause menu, {3}: its line)");
+    public static readonly EngineText ReportFirstOne = Add("report.first.one", "Press {0} to mark the moment while playing, or in the pause menu, choose '{1}'.", "told once, the first time a game is played ({0}: the button, {1}: the pause menu's line)");
+    public static readonly EngineText ReportFirstMenu = Add("report.first.menu", "In the pause menu, choose '{0}'.", "told once, the first time a game is played ({0}: the pause menu's line)");
+    public static readonly EngineText DescribeTitle = Add("report.describe.title", "Describe the bug", "what the player says of a bug");
+    public static readonly EngineText DescribeName = Add("report.describe.name", "Name of the report (optional)", "what the player says of a bug");
+    public static readonly EngineText DescribeWhat = Add("report.describe.what", "What happened?", "what the player says of a bug");
+    public static readonly EngineText DescribeMissing = Add("report.describe.missing", "What happened? Write a short description first", "what the player says of a bug");
+    public static readonly EngineText DescribeShift = Add("report.describe.shift", "Shift", "what the player says of a bug");
+    public static readonly EngineText DescribeSpace = Add("report.describe.space", "Space", "what the player says of a bug");
+    public static readonly EngineText DescribeDelete = Add("report.describe.delete", "Delete", "what the player says of a bug");
+    public static readonly EngineText ReportOpened = Add("report.opened", "The invite opens in your browser. If it does not, paste it there: the link is copied.", "a bug reported from the pause menu, once Discord was opened");
+    public static readonly EngineText ReportJoin = Add("report.join", "Join the Discord: {0}", "a bug reported from the pause menu ({0}: the invite's link)");
+    public static readonly EngineText ReportWrite = Add("report.write", "In {0}, make a new thread with a short description of the bug as the title.", "a bug reported from the pause menu ({0}: the Discord channel)");
+    public static readonly EngineText ReportAttach = Add("report.attach", "Attach the files to that thread: {0}", "a bug reported from the pause menu ({0}: the files)");
+    public static readonly EngineText ReportOpen = Add("report.open", "Open Discord", "a bug reported from the pause menu: a button");
+    public static readonly EngineText ReportWriteMany = Add("report.write.many", "In {0}, make a new thread for each report, with what you wrote: it is at the top of its .txt file.", "the marked moments reported, closing the game ({0}: the Discord channel)");
+    public static readonly EngineText ReportAttachMany = Add("report.attach.many", "Attach the two files of each report (.txt and .tfreplay) to its own thread. They are in: {0}", "the marked moments reported, closing the game ({0}: the folder)");
+    public static readonly EngineText ReportDone = Add("report.done", "Done", "a bug reported from the pause menu: a button");
+    public static readonly EngineText ReportNone = Add("report.none", "No bug report to save", "a bug reported from the pause menu");
+    public static readonly EngineText ReportForeign = Add("report.foreign", "A replay is being played: this is not your session.", "a bug reported from the pause menu");
+    public static readonly EngineText ReportOff = Add("report.off", "The bug log is off. Turn it on in the options (SYSTEM), then report the bug when you see it again.", "a bug reported from the pause menu");
+    public static readonly EngineText ReportStopped = Add("report.stopped", "The bug log could not be written. Look in zelda_debug.log for the reason.", "a bug reported from the pause menu");
     public static readonly EngineText PauseBand = Add("pause.band", "PAUSE", "the band over the game while a screen pauses it");
 
     // the options
@@ -348,6 +392,8 @@ internal static class EngineTexts
     public static readonly EngineText ButtonsLRWhat = Add("buttons.what.lr", "Switch items (Game file option)", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsStartWhat = Add("buttons.what.start", "Item menu", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsSelectWhat = Add("buttons.what.select", "Options", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMark = Add("buttons.mark", "Mark a bug", "the buttons (options, Controls, Change buttons)");
+    public static readonly EngineText ButtonsMarkHelp = Add("buttons.mark.help", "Marks this moment for a bug report while you play: one button, or several held together.", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsMenuWhat = Add("buttons.what.menu", "One, or more together", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsQuitWhat = Add("buttons.what.quit", "Held together", "the buttons (options, Controls, Change buttons)");
     public static readonly EngineText ButtonsInMenusWhat = Add("buttons.what.inmenus", "In the menus only", "the buttons (options, Controls, Change buttons)");

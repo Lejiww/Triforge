@@ -67,6 +67,9 @@ public static class GameStartup
             s_ownWideCamera = null;
         }
         ZeldaRtl.Env.ppu.extraLeftRight = (byte)Math.Min((int)cfg.ExtendedAspectRatio, (int)Ppu.kPpuExtraLeftRight);
+        // the last frame's sides are not this picture's: the fast renderer would draw them outside it (a black picture)
+        ZeldaRtl.Env.ppu.SetExtraSideSpace(0, 0, 0);
+        ZeldaRtl.Env.ppu.SetViewShift(0, 0);
     }
 
     /// <summary>The picture's shape a game played together imposes (IHostServices.ImposeViewShape), null: the settings'.</summary>

@@ -13,8 +13,17 @@ internal sealed record Question(string Title, string Text, (string Key, string W
     /// <summary>Seconds before the question answers no by itself (0: it waits); <see cref="Text"/>'s {0} shows the seconds left.</summary>
     public double Timeout { get; init; }
 
+    /// <summary>Seconds before a press answers it: one that opens by itself, while the player presses buttons.</summary>
+    public double ReadFor { get; init; } = 0.25;
+
+    /// <summary>The yes is chosen first: it changes nothing of the player's.</summary>
+    public bool YesFirst { get; init; }
+
     /// <summary>Run on no: Back, the no button, the time out.</summary>
     public Action OnNo { get; init; }
+
+    /// <summary>Run on Back in its place, when the no does something of its own.</summary>
+    public Action OnBack { get; init; }
 }
 
 /// <summary>
@@ -26,6 +35,7 @@ internal sealed class ConfirmScreen : UiScreen
 {
     private readonly Question _q;
     private readonly Action _yes;
+    private const int kKeyGap = 12;
     private int _cursor = 1;   // the no first: a mistake changes nothing
     private Rectangle _yesRect, _noRect;
 
@@ -33,6 +43,8 @@ internal sealed class ConfirmScreen : UiScreen
     {
         _q = question ?? throw new ArgumentNullException(nameof(question));
         _yes = yes ?? throw new ArgumentNullException(nameof(yes));
+        if (question.YesFirst)
+            _cursor = 0;
     }
 
     private void Answer(bool yes)
@@ -53,11 +65,17 @@ internal sealed class ConfirmScreen : UiScreen
             Answer(false);
             return;
         }
-        if (Age < 0.25)
+        if (Age < _q.ReadFor)
             return;   // a press that came with the opening (or a double press) answers nothing
         if (input.Back)
         {
-            Answer(false);
+            if (_q.OnBack != null)
+            {
+                Close();
+                _q.OnBack();
+            }
+            else
+                Answer(false);
             return;
         }
         if ((input.Left || input.Right || input.Up || input.Down) && _q.Yes != null)
@@ -77,12 +95,12 @@ internal sealed class ConfirmScreen : UiScreen
 
     private string Text => _q.Timeout > 0 ? string.Format(System.Globalization.CultureInfo.InvariantCulture, _q.Text, Math.Max(1, (int)Math.Ceiling(_q.Timeout - Age))) : _q.Text;
 
-    private static (string, string)[] Hints => new[] { (EngineTexts.KeysLeftRight.Text, EngineTexts.HintChoose.Text), (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) };
+    private static (string, string)[] Hints(bool stacked) => new[] { ((stacked ? EngineTexts.KeysUpDown : EngineTexts.KeysLeftRight).Text, EngineTexts.HintChoose.Text), (EngineTexts.KeysConfirm.Text, EngineTexts.HintSelect.Text), (EngineTexts.KeysBack.Text, EngineTexts.HintBack.Text) };
 
     public override void Draw(UiPainter p)
     {
         float S = p.S, w = Math.Min(p.Width - 40 * S, 640 * S), pad = 30 * S;
-        w = Math.Min(p.Width - 40 * S, Math.Max(w, p.HintsWidth(Hints) + 2 * pad));
+        w = Math.Min(p.Width - 40 * S, Math.Max(w, p.HintsWidth(Hints(false)) + 2 * pad));
         // the normal text, or the small one when the question would not fit the window's height
         var ts = UiTextSize.Normal;
         float h = Height(p, ts, w, pad, out float lh, out float keyW, out float whatW);
@@ -92,22 +110,27 @@ internal sealed class ConfirmScreen : UiScreen
         p.Fill(new Rectangle(0, 0, p.Width, p.Height), Color.Black * 0.55f);
         p.Panel(box);
         float x = box.X + pad, y = box.Y + pad;
-        p.Text(_q.Title, x, y, UiTheme.Section, UiTextSize.Large);
+        p.Text(p.Ellipsis(_q.Title, w - 2 * pad, UiTextSize.Large), x, y, UiTheme.Section, UiTextSize.Large);
         y += p.LineHeight(UiTextSize.Large) + 14 * S;
         y += p.Paragraph(Text, x, y, w - 2 * pad, UiTheme.Text, ts) + 16 * S;
         foreach (var (key, what) in _q.Keys)
         {
-            var kr = new Rectangle((int)x, (int)(y - 2 * S), (int)(p.Measure(key, ts).X + 18 * S), (int)(lh + 4 * S));
+            var kr = new Rectangle((int)x, (int)(y - 2 * S), (int)keyW, (int)(lh + 4 * S));   // (all as wide as the widest)
             p.Fill(kr, UiTheme.KeyCap);
             p.Frame(kr, UiTheme.KeyCapLine, Math.Max(1, (int)(1.5f * S)));
-            p.Text(key, x + 9 * S, y, UiTheme.Gold, ts);
-            y += Math.Max(lh, p.Paragraph(what, x + keyW + 14 * S, y, whatW, UiTheme.HelpText, ts)) + 6 * S;
+            p.TextCentered(key, kr.Center.X, y, UiTheme.Gold, ts);
+            y += Math.Max(lh, p.Paragraph(what, x + keyW + 14 * S, y, whatW, UiTheme.HelpText, ts)) + kKeyGap * S;
         }
         y += 18 * S;
         float bh = ButtonHeight(p);
         float bw = (w - 2 * pad - 20 * S) / 2;
         _yesRect = new Rectangle((int)x, (int)y, (int)bw, (int)bh);
         _noRect = new Rectangle((int)(x + bw + 20 * S), (int)y, (int)bw, (int)bh);
+        if (Stacked(p, w - 2 * pad))
+        {
+            _yesRect.Width = _noRect.Width = (int)(w - 2 * pad);
+            _noRect.Location = new Point((int)x, (int)(y + bh + 10 * S));
+        }
         if (_q.Yes == null)
         {
             // a refusal: its one button in the middle
@@ -117,10 +140,14 @@ internal sealed class ConfirmScreen : UiScreen
         else
             Button(p, _yesRect, _q.Yes, _cursor == 0);
         Button(p, _noRect, _q.No, _cursor == 1);
-        p.Hints(x, box.Bottom - pad - p.LineHeight(UiTextSize.Small) + 2 * S, Hints);
+        p.Hints(x, box.Bottom - pad - p.LineHeight(UiTextSize.Small) + 2 * S, Hints(Stacked(p, w - 2 * pad)));
     }
 
     private static float ButtonHeight(UiPainter p) => Math.Max(44 * p.S, p.LineHeight(UiTextSize.Normal) + 18 * p.S);
+
+    // an answer too long for half the box: one under the other
+    private bool Stacked(UiPainter p, float inner) =>
+        _q.Yes != null && Math.Max(p.Measure(_q.Yes, UiTextSize.Normal).X, p.Measure(_q.No, UiTextSize.Normal).X) > (inner - 20 * p.S) / 2 - 16 * p.S;
 
     // the box's height with that text size
     private float Height(UiPainter p, UiTextSize ts, float w, float pad, out float lh, out float keyW, out float whatW)
@@ -132,8 +159,8 @@ internal sealed class ConfirmScreen : UiScreen
         float ww = w - 2 * pad - keyW - 14 * S;
         whatW = ww;
         float l = lh;
-        float keysH = _q.Keys.Sum(k => Math.Max(1, p.Wrap(k.What, ww, ts).Count) * l + 6 * S);
-        return pad + p.LineHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 18 * S + ButtonHeight(p)
+        float keysH = _q.Keys.Sum(k => Math.Max(1, p.Wrap(k.What, ww, ts).Count) * l + kKeyGap * S);
+        return pad + p.LineHeight(UiTextSize.Large) + 14 * S + textLines * lh + 16 * S + keysH + 18 * S + ButtonHeight(p) * (Stacked(p, w - 2 * pad) ? 2 : 1) + (Stacked(p, w - 2 * pad) ? 10 * S : 0)
              + 22 * S + p.LineHeight(UiTextSize.Small) + pad;
     }
 

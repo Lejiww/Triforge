@@ -8,7 +8,7 @@ namespace Triforge.Presentation.Ui;
 
 /// <summary>
 /// The buttons (the options' Controls, Change buttons): a line per Super Nintendo button, one for the pause menu, one to save
-/// and quit, and the two of the menus (what confirms, what goes back), each with what it does, its keyboard key and its
+/// and quit, one to mark a moment for a bug report, and the two of the menus (what confirms, what goes back), each with what it does, its keyboard key and its
 /// controller input. Choose a cell, confirm, then press the new key (the keyboard column) or the new controller input (the
 /// controller column): taken at once and saved. The pause menu, saving and quitting take several inputs held together: they
 /// are taken when one of them is let go. An input another button had moves there (the two swap); the engine's own keys are
@@ -25,7 +25,7 @@ internal sealed class ButtonsScreen : UiScreen
         SnesButton.Up, SnesButton.Down, SnesButton.Left, SnesButton.Right, SnesButton.A, SnesButton.B, SnesButton.X,
         SnesButton.Y, SnesButton.L, SnesButton.R, SnesButton.Start, SnesButton.Select,
     };
-    private const int MenuRow = 12, QuitRow = 13, ConfirmRow = 14, BackRow = 15, RestoreRow = 16, Rows = 17;
+    private const int MenuRow = 12, QuitRow = 13, MarkRow = 14, ConfirmRow = 15, BackRow = 16, RestoreRow = 17, Rows = 18;
     private const double ListenFor = 6;
 
     private int _row, _col, _top, _visible = Rows;
@@ -109,7 +109,7 @@ internal sealed class ButtonsScreen : UiScreen
         _together.Clear();
         _before.Clear();
         _before.UnionWith(InputBindings.HeldNow(_col == 0));
-        Status(_row == MenuRow ? EngineTexts.ButtonsPressTogether : _row == QuitRow ? EngineTexts.ButtonsPressSeveral
+        Status(_row is MenuRow or MarkRow ? EngineTexts.ButtonsPressTogether : _row == QuitRow ? EngineTexts.ButtonsPressSeveral
             : _col == 0 ? EngineTexts.ButtonsPressKey : EngineTexts.ButtonsPressPad, UiTheme.Section);
     }
 
@@ -128,6 +128,8 @@ internal sealed class ButtonsScreen : UiScreen
             InputBindings.SetMenu(keyboard);
         else if (_row == QuitRow)
             InputBindings.SetQuit(keyboard, Array.Empty<InputBinding>());
+        else if (_row == MarkRow)
+            InputBindings.SetMark(keyboard);
         else
             InputBindings.Clear(kOrder[_row], keyboard);
         Status(EngineTexts.ButtonsCleared.Format(RowName(_row)), UiTheme.Dim);
@@ -180,19 +182,20 @@ internal sealed class ButtonsScreen : UiScreen
             return;
         }
         foreach (var b in inputs)
-            if (InputBindings.ReservedBy(b) is { } kept && kept != "the pause menu")
+            if (InputBindings.ReservedBy(b) is { } kept && kept != (_row == MarkRow ? "marking a bug" : "the pause menu"))
             {
                 Status(EngineTexts.ButtonsReserved.Format(b.DisplayName, kept), UiTheme.Bad);
                 return;
             }
         // the same ones cannot do both
-        var other = _row == QuitRow ? InputBindings.MenuInputs(keyboard) : InputBindings.QuitInputs(keyboard);
-        if (other.Where(b => !b.IsNone).ToHashSet().SetEquals(inputs))
-        {
-            Status(EngineTexts.ButtonsReserved.Format(Names(inputs), RowName(_row == QuitRow ? MenuRow : QuitRow)), UiTheme.Bad);
-            return;
-        }
+        foreach (var (row, other) in new[] { (MenuRow, InputBindings.MenuInputs(keyboard)), (QuitRow, InputBindings.QuitInputs(keyboard)), (MarkRow, InputBindings.MarkInputs(keyboard)) })
+            if (row != _row && other.Where(b => !b.IsNone).ToHashSet().SetEquals(inputs))
+            {
+                Status(EngineTexts.ButtonsReserved.Format(Names(inputs), RowName(row)), UiTheme.Bad);
+                return;
+            }
         if (_row == QuitRow) InputBindings.SetQuit(keyboard, inputs);
+        else if (_row == MarkRow) InputBindings.SetMark(keyboard, inputs);
         else InputBindings.SetMenu(keyboard, inputs);
         Status(EngineTexts.ButtonsSet.Format(RowName(_row), Names(inputs)), UiTheme.Ok);
     }
@@ -210,7 +213,7 @@ internal sealed class ButtonsScreen : UiScreen
     // Listening: the first new input of the column's device; Escape (or the time running out) gives up.
     private void Listen()
     {
-        if (_row is MenuRow or QuitRow)
+        if (_row is MenuRow or QuitRow or MarkRow)
         {
             ListenTogether();
             return;
@@ -272,19 +275,19 @@ internal sealed class ButtonsScreen : UiScreen
 
     private static string RowName(int row) => row switch
     {
-        MenuRow => EngineTexts.ButtonsMenu, QuitRow => EngineTexts.ButtonsQuit, ConfirmRow => EngineTexts.ButtonsConfirm,
+        MenuRow => EngineTexts.ButtonsMenu, QuitRow => EngineTexts.ButtonsQuit, MarkRow => EngineTexts.ButtonsMark, ConfirmRow => EngineTexts.ButtonsConfirm,
         BackRow => EngineTexts.ButtonsBack, _ => ButtonName(kOrder[row]),
     };
 
     private static string RowHelp(int row) => row switch
     {
-        MenuRow => EngineTexts.ButtonsMenuHelp, QuitRow => EngineTexts.ButtonsQuitHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
+        MenuRow => EngineTexts.ButtonsMenuHelp, QuitRow => EngineTexts.ButtonsQuitHelp, MarkRow => EngineTexts.ButtonsMarkHelp, ConfirmRow => EngineTexts.ButtonsConfirmHelp,
         BackRow => EngineTexts.ButtonsBackHelp, RestoreRow => EngineTexts.ButtonsRestoreHelp, _ => EngineTexts.ButtonsHelp,
     };
 
     private static string RowWhat(int row) => row switch
     {
-        MenuRow => EngineTexts.ButtonsMenuWhat, QuitRow => EngineTexts.ButtonsQuitWhat,
+        MenuRow or MarkRow => EngineTexts.ButtonsMenuWhat, QuitRow => EngineTexts.ButtonsQuitWhat,
         ConfirmRow or BackRow => EngineTexts.ButtonsInMenusWhat,
         _ => kOrder[row] switch
         {
@@ -379,7 +382,7 @@ internal sealed class ButtonsScreen : UiScreen
                 if (sel && _listening && _together.Count == 0)
                 {
                     int left = Math.Max(1, (int)Math.Ceiling(ListenFor - (Age - _listenSince)));
-                    p.TextCentered((row is MenuRow or QuitRow ? EngineTexts.ButtonsWaitTogether : col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenText);
+                    p.TextCentered((row is MenuRow or QuitRow or MarkRow ? EngineTexts.ButtonsWaitTogether : col == 0 ? EngineTexts.ButtonsWaitKey : EngineTexts.ButtonsWaitPad).Format(left), c.Center.X, ty, UiTheme.ChosenText);
                     continue;
                 }
                 if (inputs.Count == 0)
@@ -482,6 +485,7 @@ internal sealed class ButtonsScreen : UiScreen
         {
             MenuRow => InputBindings.MenuInputs(keyboard),
             QuitRow => InputBindings.QuitInputs(keyboard),
+            MarkRow => InputBindings.MarkInputs(keyboard),
             ConfirmRow => new[] { InputBindings.InMenus(keyboard)[(int)SnesButton.A] },
             BackRow => new[] { InputBindings.InMenus(keyboard)[(int)SnesButton.B] },
             _ => new[] { (keyboard ? InputBindings.Keyboard : InputBindings.Controller)[(int)kOrder[row]] },

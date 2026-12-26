@@ -118,6 +118,12 @@ public abstract class UiScreen
     /// <summary>The game runs under it (the inspector's Run), its buttons still the screen's; else it is paused.</summary>
     public virtual bool RunsGame => false;
 
+    /// <summary>
+    /// The game's picture stays whole behind it: what is drawn in HD over the game (<see cref="UiScreens.AddHud"/>: a mod's shadows,
+    /// its light, its HUD) is drawn while it is open, also under another screen opened over it.
+    /// </summary>
+    internal virtual bool KeepsHud => false;
+
     /// <summary>The game showing through is dimmed (pause menus); a screen over the playing game (a chat line) keeps it bright.</summary>
     public virtual bool DimsGame => true;
 
@@ -390,13 +396,13 @@ internal static class UiScreens
 
     /// <summary>
     /// Draws the HD HUD drawings over the game's picture, under the screens; none while a screen is open (the game
-    /// waits then), but the one where the player moves them.
+    /// waits then), but the one where the player moves them and those that keep them (<see cref="UiScreen.KeepsHud"/>).
     /// </summary>
     public static void DrawHud(SpriteBatch sb, GraphicsDevice gd, Rectangle gameView, int gameWidth, int gameHeight)
     {
         HudDrawing[] draws;
         lock (s_hud) draws = s_hud.ToArray();
-        if (draws.Length == 0 || s_stack.Count != 0 && Top is not HudLayoutScreen || Host.OtherScreenOpen)
+        if (draws.Length == 0 || s_stack.Count != 0 && Top is not HudLayoutScreen && !s_stack.Exists(s => s.KeepsHud) || Host.OtherScreenOpen)
             return;
         var p = new UiPainter(sb, gd, s_pool, s_time) { GameView = gameView, GameWidth = gameWidth, GameHeight = gameHeight };
         p.Begin();

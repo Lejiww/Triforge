@@ -123,6 +123,10 @@ public sealed class ControlSettings
     /// <summary>The 12 SNES buttons on a controller, by input name; "" the defaults.</summary>
     public string Gamepad { get; set; } = "";
     public string GamepadMenu { get; set; } = "";
+    /// <summary>What marks a moment for a bug report on the keyboard, held together ("M"; "none": nothing).</summary>
+    public string KeyboardMark { get; set; } = "";
+    /// <summary>The same on a controller.</summary>
+    public string GamepadMark { get; set; } = "";
     /// <summary>What saves and goes back to the game files, held together ("L & R & ..."); "" the SNES's L, R, Start and Select, "none" nothing.</summary>
     public string KeyboardSaveQuit { get; set; } = "";
     public string GamepadSaveQuit { get; set; } = "";
@@ -176,6 +180,12 @@ public sealed class SystemSettings
     public string LinkGraphics { get; set; } = "";
     /// <summary>Link's hair as #RRGGBB (the Super Nintendo's 5 bits per channel), "" the game's own.</summary>
     public string LinkHairColor { get; set; } = "";
+    /// <summary>The options show the debug menu (the debug mode, the bug logs).</summary>
+    public bool DebugMenu { get; set; }
+    /// <summary>The session is kept for a bug report (bug-log.jsonl, bug-log.tfreplay).</summary>
+    public bool BugLog { get; set; } = true;
+    /// <summary>The player was told how to report a bug.</summary>
+    public bool BugReportsTold { get; set; }
     /// <summary>The debug mode: the mod makers' tools (Ctrl+I: the inspector); see <see cref="Settings.DebugMode"/>.</summary>
     public bool DebugMode { get; set; }
 }

@@ -8,7 +8,7 @@ namespace Triforge.Host;
 /// <summary>
 /// The keyboard and the controllers each update: the SNES buttons through the player's bindings
 /// (Presentation.Input.InputBindings, settings.json controls) and the host's own keys - P pause, the turbo key,
-/// Escape / the menu input for the pause menu, the inputs that save and quit, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
+/// Escape / the menu input for the pause menu, the inputs that save and quit, the one that marks a bug, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
 /// mode F3 the debug overlay (F3+B its hitboxes; Shift / Ctrl+F3 still the slot's) and Ctrl+I the inspector. A screen
 /// that takes the keyboard (the inspector) leaves only Ctrl+I.
 /// </summary>
@@ -16,14 +16,14 @@ public sealed class InputRouter
 {
     private readonly Action<string> _openPauseMenu;
     private readonly Func<bool, bool> _saveAndQuit;
-    private readonly Action _toggleAutoTest;
+    private readonly Action _toggleAutoTest, _markBug;
     private readonly Action<int, int> _stateSlot;
 
     private KeyboardState _prevKeyboard;
     private int _inputState;          // the keyboard and the controllers' buttons
     private int _screenState;         // the same as the menus read them (the player's own buttons there)
     private byte _gamepadButtons;     // the controllers' directions (dropped when the keyboard holds one)
-    private bool _menuHeld;
+    private bool _menuHeld, _markHeld;
     private long _quitSince;          // the inputs that save and quit are held since then (0: they are not, -1: dealt with)
     private int _quitDown, _quitKept; // the game's buttons among them: those down, those that are not for the game
     private bool _screenWasOpen;      // a screen was open: the game ignores the buttons until they are released
@@ -31,12 +31,14 @@ public sealed class InputRouter
     /// <param name="openPauseMenu">opens the pause menu, on a question ("Reset") or none</param>
     /// <param name="saveAndQuit">saves and goes back to the game files; false: not at this moment, asked again while the
     /// inputs are held, the last time with true</param>
+    /// <param name="markBug">marks this moment for a bug report</param>
     /// <param name="stateSlot">(ZeldaRtl.kSaveLoad_*, slot)</param>
-    public InputRouter(Action<string> openPauseMenu, Func<bool, bool> saveAndQuit, Action toggleAutoTest, Action<int, int> stateSlot)
+    public InputRouter(Action<string> openPauseMenu, Func<bool, bool> saveAndQuit, Action toggleAutoTest, Action markBug, Action<int, int> stateSlot)
     {
         _openPauseMenu = openPauseMenu;
         _saveAndQuit = saveAndQuit;
         _toggleAutoTest = toggleAutoTest;
+        _markBug = markBug;
         _stateSlot = stateSlot;
     }
 
@@ -86,6 +88,11 @@ public sealed class InputRouter
             _openPauseMenu(null);   // pause menu instead of closing the game at once (an HD screen takes it as Back)
 
         SaveAndQuit(keysFree && (windowActive || scripted != 0) && Presentation.Input.InputBindings.QuitHeld(kb));
+
+        bool markHeld = windowActive && Presentation.Input.InputBindings.MarkHeld(kb);
+        if (markHeld && !_markHeld && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen && !ReplayPlayer.Active)
+            _markBug();
+        _markHeld = markHeld;
 
         if (keysFree && Pressed(kb, Keys.F12))
             _toggleAutoTest();

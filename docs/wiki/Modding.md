@@ -56,6 +56,7 @@ With no mod, the game plays as the original does. What mods add exists only for 
 | [Multiplayer](Multiplayer) | The server part of a mod, messages, shared values, staying deterministic. |
 | [A complete game](A-Complete-Game) | Small Quest: a whole game written with the API alone. |
 | [Debug tools](Debug-Tools) | The debug mode, the inspector, the overlay, the dev panel, launch settings. |
+| [Bug reports and replays](Bug-Reports-and-Replays) | Loading a player's report, finding the bug, checking the fix on the same replay. |
 | [Publishing a mod](Publishing-a-Mod) | The `.tfmod` file, the catalogue step by step, updates, sharing outside the catalogue. |
 | [Compatibility and versioning](Compatibility-and-Versioning) | Which mods a game loads, what the API promises, a mod's own versions. |
 | [Rules and limits](Rules-and-Limits) | What every mod must respect, and what the engine cannot do yet. |

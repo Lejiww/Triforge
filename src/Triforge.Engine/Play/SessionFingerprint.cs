@@ -153,7 +153,9 @@ public sealed class SessionFingerprint
     }
 
     /// <summary>A short hash of a file's bytes (a mod's code).</summary>
-    public static string HashFile(string path) => File.Exists(path) ? Hash(File.ReadAllBytes(path)) : "";
+    public static string HashFile(string path) => s_files.GetOrAdd(path, static p => File.Exists(p) ? Hash(File.ReadAllBytes(p)) : "");
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, string> s_files = new();   // (the code loaded does not change)
 
     private static string Hash(byte[] data) => Convert.ToHexString(SHA256.HashData(data))[..16];
 }

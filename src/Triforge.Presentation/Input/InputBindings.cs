@@ -173,6 +173,35 @@ internal static class InputBindings
     private static bool MenuIsShoulders => MenuController.AsSpan().SequenceEqual(DefaultMenuController) && InputDevice.NoRightStick;
     private static InputBinding[] s_shoulders = { Controller[(int)SnesButton.L], Controller[(int)SnesButton.R] };
 
+    // ---- Marking a moment for a bug report while playing: as the pause menu's, one input or several held together.
+    // settings.json: controls.keyboardMark / gamepadMark ("none": nothing).
+    private static readonly InputBinding[] s_markKeyboard = new InputBinding[Together], s_markController = new InputBinding[Together];
+
+    private static void DefaultMark()
+    {
+        Array.Clear(s_markKeyboard);
+        Array.Clear(s_markController);
+        (s_markKeyboard[0], s_markController[0]) = (InputBinding.Key(Keys.M), InputBinding.Pad(PadInput.LeftStick));
+    }
+
+    /// <summary>The inputs that mark a moment on one side, held together; empty: none (one alone that a player gave to a button of the game is that button's).</summary>
+    public static InputBinding[] MarkInputs(bool keyboard)
+    {
+        var inputs = Array.FindAll(keyboard ? s_markKeyboard : s_markController, b => !b.IsNone);
+        return inputs.Length == 1 && Array.IndexOf(keyboard ? Keyboard : Controller, inputs[0]) >= 0 ? Array.Empty<InputBinding>() : inputs;
+    }
+
+    public static bool MarkHeld(KeyboardState kb) => AllHeld(MarkInputs(true), kb) || AllHeld(MarkInputs(false), kb);
+
+    /// <summary>Sets the inputs that mark a moment on one side (none: nothing) and saves.</summary>
+    public static void SetMark(bool keyboard, params InputBinding[] inputs)
+    {
+        var side = keyboard ? s_markKeyboard : s_markController;
+        for (int i = 0; i < Together; i++)
+            side[i] = i < inputs.Length ? inputs[i] : InputBinding.None;
+        Save();
+    }
+
     // ---- Saving and going back to the game files at once: several inputs held together, the SNES's L, R, Start and
     // Select until the player chooses others. settings.json: controls.keyboardSaveQuit / gamepadSaveQuit.
     private static InputBinding[] s_quitKeyboard, s_quitController;   // null: the SNES buttons, empty: nothing
@@ -355,6 +384,7 @@ internal static class InputBindings
         s_quitKeyboard = s_quitController = null;
         Array.Clear(s_chosenKeyboard);
         Array.Clear(s_chosenController);
+        DefaultMark();
         ResetMenu();
     }
 
@@ -614,6 +644,8 @@ internal static class InputBindings
     {
         if (!b.IsNone && (b.IsKeyboard ? MenuKeyboard : MenuController) is var menu && menu[0] == b && menu[1].IsNone)
             return "the pause menu";   // (an input of a combination does its own work too)
+        if (!b.IsNone && MarkInputs(b.IsKeyboard) is [var mark] && mark == b)
+            return "marking a bug";
         if (b.Kind != BindingKind.Key)
             return null;
         var k = (Keys)b.Code;
@@ -685,6 +717,9 @@ internal static class InputBindings
         ReadLine(c.Gamepad, Controller, false);
         ReadMenu(c.KeyboardMenu, MenuKeyboard, true);
         ReadMenu(c.GamepadMenu, MenuController, false);
+        DefaultMark();
+        ReadMenu(c.KeyboardMark, s_markKeyboard, true);
+        ReadMenu(c.GamepadMark, s_markController, false);
         s_quitKeyboard = ReadQuit(c.KeyboardSaveQuit, true);
         s_quitController = ReadQuit(c.GamepadSaveQuit, false);
         ReadInMenus(c.KeyboardInMenus, s_chosenKeyboard, true);
@@ -744,6 +779,8 @@ internal static class InputBindings
         c.Gamepad = Line(Controller);
         c.KeyboardMenu = MenuLine(MenuKeyboard);
         c.GamepadMenu = MenuLine(MenuController);
+        c.KeyboardMark = MenuLine(s_markKeyboard) is { Length: > 0 } mk ? mk : "none";
+        c.GamepadMark = MenuLine(s_markController) is { Length: > 0 } mc ? mc : "none";
         c.KeyboardSaveQuit = QuitLine(s_quitKeyboard);
         c.GamepadSaveQuit = QuitLine(s_quitController);
         c.KeyboardInMenus = InMenusLine(s_chosenKeyboard);

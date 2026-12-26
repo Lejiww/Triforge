@@ -149,12 +149,61 @@ Game files that were replaced can be brought back from a profile's backups: see
 |---|---|---|
 | `zelda_debug.log` | The game | The game's own log. It is written anew at each start of the game: copy it before starting the game again. |
 | `Profiles\<id>\crash-report.txt` | The game, or the launcher when the game could not | The last time the game stopped on an error: the reason, the system, the mods that were on. |
+| `Profiles\<id>\bug-log.jsonl`, `bug-log.tfreplay` | The game | The whole session, to read and to play again: see [The bug log](#the-bug-log). The next session is written over it. One that crashed is kept as `bug-log-previous` until a later session is closed. |
 | `Profiles\<id>\Mods\mods.log` | The game | The mods of that profile: what was loaded, what each mod logged, every error a mod caused. Each line has the time, the mod's id in brackets, and the message. Written anew at each start. |
 | `LauncherData\launcher-error.log` | The launcher | The reason of each crash of the launcher, with its date. |
 | `LauncherData\editor-errors.log` | The GD Editor | The GD Editor's errors. |
 
 `<id>` is the profile's folder name. **More > Open the folder** in a profile's page opens that folder
 (**Show in Finder** on macOS, **Show in Files** on Android).
+
+## The bug log
+
+The game keeps the whole session in the profile's folder as you play: `bug-log.jsonl`, to read, and `bug-log.tfreplay`, to
+play again. There is nothing to turn on. If the game is slow on your device, turn **Bug log** off in the options (SYSTEM).
+
+**When you see a bug, mark the moment and keep playing.** Press `M`, or click the left stick (L3), or pause the game and choose
+**Mark this moment for bug report**. The button can be changed in the options (CONTROLS, **Change buttons**, **Mark a bug**).
+
+**When you close the game**, it asks if you want to report what you marked; with nothing marked, it asks nothing. A replay of
+your session opens at that moment: move to where the bug is if you need to, then choose **Create the bug log**. Say what happened,
+which is needed, and give the report a name if you want one, then choose a folder. Each moment makes its own report: two files are
+saved there, a small `.txt` (what you wrote, the version, the system, the mods, the place, the errors, what happened around that moment) and a
+`.tfreplay` (the game from 2 minutes before the moment to 30 seconds after it). Once a report is saved, the
+next moment you marked opens by itself. After the last one, the game tells how to post them in #bug-reports on Discord,
+each report in a thread of its own. From the pause menu, **Report now** does it at once and the game goes on. Nothing is sent by itself.
+
+The next session is written over this one, so the logs never pile up: report what you marked when the game asks.
+
+If the game stopped on an error, take the `bug-log` files from the profile's folder, or the
+`bug-log-previous` ones if you started the game again since.
+
+> **Before you post it:** it holds the game file you were playing, your mods and their settings. The passwords and keys in the
+> settings are left out, and so is your name on the computer: a folder that has it is written `~`. The states of the game are
+> encrypted: only someone who has the game can open them.
+
+### Watching a replay
+
+In the options, **SYSTEM**, turn **Debug menu** on and open the `.tfreplay` with **Replay**. It takes the game's data with the same
+graphics of Link; with other mods or another Triforge it goes as near as it can and says from where it differs. Your own saves and
+achievements are not touched, and your own game is back from the title screen. A seed of the Randomizer comes with it.
+
+`Tab`, or a click of the left stick (L3), shows or hides the controls:
+
+| Control | Keyboard | Controller |
+|---|---|---|
+| Go to any moment | Drag the bar, or the wheel; `Q` `E`: 10 seconds | On the bar, left and right: 1 second; L R: 10 seconds |
+| Play or pause | `Space` | **Play** |
+| Speed, from 0.1x to 8x | `Page Up` `Page Down` | Y X |
+| One frame back or forward | `,` `.` (held: on and on) | **-1 frame** **+1 frame** |
+| Choose the buttons of the next frames | **Buttons**, then `.` for each frame | **Buttons**, then **+1 frame** |
+| Take the game over | **Play from here** | **Play from here** |
+
+What you play or choose takes the place of what followed, and can be watched again too: **Undo** gives the replay back as it was,
+**Save** keeps yours as a new file. On the bar, the marked moments are white and the errors red; a report opens 10 seconds before the
+moment reported.
+
+To fix a bug with a report, and check the fix on it, see [Bug reports and replays](Bug-Reports-and-Replays).
 
 ## Reporting a bug
 
@@ -164,6 +213,7 @@ Report bugs in [the project's issues](https://github.com/Lejiww/Triforge/issues)
 - the version of the game you play, as the launcher names it (USA, France, Japan 1.0…);
 - the mods of the profile, with their versions, or "no mod";
 - what you did, what you expected and what happened, and whether it happens again with every mod turned off;
+- the two files saved by the game for the moment you marked: they say most of this by themselves (see [The bug log](#the-bug-log));
 - the report the launcher shows when the game stopped on an error (`crash-report.txt`);
 - `zelda_debug.log` and the profile's `mods.log`, copied right after the problem; `launcher-error.log` for a
   problem of the launcher.
