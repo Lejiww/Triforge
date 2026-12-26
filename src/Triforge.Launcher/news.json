@@ -1,40 +1,135 @@
 {
  "latest": {
-  "version": "1.0.4",
+  "version": "1.0.5",
   "date": "2026-12-26",
   "url": "https://github.com/Lejiww/Triforge/releases/latest",
-  "notes": "The HUD where you want it: spread over a wide screen, or each part moved by hand, what the mods add included. Save and quit with one press of L + R + Start + Select, a brightness setting, and corrections for the Steam Deck and the open world."
+  "notes": "Report a bug with a replay of it, choose the buttons of the turbo, of your save state and of the screenshots, 21x9 with no bars, and many corrections of what you reported."
  },
  "items": [
   {
    "date": "2026-12-26",
    "kind": "Release",
+   "title": "Triforge 1.0.5",
+   "text": "When something goes wrong, press M or click the left stick to mark the moment. When you leave, the game makes a bug report with a replay of it. Nothing is sent by itself: you choose what you share. In the options, you choose the buttons of the turbo, of a save state of your own and of the screenshots. In the item menu, hold L, R or X and press B to take an item off that button. Two new options: Enemies as on the console, for a wide picture, and Light strength, for the HD lights. The world map's fog works with no mod on, and the screenshots show the picture as you see it. Corrected: 21x9 fills the screen with no bars, and the motion is regular on a 75 Hz screen; the bird always takes you to the pyramid after the second Agahnim; the light of a room fades little by little when you go through a door; Link and the enemies are on the right side of a bridge; the HD water of the Swamp Palace stays out of the walls and of the dry floors; with a wide picture, the cannons keep firing while you see them; the running boy of Kakariko no longer locks the game in the open world; the silver arrows stay in place with 1000 rupees or more; the settings are kept the first time. A big thank you to Beardmo, who made the bug report and its replay, and to all of you who reported these bugs!",
+   "lead": "Mark a bug while you play, and the game makes the report for you.",
+   "new": [
+    "Report a bug with its replay: press M, or click the left stick, to mark the moment. When you leave, the game makes a report to read and a replay of it. Nothing is sent by itself.",
+    "Options, Change buttons: choose the key or the controller buttons for the turbo, a save state of your own and the screenshots.",
+    "In the item menu, hold L, R or X and press B to take an item off that button.",
+    "Enemies as on the console: with a wide picture, the enemies wake up where the original game wakes them.",
+    "Light strength: how strong the HD lights of the torches and lamps are.",
+    "The world map's fog works with no mod on.",
+    "Screenshots show the picture as you see it, effects included."
+   ],
+   "fixed": [
+    "21x9 fills the screen, with no bars, and the motion is regular on a 75 Hz screen.",
+    "After the second Agahnim, the bird always takes you to the pyramid.",
+    "Going through a door, the light and the side of the old room fade little by little.",
+    "Link and the enemies are drawn on the right side of a bridge.",
+    "Swamp Palace: the HD water no longer shows on the walls, nor over the floor between two rooms.",
+    "Wide picture: the cannons keep firing while you see them, and no more eye alone at the edge.",
+    "Open world: the running boy of Kakariko no longer locks the game.",
+    "A chest could stop opening after a very full moment.",
+    "The silver arrows stay in place with 1000 rupees or more.",
+    "The settings are kept the first time, in the launcher and in the game.",
+    "GD Editor (still a pre-alpha demo): a dungeon made with New map goes in your own project, and Link can start in it."
+   ],
+   "thanks": "A big thank you to Beardmo, who made the bug report and its replay, and to all of you who reported these bugs!"
+  },
+  {
+   "date": "2026-12-26",
+   "kind": "Release",
    "title": "Triforge 1.0.4",
-   "text": "Many of you asked for it: the HUD goes where you want it. Spread the HUD, for a wide screen, puts the magic and the item at the left, the counters in the middle and the hearts at the right. Move the HUD lets you put each part anywhere, with the controller, the mouse or a finger, and what your mods add too. L + R + Start + Select held together saves and goes straight back to the choice of the game file. The pause menu can open with several buttons held together, for controllers with no right stick, and you can choose the buttons that confirm and go back in the menus without changing the game's. The picture can be made brighter or darker. On a Steam Deck, the launcher and the desktop's own keys no longer double your buttons. With a wide picture, enemies, statues and even a piece of heart could be missing in the fullest places, such as the desert and Lake Hylia: they are all there now. In the open world, cliffs and plateaus that were cut between two areas now meet. The world map closes as its line of help says, even with an item on X. On a Mac, Cmd + G takes a screenshot, and on every system the pictures go to your profile's folder. Thank you for your reports, and a big thank you to Crono, who made the brightness setting and the launcher that closes on a Steam Deck, corrected a call from Zelda that could lock the game at a door, and listed the open world's borders one by one!"
+   "text": "Many of you asked for it: the HUD goes where you want it. Spread the HUD, for a wide screen, puts the magic and the item at the left, the counters in the middle and the hearts at the right. Move the HUD lets you put each part anywhere, with the controller, the mouse or a finger, and what your mods add too. L + R + Start + Select held together saves and goes straight back to the choice of the game file. The pause menu can open with several buttons held together, for controllers with no right stick, and you can choose the buttons that confirm and go back in the menus without changing the game's. The picture can be made brighter or darker. On a Steam Deck, the launcher and the desktop's own keys no longer double your buttons. With a wide picture, enemies, statues and even a piece of heart could be missing in the fullest places, such as the desert and Lake Hylia: they are all there now. In the open world, cliffs and plateaus that were cut between two areas now meet. The world map closes as its line of help says, even with an item on X. On a Mac, Cmd + G takes a screenshot, and on every system the pictures go to your profile's folder. Thank you for your reports, and a big thank you to Crono, who made the brightness setting and the launcher that closes on a Steam Deck, corrected a call from Zelda that could lock the game at a door, and listed the open world's borders one by one!",
+   "lead": "The HUD goes where you want it, and the menus follow your buttons.",
+   "new": [
+    "Spread the HUD: on a wide screen, the magic and the item go left, the counters stay in the middle, the hearts go right.",
+    "Move the HUD: put each part anywhere, with the controller, the mouse or a finger. What your mods add moves too.",
+    "L + R + Start + Select held together saves and goes back to the choice of the game file.",
+    "The pause menu can open with several buttons held together, for controllers with no right stick.",
+    "You choose the buttons that confirm and go back in the menus.",
+    "A brightness setting for the picture.",
+    "On a Mac, Cmd + G takes a screenshot. On every system, the pictures go to your profile's folder."
+   ],
+   "fixed": [
+    "Steam Deck: the launcher and the desktop's own keys no longer double your buttons.",
+    "Wide picture: no more missing enemies, statues or piece of heart in the fullest places, such as the desert and Lake Hylia.",
+    "Open world: the cliffs and plateaus cut between two areas now meet.",
+    "The world map closes as its line of help says, even with an item on X.",
+    "A call from Zelda could lock the game at a door."
+   ],
+   "thanks": "Thank you for your reports, and a big thank you to Crono, who made the brightness setting and the launcher that closes on a Steam Deck, corrected Zelda's call, and listed the open world's borders one by one!"
   },
   {
    "date": "2026-12-25",
    "kind": "Release",
    "title": "Triforge 1.0.3",
-   "text": "A third small update, once more made of what you reported. With No sprite limit, a crowd of enemies stays whole: they no longer blink. HD water now fills the whole channel below the opened dam, and no longer covers the dry floors of the Swamp Palace. The world map no longer shakes near its edges, and a torch just off the screen already gives its light. In the open world, the digging game ends on time. The items you put on L, R and X stay with your game file. Saving from the Escape menu gives you the hearts of the game's own Save and Quit when you come back. The launcher's window moves from one screen to another. New: a Realistic style for the HD water, where shallow and deep water are easy to tell apart. In the GD Editor, still a pre-alpha demo, a house, a cave or a dungeon made in an empty project has its walls and floors to choose from. Thank you for your reports, and a big thank you to Crono, who fixed the blinking enemies, the hearts after a save and Link stuck with a big rock in the wind, made the Realistic water, waves included, and also sent fixes for the dam's water, the world map and the digging game!"
+   "text": "A third small update, once more made of what you reported. With No sprite limit, a crowd of enemies stays whole: they no longer blink. HD water now fills the whole channel below the opened dam, and no longer covers the dry floors of the Swamp Palace. The world map no longer shakes near its edges, and a torch just off the screen already gives its light. In the open world, the digging game ends on time. The items you put on L, R and X stay with your game file. Saving from the Escape menu gives you the hearts of the game's own Save and Quit when you come back. The launcher's window moves from one screen to another. New: a Realistic style for the HD water, where shallow and deep water are easy to tell apart. In the GD Editor, still a pre-alpha demo, a house, a cave or a dungeon made in an empty project has its walls and floors to choose from. Thank you for your reports, and a big thank you to Crono, who fixed the blinking enemies, the hearts after a save and Link stuck with a big rock in the wind, made the Realistic water, waves included, and also sent fixes for the dam's water, the world map and the digging game!",
+   "lead": "A third small update, made of what you reported.",
+   "new": [
+    "HD water: a Realistic style, where shallow and deep water are easy to tell apart.",
+    "GD Editor (a pre-alpha demo): a house, a cave or a dungeon made in an empty project has its walls and floors to choose from."
+   ],
+   "fixed": [
+    "With No sprite limit, a crowd of enemies no longer blinks.",
+    "HD water fills the whole channel below the opened dam, and no longer covers the dry floors of the Swamp Palace.",
+    "The world map no longer shakes near its edges.",
+    "A torch just off the screen already gives its light.",
+    "Open world: the digging game ends on time.",
+    "The items you put on L, R and X stay with your game file.",
+    "Saving from the Escape menu gives you the hearts of the game's own Save and Quit.",
+    "The launcher's window moves from one screen to another."
+   ],
+   "thanks": "Thank you for your reports, and a big thank you to Crono, who fixed the blinking enemies, the hearts after a save and Link stuck with a big rock in the wind, made the Realistic water, and also sent fixes for the dam's water, the world map and the digging game!"
   },
   {
    "date": "2026-12-25",
    "kind": "Release",
    "title": "Triforge 1.0.2",
-   "text": "A second small update, again made of what you reported. The Randomizer's seeds now start properly on every version of the game: with a European, French, German, Canadian or Japanese one, a seed could start only halfway. Update the Randomizer too, on the Browse page. Dark rooms no longer show a second lantern light on a wide screen, enemies and villagers no longer shake while they walk with motion smoothing, and the launcher leaves the controller alone while you play. New: an option shows the items you put on L and R, under the one on Y. Thank you for your reports, and thank you Crono for four of these changes!"
+   "text": "A second small update, again made of what you reported. The Randomizer's seeds now start properly on every version of the game: with a European, French, German, Canadian or Japanese one, a seed could start only halfway. Update the Randomizer too, on the Browse page. Dark rooms no longer show a second lantern light on a wide screen, enemies and villagers no longer shake while they walk with motion smoothing, and the launcher leaves the controller alone while you play. New: an option shows the items you put on L and R, under the one on Y. Thank you for your reports, and thank you Crono for four of these changes!",
+   "lead": "The Randomizer's seeds start properly on every version of the game.",
+   "new": [
+    "An option shows the items you put on L and R, under the one on Y."
+   ],
+   "fixed": [
+    "Randomizer: with a European, French, German, Canadian or Japanese game, a seed could start only halfway. Update the Randomizer too, on the Browse page.",
+    "Dark rooms no longer show a second lantern light on a wide screen.",
+    "Enemies and villagers no longer shake while they walk with motion smoothing.",
+    "The launcher leaves the controller alone while you play."
+   ],
+   "thanks": "Thank you for your reports, and thank you Crono for four of these changes!"
   },
   {
    "date": "2026-12-25",
    "kind": "Release",
    "title": "Triforge 1.0.1",
-   "text": "Just this once, download this version again and install it over the one you have: from now on, updates are made right from the launcher, with one button (only the Flatpak stays by hand for now). Your saves, profiles and mods stay. This first update is made of what you reported. A save made with the sword left at the smiths, or just after the Master Sword, loads again. The world map is no longer black, the game no longer closes at its start on a Mac, and the open world and the music packs have several fixes. New: an AppImage for Linux, one file to start with nothing to install; a report to send when the game stops on an error; two sound options on the AUDIO page. Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!"
+   "text": "Just this once, download this version again and install it over the one you have: from now on, updates are made right from the launcher, with one button (only the Flatpak stays by hand for now). Your saves, profiles and mods stay. This first update is made of what you reported. A save made with the sword left at the smiths, or just after the Master Sword, loads again. The world map is no longer black, the game no longer closes at its start on a Mac, and the open world and the music packs have several fixes. New: an AppImage for Linux, one file to start with nothing to install; a report to send when the game stops on an error; two sound options on the AUDIO page. Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!",
+   "lead": "Download this one and install it over yours. After it, updates are made from the launcher, with one button.",
+   "new": [
+    "Updates right from the launcher (only the Flatpak stays by hand for now). Your saves, profiles and mods stay.",
+    "An AppImage for Linux: one file to start, nothing to install.",
+    "A report to send when the game stops on an error.",
+    "Two sound options on the Audio page."
+   ],
+   "fixed": [
+    "A save made with the sword left at the smiths, or just after the Master Sword, loads again.",
+    "The world map is no longer black.",
+    "The game no longer closes at its start on a Mac.",
+    "Several fixes for the open world and the music packs."
+   ],
+   "thanks": "Thank you to everyone who wrote a report, and to Crono, who made nine of these changes!"
   },
   {
    "date": "2026-12-24",
    "kind": "Release",
    "title": "Triforge 1.0",
-   "text": "The first release. Play the original game from your own ROM, add mods from Browse, and try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta."
+   "text": "The first release. Play the original game from your own ROM, add mods from Browse, and try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all. For Windows, Linux, macOS and Android. The Randomizer, in Browse, is a beta.",
+   "lead": "The first release, for Windows, Linux, macOS and Android.",
+   "new": [
+    "Play the original game from your own ROM.",
+    "Add mods from Browse. The Randomizer there is a beta.",
+    "Try the GD Editor to make your own games, on a computer: it is a demo for now, a pre-alpha version that is not finished at all."
+   ]
   }
  ]
 }

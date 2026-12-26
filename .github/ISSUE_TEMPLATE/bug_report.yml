@@ -1,0 +1,76 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping! One bug per report, and please look first if it is already reported.
+        **Never attach a ROM or any file of the original game**: the report would be deleted.
+        A bug of a mod goes to [the mods' page](https://github.com/Lejiww/Triforge-mods/issues) (try once with the mod turned off).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what should happen
+      description: A picture or a clip helps a lot. Drop it here.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: Where, and how to make it happen again
+      placeholder: |
+        Eastern Palace, the big key room.
+        1. Open the chest
+        2. ...
+        It happens every time / it happened once.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Triforge version
+      description: At the bottom of the launcher's Settings page.
+      placeholder: 1.0.5
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows
+        - Steam Deck (SteamOS)
+        - Linux (AppImage)
+        - Linux (Flatpak)
+        - Linux (tar.gz)
+        - macOS (Apple silicon)
+        - macOS (Intel)
+        - Android
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mods turned on
+      placeholder: "None, or: Randomizer 2.0.2, Living World 2.1.0"
+    validations:
+      required: true
+  - type: checkboxes
+    id: also
+    attributes:
+      label: Also on
+      options:
+        - label: Wide picture (16:9 or more)
+        - label: Open world
+        - label: HD effects
+        - label: More than 60 images a second
+        - label: A game that is not the USA version
+        - label: A Randomizer game
+        - label: A controller
+  - type: textarea
+    id: log
+    attributes:
+      label: The log, if you can
+      description: |
+        In the launcher, open your profile, then **⋯ › Open the folder**. `mods.log` is in `Mods`; `crash-report.txt` is there when the game stopped by itself. Take them before you play again and drop them here. Your computer's user name can be written in `mods.log`: replace it if you want.

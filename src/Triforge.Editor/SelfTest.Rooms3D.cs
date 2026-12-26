@@ -139,7 +139,7 @@ internal static partial class SelfTest
         Ready();
         Check("a new dungeon: its first room past the game's, open", first >= 0x200 && w.OpenId == first && w.PlaceCount == 1, $"{first:X3}, open {w.OpenId:X3}");
         var keepNode = Find(w.Maps, MapKind.Room, first);
-        Check("in the tree: Dungeons › Test Keep › 1F › Entrance", keepNode?.Path == "Dungeons > Test Keep > 1F > Entrance", keepNode?.Path ?? "none");
+        Check("in the tree, in the project's own folder: Test Keep › 1F › Entrance", keepNode?.Path == "Test Keep > 1F > Entrance" && keepNode.Parent.Parent.Parent is { OwnFolder: true, Id: 0 }, keepNode?.Path ?? "none");
         Check("drawn by the game (its walls in Eastern Palace's look)", w.OpenPicture?.Picture != null && Distinct(w.OpenPicture.Picture) > 8, $"{Distinct(w.OpenPicture?.Picture)} colours");
         Check("one step to undo, named", w.UndoLabel(true)?.Contains("New dungeon: Test Keep") == true, w.UndoLabel(true));
         Snap(w, P("place_first_room"));

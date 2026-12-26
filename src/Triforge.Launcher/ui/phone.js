@@ -161,10 +161,11 @@ function phHome() {
       <button class="m-ib gold" data-act="play" data-p="${esc(p.id)}" aria-label="Play ${esc(p.name)}" ${!S.data.game || S.data.playing ? 'disabled' : ''}>${I.play}</button></div>`);
   if (few.length < S.data.profiles.length) rows.push(phLine({ act: 'allProfiles', title: `All the profiles (${S.data.profiles.length})`, next: I.down, cls: 'quiet' }));
   const item = n => `<span class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</span><b>${esc(n.title)}</b><span class="d">${esc(n.text || '')}</span>`;
+  const folds = n => `<div class="m-news fold"><button data-act="newsFold" data-n="${esc(n.title)}" aria-expanded="${newsOpen(n)}"><span class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</span><b>${esc(n.title)}</b><span class="d">${esc(n.lead || '')}</span>${I.down}</button>${newsOpen(n) ? newsMore(n) : ''}</div>`;
   const list = S.news || [], some = S.allNews ? list : list.slice(0, 3);
   const news = S.news === null ? '<p class="muted m-say" role="status">Reading the news…</p>'
     : !list.length ? '<p class="muted m-say">No news for now.</p>'
-    : some.map(n => n.link ? `<button class="m-news" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="m-news" tabindex="-1">${item(n)}</div>`).join('')
+    : some.map(n => newsLists(n).length ? folds(n) : n.link ? `<button class="m-news" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="m-news" tabindex="-1">${item(n)}</div>`).join('')
       + (some.length < list.length ? phLine({ act: 'allNews', title: 'Older news', next: I.down, cls: 'quiet' }) : '');
   return `<section class="m-page m-home">
     <div class="m-first"><div class="m-cover" data-act="profile" data-p="${esc(P.id)}">${phCover(P, 'full')}${clipCanvas(P, 'herobg')}<div class="shade"></div>

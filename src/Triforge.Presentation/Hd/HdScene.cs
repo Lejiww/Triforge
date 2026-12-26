@@ -61,14 +61,29 @@ internal static class HdScene
     private static bool s_hold, s_released, s_heldDark;
     private static int s_heldTorches;
 
-    // The lit torches the light is made of (the held room's through a transition).
-    private static int LitTorches => s_hold ? s_heldTorches : dung_num_lit_torches;
+    // Between two lit rooms nothing gets black: the light of the one left becomes the next one's little by little, from the
+    // moment the next room is loaded, as the picture scrolls (at once, the whole room flashed when the scroll ended).
+    private const int kLightFrames = 40;
+    private static int s_lightFrom, s_lightAt;     // the torches more (or fewer) than the room's, and since which frame
+
+    // The lit torches the light is made of (the held room's through a transition, then on the way to the next one's).
+    private static float LitTorches => s_hold ? s_heldTorches
+        : dung_num_lit_torches + (s_lightFrom != 0 && Frame - s_lightAt is >= 0 and < kLightFrames and var since ? s_lightFrom * (1f - since / (float)kLightFrames) : 0f);
+
+    // The held light let go: the next room's is reached little by little.
+    private static void LetLightGo()
+    {
+        s_lightFrom = s_heldTorches - dung_num_lit_torches;
+        s_lightAt = Frame;
+    }
 
     private static void UpdateHold(bool dark)
     {
         if (main_module_index == 7 && submodule_index is 0 or 0x0a)
         {
             // played (a torch lit or burning out: 0x0A): the light as it is
+            if (s_hold)
+                LetLightGo();
             s_hold = s_released = false;
             s_heldDark = dark;
             s_heldTorches = dung_num_lit_torches;
@@ -90,6 +105,13 @@ internal static class HdScene
                      submodule_index == 2 && subsubmodule_index >= 3 && (dung_want_lights_out | dung_want_lights_out_copy) != 0;
         if (s_hold && black)
         {
+            s_hold = false;
+            s_released = true;
+            s_lightFrom = 0;
+        }
+        else if (s_hold && submodule_index == 2 && subsubmodule_index >= 3)
+        {
+            LetLightGo();   // the next room is loaded, both lit: it scrolls in
             s_hold = false;
             s_released = true;
         }
@@ -286,6 +308,11 @@ internal static class HdScene
         UpdateRows(ppu, waterHere);
         if (waterHere && Indoors)
             WaterLevel.Update(ppu);
+        if (Indoors && RoomTiles.Update())
+        {
+            s_chestsLeft.Clear();
+            s_chestsLeft.UnionWith(s_chestTiles);
+        }
         UpdateTiles(waterHere, Chests);
         HasWater = false;
         WaterPixels = 0;
@@ -374,9 +401,16 @@ internal static class HdScene
             }
     }
 
-    // A water tile next to a tile that is not water (on its four sides).
-    private static bool EdgeTile(float wx, float wy) =>
-        (TileAt(wx - 8, wy) & 0xff) == 0 || (TileAt(wx + 8, wy) & 0xff) == 0 || (TileAt(wx, wy - 8) & 0xff) == 0 || (TileAt(wx, wy + 8) & 0xff) == 0;
+    // A water tile next to a tile that is not water, on its sides or at its corners (a pool's inner corner has some of the
+    // wall in it: its black taught as the water's put the shore up on the walls).
+    private static bool EdgeTile(float wx, float wy)
+    {
+        for (int dy = -8; dy <= 8; dy += 8)
+            for (int dx = -8; dx <= 8; dx += 8)
+                if ((TileAt(wx + dx, wy + dy) & 0xff) == 0)
+                    return true;
+        return false;
+    }
 
     private static int TileAt(float wx, float wy)
     {
@@ -387,14 +421,16 @@ internal static class HdScene
     // Room tile attribute at a world position: water on either level counts (TileDetection_Execute's table).
     private static int RoomTileAttr(int wx, int wy)
     {
-        int offs = (wy & 0x1f8) * 8 + ((wx >> 3) & 63);
-        int a = g_ram[0x12000 + offs], b = g_ram[0x12000 + 0x1000 + offs];
-        return a is 0x08 or 0x09 ? a : (b is 0x08 or 0x09 || WaterLevel.DamTile(offs)) && WaterLevel.Shows(wx, wy) ? b == 0x09 ? b : 0x08 : a;
+        int a = RoomTiles.Attr(wx, wy, 0);
+        if (a is 0x08 or 0x09)
+            return a;
+        int b = RoomTiles.Attr(wx, wy, 0x1000);
+        return b is 0x08 or 0x09 && WaterLevel.Shows(wx, wy) ? b : a;
     }
 
     // The room's chests' 8-px tiles (closed or opened, big ones too: 4 x 3 tiles from each chest's place), from the
     // game's list (dung_chest_locations), read only.
-    private static readonly HashSet<int> s_chestTiles = new();
+    private static readonly HashSet<int> s_chestTiles = new(), s_chestsLeft = new();   // (those of the room being left, as the picture slides)
 
     private static void FindChests()
     {
@@ -421,11 +457,11 @@ internal static class HdScene
     internal static bool IsChest(int wx, int wy)
     {
         int t = ((wy & 0x1f8) << 3) + ((wx & 0x1f8) >> 3);
-        if (s_chestTiles.Contains(t))
+        if ((RoomTiles.InRoomLeft(wx, wy) ? s_chestsLeft : s_chestTiles).Contains(t))
             return true;
         for (int lower = 0; lower <= 0x1000; lower += 0x1000)
         {
-            byte attr = DungBigRoom.TryAttr(wx, wy, lower, out byte big) ? big : Get_dung_bg2_attr_table(t + lower);
+            int attr = RoomTiles.Attr(wx, wy, lower);
             if (attr >= 0x58 && attr <= 0x5f || (attr & 0xf0) == 0x70)
                 return true;
         }
@@ -685,7 +721,8 @@ internal static class HdScene
     }
 
     // (the room's map wraps round at its edges)
-    private static bool InThisRoom(int wx, int wy) => wx >> 9 == (dungeon_room_index & 15) && wy >> 9 == dungeon_room_index >> 4;
+    private static bool InThisRoom(int wx, int wy) =>
+        wx >> 9 == (dungeon_room_index & 15) && wy >> 9 == dungeon_room_index >> 4 || RoomTiles.InRoomLeft(wx, wy);
 
     // A tile past the picture's edges, as HdPrep.fx reads those on it: a water tile is all water, another where it shows
     // the water's colors. Where nothing is known the water goes on.
@@ -694,7 +731,7 @@ internal static class HdScene
         if (attr == -1)
             return ulong.MaxValue;
         // (in a room, a tile at the water's edge holds the pool's rim too)
-        if (attr is 0x08 or 0x09 && (!Indoors || RoomWater(wx - 8, wy) && RoomWater(wx + 8, wy) && RoomWater(wx, wy - 8) && RoomWater(wx, wy + 8)))
+        if (attr is 0x08 or 0x09 && !(Indoors && RoomEdge(wx, wy)))
             return ulong.MaxValue;
         if (!ppu.TileColorsAt(Indoors && WaterOnBg1 ? 0 : 1, wx, wy, s_tileColors))
             return ulong.MaxValue;
@@ -705,7 +742,15 @@ internal static class HdScene
         return water;
     }
 
-    private static bool RoomWater(int wx, int wy) => RoomTileAttr(wx, wy) is 0x08 or 0x09;
+    // (as EdgeTile, past the picture's edges)
+    private static bool RoomEdge(int wx, int wy)
+    {
+        for (int dy = -8; dy <= 8; dy += 8)
+            for (int dx = -8; dx <= 8; dx += 8)
+                if (RoomTileAttr(wx + dx, wy + dy) is not (0x08 or 0x09))
+                    return true;
+        return false;
+    }
 
     private static bool WaterColor(Ppu ppu, int color) =>
         s_seenRaw.ContainsKey(color)
@@ -1045,6 +1090,7 @@ internal static class HdScene
     private static void FindShadows(Ppu ppu)
     {
         GameShadows(ppu);
+        FindDrawn(ppu);
         int e = ppu.extraLeftRight;
         const int k = Ppu.kPpuExtraLeftRight;
         for (int i = 0; i < 16 && Shadows.Count < kMaxShadows; i++)
@@ -1062,6 +1108,8 @@ internal static class HdScene
             int bx = relX - ppu.viewShiftX + e, by = relY + ppu.viewShiftY;
             if (bx < -16 || bx >= Width || by < -16 || by >= Height)
                 continue;   // not on the screen
+            if (!s_drew[i] && !HasPicture(ppu, relX, relY))
+                continue;   // draws nothing: what is in its box is Link's or another's
             bool drawn = false;
             for (int y = System.Math.Max(by, 0); y < System.Math.Min(by + 16, Height) && !drawn; y++)
                 for (int x = System.Math.Max(bx, 0); x < System.Math.Min(bx + 16, Width); x++)
@@ -1072,6 +1120,32 @@ internal static class HdScene
             int level = (((sprite_oam_flags[i] ^ sprite_obj_prio[i]) >> 4) & 3) * 4 + 2;
             Shadows.Add((bx + 8, by + 15, level));
         }
+    }
+
+    // Whether each of the game's sprites has a piece in this picture's OAM (a mod's look for it is in extObjs instead).
+    private static readonly bool[] s_drew = new bool[16];
+    private static readonly byte[] s_owners = new byte[128];
+
+    private static void FindDrawn(Ppu ppu)
+    {
+        System.Array.Clear(s_drew);
+        System.Array.Copy(OamOwners.Of, s_owners, 128);
+        OamOverflow.ShownOwners(s_owners);
+        for (int e = 0; e < 128; e++)
+            if (s_owners[e] is >= 2 and <= 17 && ppu.oam[e * 2] >> 8 != 0xf0)   // (object + 1: Link's 1, then the slots)
+                s_drew[s_owners[e] - 2] = true;
+        foreach (int slot in ExtSpriteSlots.OamSlot)   // (and those of a full region, past the 128)
+            if (slot is >= 0 and < 16)
+                s_drew[slot] = true;
+    }
+
+    // A mod's picture in the 16 x 16 box at (relX, relY).
+    private static bool HasPicture(Ppu ppu, int relX, int relY)
+    {
+        foreach (var o in ppu.extObjs)
+            if (!o.Shadow && !o.Screen && o.X < relX + 16 && o.X + o.Width > relX && o.Y < relY + 16 && o.Y + o.Height > relY)
+                return true;
+        return false;
     }
 
     private static void GameShadows(Ppu ppu)

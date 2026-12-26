@@ -22,8 +22,8 @@ public sealed partial class MainWindow
     // the rooms (their keys "room:104"), for a command on a room
     private List<(int, string)> RoomKeys()
     {
-        var l = new List<(int, string)>();
-        for (int r = 0; r < MapCatalog.RoomCount; r++) l.Add((r, $"{MapCatalog.Title(r)}  ({EventBook.MapKey(true, r)})"));
+        var l = _places.Rooms.OrderBy(r => r.Id).Select((r, i) => (i, $"{MapCatalog.Title(r.Id)}  ({EventBook.MapKey(true, r.Id)})")).ToList();   // (the rooms made first)
+        for (int r = 0; r < MapCatalog.RoomCount; r++) l.Add((l.Count, $"{MapCatalog.Title(r)}  ({EventBook.MapKey(true, r)})"));
         return l;
     }
 

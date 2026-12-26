@@ -12,8 +12,17 @@ namespace Triforge.Launcher.Model;
 /// </summary>
 public static class GameOptions
 {
+    // One at a time: the game reads the whole settings.json then writes it, two at once and the second loses the first's.
+    private static readonly object s_one = new();
+
     /// <summary>The profile's options as the game gives them (JSON: {tabs: [...]}).</summary>
     public static JsonNode Read(Profile p)
+    {
+        lock (s_one)
+            return ReadNow(p);
+    }
+
+    private static JsonNode ReadNow(Profile p)
     {
         string tmp = Path.Combine(Path.GetTempPath(), $"triforge-options-{Guid.NewGuid():N}.json");
         try
@@ -30,13 +39,16 @@ public static class GameOptions
     /// <summary>Stores choices ("TAB/key=choice"); the options as they are then.</summary>
     public static JsonNode Write(Profile p, IReadOnlyList<string> changes)
     {
-        if (changes.Count > 0)
+        lock (s_one)
         {
-            var args = new List<string> { "--settings-set" };
-            args.AddRange(changes);
-            RunGame(p, args.ToArray());
+            if (changes.Count > 0)
+            {
+                var args = new List<string> { "--settings-set" };
+                args.AddRange(changes);
+                RunGame(p, args.ToArray());
+            }
+            return ReadNow(p);
         }
-        return Read(p);
     }
 
     private static void RunGame(Profile p, params string[] args)

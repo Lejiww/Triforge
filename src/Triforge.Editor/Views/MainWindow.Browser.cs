@@ -76,7 +76,7 @@ public sealed partial class MainWindow
         if (Maps.Count == 0) return;
         foreach (var m in _thumbStale) { _thumbs.Remove(m); if (m.Item1 == MapKind.Area) _world = null; }
         _thumbStale.Clear();
-        _browserTab = _open?.Kind == MapKind.Field ? kMine : _open == null ? "Light World" : TopFolder(_open)?.Name is { } f && kBrowserTabs.Contains(f) ? f : "Light World";
+        _browserTab = _open?.Kind == MapKind.Field || _open is { Place: not 0 } ? kMine : _open == null ? "Light World" : TopFolder(_open)?.Name is { } f && kBrowserTabs.Contains(f) ? f : "Light World";
         if (_browserTab != kMine && Folder(_browserTab) == null) _browserTab = OwnRoot != null ? kMine : kBrowserTabs.FirstOrDefault(t => Folder(t) != null) ?? kMine;
         _browserSearch.Text = "";
         _browser.IsVisible = true;
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         }
         if (_browserTab == kMine)
         {
-            if (OwnRoot is { } own) scroll.Content = Cards(All(own).Where(n => n.Kind == MapKind.Field).ToList(), true);
+            if (OwnRoot is { } own) scroll.Content = Cards(All(own).Where(n => n.Kind != MapKind.Folder).ToList(), true);
             return;
         }
         var folder = Folder(_browserTab);
@@ -134,7 +134,7 @@ public sealed partial class MainWindow
         {
             var stack = new StackPanel { Spacing = 6 };
             stack.Children.Add(NewPlaceCard("+ New dungeon", "As many floors and rooms as you want: its own keys, map and compass", BookKind.Dungeon));
-            foreach (var dungeon in folder.Children)
+            foreach (var dungeon in OwnPlaces(true).Concat(folder.Children))
             {
                 stack.Children.Add(new TextBlock { Text = dungeon.Name, Classes = { "title" }, FontSize = 18, Margin = new Thickness(4, 14, 0, 2) });
                 foreach (var floor in dungeon.Children)
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
             scroll.Content = stack;
             return;
         }
-        var cards = Cards(All(folder).Where(n => n.Kind != MapKind.Folder).ToList(), false);
+        var cards = Cards((_browserTab == "Houses & Caves" ? OwnPlaces(false).SelectMany(All) : Enumerable.Empty<MapNode>()).Concat(All(folder)).Where(n => n.Kind != MapKind.Folder).ToList(), false);
         if (_browserTab == "Houses & Caves")
         {
             ((WrapPanel)cards).Children.Insert(0, NewPlaceCard("+ New house or cave", "Rooms of your own, on as many floors as you want", BookKind.House));

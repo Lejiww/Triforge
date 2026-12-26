@@ -32,7 +32,7 @@ The event layer holds two sorts of things:
 | **New event…** | An empty event on this tile |
 | **Quick event** | An event ready-made in one click (below) |
 | **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all** | The clipboard, on what is chosen |
-| **Set Link's start here** | Where a fresh game begins. On your own maps only |
+| **Set Link's start here** | Where a fresh game begins. On your own maps and in the rooms you made |
 | **Test play** | Plays the game (F9) |
 | **Go to …** | Opens the map a door on this tile leads to |
 | **Map properties…** | The properties of the map open |
@@ -50,7 +50,7 @@ The event layer holds two sorts of things:
 
 ### Set Link's start here
 
-Right click a tile of one of your own maps and choose **Set Link's start here**. A gold **S** marks the tile. A fresh game, and Test play, begin there. See
+Right click a tile of one of your own maps, or of a room of a dungeon, a house or a cave you made, and choose **Set Link's start here**. A gold **S** marks the tile. A fresh game, and Test play, begin there. See
 [Testing and sharing](GD-Editor-Testing-and-Sharing#test-play).
 
 ## The event's window
@@ -208,7 +208,7 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 
 | Command | What it does |
 |---|---|
-| **Transfer Link** | Takes Link to a tile of an area, through an entrance, onto a tile of a room, or onto a tile of one of your own maps; facing a direction, with the screen faded or not |
+| **Transfer Link** | Takes Link to a tile of an area, through an entrance, onto a tile of a room of the game, onto a tile of one of your own maps, or onto a tile of a room of a dungeon, a house or a cave you made; facing a direction, with the screen faded or not |
 | **Memorize a place** | Keeps Link's map and tile in three variables, to go back there later |
 | **Go to a memorized place** | Takes Link to the place three variables hold, with the screen faded |
 | **Show a sprite** | A game sprite appears at the event's place or on a tile of the map; the commands can wait until it is beaten |

@@ -36,6 +36,7 @@ internal sealed class Setting
     public string IconFile;       // optional: a picture shown before the label (a mod's icon; "" : the engine's Triforce)
     public Func<bool> Applies;    // optional: false while the line has no effect (another line it works with is off)
     public Func<string> Needs;    // what it works with (the help's note while it does not apply)
+    public bool InDebugMenu;      // shown with the debug menu only
     public bool IsDependent;      // drawn under the line it works with
     public bool Changed => Run == null && Value == null && Original >= 0 && Original < (Choices?.Length ?? 0) && Current != Original;
     public bool Available => Applies?.Invoke() != false;
@@ -85,13 +86,14 @@ internal static class GameSettings
 
     public static readonly List<Setting> All = Build();
 
-    /// <summary>Settings of a tab; OriginalGameOnly ones are hidden while a modified game is played.</summary>
-    public static List<Setting> InTab(int tab)
+    /// <summary>Settings of a tab; OriginalGameOnly ones are hidden while a modified game is played, the
+    /// debug menu's while it is off (<paramref name="hidden"/>: with them, for their texts).</summary>
+    public static List<Setting> InTab(int tab, bool hidden = false)
     {
         string name = Tabs[tab];
         if (name == "MODS")
             return new List<Setting>(s_modLines);
-        var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly));
+        var l = All.FindAll(s => s.Tab == name && (OriginalGame || !s.OriginalGameOnly) && (hidden || DebugMenu || !s.InDebugMenu));
         if (name != "TOUCH")   // (the original game had none of it)
             l.Add(ResetLine(tab));
         return l;
@@ -110,7 +112,7 @@ internal static class GameSettings
         (GameFileTab, "Bug fixes", new[] { "MiscBugFixes", "GameChangingBugFixes" }),
         ("TOUCH", "On the screen", new[] { "TouchButtons", "TouchOpacity", "TouchSize", "TouchLayout" }),
         ("TOUCH", "Playing", new[] { "TouchFollow", "TouchVibration", "TouchFast" }),
-        ("VIDEO", Input.TouchPad.Exists ? "The screen" : "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera" }),
+        ("VIDEO", Input.TouchPad.Exists ? "The screen" : "The window", new[] { "WindowSize", "WindowScale", "Fullscreen", "FillScreen", "ExtendedAspectRatio", "ExtendY", "WideCamera", "ConsoleEnemies" }),
         ("VIDEO", "The picture", new[] { "Filter", "ScreenEffect", "Brightness", "MotionSmoothing", "NewRenderer", "LinkHairColor" }),
         ("VIDEO", "Speed", new[] { "FpsLimit", "VSync" }),
         ("VIDEO", "Shown on the screen", new[] { "HudAtEdges", "HudLayout", "ShowFps", "ShowUps", "ShowPlayTime" }),
@@ -118,16 +120,16 @@ internal static class GameSettings
         ("HD EFFECTS", "The map", new[] { "WorldMap", "MapNames", "EnhancedMode7" }),
         ("HD EFFECTS", "Water", new[] { "EnhWater", "EnhWaterSurface", "EnhWaterStyle", "EnhWaterFoam", "EnhWaterMist", "EnhReflections",
             "EnhSkyReflection", "EnhWaterGlints", "EnhCaustics" }),
-        ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
+        ("HD EFFECTS", "Light and sky", new[] { "EnhLights", "LightStrength", "EnhAmbience", "EnhCloudShadows", "EnhAtmosphere", "EnhShadows", "EnhDarkMiasma" }),
         ("HD EFFECTS", "Sprites", new[] { "NoSpriteLimits" }),
         ("AUDIO", "Sound", new[] { "Volume", "MusicPackVolume", "Music", "SoundEffects", "EffectSides" }),
         ("AUDIO", "Quality", new[] { "AudioFrequency" }),
         ("CONTROLS", "Buttons", new[] { "Buttons" }),
         ("CONTROLS", "Speed", new[] { "GameSpeed", "TurboKey", "TurboSpeed" }),
         ("CONTROLS", "Controller", new[] { "StickAsDpad", "Deadzone", "Vibration" }),
-        ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress" }),
+        ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress", "BugLog", "DebugMenu" }),
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
-        ("SYSTEM", "Making mods", new[] { "DebugMode" }),
+        ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
     };
 
     /// <summary>
@@ -208,27 +210,51 @@ internal static class GameSettings
         foreach (var s in InTab(tab))
             if (s.Original >= 0 && s.Current != s.Original)
                 s.Set(s.Original);
-        SettingsStore.ApplyLive();
-        Changed?.Invoke();
+        ApplyChanged();
     }
 
     /// <summary>Choice changed in the menu: stored, then given to the game.</summary>
     public static void Choose(Setting s, int choice)
     {
         s.Set(choice);
-        SettingsStore.ApplyLive();
-        Changed?.Invoke();
+        ApplyChanged();
     }
 
     /// <summary>A setting changed outside <see cref="Choose"/> (a screen of its own): given to the game.</summary>
     public static void ApplyChanged()
     {
+        Unsaved = true;
         SettingsStore.ApplyLive();
         Changed?.Invoke();
     }
 
-    /// <summary>The menu closes: settings.json and the game file's options written.</summary>
-    public static void Save() => SettingsStore.Save();
+    /// <summary>A setting was changed and is not written yet.</summary>
+    public static bool Unsaved { get; private set; }
+
+    /// <summary>
+    /// The window or the screen as it was, while the player tries another (before "keep it?" is answered): this is what is
+    /// written meanwhile, so that a screen that shows nothing never comes back at the next start.
+    /// </summary>
+    internal static (string Resolution, int Scale, bool Fullscreen)? DisplayBefore;
+
+    /// <summary>settings.json and the game file's options written: a moment after a change, as the menu closes, as the game ends.</summary>
+    public static void Save()
+    {
+        var d = G.Display;
+        var tried = (d.Resolution, d.WindowScale, d.Fullscreen);
+        if (DisplayBefore is { } was)
+            (d.Resolution, d.WindowScale, d.Fullscreen) = was;
+        SettingsStore.Save();
+        (d.Resolution, d.WindowScale, d.Fullscreen) = tried;
+        Unsaved = false;
+    }
+
+    /// <summary>The game ends (its window closed with the menu open, too): what was changed is written.</summary>
+    public static void SaveIfChanged()
+    {
+        if (Unsaved)
+            Save();
+    }
 
     private static EngineSettings G => SettingsStore.General;
     private static GameFileOptions F => SettingsStore.Current;
@@ -273,7 +299,7 @@ internal static class GameSettings
         // ---- GAME FILE: how the game plays, each game file its own (the game's [Features]) ----
         PlayTime(),
         FileOption("ItemSwitchLR", "Items on L and R", Features.kFeatures0_SwitchLR, o => o.ItemsOnLR, (o, v) => o.ItemsOnLR = v,
-            "L and R switch the equipped item. In the item menu hold X or L or R to put the selected item on that button and Y plus a direction reorders the items."),
+            "L and R switch the equipped item. In the item menu hold X or L or R to put the selected item on that button. B with it takes the item off again and gives the button its own work back. Y plus a direction reorders the items."),
         FileOption("ItemSwitchLRLimit", "L and R: first four only", Features.kFeatures0_SwitchLRLimit, o => o.LRCycleLimit, (o, v) => o.LRCycleLimit = v,
             "With Items on L and R turned on the L and R buttons only cycle through the first four items of the menu instead of all of them."),
         FileOption("ShowLRItems", "Show the items on L and R", 0, o => o.ShowLRItems, (o, v) => o.ShowLRItems = v,
@@ -329,9 +355,9 @@ internal static class GameSettings
             "How bright the game's picture is. Above 100% the dark places get lighter the most: black stays black and white is not washed out. Below 100% the whole picture is dimmer. The menus drawn over the game do not change.", original: 5),
         Pick("VIDEO", "FpsLimit", "FPS limit", new[] { "30", "50", "60", "90", "120", "144", "160", "Max" }, new[] { 30, 50, 60, 90, 120, 144, 160, 0 },
             () => G.Display.FpsLimit, v => G.Display.FpsLimit = v,
-            "Most pictures shown per second. The game always runs at its normal speed of sixty frames per second whatever you pick. A limit above what your screen can show follows the screen. Max draws as fast as it can and never waits for it.", original: 2),
+            "Most pictures shown per second. The game always runs at its normal speed of sixty frames per second whatever you pick. A limit above what your screen can show follows the screen. Max draws as fast as it can: with VSync it follows the screen too.", original: 2),
         Toggle("VIDEO", "VSync", "VSync", () => G.Display.VSync, v => G.Display.VSync = v,
-            "Waits for the screen to refresh before showing a picture so no tearing line appears. With an FPS limit at or above your screen's refresh rate the pictures always follow the screen.", original: -1),
+            "Waits for the screen to refresh before showing a picture so no tearing line appears (with Max too). With an FPS limit at or above your screen's refresh rate the pictures always follow the screen.", original: -1),
         Toggle("VIDEO", "MotionSmoothing", "Motion smoothing", () => G.Display.MotionSmoothing, v => G.Display.MotionSmoothing = v,
             "With an FPS limit above 60, the pictures between two of the game's frames show the scrolling and the characters part of the way, so the motion looks as smooth as the screen allows. The game itself still runs at 60 frames per second; the picture shows about half a frame later."),
         Toggle("VIDEO", "NewRenderer", "Fast renderer", () => G.Display.FastRenderer, v => G.Display.FastRenderer = v,
@@ -341,6 +367,8 @@ internal static class GameSettings
             "Shows sixteen more lines at the bottom of the picture."),
         Toggle("VIDEO", "WideCamera", "Wide camera", () => G.Effects.WideCamera, v => G.Effects.WideCamera = v,
             "With a wide or taller screen the view stays inside the current area at its edges so no black band shows. Link is then off center near the edges."),
+        Toggle("VIDEO", "ConsoleEnemies", "Enemies as on the console", () => G.Display.ConsoleEnemies, v => G.Display.ConsoleEnemies = v,
+            "With a wide or taller screen the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge."),
         Toggle("VIDEO", "HudAtEdges", "Spread the HUD", () => G.Display.HudAtEdges, v => G.Display.HudAtEdges = v,
             "With a wide screen the magic and the item go to the left of the picture, the counters to its middle and the hearts to its right, with the same space between them, instead of staying where the 4:3 picture ends."),
         new Setting
@@ -417,6 +445,9 @@ internal static class GameSettings
             "Enhancement. With HD water faint moving patterns of light play on the bottom of shallow water."),
         Toggle("HD EFFECTS", "EnhLights", "Torches and lamps light", () => G.Effects.Lights, v => G.Effects.Lights = v,
             "Enhancement. Torches flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link toward where he looks instead of the hard cone."),
+        Pick("HD EFFECTS", "LightStrength", "Light strength", new[] { "25%", "50%", "75%", "100%" }, new[] { 25, 50, 75, 100 },
+            () => (int)Math.Round(Math.Clamp(G.Effects.LightStrength, 25, 100) / 25.0) * 25, v => G.Effects.LightStrength = v,
+            "With HD lights how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors."),
         Toggle("HD EFFECTS", "EnhAmbience", "Room ambience", () => G.Effects.Ambience, v => G.Effects.Ambience = v,
             "Enhancement. With HD lights the lit rooms are in a dim light: their torches glow, Link's lamp lights around him and the more torches burn the brighter the room. The dark rooms stay as the game has them."),
         Toggle("HD EFFECTS", "EnhCloudShadows", "Cloud shadows", () => G.Effects.CloudShadows, v => G.Effects.CloudShadows = v,
@@ -453,8 +484,8 @@ internal static class GameSettings
         Pick("CONTROLS", "GameSpeed", "Game speed", new[] { "Normal", "x2" }, new[] { 1, 2 }, () => G.Controls.GameSpeed >= 2 ? 2 : 1,
             v => G.Controls.GameSpeed = v,
             "Normal runs the game at the Super Nintendo speed. Two runs the whole game twice as fast all the time with faster sound too. " + (Input.TouchPad.Exists ? "The fast-forward button" : "The turbo key") + " still goes faster. Playing faster than the console means the achievements earned after it are not marked clean until the game file is opened again.", original: 0),
-        Toggle("CONTROLS", "TurboKey", "Turbo key", () => G.Controls.TurboKey, v => G.Controls.TurboKey = v,
-            "While the key left of the one key is held the game runs faster as set by Turbo speed. On a French keyboard it is the square key under Escape. Holding it while a game file is played means the achievements earned after it are not marked clean until the game file is opened again."),
+        Toggle("CONTROLS", "TurboKey", "Turbo", () => G.Controls.TurboKey, v => G.Controls.TurboKey = v,
+            "While the turbo key or button is held the game runs faster as set by Turbo speed. The key is the one left of the one key until you choose another under Change buttons where a controller button can do it too. On a French keyboard it is the square key under Escape. Holding it while a game file is played means the achievements earned after it are not marked clean until the game file is opened again."),
         Pick("CONTROLS", "TurboSpeed", "Turbo speed", new[] { "x2", "x4", "x8" }, new[] { 2, 4, 8 }, () => G.Controls.TurboSpeed, v => G.Controls.TurboSpeed = v,
             (Input.TouchPad.Exists ? "How much faster the game runs with the fast-forward button. Two four" : "How much faster the game runs while the turbo key is held. Two four") + " or eight times the normal speed. The sound plays faster too like a fast forward.", original: 1),
         Toggle("CONTROLS", "StickAsDpad", "Stick moves Link", () => G.Controls.StickAsDpad,
@@ -475,7 +506,12 @@ internal static class GameSettings
             "Pressing a button during the opening story and the title sequence jumps straight to the file select screen instead of waiting."),
         Toggle("SYSTEM", "DimFlashes", "Dim flashes", () => G.System.DimFlashes, v => G.System.DimFlashes = v,
             "Softens the bright full screen flashes such as lightning like in the Virtual Console releases. Easier on the eyes."),
+        Toggle("SYSTEM", "BugLog", "Bug log", () => G.System.BugLog, v => G.System.BugLog = v,
+            "Keeps what happens as you play, in this profile's folder, so that a moment you mark as a bug can be reported with all it takes to find it. Nothing is sent by itself. Turn it off if the game is slow on this device."),
+        Toggle("SYSTEM", "DebugMenu", "Debug menu", () => DebugMenu, v => (G.System.DebugMenu, G.System.DebugMode) = (v, v && G.System.DebugMode),
+            "Shows the Debug options under this page: the mod makers' tools, and the replays of bug reports, to watch or play again. Turning it off turns the debug mode off too. You do not need it to report a bug: use Mark this moment for bug report in the pause menu."),
         DebugLine(),
+        ReplayLine(),
     }.Where(OnThisSystem).Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
 
     // The keyboard key and the controller input of each SNES button: a screen of its own.
@@ -506,7 +542,7 @@ internal static class GameSettings
             case "EnhWaterSurface" or "EnhWaterMist" or "EnhReflections" or "EnhSkyReflection" or "EnhWaterGlints" or "EnhCaustics":
                 Parent("EnhWater"); break;
             case "EnhWaterFoam" or "EnhWaterStyle": Parent("EnhWater", "EnhWaterSurface"); break;
-            case "EnhAmbience": Parent("EnhLights"); break;
+            case "EnhAmbience" or "LightStrength": Parent("EnhLights"); break;
             case "TurboSpeed": Parent(Input.TouchPad.Exists ? "TouchFast" : "TurboKey"); break;
             case "MotionSmoothing":
                 s.Applies = () => G.Display.FpsLimit == 0 || G.Display.FpsLimit > 60;
@@ -520,7 +556,7 @@ internal static class GameSettings
                 s.Applies = () => !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
                 s.Needs = () => EngineTexts.OptionsNeedsWideOnly.Text;
                 break;
-            case "WideCamera":
+            case "WideCamera" or "ConsoleEnemies":
                 s.Applies = () => G.Display.TallerScreen || !(G.Display.AspectRatio ?? "4:3").Split(',')[0].Trim().Equals("4:3", StringComparison.Ordinal);
                 s.Needs = () => EngineTexts.OptionsNeedsWide.Text;
                 break;
@@ -528,14 +564,29 @@ internal static class GameSettings
         return s;
     }
 
+    // (a player whose debug mode was already on sees the line that turns it off)
+    private static bool DebugMenu => G.System.DebugMenu || G.System.DebugMode;
+
     // The debug mode: the mod makers' tools. Turning it on is asked first: what it is for, its keys.
     private static Setting DebugLine()
     {
         var s = Toggle("SYSTEM", "DebugMode", "Debug mode", () => G.System.DebugMode, v => G.System.DebugMode = v,
             "The tools of the mod makers: the inspector over the game, live. Always on when the game is started from a mod's project in Visual Studio. While it is on, the achievements earned are not marked clean.");
+        s.InDebugMenu = true;
         s.AskBefore = v => v != 1 ? null : DebugQuestion();
         return s;
     }
+
+    /// <summary>Asks for a replay and opens it (the program sets it).</summary>
+    public static Action OpenReplay;
+
+    // A player's replay (.tfreplay: a bug report's, the bug log's own), played here.
+    private static Setting ReplayLine() => new()
+    {
+        Tab = "SYSTEM", Key = "OpenReplay", InDebugMenu = true, Label = "Replay", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+        Run = () => OpenReplay?.Invoke(),
+        Help = "Opens a replay (.tfreplay), from a bug report or from this profile's own bug log: go to any moment of it, at any speed, and play on from there. Your saves are not touched.",
+    };
 
     // The debug mode's tools are made for 720p at least: a smaller window is made 1280 x 720 first (asked), a smaller
     // screen cannot have them.

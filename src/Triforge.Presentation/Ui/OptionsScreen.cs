@@ -25,7 +25,7 @@ internal sealed class OptionsScreen : UiScreen
 
     // A change of the window or the screen: what it was before (asked to keep a little after the last change).
     private (string Resolution, int Scale, bool Fullscreen)? _displayBefore;
-    private double _displayChangedAt;
+    private double _displayChangedAt, _changedAt;
     private static readonly HashSet<string> kDisplayKeys = new() { "WindowSize", "WindowScale", "Fullscreen" };
 
     public OptionsScreen(int tab = 0) => _tab = Math.Clamp(tab, 0, GameSettings.Tabs.Length - 1);
@@ -47,6 +47,8 @@ internal sealed class OptionsScreen : UiScreen
     public override void Update(UiInput input)
     {
         var items = Items;
+        if (GameSettings.Unsaved && Age - _changedAt > 1)
+            GameSettings.Save();   // a moment after the last change: the game stopped from outside keeps it
         if (_displayBefore != null && (Age - _displayChangedAt > 0.8 || input.Back) && UiScreens.Top == this)
         {
             AskKeepDisplay();
@@ -158,10 +160,12 @@ internal sealed class OptionsScreen : UiScreen
             _displayBefore ??= (d.Resolution, d.WindowScale, d.Fullscreen);
             _displayChangedAt = Age;
         }
+        GameSettings.DisplayBefore = _displayBefore;
+        _changedAt = Age;
         GameSettings.Choose(s, v);
         var now = SettingsStore.General.Display;
         if (_displayBefore is { } was && now.Resolution == was.Resolution && now.WindowScale == was.Scale && now.Fullscreen == was.Fullscreen)
-            _displayBefore = null;   // back as it was: nothing to keep
+            GameSettings.DisplayBefore = _displayBefore = null;   // back as it was: nothing to keep
     }
 
     // The window or the screen changed: kept only when the player says so, else it comes back by itself.
@@ -175,12 +179,17 @@ internal sealed class OptionsScreen : UiScreen
             Timeout = 15,
             OnNo = () =>
             {
+                GameSettings.DisplayBefore = null;
                 var d = SettingsStore.General.Display;
                 (d.Resolution, d.WindowScale, d.Fullscreen) = (res, scale, full);
                 GameSettings.ApplyChanged();
             },
         };
-        UiScreens.Open(new ConfirmScreen(q, () => { }));
+        UiScreens.Open(new ConfirmScreen(q, () =>
+        {
+            GameSettings.DisplayBefore = null;
+            GameSettings.Save();
+        }));
     }
 
     private static bool IsSwitch(Setting s) => s.Choices.Length == 2 && s.Choices[0] == "Off" && s.Choices[1] == "On";

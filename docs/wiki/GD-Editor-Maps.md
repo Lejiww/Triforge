@@ -91,7 +91,8 @@ undo.
 ## New maps and the map tree
 
 The map tree lists your project's maps in its own folder (named after the project), then the game's maps in their
-folders. In an empty project, only your maps and the places you made are listed.
+folders. The dungeons, houses and caves you make are in your project's folder too, beside your maps. In an empty
+project, only these are listed.
 
 ### Making a map
 
@@ -114,6 +115,7 @@ folders. In an empty project, only your maps and the places you made are listed.
 | On | Commands |
 |---|---|
 | A map of your own | Open, Map properties…, Shift map…, New map…, New folder, Rename…, Copy, Delete |
+| A dungeon, house or cave of your own | New map…, Rename…, Delete; dragged into another folder as a map is |
 | A folder of your own | New map…, New folder, Rename… (the top folder: Rename the project…), Delete |
 | A map of the game | Open, Map properties…, Map details…, Shift map… (an area), **Copy into my maps** (an area of the Light or Dark World), New map… |
 
@@ -240,7 +242,8 @@ dungeon has its own small keys, big key, map and compass, and its floors show on
 a cave has no keys and no map.
 
 1. Open **Map › Go to a map...** (Ctrl+O), tab **Dungeons**, and press **+ New dungeon** (tab **Houses & Caves**:
-   **+ New house or cave**). **New map…** with the kind **Dungeon** or **House** opens the same window.
+   **+ New house or cave**). **New map…** with the kind **Dungeon** or **House** opens the same window, and puts the
+   place in the folder you chose.
 2. Give its name, its kind and its look (the walls, floors and colours of one of the game's dungeons), and choose
    what its first room starts as.
 3. The first room opens. Press **Tab** for the floor plan.

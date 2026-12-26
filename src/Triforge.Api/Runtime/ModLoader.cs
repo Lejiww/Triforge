@@ -64,10 +64,12 @@ internal static class ModLoader
     /// </summary>
     public static void LoadAll()
     {
+        string own = typeof(ModLoader).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";
         string root = ModsFolder;
         Directory.CreateDirectory(root);
         ModLog.Open(root);
         ModLog.Reported = ModLoading.OnLogged;   // warnings and errors while loading: on the loading screen too
+        ModLog.Write("loader", $"[START] Triforge {own}, {System.Runtime.InteropServices.RuntimeInformation.OSDescription.Trim()}");
         ModLog.Write("loader", $"Modding API {ModApi.Version}, mods folder {root}");
         if (BuildFirst != null)
             Build(BuildFirst);

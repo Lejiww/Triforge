@@ -11,8 +11,9 @@ namespace Triforge.Presentation.Hd;
 /// frame to this one (the picture is then about half a frame late), so the motion looks as smooth as the screen allows.
 /// The game itself still runs at 60 frames per second, its RAM untouched: only the picture's scroll registers (Ppu's
 /// interpH / interpV, added to every scroll written while it is drawn) and a copy of the OAM are moved, and put back
-/// after. Nothing is smoothed across a jump (a room or area changed, a transition, mode 7, the camera moving more than
-/// 16 pixels in a frame): those pictures are the game's frame as it is.
+/// after. The view sliding into the next room or area and the item menu coming down are smoothed as the walk is (they are
+/// the steadiest motions of the game: uneven steps show there first). Nothing is smoothed across a jump (the frame a room
+/// or area changes, mode 7, the camera moving more than 16 pixels in a frame): those pictures are the game's frame as it is.
 /// Sprites: each piece of this frame's OAM moves with its object (the one that wrote it this frame - OamOwners: Link, a
 /// sprite, an ancilla, the follower -, else the nearest in the world) between that object's two places; a piece of no
 /// object stays where the world has it. The extra slots' sprites (the open world's, the mods') the same way.
@@ -24,7 +25,7 @@ internal static class MotionSmoothing
         public readonly ushort[] Oam = new ushort[0x110];
         // each OAM entry's object + 1 (OamOwners), 0 not known
         public readonly byte[] Owner = new byte[128];
-        public int Bg1X, Bg1Y, Bg2X, Bg2Y, Module, Sub, Place, LinkX, LinkY;
+        public int Bg1X, Bg1Y, Bg1PartX, Bg1PartY, Bg2X, Bg2Y, Bg3Y, Module, Sub, Place, LinkX, LinkY;
         // the game's objects in the world: 0 Link, 1-16 the sprites, 17-26 the ancillae, 27 the follower, then the
         // sprites of the extra slots (x, y; active)
         public readonly int[] ObjX = new int[Objects], ObjY = new int[Objects];
@@ -88,6 +89,18 @@ internal static class MotionSmoothing
     }
     private static readonly bool s_log = Triforge.LaunchArgs.Get("TF_SMOOTHLOG") == "1";
 
+    /// <summary>BG1's own part of that shift (ZeldaRtl.ShiftBg1), in quarters of a pixel, and the parts of a pixel of the
+    /// place its scroll was moved to.</summary>
+    public static (int X, int Y) Bg1Shift(int quarters, ref int partX, ref int partY)
+    {
+        if (!s_applied) return (0, 0);
+        if (quarters is 1 or 2) (partX, partY) = (s_bg1PartX, s_bg1PartY);
+        int dx = s_prevShiftX - s_shiftX, dy = s_prevShiftY - s_shiftY;
+        if (quarters == 4) return (ShiftDX * 4, ShiftDY * 4);
+        return Math.Abs(dx) > 16 || Math.Abs(dy) > 16 ? (0, 0) : ((int)Math.Round(dx * quarters * s_back), (int)Math.Round(dy * quarters * s_back));
+    }
+    private static int s_bg1PartX, s_bg1PartY;
+
     /// <summary>The screen shows one picture for each of the game's frames, in step with them (a screen of 60 refreshes a
     /// second): there is nothing between two frames to show.</summary>
     public static bool FrameByFrame { get; set; }
@@ -99,14 +112,14 @@ internal static class MotionSmoothing
         {
             var c = Config.Instance;
             return c.MotionSmoothing && (c.FpsLimit == 0 || c.FpsLimit > 60) && !FrameByFrame && !Recorder.Active
-                   && (Triforge.LaunchArgs.Get("TF_SHOT") == null || Triforge.LaunchArgs.Get("TF_SMOOTHDUMP") != null);
+                   && (Triforge.LaunchArgs.Get("TF_SHOT") == null || Triforge.LaunchArgs.Get("TF_SMOOTHDUMP") != null || Triforge.LaunchArgs.Get("TF_SMOOTHSHOT") != null);
         }
     }
 
     /// <summary>Whether a picture between the frames would be other than the frame's (the option on, nothing jumped).
     /// Only then is the frame drawn again: a frame's drawing has its own effects in some screens (the file select's
     /// split, done once).</summary>
-    public static bool Active => Enabled && Smoothable(out _, out _, out _, out _);
+    public static bool Active => Enabled && Smoothable(out _, out _, out _, out _, out _);
 
     /// <summary>After each game frame: this frame's camera and OAM kept (and the last one's).</summary>
     public static void AfterGameFrame()
@@ -115,8 +128,9 @@ internal static class MotionSmoothing
         s_havePrev = s_haveCur;
         var ppu = ZeldaRtl.Env.ppu;
         Array.Copy(ppu.oam, s_cur.Oam, 0x110);
-        // which object wrote each piece (asked from the game while smoothing; an old frame's owners are no guide)
-        OamOwners.Track = Enabled;
+        // which object wrote each piece (asked from the game while smoothing; an old frame's owners are no guide);
+        // the soft shadows ask it too (HdScene.FindShadows)
+        OamOwners.Track = Enabled || Config.Instance.EnhShadows;
         bool ran = OamOwners.Stamp != s_ownerStamp;   // (the objects run this frame)
         if (ran)
         {
@@ -126,7 +140,9 @@ internal static class MotionSmoothing
         else Array.Clear(s_cur.Owner);
         s_ownerStamp = OamOwners.Stamp;
         s_cur.Bg1X = Ram.BG1HOFS_copy2; s_cur.Bg1Y = Ram.BG1VOFS_copy2;
+        (s_cur.Bg1PartX, s_cur.Bg1PartY) = ZeldaRtl.Bg1Part();
         s_cur.Bg2X = Ram.BG2HOFS_copy2; s_cur.Bg2Y = Ram.BG2VOFS_copy2;
+        s_cur.Bg3Y = Ram.BG3VOFS_copy2;
         s_cur.LinkX = Ram.link_x_coord; s_cur.LinkY = Ram.link_y_coord;
         s_cur.ObjX[0] = Ram.link_x_coord; s_cur.ObjY[0] = Ram.link_y_coord - (sbyte)Ram.link_z_coord; s_cur.ObjOn[0] = true;
         Array.Clear(s_cur.ObjOn, ExtObjects, Objects - ExtObjects);
@@ -168,13 +184,27 @@ internal static class MotionSmoothing
     private static bool WalkedOn(int from, int to) =>
         OpenWorld.Active && from >= 0x10000 && to >= 0x10000 && ((from ^ to) & 0x40) == 0;
 
-    private static bool Smoothable(out int dx1, out int dy1, out int dx2, out int dy2)
+    // Where the item menu (and the messages, the maps) runs: the world stands still, the menu's layer slides over it.
+    private const int InterfaceModule = 0x0e, InterfaceMenu = 1;
+
+    // The modules Link plays in: a dungeon or a house, the overworld, its special places.
+    private static bool Playing(int module) => module is 7 or 9 or 0x0b;
+
+    private static bool Smoothable(out int dx1, out int dy1, out int dx2, out int dy2, out int dy3)
     {
-        dx1 = dy1 = dx2 = dy2 = 0;
+        dx1 = dy1 = dx2 = dy2 = dy3 = 0;
         if (!s_havePrev || !s_haveCur) return false;
         var p = s_prev; var c = s_cur;
         if (s_log) GameLog.Log($"[SMOOTH] mod {p.Module}/{c.Module} sub {p.Sub}/{c.Sub} place {p.Place:x}/{c.Place:x} m7 {p.Mode7}/{c.Mode7} bg2 {p.Bg2X - c.Bg2X},{p.Bg2Y - c.Bg2Y}");
-        if (p.Module != c.Module || c.Module is not (7 or 9) || p.Sub != 0 || c.Sub != 0 || p.Place != c.Place && !WalkedOn(p.Place, c.Place) || p.Mode7 || c.Mode7)
+        if (p.Module != c.Module || p.Mode7 || c.Mode7)
+            return false;
+        if (c.Module == InterfaceModule)
+        {
+            if (p.Sub != InterfaceMenu || c.Sub != InterfaceMenu) return false;
+            dy3 = (short)(p.Bg3Y - c.Bg3Y);
+            return dy3 != 0 && Math.Abs(dy3) <= 32;   // (still: each picture is the frame's)
+        }
+        if (!Playing(c.Module) || p.Place != c.Place && !WalkedOn(p.Place, c.Place))
             return false;
         dx1 = (short)(p.Bg1X - c.Bg1X); dy1 = (short)(p.Bg1Y - c.Bg1Y);
         dx2 = (short)(p.Bg2X - c.Bg2X); dy2 = (short)(p.Bg2Y - c.Bg2Y);
@@ -191,13 +221,18 @@ internal static class MotionSmoothing
         CamDX = CamDY = LinkDX = LinkDY = ShiftDX = ShiftDY = 0;
         Array.Clear(ObjDX);
         Array.Clear(ObjDY);
-        if (t >= 0.999 || !Smoothable(out int dx1, out int dy1, out int dx2, out int dy2)) return false;
+        if (t >= 0.999 || !Smoothable(out int dx1, out int dy1, out int dx2, out int dy2, out int dy3)) return false;
         double back = 1 - Math.Clamp(t, 0, 1);
         var ppu = ZeldaRtl.Env.ppu;
-        // the backgrounds: BG1 and BG2 by their own cameras (BG3, the HUD, stays)
-        ppu.interpH[0] = (int)Math.Round(dx1 * back); ppu.interpV[0] = (int)Math.Round(dy1 * back);
+        // the backgrounds: BG1 and BG2 by their own cameras (BG3, the HUD, stays, but as the item menu it carries slides)
+        // (BG1 to the quarter of a pixel: it may move slower than the ground)
+        s_bg1PartX = s_cur.Bg1PartX + (int)Math.Round((dx1 * 4 + s_prev.Bg1PartX - s_cur.Bg1PartX) * back);
+        s_bg1PartY = s_cur.Bg1PartY + (int)Math.Round((dy1 * 4 + s_prev.Bg1PartY - s_cur.Bg1PartY) * back);
+        ppu.interpH[0] = s_bg1PartX >> 2; ppu.interpV[0] = s_bg1PartY >> 2;
+        s_bg1PartX &= 3; s_bg1PartY &= 3;
         ppu.interpH[1] = (int)Math.Round(dx2 * back); ppu.interpV[1] = (int)Math.Round(dy2 * back);
-        ppu.interpH[2] = ppu.interpV[2] = ppu.interpH[3] = ppu.interpV[3] = 0;
+        ppu.interpV[2] = (int)Math.Round(dy3 * back);
+        ppu.interpH[2] = ppu.interpH[3] = ppu.interpV[3] = 0;
         for (int i = 0; i < 4; i++)
         {
             s_saveH[i] = ppu.bgLayer[i].hScroll; s_saveV[i] = ppu.bgLayer[i].vScroll;

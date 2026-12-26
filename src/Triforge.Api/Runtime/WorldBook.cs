@@ -178,14 +178,25 @@ internal sealed class WorldBook
                     PutUpper(null, (a & 7) * 512 + x * 16, ((a & 0x3f) >> 3) * 512 + y * 16, t, a, null, book.UpperSolid, a >= 0x40);
             }
             catch (Exception e) { Game.Log.Error("World", $"Area {u.Area:X2}'s upper layer: " + e.Message); }
-        if (book.Start is { } st && s_worlds.ContainsKey(st.Map))
+        if (book.Start is { Room: int sr } rs && RoomBook.IsMade(sr))
+        {
+            // a room made (a dungeon, a house, a cave): a starting point of its own, on the tile
+            s_start = rs;
+            Game.Story.FirstStart = Game.Story.AddStartingPoint(
+                Game.World.Entrances.Add((RoomId)sr, rs.X, rs.Y, RoomBook.DungeonOf(sr)?.DungeonId, floor: RoomBook.FloorOf(sr)));
+        }
+        else if (book.Start is { Room: null } st && s_worlds.ContainsKey(st.Map))
         {
             s_start = st;
             Game.Story.NewFile.StartOutdoors(s_worlds[st.Map], 0, st.X, st.Y);
         }
         if (book.Kind == ProjectKind.Empty)
-            Game.Story.SetRule(StoryRule.Rain, () => false);   // an empty game: no story, no rain of its beginning
-        Game.Log.Write("World", $"{book.Maps.Count} map(s) of the game data's own, start {(s_start != null ? $"map {s_start.Map} at {s_start.X},{s_start.Y}" : "the game's")}");
+        {
+            // an empty game: no story, no rain of its beginning, Link never put in his bed as he enters a room
+            Game.Story.SetRule(StoryRule.Rain, () => false);
+            Game.Story.SetRule(StoryRule.Intro, () => false);
+        }
+        Game.Log.Write("World", $"{book.Maps.Count} map(s) of the game data's own, start {(s_start != null ? $"{(s_start.Room is int r ? $"room {r:X}" : $"map {s_start.Map}")} at {s_start.X},{s_start.Y}" : "the game's")}");
         return true;
     }
 
@@ -272,6 +283,8 @@ internal sealed class BookFolder
 internal sealed class BookStart
 {
     public int Map { get; set; }
+    /// <summary>A room made instead of a map (its id in the room book; <see cref="Map"/> is then 0).</summary>
+    public int? Room { get; set; }
     public int X { get; set; }
     public int Y { get; set; }
 }

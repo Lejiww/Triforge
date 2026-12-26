@@ -735,7 +735,7 @@ public sealed partial class MainWindow : Window
     private static string MapPlace(MapNode n)
     {
         var l = new List<string>();
-        if (n.Kind == MapKind.Field) { for (var p = n.Parent; p != null; p = p.Parent) l.Insert(0, p.Name); return string.Join(" › ", l); }   // (the project's folders, its name first)
+        if (n.Kind == MapKind.Field || n.Place != 0) { for (var p = n.Parent; p != null; p = p.Parent) l.Insert(0, p.Name); return string.Join(" › ", l); }   // (the project's folders, its name first)
         for (var p = n.Parent; p != null && p.Parent != null; p = p.Parent) l.Insert(0, p.Label);
         return l.Count == 0 ? (n.Kind == MapKind.Room ? "Room" : "Area") : string.Join(" › ", l);
     }
@@ -1183,7 +1183,7 @@ public sealed partial class MainWindow : Window
         if (_open != n) return;
         if (n.Kind == MapKind.Area && n.Id < 0x80 && _sprites == null) { _sprites = await GameSprites.Load(_data.DataPath); if (_open != n) return; }   // (the gravestones, the flute's marks: the database's)
         if (n.Kind == MapKind.Area && _gameOverlays == null) { _gameOverlays = await GameEngine.GameEventOverlays(); if (_open != n) return; }   // (an entrance opened by its area's event)
-        _events = events.Concat(ScriptEvents()).Concat(WorldMarks(n)).ToList();
+        _events = events.Concat(n.Kind == MapKind.Room ? RoomStartMark(n.Id) : Enumerable.Empty<MapEvent>()).Concat(ScriptEvents()).Concat(WorldMarks(n)).ToList();
         _events.AddRange(GateMarks(n, _events));
         _ways.Children.Clear();
         foreach (var (text, room) in ways)

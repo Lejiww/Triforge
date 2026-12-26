@@ -87,7 +87,7 @@ public static class Profiler
         if (ms(took) >= HitchMs)
         {
             var parts = s_order.Where(n => ms(s_sections[n].FrameTicks) >= 1).Select(n => $"{n} {ms(s_sections[n].FrameTicks):F0}");
-            var line = $"{DateTime.Now:HH:mm:ss.fff} HITCH {ms(took):F0} ms at game frame {GameLog.CurrentFrame}: {string.Join(", ", parts)}; "
+            var line = $"{DateTime.Now:HH:mm:ss.fff} HITCH {ms(took):F0} ms at game frame {GameLog.CurrentFrame} (module {ZeldaGame.Ram.main_module_index:x2}.{ZeldaGame.Ram.submodule_index:x2}): {string.Join(", ", parts)}; "
                        + $"{methods - s_methods} methods compiled in {(compiling - s_compiling).TotalMilliseconds:F0} ms, "
                        + $"{collections - s_collections} collections, {(paused - s_paused).TotalMilliseconds:F0} ms";
             try { File.AppendAllLines(Path.Combine(ZeldaGame.GameFolders.Data, "profile.log"), new[] { line }); }

@@ -48,6 +48,7 @@
 - [Multiplayer](Multiplayer)
 - [A complete game](A-Complete-Game)
 - [Debug tools](Debug-Tools)
+- [Bug reports and replays](Bug-Reports-and-Replays)
 - [Publishing a mod](Publishing-a-Mod)
 - [Compatibility and versioning](Compatibility-and-Versioning)
 - [Rules and limits](Rules-and-Limits)

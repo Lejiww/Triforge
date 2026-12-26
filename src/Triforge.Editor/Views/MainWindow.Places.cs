@@ -124,7 +124,6 @@ public sealed partial class MainWindow
         Maps = await GameEngine.Run(MapCatalog.Build);
         _gamePlaces = Maps.Count == 0 ? new() : Maps[0].Children.ToDictionary(c => c.Name, c => c.Children.ToList());
         PlacesInTree();
-        FieldsInTree();
     }
 
     // the game's own folders (Dungeons, Houses & Caves...) and what they hold: the looks a new place can take. An empty
@@ -132,17 +131,23 @@ public sealed partial class MainWindow
     private Dictionary<string, List<MapNode>> _gamePlaces = new();
     private List<MapNode> GamePlaces(string folder) => _gamePlaces.TryGetValue(folder, out var l) ? l : new();
 
-    /// <summary>The places made put in the tree (Dungeons, Houses & Caves), their rooms on their floors.</summary>
+    // the places made as the tree shows them (each in its folder of the project's: FieldsInTree)
+    private readonly List<(BookPlace Place, MapNode Node)> _placeNodes = new();
+
+    /// <summary>The places made, a dungeon's or the houses' and caves' (the browser, the ways in).</summary>
+    private IEnumerable<MapNode> OwnPlaces(bool dungeons) => _placeNodes.Where(p => p.Place.Kind == BookKind.Dungeon == dungeons).Select(p => p.Node);
+
+    /// <summary>The folder's row of a place made (not its floors').</summary>
+    private static bool IsPlaceRow(MapNode n) => n.Kind == MapKind.Folder && n.Place != 0 && n.Parent?.Place != n.Place;
+
+    /// <summary>The places made put in the tree, in the project's own folders, their rooms on their floors.</summary>
     private void PlacesInTree()
     {
         foreach (var k in MapCatalog.FloorOf.Keys.Where(k => k >= MapCatalog.RoomCount).ToList()) MapCatalog.FloorOf.Remove(k);
         foreach (var k in MapCatalog.RoomTitles.Keys.Where(k => k >= MapCatalog.RoomCount).ToList()) MapCatalog.RoomTitles.Remove(k);
         MapCatalog.PlaceNames.Clear();
         if (Maps.Count == 0) return;
-        var dungeons = Folder("Dungeons");
-        var houses = Folder("Houses & Caves");
-        dungeons?.Children.RemoveAll(c => c.Place != 0);
-        houses?.Children.RemoveAll(c => c.Place != 0);
+        _placeNodes.Clear();
         foreach (var p in _places.Places)
         {
             MapCatalog.PlaceNames[KeyOf(p)] = p.Name;
@@ -157,8 +162,9 @@ public sealed partial class MainWindow
                     MapCatalog.RoomTitles[r.Id] = $"{p.Name} {fn.Name}, {r.Name}";
                 }
             }
-            (p.Kind == BookKind.Dungeon ? dungeons : houses)?.Add(pn);
+            _placeNodes.Add((p, pn));
         }
+        FieldsInTree();
         if (_open != null && Find(Maps, _open.Kind, _open.Id) is { } again && again != _open)
         {
             _open = again;
@@ -219,22 +225,23 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A new place made with its first room (one step to undo); the first room's id.</summary>
-    private int MakePlace(string name, BookKind kind, int lookRoom, RoomTemplates.Template first, bool go = true)
+    private int MakePlace(string name, BookKind kind, int lookRoom, RoomTemplates.Template first, bool go = true, int folder = 0)
     {
         int bank = _places.FreeBank();
         if (bank < 0) { _state.Text = "No room left for a new floor (every bank of room ids is used)."; return -1; }
         var step = Begin($"New {kKindWords[(int)kind].ToLowerInvariant()}: {name}", new[] { "rooms" }, MapNode.None, session: false);
-        var p = new BookPlace { Id = Math.Max(_places.NextPlaceId, _places.Places.Select(x => x.Id).DefaultIfEmpty(0).Max() + 1), Name = name, Kind = kind };
+        var p = new BookPlace { Id = Math.Max(_places.NextPlaceId, _places.Places.Select(x => x.Id).DefaultIfEmpty(0).Max() + 1), Name = name, Kind = kind, Folder = folder };
         _places.NextPlaceId = p.Id + 1;
         p.Floors.Add(new BookFloor { Floor = 0, Bank = bank });
         _places.Places.Add(p);
         int id = bank << 8 | 7 << 4 | 7;
         NewRoomNow(p, 0, id, first, -1, lookRoom, kind == BookKind.Dungeon ? "Entrance" : name);
         End(step);
+        _treeOpen.Add("own:" + folder);
         PlacesInTree();
         if (!go) return id;
         CloseBrowser();
-        if (Find(Maps, MapKind.Room, id) is { } n) Select(n);
+        if (Find(Maps, MapKind.Room, id) is { } n) { Select(n); ShowInTree(n); }
         _state.Text = $"\"{name}\" made: its first room is open. Tab shows its floor plan: a click on an empty place makes a room there.";
         return id;
     }
@@ -542,7 +549,8 @@ public sealed partial class MainWindow
     {
         if (_places.Room(room) is not { } r || _places.Place(r.Place) is not { } p) return;
         if (_places.Rooms.Count(x => x.Place == p.Id) == 1) { _state.Text = "The last room of a place stays (delete the place from its floor plan)."; return; }
-        var step = Begin($"{p.Name}: {r.Name} deleted", new[] { "rooms" }, MapNode.None, session: false);
+        var step = Begin($"{p.Name}: {r.Name} deleted", new[] { "rooms", "world" }, MapNode.None, session: false);
+        if (_project.Start?.Room == room) _project.Start = null;
         for (int side = 0; side < 4; side++)
         {
             int to = GridStep(room, side);
@@ -563,17 +571,24 @@ public sealed partial class MainWindow
         _state.Text = $"\"{r.Name}\" deleted.";
     }
 
-    /// <summary>A place made taken away, all its rooms; one step to undo.</summary>
-    private void DeletePlace(int place)
+    // a place and its rooms out of the models and the book (inside a step on "rooms" and "world")
+    private void DropPlace(BookPlace p)
     {
-        if (_places.Place(place) is not { } p) return;
-        var step = Begin($"{p.Name} deleted", new[] { "rooms" }, MapNode.None, session: false);
         foreach (var r in _places.Rooms.Where(r => r.Place == p.Id).ToList())
         {
             _ro.DropExtra(r.Id); _rm.DropExtra(r.Id); _props.PutExtra(r.Id, null);
             _places.Rooms.Remove(r);
+            if (_project.Start?.Room == r.Id) _project.Start = null;
         }
         _places.Places.Remove(p);
+    }
+
+    /// <summary>A place made taken away, all its rooms; one step to undo.</summary>
+    private void DeletePlace(int place)
+    {
+        if (_places.Place(place) is not { } p) return;
+        var step = Begin($"{p.Name} deleted", new[] { "rooms", "world" }, MapNode.None, session: false);
+        DropPlace(p);
         End(step);
         ClosePlan();
         PlacesInTree();
@@ -584,7 +599,7 @@ public sealed partial class MainWindow
     // ---------------------------------------------------------------- the new place window
 
     /// <summary>A new dungeon, house or cave: its name, kind, look and first room (a window), then made and opened.</summary>
-    private async Task NewPlaceWindow(BookKind kind)
+    private async Task NewPlaceWindow(BookKind kind, int folder = 0)
     {
         var w = new Window
         {
@@ -678,14 +693,14 @@ public sealed partial class MainWindow
         if (SelfTesting) { _newPlaceWindow = w; w.Show(this); await Task.Delay(1); return; }
         await w.ShowDialog(this);
         if (!made) return;
-        MakePlace(name.Text.Trim(), kind, look, template);
+        MakePlace(name.Text.Trim(), kind, look, template, folder: folder);
     }
 
     private Window _newPlaceWindow;
 
     // ---- the self test's hands
     internal string TestRoomsJson => RoomsJson();
-    internal int TestMakePlace(string name, int kind, int look, int template = 0) => MakePlace(name, (BookKind)kind, look, (RoomTemplates.Template)template);
+    internal int TestMakePlace(string name, int kind, int look, int template = 0, int folder = 0) => MakePlace(name, (BookKind)kind, look, (RoomTemplates.Template)template, folder: folder);
     internal int TestMakeRoom(int x, int y, int template, int copyOf = -1, bool doors = true) => MakeRoom(x, y, (RoomTemplates.Template)template, copyOf, doors);
     internal void TestAskNewRoom(int x, int y) => AskNewRoom(x, y);
     internal bool NewRoomAsked => _newRoomPanel.IsVisible;

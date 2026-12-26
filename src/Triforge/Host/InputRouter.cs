@@ -7,8 +7,9 @@ namespace Triforge.Host;
 
 /// <summary>
 /// The keyboard and the controllers each update: the SNES buttons through the player's bindings
-/// (Presentation.Input.InputBindings, settings.json controls) and the host's own keys - P pause, the turbo key,
-/// Escape / the menu input for the pause menu, the inputs that save and quit, F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
+/// (Presentation.Input.InputBindings, settings.json controls) and the host's own keys - P pause, the player's shortcuts
+/// (turbo, a state saved or loaded, a picture), Escape / the menu input for the pause menu, the inputs that save and quit, the one that marks a bug,
+/// F12 the autotest, F1-F10 the state slots, Ctrl+R reset; in the debug
 /// mode F3 the debug overlay (F3+B its hitboxes; Shift / Ctrl+F3 still the slot's) and Ctrl+I the inspector. A screen
 /// that takes the keyboard (the inspector) leaves only Ctrl+I.
 /// </summary>
@@ -16,27 +17,32 @@ public sealed class InputRouter
 {
     private readonly Action<string> _openPauseMenu;
     private readonly Func<bool, bool> _saveAndQuit;
-    private readonly Action _toggleAutoTest;
+    private readonly Action _toggleAutoTest, _markBug;
     private readonly Action<int, int> _stateSlot;
 
     private KeyboardState _prevKeyboard;
     private int _inputState;          // the keyboard and the controllers' buttons
     private int _screenState;         // the same as the menus read them (the player's own buttons there)
     private byte _gamepadButtons;     // the controllers' directions (dropped when the keyboard holds one)
-    private bool _menuHeld;
+    private bool _menuHeld, _markHeld;
     private long _quitSince;          // the inputs that save and quit are held since then (0: they are not, -1: dealt with)
     private int _quitDown, _quitKept; // the game's buttons among them: those down, those that are not for the game
+    private KeyboardState _keyboard;  // this update's
+    private readonly bool[] _shortcutHeld = new bool[Presentation.Input.InputBindings.Shortcuts];
+    private int _gameDown, _shortcutKept;   // the game's buttons down at its last frame; those that completed a shortcut, not for the game
     private bool _screenWasOpen;      // a screen was open: the game ignores the buttons until they are released
 
     /// <param name="openPauseMenu">opens the pause menu, on a question ("Reset") or none</param>
     /// <param name="saveAndQuit">saves and goes back to the game files; false: not at this moment, asked again while the
     /// inputs are held, the last time with true</param>
+    /// <param name="markBug">marks this moment for a bug report</param>
     /// <param name="stateSlot">(ZeldaRtl.kSaveLoad_*, slot)</param>
-    public InputRouter(Action<string> openPauseMenu, Func<bool, bool> saveAndQuit, Action toggleAutoTest, Action<int, int> stateSlot)
+    public InputRouter(Action<string> openPauseMenu, Func<bool, bool> saveAndQuit, Action toggleAutoTest, Action markBug, Action<int, int> stateSlot)
     {
         _openPauseMenu = openPauseMenu;
         _saveAndQuit = saveAndQuit;
         _toggleAutoTest = toggleAutoTest;
+        _markBug = markBug;
         _stateSlot = stateSlot;
     }
 
@@ -45,6 +51,12 @@ public sealed class InputRouter
 
     /// <summary>The turbo key is held, or the dev panel's turbo is on.</summary>
     public bool Turbo { get; private set; }
+
+    /// <summary>A picture of the screen is asked for: taken once this update's is drawn.</summary>
+    public bool PictureWanted { get; set; }
+
+    /// <summary>The slot of the player's own state (the Save state and Load state shortcuts), after F1 to F10's.</summary>
+    public const int OwnSlot = 10;
 
     /// <summary>The dev panel's turbo: on until turned off.</summary>
     public bool TurboLatched { get; set; }
@@ -73,8 +85,30 @@ public sealed class InputRouter
         bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
         if (keysFree && Pressed(kb, Keys.P))
             Paused = !Paused;
-        Turbo = TurboLatched || Config.Instance.TurboKey && Presentation.Input.TurboKey.IsHeld()
-                || Presentation.Input.TouchPad.FastForward;   // the key left of 1 (² on AZERTY)
+        _keyboard = kb;
+        bool listens = keysFree && (windowActive || scripted != 0);
+        Turbo = TurboLatched || Config.Instance.TurboKey && listens
+                    && Presentation.Input.InputBindings.ShortcutHeld(Presentation.Input.Shortcut.Turbo, kb)
+                || Presentation.Input.TouchPad.FastForward;   // the key left of 1 (² on AZERTY), or the player's own
+        if (Shortcut(Presentation.Input.Shortcut.Screenshot, listens, kb)
+            || keysFree && OperatingSystem.IsMacOS() && Pressed(kb, Keys.G) && (kb.IsKeyDown(Keys.LeftWindows) || kb.IsKeyDown(Keys.RightWindows)))
+        {
+            PictureWanted = true;   // (Cmd+G on a Mac too, whose system keeps F11 for itself)
+            Presentation.Ui.QuickNote.Hide();
+        }
+        bool playing = listens && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen;
+        if (Shortcut(Presentation.Input.Shortcut.SaveState, playing, kb))
+        {
+            _stateSlot(ZeldaRtl.kSaveLoad_Save, OwnSlot);
+            Presentation.Ui.QuickNote.Show(Presentation.Ui.EngineTexts.StateSaved);
+        }
+        else if (Shortcut(Presentation.Input.Shortcut.LoadState, playing, kb))
+        {
+            bool there = System.IO.File.Exists(ZeldaRtl.SlotFile(OwnSlot));
+            if (there)
+                _stateSlot(ZeldaRtl.kSaveLoad_Load, OwnSlot);
+            Presentation.Ui.QuickNote.Show(there ? Presentation.Ui.EngineTexts.StateLoaded : Presentation.Ui.EngineTexts.StateNone);
+        }
 
         // The pause menu: Escape, or the player's menu key / controller input (one, or two held together)
         bool menuHeld = (windowActive || scripted != 0) && Presentation.Input.InputBindings.MenuHeld(kb);
@@ -86,6 +120,11 @@ public sealed class InputRouter
             _openPauseMenu(null);   // pause menu instead of closing the game at once (an HD screen takes it as Back)
 
         SaveAndQuit(keysFree && (windowActive || scripted != 0) && Presentation.Input.InputBindings.QuitHeld(kb));
+
+        bool markHeld = windowActive && Presentation.Input.InputBindings.MarkHeld(kb);
+        if (markHeld && !_markHeld && !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen && !ReplayPlayer.Active)
+            _markBug();
+        _markHeld = markHeld;
 
         if (keysFree && Pressed(kb, Keys.F12))
             _toggleAutoTest();
@@ -113,6 +152,23 @@ public sealed class InputRouter
             _openPauseMenu("Reset");
 
         _prevKeyboard = kb;
+    }
+
+    // A shortcut just pressed (all of its inputs down, not at the last update), where it is listened to.
+    private bool Shortcut(Presentation.Input.Shortcut s, bool listens, KeyboardState kb)
+    {
+        bool held = Presentation.Input.InputBindings.ShortcutHeld(s, kb), was = _shortcutHeld[(int)s];
+        _shortcutHeld[(int)s] = held;
+        return held && !was && listens;
+    }
+
+    // The press that completes a shortcut held together is not the game's until it is let go.
+    private int WithoutShortcuts(int inputs)
+    {
+        _shortcutKept |= Presentation.Input.InputBindings.ShortcutBitsHeld(_keyboard) & inputs & ~_gameDown;
+        _shortcutKept &= inputs;
+        _gameDown = inputs;
+        return inputs & ~_shortcutKept;
     }
 
     // The inputs that save and quit, held together: done at once, or as soon as the game can be saved (it is between two
@@ -151,7 +207,7 @@ public sealed class InputRouter
         if ((_inputState & 0xf0) != 0)
             _gamepadButtons = 0;
         inputs |= _gamepadButtons;
-        inputs = WithoutQuit(inputs | scripted);
+        inputs = WithoutShortcuts(WithoutQuit(inputs | scripted));
         if (_screenWasOpen)
         {
             const int kButtons = JoypadButtons.All & ~JoypadButtons.Directions;

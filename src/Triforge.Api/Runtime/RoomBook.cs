@@ -119,6 +119,8 @@ internal sealed class RoomBook
             s_floors[r.Id] = r.Floor;
             if (s_dungeons.TryGetValue(r.Place, out var d)) d.AddRoom((RoomId)r.Id, r.Floor);
         }
+        // before the story begins the game puts Link in his bed in whatever room he enters (only his house then): never in a room made
+        Game.Story.SetRule(StoryRule.Intro, () => Game.Story.OriginalRuleHolds(StoryRule.Intro) && !(Game.World.Room is { } r && IsMade((int)r)));
         return true;
     }
 }
@@ -132,6 +134,8 @@ internal sealed class BookPlace
     public int Id { get; set; }
     public string Name { get; set; }
     public PlaceKind Kind { get; set; }
+    /// <summary>The project's folder it is in, in the editor's map tree (0: the top; the game does not read it).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int Folder { get; set; }
     /// <summary>Its boss's room (-1: none).</summary>
     public int BossRoom { get; set; } = -1;
     public List<BookFloor> Floors { get; set; } = new();

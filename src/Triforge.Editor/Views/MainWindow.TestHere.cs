@@ -99,6 +99,9 @@ public sealed partial class MainWindow
             return EmptyProject
                 ? "no map of the project holds Link's start. Open a map, right click the tile where the game begins: Set Link's start here (the gold S)."
                 : null;   // (the real game's project: the game's own start)
+        if (s.Room is int room)
+            return _places.Room(room) != null ? null
+                : "Link's start is in a room that is no longer in the project. Open a map, right click the tile where the game begins: Set Link's start here.";
         if (_project.Map(s.Map) is not { } m)
             return "Link's start is on a map that is no longer in the project. Open a map, right click the tile where the game begins: Set Link's start here.";
         if (s.X < 0 || s.Y < 0 || s.X >= m.Width || s.Y >= m.Height)

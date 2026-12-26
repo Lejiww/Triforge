@@ -64,7 +64,7 @@ How the game plays. Each game file has its own choices.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. Both are kept with the game file. With an item on X, the map opens with Select. To take the item off, hold the button and press Left until you go past the first item: the box says NOT ASSIGNED. Turning the option off gives X back to the map too. |
+| Items on L and R | Off, On | Off | L and R switch the equipped item. In the item menu, hold X, L or R to put the selected item on that button; Y plus a direction reorders the items. Both are kept with the game file. With an item on X, the map opens with Select. To take the item off, hold the button and press B: the button does its own work again. Pressing Left until you go past the first item does it too: the box says NOT ASSIGNED. Turning the option off gives X back to the map too. |
 | L and R: first four only | Off, On | Off | With **Items on L and R**, L and R only cycle through the first four items of the menu. |
 | Show the items on L and R | Off, On | Off | With **Items on L and R**, the items put on L, R and X are shown at the top of the screen, under the one on Y. A button with no item shows nothing. |
 | Turn while dashing | Off, On | Off | Link can change direction while dashing with the Pegasus Boots. |
@@ -127,6 +127,7 @@ The options that only mean something on a computer (the window, the keyboard) ar
 | Aspect ratio | Auto, 4x3, 16x9, 16x10, 18x9, 21x9 | 4x3 | Shows more of the world on the sides. Auto matches the shape of the screen or of the chosen resolution. Rooms stay dark past their walls. |
 | Taller screen | Off, On | Off | Shows sixteen more lines at the bottom of the picture. |
 | Wide camera | Off, On | On `*` | With a wide or taller screen, the view stays inside the current area at its edges, so no black band shows. Link is then off center near the edges. |
+| Enemies as on the console | Off, On | Off | With a wide or taller screen, the enemies wake up and move only once they are where the original 4:3 picture would show them, for those who know the game's timing by heart. Some then appear inside the picture instead of walking in from its edge. |
 
 A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 
@@ -145,8 +146,8 @@ A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this d
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| FPS limit | 30, 50, 60, 90, 120, 144, 160, Max | 60 | Most pictures shown per second. The game always runs at its normal speed of sixty frames per second. A limit above what the screen can show follows the screen. Max draws as fast as the computer can and never waits for it. |
-| VSync | Off, On | Off | Waits for the screen to refresh before showing a picture, so no tearing line appears. With an FPS limit at or above the refresh rate of the screen, the pictures always follow the screen. |
+| FPS limit | 30, 50, 60, 90, 120, 144, 160, Max | 60 | Most pictures shown per second. The game always runs at its normal speed of sixty frames per second. A limit above what the screen can show follows the screen. Max draws as fast as the computer can; with **VSync** it follows the screen too. |
+| VSync | Off, On | Off | Waits for the screen to refresh before showing a picture, so no tearing line appears, with **FPS limit** on Max too. With an FPS limit at or above the refresh rate of the screen, the pictures always follow the screen. |
 
 ### Shown on the screen
 
@@ -199,6 +200,7 @@ All but **HD water** act only when **HD water** is on.
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Torches and lamps light | Off, On | Off | Torches, flames and fire glow softly. In dark rooms the lantern casts a smooth flickering light around Link instead of the hard cone. |
+| Light strength | 25%, 50%, 75%, 100% | 100% | With **Torches and lamps light**, how strong the glow of the flames is and how much they color what is around them. Less keeps the room closer to its own colors. |
 | Room ambience | Off, On | Off | With **Torches and lamps light**, the lit rooms are in a dim light: the more torches burn, the brighter the room. On the story's stormy night the houses are dark, the rain runs down their windows and the lightning comes in by them. |
 | Cloud shadows | Off, On | Off | The shadows of big soft clouds drift over the whole overworld. More clouds in the rain and in the Dark World. |
 | Atmosphere | Off, On | Off | Mist floats in the Lost Woods, fine rain falls during the storm, the Dark World looks colder. |
@@ -237,14 +239,14 @@ The keys and buttons themselves are described in [Controls](Controls).
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| Change buttons | Open | - | Opens the buttons screen: the key and the controller input of each Super Nintendo button, what opens the pause menu and what saves and quits at once (several inputs held together), and what confirms and goes back in the menus only. See [Controls](Controls#in-the-options). |
+| Change buttons | Open | - | Opens the buttons screen: the key and the controller input of each Super Nintendo button, what opens the pause menu and what saves and quits at once (several inputs held together), the turbo, a save state of your own, the screenshots, and what confirms and goes back in the menus only. See [Controls](Controls#in-the-options). |
 
 ### Speed
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Game speed | Normal, x2 | Normal | x2 runs the whole game twice as fast all the time, sound included. |
-| Turbo key | Off, On | On `*` | While the key left of the `1` key is held, the game runs faster, as set by **Turbo speed**. |
+| Turbo | Off, On | On `*` | While the turbo key or button is held, the game runs faster, as set by **Turbo speed**. It is the key left of `1` until you choose another in **Change buttons**. |
 | Turbo speed | x2, x4, x8 | x4 | How much faster the game runs while the turbo key is held. |
 
 ### Controller
@@ -263,6 +265,8 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Autosave | Off, On | Off | Keeps the exact moment you quit apart from the game files (a save state) and resumes it the next time the game starts. The game files themselves are written only when you save in the game. Achievements earned after such a resume are not clean until the game file is opened again from the file select. See [Saves and Backups](Saves-and-Backups#autosave). |
 | Skip the intro | Off, On | Off | A button pressed during the opening story and the title sequence jumps straight to the file select screen. |
+| Bug log | Off, On | On | Keeps what happens as you play, so that a bug you mark can be reported: see [The bug log](Troubleshooting#the-bug-log). Turn it off if the game is slow on your device. |
+| Debug menu | Off, On | Off | Shows the Debug options below. Turning it off turns the debug mode off too. |
 
 ### Comfort
 
@@ -270,11 +274,14 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Dim flashes | Off, On | Off | Softens the bright full screen flashes such as lightning. |
 
-### Making mods
+### Debug
+
+Shown when **Debug menu** is on.
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
 | Debug mode | Off, On | Off | The tools of the mod makers (`Ctrl+I`: the inspector, `F3`: the debug overlay). The game asks before turning it on; it needs a window of at least 1280 x 720. Achievements earned with it on are not clean. |
+| Replay | Open | | Opens a replay (`.tfreplay`), from a bug report or this profile's bug log, to go to any moment of it and play on from there: see [Watching a replay](Troubleshooting#watching-a-replay). |
 
 ## MODS
 

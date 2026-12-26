@@ -41,7 +41,7 @@ SECTIONS = [
             ("Guides", ["Events", "Actors", "Writing-Behaviors", "New-Enemies-and-Bosses", "Texts", "Graphics",
                         "Sound", "The-World", "Items-and-the-Game-File", "Story-and-Cutscenes",
                         "Events-with-Commands", "Screens-and-Menus", "Data-Files", "Multiplayer", "A-Complete-Game",
-                        "Debug-Tools"]),
+                        "Debug-Tools", "Bug-Reports-and-Replays"]),
             ("Sharing", ["Publishing-a-Mod", "Compatibility-and-Versioning", "Rules-and-Limits"]),
         ],
     },

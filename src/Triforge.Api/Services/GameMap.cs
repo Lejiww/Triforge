@@ -27,41 +27,24 @@ public sealed partial class GameMap
 
     // ---- the places Link has been to ----
 
-    private readonly bool[] _explored = new bool[128];   // by screen: 0-63 the Light World's, 64-127 the Dark World's
-
     /// <summary>Link has been to this screen of the overworld (0-63 the Light World, 64-127 the Dark World) in this game
     /// file: a large area counts for its four screens. Kept with the game file.</summary>
-    public bool IsExplored(AreaId screen) => (uint)(int)screen < 128 && _explored[(int)screen];
+    public bool IsExplored(AreaId screen) => Engine.Play.ExploredPlaces.Has((int)screen);
 
     /// <summary>Counts an area as explored, as if Link had been there (its number as the game gives it: a large
     /// area's top left screen, + 0x40 in the Dark World; its four screens with it).</summary>
-    public void Explore(AreaId area)
-    {
-        if ((uint)(int)area >= 128)
-            return;
-        _explored[(int)area] = true;
-        int s = (int)area & 0x3f;
-        if (Assets.GetAssetU8(Assets.kOverworldMapIsSmall_idx, s) == 0 && (s & 7) != 7 && s < 56)
-            _explored[(int)area + 1] = _explored[(int)area + 8] = _explored[(int)area + 9] = true;
-    }
+    public void Explore(AreaId area) => Engine.Play.ExploredPlaces.Explore((int)area);
 
     /// <summary>Forgets every place (as a new game file).</summary>
-    public void ForgetExplored() => System.Array.Clear(_explored);
+    public void ForgetExplored() => Engine.Play.ExploredPlaces.Forget();
 
-    internal void ToFileData()
-    {
-        var list = new System.Collections.Generic.List<int>();
-        for (int i = 0; i < 128; i++)
-            if (_explored[i]) list.Add(i);
-        Modding.ModLoader.CoreFileData.Set("Overworld.Explored", list.ToArray());
-    }
+    // The engine keeps them with the game file, mods or not (ExploredPlaces); a state with the mods' data has its own.
+    internal void ToFileData() => Modding.ModLoader.CoreFileData.Set("Overworld.Explored", Engine.Play.ExploredPlaces.All);
 
-    internal void FromFileData()
+    internal void FromState()
     {
-        ForgetExplored();
         if (Modding.ModLoader.CoreFileData.Get<int[]>("Overworld.Explored") is { } list)
-            foreach (int i in list)
-                if ((uint)i < 128) _explored[i] = true;
+            Engine.Play.ExploredPlaces.All = list;
     }
 
     /// <summary>The Dark World's map is the one shown.</summary>

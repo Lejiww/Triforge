@@ -46,6 +46,20 @@ never references the engine and talks to the game only through files and the gam
   lines; the user's folder shown as `~`); the launcher tells the player once - when the game ends, or at its next
   start if it was closed - with the text to copy. A game stopped by the system with no report (its exit code): a
   shorter one is made here. Tests: the game's `--TF_CRASH=start` or `--TF_CRASH=<frame>`.
+- **The bug log** (`src/Triforge/Host/BugLog`, off with the option **Bug log**): `bug-log.jsonl` in the profile, the whole
+  session (`BugLog`: its lines), only ever added to, on a thread of its own (`SessionFile`); a new file is begun at 32 MB.
+  `MemoryChanges` tells what each frame changed, by the names of `MemoryNames.g.cs` (made by
+  `tools/scripts/gen_memory_names.py`: run it again when `Variables*.cs` changes). A bug is marked while playing (`BugLog.MarkNow`)
+  and reported when the game closes (`ReportBug`): a text to read at once (`ReportText`) and the replay around that frame.
+- **Its replay**: `bug-log.tfreplay` beside it (`SessionReplay`), every frame's buttons and a state of the game every 30
+  seconds; a report holds 2 minutes before the moment and 30 seconds after it (`ReplayRecording.Cut`). The format is `ReplayFile`'s (Triforge.Engine),
+  the same as `Game.Replay`'s files: version 2, version 1 is still read. The states are packed, then encrypted (AES-GCM) with a key made from
+  `kLinkGraphics` of the game data file: they open with any official version of the game, and hold nothing readable without one.
+  `BugReport` opens a file (options, SYSTEM, Debug menu, or `--bug-log <file>`), `ReplayPlayer` plays it and `ReplayControls` is
+  its screen. Another build or other mods are only told of there; `Game.Replay.Play` still refuses them (races). Tests:
+  `--TF_BUGTELL` the first-time pop-up in a `TF_SHOT` run; `--TF_BUGLOG=<seconds before the end>[,play][,fast]` skips the question; `zelda_debug.log` says whether every second was the same.
+  `--TF_REPLAYLOG=<folder>` with it plays a file unattended and writes what the code did (`ReplayLog`), for
+  `tools/scripts/compare_replays.py`. How to fix a bug with a report: `docs/wiki/Bug-Reports-and-Replays.md`.
 - **The title screen filmed behind the page** gives way to the player: Play stops it (`GameInstall.StopFilming`), one game
   runs at a time in a folder.
 - The page is given whole to the web view (`LoadRawString`: index.html with app.css and app.js in it, all inside the
@@ -135,7 +149,9 @@ never references the engine and talks to the game only through files and the gam
 
 ## The news and the version announced
 One file, `news.json`: `{ "latest": { "version", "date", "url", "notes" }, "items": [ { "date", "kind", "title",
-"text", "link" } ] }`. Its home is the repository `Lejiww/Triforge-news` (branch main, read at
+"text", "link", "lead", "new", "better", "fixed", "thanks" } ] }`. `lead` is one sentence; `new`, `better` and `fixed` are
+lists of short sentences, `thanks` one sentence: Home shows them as lists, the newest open, the others folded (a click, A
+on a controller). `text` says the same in one paragraph, for the launchers up to 1.0.4, which know only it: always both. Its home is the repository `Lejiww/Triforge-news` (branch main, read at
 `raw.githubusercontent.com`; what goes there is kept in `local/catalog/Triforge-news`, with a README on publishing an
 item and announcing a version). `Model/News` reads, in this order, the copy inside the program
 (`src/Triforge.Launcher/news.json`), the copy kept from the last time (`LauncherData\news.json`) and the online one

@@ -274,6 +274,7 @@ function progressDialog(title) {
 let progressDlg = null;
 async function run(what, args, okText) {
   try {
+    await writeOptions();   // the options just changed first: the game started, a copy or a file made of the profile has them
     const data = await Bridge.call(what, args);
     if (okText) toast(typeof okText === 'function' ? okText(data) : okText);
     return data;
@@ -614,7 +615,7 @@ Bridge.on((evt, data) => { if (evt === 'rom.progress') onbProgress(data.f, data.
 Bridge.on((evt, data) => { if (evt === 'state' && data && data.profiles) { S.keepScroll = true; setState(data); } });   // (a title filmed behind the page)
 
 // ------------------------------------------------------------------ the state and the pages
-const S = { data: null, page: 'home', profile: null, ptab: 'overview', menuOpen: false, news: null, update: null,
+const S = { data: null, page: 'home', profile: null, ptab: 'overview', menuOpen: false, news: null, newsOpen: {}, update: null,
   catalog: null, catBusy: false, catSearch: '', catTag: '', modFrom: 'mods',
   ach: null, achFor: null, achSource: null, achShow: 'all',
   mods: null, modId: null, mod: null, modTab: 'overview', modFilter: 'all', modSearch: '', pmodSearch: '', dataMenu: false, moreOpen: false, onb: null,
@@ -754,14 +755,24 @@ function home() {
       <div class="nm">${esc(p.name)}</div><div class="sub">${p.frames > 0 ? time(p.frames) + ' · ' : ''}${plural(filesOf(p).length, 'file')} · ${plural(onMods(p).length, 'mod')}</div></div>`).join('');
   const shown = (S.news || []).slice(0, S.allNews ? undefined : 5);
   const item = n => `<div class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</div><div class="t">${esc(n.title)}</div><div class="d">${esc(n.text || '')}</div>`;
+  const folds = n => `<div class="itf${newsOpen(n) ? ' open' : ''}"><button class="it" data-act="newsFold" data-n="${esc(n.title)}" aria-expanded="${newsOpen(n)}"><span class="k">${esc(n.kind || 'News')} · ${esc(newsDate(n.date))}</span><span class="t">${esc(n.title)}</span><span class="d">${esc(n.lead || '')}</span>${I.down}</button>${newsOpen(n) ? newsMore(n) : ''}</div>`;
   const news = S.news === null ? '<div class="empty" role="status">Reading the news…</div>'
-    : S.news.length ? shown.map(n => n.link ? `<button class="it lnk" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="it" tabindex="-1">${item(n)}</div>`).join('')
+    : S.news.length ? shown.map(n => newsLists(n).length ? folds(n) : n.link ? `<button class="it lnk" data-act="url" data-u="${esc(n.link)}">${item(n)}</button>` : `<div class="it" tabindex="-1">${item(n)}</div>`).join('')
       + (shown.length < S.news.length ? '<button class="older" data-act="allNews">Older news</button>' : '')
     : `<div class="empty">No news for now.<br><button class="link under" data-act="url" data-u="${esc(S.data.launcher.links.github)}">See the project's page</button></div>`;
   return `<section class="screen home"><div class="hero">${clipCanvas(P, 'herobg')}<div class="heroshade"></div><div class="htxt"><div class="hello">${greeting()} ✦</div><h1 class="htitle">Ready for another adventure?</h1>${pick}
       ${playButton(P)}<div class="cont">${continueLine(P)}</div></div></div>
     <div class="grid"><div><h3 class="sec" aria-level="2">Your profiles</h3><div class="profiles">${cards}<button class="pnew" data-act="new" aria-label="New profile" title="New profile">+</button></div></div>
       <div><h3 class="sec" aria-level="2">News</h3>${updateLine()}<div class="panel news">${news}</div></div></div></section>`;
+}
+
+// A news: what it is, its title, one sentence ("lead"), then what is new, what is fixed and the thanks as short lists, folded but
+// for the newest. A news with no lists (or read by a launcher that does not know them) is its text.
+const newsLists = n => [['New', n.new], ['Better', n.better], ['Fixed', n.fixed]].filter(([, l]) => Array.isArray(l) && l.length);
+const newsOpen = n => S.newsOpen[n.title] ?? n === (S.news || [])[0];
+function newsMore(n) {
+  return `<div class="nl">${newsLists(n).map(([h, l]) => `<h4>${h}</h4><ul>${l.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`).join('')}${n.thanks ? `<p class="nth">${esc(n.thanks)}</p>` : ''}${
+    n.link ? `<button class="link under" data-act="url" data-u="${esc(n.link)}">Read more</button>` : ''}</div>`;
 }
 
 // the home page's greeting, by the hour
@@ -1161,33 +1172,50 @@ const isToggle = s => s.choices.length === 2 && s.choices[0] === 'Off' && s.choi
 async function loadOptions(id) {
   S.optFor = id; S.opt = null; S.optError = null; S.optBusy = true;
   if (optionsShown()) render();
-  try { S.opt = await Bridge.call('options.read', { profile: id }); }
+  try { S.opt = withWaiting(await Bridge.call('options.read', { profile: id }), id); }
   catch (e) { S.optError = e.message; }
   S.optBusy = false;
   if (S.optFor === id && optionsShown()) { render(); toTabs(); }
 }
 
 const optionsShown = () => S.page === 'profile' && S.ptab === 'options';
-let optQueue = [], optTimer = 0;
+// The changes are written one after the other, each with its profile: those made meanwhile wait, and stay shown as chosen.
+let optQueue = [], optTimer = 0, optWriting = null;
+function withWaiting(opt, id) {
+  for (const c of optQueue) if (c.id === id) {
+    const s = opt?.tabs.find(t => t.tab === c.tab)?.settings.find(x => x.key === c.key);
+    if (s) s.current = c.choice;
+  }
+  return opt;
+}
+function writeOptions() {
+  clearTimeout(optTimer);
+  if (!optWriting && optQueue.length) optWriting = writeWaiting().finally(() => { optWriting = null; });
+  return optWriting || Promise.resolve();
+}
+async function writeWaiting() {
+  while (optQueue.length) {
+    const id = optQueue[0].id, changes = optQueue.filter(c => c.id === id);
+    optQueue = optQueue.filter(c => c.id !== id);
+    try {
+      const fresh = await Bridge.call('options.write', { profile: id, changes: changes.map(c => `${c.tab}/${c.key}=${c.choice}`) });
+      if (S.optFor === id && fresh) { S.opt = withWaiting(fresh, id); S.optSaved = !optQueue.length; }
+    } catch (e) { toast(e.message, true); loadOptions(id); continue; }
+    if (optionsShown()) { S.keepScroll = true; render(); }
+    if (S.optSaved) setTimeout(() => { S.optSaved = false; document.getElementById('optsaved')?.classList.remove('on'); }, 1400);
+  }
+}
 function choose(tab, key, choice) {
   const t = S.opt.tabs.find(x => x.tab === tab), s = t.settings.find(x => x.key === key);
   if (!s || s.current === choice) return;
   s.current = choice;
   S.optSel = key;
-  optQueue = optQueue.filter(c => !c.startsWith(`${tab}/${key}=`));
-  optQueue.push(`${tab}/${key}=${choice}`);
+  const id = S.optFor;
+  optQueue = optQueue.filter(c => c.id !== id || c.tab !== tab || c.key !== key);
+  optQueue.push({ id, tab, key, choice });
   S.keepScroll = true; render();
   clearTimeout(optTimer);
-  optTimer = setTimeout(async () => {
-    const changes = optQueue; optQueue = [];
-    const id = S.optFor;
-    try {
-      const fresh = await Bridge.call('options.write', { profile: id, changes });
-      if (S.optFor === id && fresh) { S.opt = fresh; S.optSaved = true; }
-    } catch (e) { toast(e.message, true); loadOptions(id); return; }
-    if (optionsShown()) { S.keepScroll = true; render(); }
-    setTimeout(() => { S.optSaved = false; document.getElementById('optsaved')?.classList.remove('on'); }, 1400);
-  }, 350);
+  optTimer = setTimeout(writeOptions, 150);
 }
 
 function optionsOf(p) {
@@ -1301,6 +1329,12 @@ const ACTS = {
   modFilter(el) { S.modFilter = el.dataset.f; render(); },
   url(el) { run('open.url', { url: el.dataset.u }); },
   updateNow() { updateNow(); },
+  newsFold(el) {
+    const n = S.news.find(x => x.title === el.dataset.n);
+    S.newsOpen[n.title] = !newsOpen(n);
+    S.keepScroll = true; render();
+    refocus(`[data-act="newsFold"][data-n="${CSS.escape(n.title)}"]`);
+  },
   // every news: the first of the older ones takes the focus, the button being gone
   allNews() {
     const n = document.querySelectorAll('.news .it, .m-news').length;
@@ -1753,7 +1787,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('dragstart', e => { if (!e.target.closest('textarea,input')) e.preventDefault(); });
 Bridge.on((evt, data) => { if (evt === 'state') setState(data); });
 // the game stopped on an error (now, or while the launcher was closed): its report, to be sent
-Bridge.on(evt => { if (evt === 'game.over') tellCrash(); });
+Bridge.on(evt => { if (evt === 'game.over') { optionsAgain(); tellCrash(); } });
+// (the options may have been changed in the game: read again, else the page showed the old ones)
+function optionsAgain() {
+  if (S.optFor && optionsShown()) loadOptions(S.optFor); else S.optFor = null;
+}
 async function tellCrash() {
   let c = null;
   try { c = await Bridge.call('crash.next'); } catch (e) { }

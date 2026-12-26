@@ -20,7 +20,9 @@ namespace Triforge.Host.DevTools;
 /// its left or right button, turns its wheel by so many steps (+ up);
 /// TF_OPEN=pause / quit / options / hud (its pieces moved) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
-/// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>).
+/// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>);
+/// TF_SMOOTHSHOT="FROM-TO,HZ" (with TF_SHOT): every picture drawn during those game frames, as on a screen of HZ refreshes a second
+/// (the ones between two frames too, after every shader pass), as DIR/smooth_NNNN.png, their frame, part and Link's place in DIR/smooth.csv.
 /// </summary>
 public sealed class TestRun
 {
@@ -213,6 +215,37 @@ public sealed class TestRun
             if (frame >= h.From && frame <= h.To)
                 buttons |= h.Buttons;
         return buttons | (_reach?.Buttons(frame) ?? 0);
+    }
+
+    private uint _smoothFrom = 1, _smoothTo;
+    private double _smoothStep;
+    private int _smoothCount;
+
+    /// <summary>TF_SMOOTHSHOT: the game frames each picture lasts while its frames are drawn, 0 at any other moment.</summary>
+    public double SmoothStep(uint frame)
+    {
+        if (_smoothStep == 0)
+        {
+            _smoothStep = -1;
+            if (Triforge.LaunchArgs.Get("TF_SMOOTHSHOT") is { Length: > 0 } s)
+            {
+                var r = s.Split(',');
+                var ft = r[0].Split('-');
+                (_smoothFrom, _smoothTo) = (uint.Parse(ft[0]), uint.Parse(ft[1]));
+                _smoothStep = FrameClock.GameHz / double.Parse(r[1], System.Globalization.CultureInfo.InvariantCulture);
+            }
+        }
+        return _smoothStep > 0 && frame >= _smoothFrom && frame <= _smoothTo ? _smoothStep : 0;
+    }
+
+    /// <summary>TF_SMOOTHSHOT: the picture just drawn kept, at <paramref name="part"/> of the way to its frame.</summary>
+    public void SaveSmooth(GraphicsDevice gd, uint frame, double part)
+    {
+        if (_shotDir == null || SmoothStep(frame) == 0)
+            return;
+        SavePicture(gd, Path.Combine(_shotDir, $"smooth_{_smoothCount:d4}.png"));
+        File.AppendAllText(Path.Combine(_shotDir, "smooth.csv"), FormattableString.Invariant($"{_smoothCount},{frame},{part:F3},{Ram.link_x_coord},{Ram.link_y_coord},{Ram.main_module_index}.{Ram.submodule_index}\n"));
+        _smoothCount++;
     }
 
     /// <summary>After the picture is drawn: saves it when its frame has come. True once the last one is saved.</summary>

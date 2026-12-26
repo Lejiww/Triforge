@@ -564,20 +564,22 @@ public static class ExtSpriteSlots
     public static readonly System.Collections.Generic.List<short> OamTrueX = new();
     /// <summary>Each <see cref="Oam"/> entry's sprite slot, -1 when another object's, -2 - n when object n of <see cref="OamOwners"/> (motion smoothing).</summary>
     public static readonly System.Collections.Generic.List<int> OamSlot = new();
-    /// <summary>The game's entry each <see cref="Oam"/> entry is drawn before (<see cref="OamOverflow"/>), in this order; the extra slots' after them all.</summary>
+    /// <summary>The game's entry each <see cref="Oam"/> entry is drawn before (<see cref="OamOverflow"/>), in this order; the extra slots' at the end of the region their object draws in, as the game's own.</summary>
     public static readonly System.Collections.Generic.List<byte> OamOrder = new();
     /// <summary>Each <see cref="Oam"/> entry's own colors (a sprite carrying its palette, as Ppu.oamColors), else null.</summary>
     public static readonly System.Collections.Generic.List<ushort[]> OamColors = new();
-    private const byte AfterAll = 129;
     private static readonly byte[] s_oamSave = new byte[0x80], s_oamExtSave = new byte[0x20];
     // the whole x the game's own entries had noted, put back with them (the slot's entries are written over them)
     private static readonly short[] s_trueXSave = new short[0x20];
     private static readonly int[] s_trueXStampSave = new int[0x20];
     private static int s_oamBytes;
+    private static readonly byte[] s_orders = new byte[0x20];   // each entry's OamOrder
 
-    /// <summary>Sprite_TimersAndOam for an extra slot: its entries go to the start of the buffer, kept aside.</summary>
-    public static void ExtOamBegin(int bytes)
+    /// <summary>Sprite_TimersAndOam for an extra slot: its entries go to the start of the buffer, kept aside, to be drawn
+    /// before the game's entry <paramref name="order"/> (its region's end: in front of Link or behind him as in the game).</summary>
+    public static void ExtOamBegin(int bytes, byte order)
     {
+        System.Array.Fill(s_orders, order);
         s_oamBytes = System.Math.Min(bytes, 0x80);
         System.Array.Copy(Ram.g_ram, 0x800, s_oamSave, 0, s_oamBytes);
         System.Array.Copy(Ram.g_ram, 0xa20, s_oamExtSave, 0, s_oamBytes >> 2);
@@ -604,7 +606,7 @@ public static class ExtSpriteSlots
                 byte high = (byte)(Ram.g_ram[0xa20 + (i >> 2)] & 3);
                 int e = i >> 2, x9 = Ram.g_ram[0x800 + i] | (high & 1) << 8;
                 AddOam(System.BitConverter.ToUInt32(Ram.g_ram, 0x800 + i), high,
-                    ppu != null && ppu.oamTrueXStamp[e] == ppu.oamStamp && (ppu.oamTrueX[e] & 0x1ff) == x9 ? ppu.oamTrueX[e] : short.MinValue, slot, null, AfterAll);
+                    ppu != null && ppu.oamTrueXStamp[e] == ppu.oamStamp && (ppu.oamTrueX[e] & 0x1ff) == x9 ? ppu.oamTrueX[e] : short.MinValue, slot, null, s_orders[e]);
             }
         System.Array.Copy(s_oamSave, 0, Ram.g_ram, 0x800, s_oamBytes);
         System.Array.Copy(s_oamExtSave, 0, Ram.g_ram, 0xa20, s_oamBytes >> 2);
@@ -651,7 +653,7 @@ public static class ExtSpriteSlots
 
     public static void ScratchBegin()
     {
-        ExtOamBegin(0x80);
+        ExtOamBegin(0x80, 128);
         OamScratch = true;
         s_scratchPos = 0;
     }
@@ -662,13 +664,16 @@ public static class ExtSpriteSlots
         ExtOamEnd();
     }
 
-    /// <summary>The next <paramref name="bytes"/> of the scratch part (its start again when full), from 0x800.</summary>
-    public static int ScratchTake(int bytes)
+    /// <summary>The next <paramref name="bytes"/> of the scratch part (its start again when full), from 0x800,
+    /// drawn before the game's entry <paramref name="order"/>.</summary>
+    public static int ScratchTake(int bytes, byte order)
     {
         if (s_scratchPos + bytes > 0x80)
             s_scratchPos = 0;
         int p = s_scratchPos;
         s_scratchPos += bytes;
+        for (int e = p >> 2; e < p + bytes + 3 >> 2 && e < s_orders.Length; e++)
+            s_orders[e] = order;
         return p;
     }
 

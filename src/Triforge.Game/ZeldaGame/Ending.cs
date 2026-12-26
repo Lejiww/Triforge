@@ -1155,6 +1155,10 @@ public static partial class Ending
             case 3:
                 Set_birdtravel_var1(0, 8);
                 Set_birdtravel_var1(1, 0);
+                // port: the flute's map left with X (kFeatures0_CancelBirdTravel) leaves that press there: this flight, never
+                // cancelled, left Link and the camera at the room's place
+                if (GameHost.PortAdditions)
+                    some_menu_ctr = 0;
                 Messaging.FluteMenu_LoadSelectedScreen();
                 Dungeon.LoadOWMusicIfNeeded();
                 music_control = 9;

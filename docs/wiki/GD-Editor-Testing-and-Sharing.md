@@ -10,7 +10,7 @@ changes, saved or not. It is a fresh game, played the normal way: a loading scre
 ### Link's start tile
 
 Link begins on his *start tile*, marked by a gold **S** on the map. To set it, choose the event layer (F7), right
-click a tile of one of your own maps and choose **Set Link's start here**.
+click a tile of one of your own maps, or of a room you made, and choose **Set Link's start here**.
 
 A project of the real game with no start tile of its own begins where the game begins: Link wakes up in his bed.
 What Link has at the start is set in the database's **Game start** page: see

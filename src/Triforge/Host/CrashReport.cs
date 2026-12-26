@@ -24,6 +24,8 @@ internal static class CrashReport
     private static string s_graphics = "not known yet (no window)";
     private static bool s_watching;
 
+    internal static string Graphics => s_graphics;
+
     /// <summary>The device's name, where the system gives one (a phone's).</summary>
     public static string Device { get; set; }
 
@@ -59,13 +61,14 @@ internal static class CrashReport
 
     private static readonly uint? s_at = uint.TryParse(LaunchArgs.Get("TF_CRASH"), out uint n) ? n : null;
 
-    private static string Version => typeof(CrashReport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";
+    internal static string Version => typeof(CrashReport).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "?";
 
-    private static string System => $"{RuntimeInformation.OSDescription.Trim()}, {RuntimeInformation.ProcessArchitecture}{(Device == null ? "" : ", " + Device)}";
+    internal static string System => $"{RuntimeInformation.OSDescription.Trim()}, {RuntimeInformation.ProcessArchitecture}{(Device == null ? "" : ", " + Device)}";
 
     /// <summary>That error's report.</summary>
     public static void Write(Exception ex)
     {
+        BugLog.WriteNow("the game stopped on an error", ex);
         try
         {
             var t = new StringBuilder();
@@ -82,7 +85,7 @@ internal static class CrashReport
                 t.AppendLine(line);
             GameLog.Log("[CRASH] " + ex);
             Directory.CreateDirectory(GameFolders.Profile);
-            File.WriteAllText(Path.Combine(GameFolders.Profile, FileName), WithoutHome(t.ToString()));
+            File.WriteAllText(Path.Combine(GameFolders.Profile, FileName), HomeFolder.Hidden(t.ToString()));
         }
         catch (Exception) { }   // (the game ends anyway)
     }
@@ -97,9 +100,4 @@ internal static class CrashReport
         catch (Exception) { return "not known"; }
     }
 
-    private static string WithoutHome(string text)
-    {
-        string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile).TrimEnd('/', '\\');
-        return home.Length < 4 ? text : text.Replace(home, "~", StringComparison.OrdinalIgnoreCase).Replace(home.Replace('\\', '/'), "~", StringComparison.OrdinalIgnoreCase);
-    }
 }

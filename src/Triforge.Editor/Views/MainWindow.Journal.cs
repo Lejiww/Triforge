@@ -268,7 +268,7 @@ public sealed partial class MainWindow
     private IEnumerable<string> EventParts(MapNode n) => n.Kind == MapKind.Field
         ? new[] { "world", "book", "texts" }
         : n.Kind == MapKind.Room
-        ? new[] { $"rm:{n.Id}", $"ro:{n.Id}", "tables", "book", "props", "texts" }
+        ? new[] { $"rm:{n.Id}", $"ro:{n.Id}", "tables", "book", "props", "texts" }.Concat(n.Place != 0 ? new[] { "world" } : Array.Empty<string>())   // (world: Link's start)
         : new[] { $"ow:{n.Id}", "doors", "tables", "book", "props", "texts", "db" };   // (db: the gravestones, the flute's marks)
 
     private object Capture(string part)

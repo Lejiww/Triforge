@@ -15,8 +15,10 @@ Profiles\<profile>\saves\
 | `sram.dat` | The three game files, as the cartridge's save memory holds them |
 | `file1.json`, `file2.json`, `file3.json` | Each game file's options (the GAME FILE tab of [Game Options](Game-Options)) |
 | `file1.achievements.json` … `file3.achievements.json` | Each game file's achievements, its time played and the place Link was last |
+| `file1.places.json` … `file3.places.json` | The places Link has been to in each game file, for the world map's **Map fog** |
 | `achievements.json` | The list of every achievement the profile's game knows (see [Achievements](Achievements)) |
 | `save0.sav` … `save9.sav` | The save states |
+| `save10.sav` | Your own save state, kept with **Save state** (see [Controls](Controls#in-the-options)) |
 | Other files | What the profile's mods keep |
 
 The profile's general settings are beside that folder, in `Profiles\<profile>\settings.json`, and the launcher's copies in `Profiles\<profile>\backups\`. See [Profiles](Profiles).

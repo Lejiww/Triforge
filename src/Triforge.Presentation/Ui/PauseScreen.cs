@@ -9,14 +9,17 @@ namespace Triforge.Presentation.Ui;
 
 /// <summary>
 /// The pause menu (Escape): the logo, "Paused", the game file played and its time, then Continue, Options,
-/// Achievements, Save (while a game file can be saved), and apart Return to title screen and Quit to desktop; under
+/// Achievements, Save (while a game file can be saved), apart Return to title screen and Quit to desktop, and marking the moment for a bug report; under
 /// them a line that says when the game was just saved, or that progress is not saved yet. Leaving always asks first:
 /// with progress not saved, save and go on (chosen first: nothing is lost, and it is the quick way to save and quit), go
 /// on without saving, or back; else yes or back, the cursor on Back. The game waits under it, dimmed.
 /// </summary>
 internal sealed class PauseScreen : UiScreen
 {
-    private const int Save = 3, ToTitle = 4, Quit = 5;
+    private const int Save = 3, ToTitle = 4, Quit = 5, Report = 6;
+
+    /// <summary>Marks this moment for a bug report (the program sets it).</summary>
+    public static Action MarkBug;
     private readonly Func<bool> _canSave, _hasUnsaved;
     private readonly Action _save, _reset, _quit;
     private int _cursor;
@@ -26,7 +29,7 @@ internal sealed class PauseScreen : UiScreen
     private readonly List<Rectangle> _rects = new();
     private bool _pairs;   // the lines two by two: a low screen (a phone)
 
-    private static string[] MenuItems => new[] { EngineTexts.PauseContinue.Text, EngineTexts.PauseOptions.Text, EngineTexts.PauseAchievements.Text, EngineTexts.PauseSave.Text, EngineTexts.PauseReset.Text, EngineTexts.PauseQuit.Text };
+    private static string[] MenuItems => new[] { EngineTexts.PauseContinue.Text, EngineTexts.PauseOptions.Text, EngineTexts.PauseAchievements.Text, EngineTexts.PauseSave.Text, EngineTexts.PauseReset.Text, EngineTexts.PauseQuit.Text, EngineTexts.PauseReport.Text };
 
     /// <param name="ask">"Reset" or "Quit": open on that question (Ctrl+R, closing the window)</param>
     public PauseScreen(Func<bool> canSave, Func<bool> hasUnsaved, Action save, Action reset, Action quit, string ask = null)
@@ -73,12 +76,13 @@ internal sealed class PauseScreen : UiScreen
         }
         if (!Enabled(_cursor))
             _cursor = 0;
-        int n = items.Length, down = _pairs ? 2 : 1;
+        // (two by two, the last line is alone: it counts for two)
+        int n = _pairs ? items.Length + 1 : items.Length, down = _pairs ? 2 : 1;
         if (input.Up)
-            do _cursor = (_cursor + n - down) % n; while (!Enabled(_cursor));
+            do _cursor = Math.Min((_cursor + n - down) % n, items.Length - 1); while (!Enabled(_cursor));
         if (input.Down)
-            do _cursor = (_cursor + down) % n; while (!Enabled(_cursor));
-        if (_pairs && (input.Left || input.Right) && Enabled(_cursor ^ 1))
+            do _cursor = Math.Min((_cursor + down) % n, items.Length - 1); while (!Enabled(_cursor));
+        if (_pairs && (input.Left || input.Right) && _cursor != Report && Enabled(_cursor ^ 1))
             _cursor ^= 1;
         for (int i = 0; i < _rects.Count && i < items.Length; i++)
             if (_rects[i].Contains(input.Mouse) && Enabled(i))
@@ -113,6 +117,7 @@ internal sealed class PauseScreen : UiScreen
             case 1: UiScreens.Open(new OptionsScreen()); break;
             case 2: UiScreens.Open(new AchievementsScreen()); break;
             case Save: _save(); _savedAt = Age; break;
+            case Report: MarkBug?.Invoke(); break;
             case ToTitle:
             case Quit:
                 Ask(_cursor == ToTitle ? "Reset" : "Quit");
@@ -138,7 +143,7 @@ internal sealed class PauseScreen : UiScreen
         float pad = 30 * S;
         float rowH = Math.Max(46 * S, p.LineHeight(UiTextSize.Normal) + 20 * S), rowGap = 6 * S;
         float logoH = 40 * S, titleH = p.LineHeight(UiTextSize.Title), lineH = p.LineHeight(UiTextSize.Normal);
-        float groupGap = _confirm == null ? 24 * S : 0;   // the two ways out, apart
+        float groupGap = _confirm == null ? 24 * S : 0;   // the two ways out, apart, and the report
         float statusH = _confirm == null ? lineH + 14 * S : 0;
 
         string title = _confirm == null ? EngineTexts.PauseTitle.Text : _confirm == "Reset" ? EngineTexts.PauseAskReset.Text : EngineTexts.PauseAskQuit.Text;
@@ -156,12 +161,12 @@ internal sealed class PauseScreen : UiScreen
 
         float RowsH(int rows) => rows * rowH + (rows - 1) * rowGap;
         float h = pad + logoH + 14 * S + titleH + 4 * S + subH + 18 * S + 2 * S + 18 * S
-                + RowsH(items.Length) + groupGap + statusH + (p.Touching ? 0 : 16 * S + lineH) + pad;
+                + RowsH(items.Length) + 2 * groupGap + statusH + (p.Touching ? 0 : 16 * S + lineH) + pad;
         // a low screen (a phone's): the lines two by two
         _pairs = _confirm == null && h - logoH - 14 * S > p.Height - 16 * S;
         if (_pairs)
         {
-            h += RowsH(items.Length / 2) - RowsH(items.Length);
+            h += RowsH((items.Length + 1) / 2) - RowsH(items.Length);
             w = Math.Min(p.Width - 32 * S, Math.Max(w, 2 * (items.Max(it => p.Measure(it, UiTextSize.Normal).X) + 50 * S) + 14 * S + 2 * pad));
         }
         if (h > p.Height - 16 * S)
@@ -199,11 +204,11 @@ internal sealed class PauseScreen : UiScreen
         _rects.Clear();
         for (int i = 0; i < items.Length; i++)
         {
-            float colW = _pairs ? (box.Width - 2 * pad - 14 * S) / 2 : box.Width - 2 * pad;
+            float colW = _pairs && (_confirm != null || i != Report) ? (box.Width - 2 * pad - 14 * S) / 2 : box.Width - 2 * pad;
             bool second = _pairs && i % 2 == 1;
-            if (_confirm == null && i == ToTitle)
+            if (_confirm == null && i is ToTitle or Report)
             {
-                // the ways out, apart from the rest
+                // the ways out, then the report, apart from the rest
                 float ly = y - rowGap / 2 + groupGap / 2 - S;
                 p.Fill(new Rectangle(box.X + (int)(pad + 40 * S), (int)ly, box.Width - (int)(2 * pad + 80 * S), Math.Max(1, (int)(2 * S))), UiTheme.SectionLine);
                 y += groupGap;
@@ -216,7 +221,7 @@ internal sealed class PauseScreen : UiScreen
             float ty = r.Y + (r.Height - lineH) / 2;
             p.Text(p.Ellipsis(items[i], r.Width - 44 * S, UiTextSize.Normal), r.X + 22 * S, ty,
                 !on ? UiTheme.Faint : sel ? UiTheme.ChosenText : UiTheme.Text, UiTextSize.Normal);
-            if (!_pairs || second)
+            if (!_pairs || second || i == Report)
                 y += rowH + rowGap;
         }
         y -= rowGap;

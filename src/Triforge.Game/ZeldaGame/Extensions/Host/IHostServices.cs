@@ -31,6 +31,10 @@ public interface IHostServices
     /// <summary>Motion smoothing: the offset every picture adds to the wide-camera shift ((0, 0) without).</summary>
     (int X, int Y) ViewShiftOffset();
 
+    /// <summary>The same for BG1 where it follows <paramref name="quarters"/> quarters of the camera's moves, in quarters of
+    /// a pixel; the parts of a pixel of its scroll become the picture's.</summary>
+    (int X, int Y) Bg1ShiftOffset(int quarters, ref int partX, ref int partY);
+
     /// <summary>A piece of the HUD may show elsewhere than the game puts it (<see cref="HudShift"/>); false: none does.</summary>
     bool HudMoved { get; }
 
@@ -56,6 +60,7 @@ public sealed class HeadlessServices : IHostServices
     public void ImposeViewShape((int Sides, bool Taller, bool WideCamera)? shape) { }
     public void NoteViewShift(int x, int y) { }
     public (int X, int Y) ViewShiftOffset() => (0, 0);
+    public (int X, int Y) Bg1ShiftOffset(int quarters, ref int partX, ref int partY) => (0, 0);
     public bool HudMoved => false;
     public (int X, int Y) HudShift(HudPiece piece) => (0, 0);
     public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => (0, 0);

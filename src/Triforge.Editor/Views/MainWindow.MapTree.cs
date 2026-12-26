@@ -31,7 +31,7 @@ public sealed partial class MainWindow
     /// <summary>The game areas a new map's tiles are most often taken from (cards with pictures; any other in the list).</summary>
     private static readonly int[] kLookCards = { 0x2c, 0x18, 0x03, 0x00, 0x30, 0x35, 0x5e, 0x58, 0x43 };
 
-    private static string OpenKeyOf(MapNode n) => n.OwnFolder ? "own:" + n.Id : "game:" + n.Path;
+    private static string OpenKeyOf(MapNode n) => n.OwnFolder ? "own:" + n.Id : n.Place != 0 ? $"place:{n.Place}:{(IsPlaceRow(n) ? "" : n.Name)}" : "game:" + n.Path;
 
     private Control MapsPanel()
     {
@@ -56,7 +56,8 @@ public sealed partial class MainWindow
     }
 
     /// <summary>The project's folder new things go into: the open map's (one of the project's), else the top.</summary>
-    private int FolderOfChoice() => _open?.Kind == MapKind.Field ? _project.Map(_open.Id)?.Folder ?? 0 : 0;
+    private int FolderOfChoice() => _open?.Kind == MapKind.Field ? _project.Map(_open.Id)?.Folder ?? 0
+        : _open is { Place: not 0 } && _places.Place(_open.Place) is { } p ? FolderOf(p) : 0;
 
     /// <summary>The tree's rows drawn again (the folders open, the map open lit, the changed ones dotted).</summary>
     private void RefreshTree()
@@ -88,7 +89,7 @@ public sealed partial class MainWindow
             Child = line, Padding = new Thickness(6 + depth * 14, 4, 6, 4), CornerRadius = new CornerRadius(7), Cursor = new Cursor(StandardCursorType.Hand),
             Background = lit ? Ui.Gold : Brushes.Transparent, Margin = new Thickness(0, 1),
         };
-        ToolTip.SetTip(row, n.Kind == MapKind.Field ? $"{n.Name} (right click: properties, copy, delete; drag it into a folder)" : folder ? n.Name : n.Path);
+        ToolTip.SetTip(row, IsPlaceRow(n) ? $"{n.Name} (right click: rename, delete; drag it into a folder)" : n.Kind == MapKind.Field ? $"{n.Name} (right click: properties, copy, delete; drag it into a folder)" : folder ? n.Name : n.Path);
         row.PointerEntered += (_, _) => { if (!lit && _dropOn != n) row.Background = Ui.Island; };
         row.PointerExited += (_, _) => { if (!lit && _dropOn != n) row.Background = Brushes.Transparent; };
         row.PointerPressed += (_, e) =>
@@ -98,7 +99,7 @@ public sealed partial class MainWindow
             if (!pt.Properties.IsLeftButtonPressed) return;
             if (e.ClickCount == 2 && n.Kind == MapKind.Field) { _ = FieldProperties(n.Id); e.Handled = true; return; }
             TreeClick(n);
-            if (n.OwnFolder && n.Id != 0 || n.Kind == MapKind.Field) { _treeDragNode = n; _treeDragFrom = e.GetPosition(_treeRows); _treeDragging = false; }
+            if (n.OwnFolder && n.Id != 0 || n.Kind == MapKind.Field || IsPlaceRow(n)) { _treeDragNode = n; _treeDragFrom = e.GetPosition(_treeRows); _treeDragging = false; }
             e.Handled = true;
         };
         _treeRows.Children.Add(row);
@@ -174,6 +175,13 @@ public sealed partial class MainWindow
             Item(n.Id == 0 ? "Rename the project…" : "Rename…", () => _ = RenameNode(n));
             if (n.Id != 0) Item("Delete", () => _ = DeleteNode(n));
         }
+        else if (IsPlaceRow(n))
+        {
+            Item("New map…", () => _ = NewMapWindow(FolderOf(_places.Place(n.Place))));
+            l.Add(new Separator());
+            Item("Rename…", () => _ = RenameNode(n));
+            Item("Delete", () => _ = DeleteNode(n));
+        }
         else if (n.Kind == MapKind.Folder)
         {
             Item(_treeOpen.Contains(OpenKeyOf(n)) ? "Close" : "Open", () => TreeClick(n));
@@ -229,8 +237,11 @@ public sealed partial class MainWindow
     private MapNode RowAt(double y) => _rowsShown.FirstOrDefault(r => r.Row.Bounds.Top <= y && y < r.Row.Bounds.Bottom).Node;
 
     // the project's folder a row stands for (a map: its own folder); null: none of the project's
-    private MapNode DropFolder(MapNode over) =>
-        over == null ? null : over.OwnFolder ? over : over.Kind == MapKind.Field && over.Parent?.OwnFolder == true ? over.Parent : null;
+    private MapNode DropFolder(MapNode over)
+    {
+        while (over is { OwnFolder: false }) over = over.Parent;   // (a map, a place, a floor, a room: the folder it is in)
+        return over;
+    }
 
     private void PaintRow(MapNode n, bool on)
     {
@@ -248,6 +259,13 @@ public sealed partial class MainWindow
             if (_project.Map(n.Id) is not { } m || m.Folder == folder) { RefreshTree(); return; }
             var step = Begin($"Move {m.Name}", new[] { "world" }, MapNode.None, session: false);
             m.Folder = folder;
+            End(step);
+        }
+        else if (IsPlaceRow(n))
+        {
+            if (_places.Place(n.Place) is not { } p || FolderOf(p) == folder) { RefreshTree(); return; }
+            var step = Begin($"Move {p.Name}", new[] { "rooms" }, MapNode.None, session: false);
+            p.Folder = folder;
             End(step);
         }
         else if (n.OwnFolder && _project.Folder(n.Id) is { } f)
@@ -286,9 +304,10 @@ public sealed partial class MainWindow
     internal async Task RenameNode(MapNode n)
     {
         string now = n.OwnFolder && n.Id == 0 ? _project.Name ?? n.Name : n.Name;
-        string name = TestRenameAnswer ?? await Dialogs.AskText(this, n.Kind == MapKind.Field ? "Rename the map" : n.Id == 0 ? "Rename the project" : "Rename the folder", "Its name:", now, "Rename");
+        string name = TestRenameAnswer ?? await Dialogs.AskText(this, n.Kind == MapKind.Field ? "Rename the map" : IsPlaceRow(n) ? "Rename the place" : n.Id == 0 ? "Rename the project" : "Rename the folder", "Its name:", now, "Rename");
         if (string.IsNullOrWhiteSpace(name) || name.Trim() == now) return;
         name = name.Trim();
+        if (IsPlaceRow(n)) { RenamePlace(n.Place, name); return; }
         var step = Begin($"Rename {now}", new[] { "world" }, MapNode.None, session: false);
         if (n.Kind == MapKind.Field && _project.Map(n.Id) is { } m) m.Name = name;
         else if (n.OwnFolder && n.Id == 0) _project.Name = name;
@@ -334,21 +353,30 @@ public sealed partial class MainWindow
     /// <summary>A map of the project's deleted (its events too), or a folder and all in it; asked first.</summary>
     internal async Task DeleteNode(MapNode n)
     {
+        if (IsPlaceRow(n))
+        {
+            int rooms = _places.Rooms.Count(r => r.Place == n.Place);
+            if (!SelfTesting && await Dialogs.Ask(this, "Delete", $"Delete \"{n.Name}\" and its {rooms} room(s)? (Ctrl+Z brings it back.)", "Delete", "Cancel") != 0) return;
+            DeletePlace(n.Place);
+            return;
+        }
         var maps = n.Kind == MapKind.Field ? new List<int> { n.Id } : All(n).Where(c => c.Kind == MapKind.Field).Select(c => c.Id).ToList();
         var folders = n.Kind == MapKind.Field ? new List<int>() : All(n).Where(c => c.OwnFolder).Select(c => c.Id).Append(n.Id).ToList();
         var keys = maps.Select(EventBook.FieldKey).ToHashSet();
         int events = _book.Events.Count(e => keys.Contains(e.Map));
-        string what = n.Kind == MapKind.Field ? $"\"{n.Name}\"" : $"the folder \"{n.Name}\" and its {maps.Count} map(s)";
+        var places = n.Kind == MapKind.Field ? new() : All(n).Where(IsPlaceRow).Select(c => _places.Place(c.Place)).Where(p => p != null).ToList();
+        string what = n.Kind == MapKind.Field ? $"\"{n.Name}\"" : $"the folder \"{n.Name}\", its {maps.Count} map(s){(places.Count > 0 ? $" and its {places.Count} dungeon(s), house(s) or cave(s)" : "")}";
         if (!SelfTesting && await Dialogs.Ask(this, "Delete", $"Delete {what}{(events > 0 ? $" and the {events} event(s) on it" : "")}? (Ctrl+Z brings it back.)", "Delete", "Cancel") != 0) return;
-        var step = Begin($"Delete {n.Name}", new[] { "world", "book" }, MapNode.None, session: false);
+        var step = Begin($"Delete {n.Name}", places.Count > 0 ? new[] { "world", "book", "rooms" } : new[] { "world", "book" }, MapNode.None, session: false);
+        foreach (var p in places) DropPlace(p);
         _project.Maps.RemoveAll(m => maps.Contains(m.Id));
         _project.Folders.RemoveAll(f => folders.Contains(f.Id));
         _book.Events.RemoveAll(e => keys.Contains(e.Map));
-        if (_project.Start is { } s && maps.Contains(s.Map)) _project.Start = null;
+        if (_project.Start is { Room: null } s && maps.Contains(s.Map)) _project.Start = null;
         foreach (int id in maps) { _work.Remove(FieldKey(id)); _upper.Remove(FieldKey(id)); _drawn.Remove((MapKind.Field, id)); _thumbs.Remove((MapKind.Field, id)); }
         End(step);
-        bool wasOpen = _open?.Kind == MapKind.Field && maps.Contains(_open.Id);
-        FieldsInTree();
+        bool wasOpen = _open?.Kind == MapKind.Field && maps.Contains(_open.Id) || _open is { Place: not 0 } && _places.Place(_open.Place) == null;
+        if (places.Count > 0) { ClosePlan(); PlacesInTree(); } else FieldsInTree();
         if (wasOpen && (FirstField() ?? Find(Maps, MapKind.Area, 0x2c)) is { } other) Select(other);
         _state.Text = $"{what} deleted (Ctrl+Z brings it back).";
     }
@@ -486,7 +514,7 @@ public sealed partial class MainWindow
         w.Opened += (_, _) => { name.Focus(); name.SelectAll(); };
         void Done()
         {
-            if (place is { } pk) { _ = NewPlaceWindow(pk); return; }
+            if (place is { } pk) { _ = NewPlaceWindow(pk, folderList[Math.Max(0, folderBox.SelectedIndex)].Id); return; }
             if (!made) return;
             int fw = (int)(width.Value ?? 30), fh = (int)(height.Value ?? 30), mus = music[Math.Max(0, musicBox.SelectedIndex)].Item1;
             int into = folderList[Math.Max(0, folderBox.SelectedIndex)].Id;
@@ -543,7 +571,7 @@ public sealed partial class MainWindow
             m.Width = width; m.Height = height;
             m.SetTiles(flat);
             _work.Remove(FieldKey(id)); _upper.Remove(FieldKey(id));
-            if (_project.Start is { } s && s.Map == id) { s.X = Math.Min(s.X, width - 1); s.Y = Math.Min(s.Y, height - 1); }
+            if (_project.Start is { Room: null } s && s.Map == id) { s.X = Math.Min(s.X, width - 1); s.Y = Math.Min(s.Y, height - 1); }
         }
         m.Name = name; m.Folder = folder; m.Look = look; m.Music = music; m.Weather = weather; m.Tileset = tileset;
         End(step);
@@ -567,7 +595,7 @@ public sealed partial class MainWindow
             ("Music", Wrap(Music())),
             ("Weather", Wrap(new[] { "None", "Rain", "Snow" }[Math.Clamp(m.Weather, 0, 2)])),
             ("Own tileset", Wrap(_project.Tilesets?.FirstOrDefault(t => t.Id == m.Tileset)?.Name ?? "None")),
-            ("Link starts", Wrap(_project.Start is { } s && s.Map == m.Id ? $"here, tile {s.X}, {s.Y}" : "on another map (right click a tile: Link starts here)"))));
+            ("Link starts", Wrap(_project.Start is { Room: null } s && s.Map == m.Id ? $"here, tile {s.X}, {s.Y}" : "on another map (right click a tile: Link starts here)"))));
     }
 
     // ---- the self test's hands
@@ -576,6 +604,7 @@ public sealed partial class MainWindow
     internal MapNode TreeNode(string name) => _rowsShown.FirstOrDefault(r => r.Node.Name == name).Node;
     internal void TestTreeClick(string name) => TreeClick(TreeNode(name));
     internal void TestTreeMenu(string name) => TreeMenu(TreeNode(name), _treeRows);
-    internal string TestStartText => _project.Start is { } s ? $"{s.Map}:{s.X},{s.Y}" : "none";
+    internal string TestStartText => _project.Start is { } s ? $"{(s.Room is int r ? $"r{r:X}" : s.Map)}:{s.X},{s.Y}" : "none";
+    internal List<(int, string)> TestTransferRooms() => OwnRoomChoices;
     internal void TestSetStart(PixelPoint c) => SetStart(c);
 }

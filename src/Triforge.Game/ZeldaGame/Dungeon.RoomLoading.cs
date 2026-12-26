@@ -723,7 +723,7 @@ public static partial class Dungeon
             dungeon_room_index = dungeon_room_index2 = Assets.GetAssetU16(Assets.kEntranceData_rooms_idx, i);
             BG1VOFS_copy = BG2VOFS_copy = BG1VOFS_copy2 = BG2VOFS_copy2 = Assets.GetAssetU16(Assets.kEntranceData_scrollY_idx, i);
             BG1HOFS_copy = BG2HOFS_copy = BG1HOFS_copy2 = BG2HOFS_copy2 = Assets.GetAssetU16(Assets.kEntranceData_scrollX_idx, i);
-            if (BitConverter.ToUInt16(g_ram, 0xF3C5) != 0)
+            if (BitConverter.ToUInt16(g_ram, 0xF3C5) != 0 || !GameHost.StoryAnswer(GameHost.kStoryIntro, true))   // port: no intro (mods, the editor's games): Link at the door's place
             {
                 link_y_coord = Assets.GetAssetU16(Assets.kEntranceData_playerY_idx, i);
                 link_x_coord = Assets.GetAssetU16(Assets.kEntranceData_playerX_idx, i);

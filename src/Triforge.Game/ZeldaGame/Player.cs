@@ -4585,6 +4585,7 @@ public static partial class Player
     private static readonly byte[] kReceiveItemAlternates = { 255,255,255,255,255,255,255,255,255,255,255,255,68,255,255,255,255,255,53,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,70,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255,255 };
     public static void Link_PerformOpenChest()
     {
+        if (ItemReceipts.LeftOn()) item_receipt_method = 0;   // port: a receipt left on does not keep the chests shut
         if (link_direction_facing != 0 || item_receipt_method != 0 || link_auxiliary_state != 0) return;
         bitfield_for_a_button = 0;
         int chest_position = -1;

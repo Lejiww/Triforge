@@ -122,7 +122,7 @@ public sealed partial class MainWindow
         var rooms = n.Parent?.Children.Where(c => c.Kind == MapKind.Room).ToList() ?? new();
         if (rooms.Count > 1)
         {
-            _mapHost.Children.Add(Section(n.Parent.Kind == MapKind.Folder && n.Parent.Parent?.Parent?.Name == "Dungeons" ? "Rooms of this floor" : "Rooms beside it", "click: open"));
+            _mapHost.Children.Add(Section(n.Parent.Kind == MapKind.Folder && (n.Place != 0 || n.Parent.Parent?.Parent?.Name == "Dungeons") ? "Rooms of this floor" : "Rooms beside it", "click: open"));
             var list = new StackPanel { Spacing = 2 };
             foreach (var room in rooms.Take(40))
             {

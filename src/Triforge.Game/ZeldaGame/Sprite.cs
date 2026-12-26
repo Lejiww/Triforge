@@ -982,12 +982,15 @@ public static partial class Sprite
     public static byte Oam_AllocateFromRegionE(byte num) => Oam_GetBufferPosition(num, 8);
     public static byte Oam_AllocateFromRegionF(byte num) => Oam_GetBufferPosition(num, 10);
 
+    // port: the game's entry a region ends before (0-5: A-F)
+    private static byte OamRegionEnd(int region) => (byte)(kOamGetBufferPos_Tab0[region] >> 2);
+
     public static byte Oam_GetBufferPosition(byte num, byte y)
     {
         if (ExtSpriteSlots.OamScratch)
         {
             // port: an extra ancilla / garnish slot draws into the extended OAM (see ExtSpriteSlots.ScratchBegin)
-            int ps = ExtSpriteSlots.ScratchTake(num);
+            int ps = ExtSpriteSlots.ScratchTake(num, OamRegionEnd(y >> 1));
             oam_ext_cur_ptr = (ushort)(0xa20 + (ps >> 2));
             oam_cur_ptr = (ushort)(0x800 + ps);
             return (byte)oam_cur_ptr;
@@ -999,7 +1002,7 @@ public static partial class Sprite
         {
             int j = oam_alloc_arr1[y]++ & 7;
             pstart = kOamGetBufferPos_Tab1[y * 8 + j];
-            OamOverflow.Take(pstart, num, kOamGetBufferPos_Tab0[y] >> 2);   // port: a place others drew in (the option: No sprite limit)
+            OamOverflow.Take(pstart, num, OamRegionEnd(y));   // port: a place others drew in (the option: No sprite limit)
         }
         else
         {
@@ -1092,7 +1095,7 @@ public static partial class Sprite
         if (k >= ExtSpriteSlots.First)
         {
             // Port: an extra slot's sprite takes no entry of the game's 128: its entries go to the extended OAM.
-            ExtSpriteSlots.ExtOamBegin(num);
+            ExtSpriteSlots.ExtOamBegin(num, OamRegionEnd(sort_sprites_setting == 0 ? 0 : sprite_floor[k] != 0 ? 5 : 3));
         }
         else if (sort_sprites_setting != 0)
         {
@@ -2639,7 +2642,7 @@ public static partial class Sprite
         int ml = 0x40, mr = 0x30;
         if (xl != xt || xr != xt)
             ViewReach.DespawnMargins(xl, xr, out ml, out mr);
-        if (OpenWorld.Active && (sprite_N_word[k] != 0xffff || OpenWorld.IsLoot(sprite_type[k])))
+        if (OpenWorld.Active && (sprite_N_word[k] != 0xffff || OpenWorld.IsLoot(sprite_type[k])) && !SpriteMain.RunsOff(k))
         {
             // (a sprite placed on the map, or loot; one another sprite spawned - a soldier called in - goes off the
             // screen as in the C, below)
@@ -2653,7 +2656,7 @@ public static partial class Sprite
             }
         }
         else if (((ushort)(x + ml + xl) >= (0x100 + ml + mr + xl + xr) || ((ushort)(y + 0x40 + yt) >= 0x170 + yt + yb && (sprite_flags4[k] & 0x20) == 0))
-            && !ViewReach.KeepsAlive(cur_sprite_x, cur_sprite_y)  // port: alive and active in Link's whole screen
+            && (!ViewReach.KeepsAlive(cur_sprite_x, cur_sprite_y) || SpriteMain.RunsOff(k))  // port: alive and active in Link's whole screen
             || ViewReach.FrozenBeside(cur_sprite_x, cur_sprite_y, (sprite_flags4[k] & 0x20) != 0))   // port: the room beside, as the C
         {
             sprite_pause[k]++;
@@ -2682,6 +2685,11 @@ public static partial class Sprite
             byte ext = Sign8(islarge) ? (byte)(Ram.g_ram[extAddr + i] & 2) : islarge;
             Ram.g_ram[extAddr + i] = (byte)(ext + ((ushort)(xf - BG2HOFS_copy2) >= 0x100 ? 1 : 0));
             if ((ushort)(yf + 0x10 - BG2VOFS_copy2) >= 0x100) Ram.g_ram[addr + 1] = 0xf0;
+            // port: wide view, as SetOamHelper0: a piece written by its low byte (a Beamos' eye, its statue in the room
+            // beside) showed alone at the other side of the picture
+            ushort sx = (ushort)(xf - BG2HOFS_copy2);
+            if (Oam.OffView(sx)) Ram.g_ram[addr + 1] = 0xf0;
+            Oam.RecordTrueX(addr, sx);
         }
     }
 

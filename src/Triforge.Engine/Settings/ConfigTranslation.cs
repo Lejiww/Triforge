@@ -93,7 +93,8 @@ public static class ConfigTranslation
 
     /// <summary>The picture's shape: the aspect ratio and the taller screen.</summary>
     public static (string Section, string Key, string Value) PictureShape(EngineSettings s) =>
-        ("General", "ExtendedAspectRatio", (s.Display.TallerScreen ? "extend_y, " : "") + (string.IsNullOrEmpty(s.Display.AspectRatio) ? "4:3" : s.Display.AspectRatio));
+        ("General", "ExtendedAspectRatio", (s.Display.TallerScreen ? "extend_y, " : "") + (string.IsNullOrEmpty(s.Display.AspectRatio) ? "4:3" : s.Display.AspectRatio)
+            + (s.Display.ConsoleEnemies ? ", unchanged_sprites" : ""));
 
     /// <summary>A game file's options: the game's [Features].</summary>
     public static List<(string Section, string Key, string Value)> GameFile(GameFileOptions o) => new()

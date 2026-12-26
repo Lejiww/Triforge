@@ -171,10 +171,12 @@ public sealed class HdLayers
                 break;
             }
             case "Lights":
+                float power = Math.Clamp(Engine.Settings.SettingsStore.General.Effects.LightStrength, 0, 100) / 100f;
+                fx.Parameters["LightPower"]?.SetValue(HdScene.StormNight ? 1f : power);   // (the lightning by the windows is no flame's)
                 fx.Parameters["EnhTexture"].SetValue(_prep.LightMap);
                 fx.Parameters["DarkRoom"].SetValue(HdScene.Lit ? 1f : 0f);
-                fx.Parameters["GlowStrength"].SetValue(HdScene.DarkRoom ? 0.9f : HdScene.Ambience ? 0.8f : 0.45f);
-                fx.Parameters["TorchLight"]?.SetValue(1.3f);   // the flames' light around them in a lit room
+                fx.Parameters["GlowStrength"].SetValue((HdScene.DarkRoom ? 0.9f : HdScene.Ambience ? 0.8f : 0.45f) * power);
+                fx.Parameters["TorchLight"]?.SetValue(1.3f * power);   // the flames' light around them in a lit room
                 fx.Parameters["StormNight"]?.SetValue(HdScene.StormNight ? 1f : 0f);
                 fx.Parameters["Lightning"]?.SetValue(HdScene.Lightning);
                 fx.Parameters["StormTime"]?.SetValue((float)(HdScene.Frame % 216_000 / 60.0));   // the water on the panes

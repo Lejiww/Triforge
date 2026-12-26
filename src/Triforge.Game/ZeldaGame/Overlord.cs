@@ -615,6 +615,11 @@ public static partial class Overlord
         }
     }
 
+    // port: a cannon off the console's picture goes on firing in the wide view while it is in Link's part of the room (it
+    // may be in sight there); without it (4:3, the enemies as on the console) it stops, as in the C.
+    private static bool CannonStops(int k, int offPicture) =>
+        (offPicture & 0xff00) != 0 && !ViewReach.KeepsAlive(Overlord_GetX(k), Overlord_GetY(k));
+
     public static void Overlord02_FullRoomCannons(int k)
     {
         byte[] kAllDirectionMetalBallFactory_Idx = { 2, 2, 2, 2, 1, 1, 1, 1, 3, 3, 3, 3, 0, 0, 0, 0 };
@@ -623,7 +628,7 @@ public static partial class Overlord
 
         ushort x = (ushort)((Get_overlord_x_lo(k) | Get_overlord_x_hi(k) << 8) - BG2HOFS_copy2);
         ushort y = (ushort)((Get_overlord_y_lo(k) | Get_overlord_y_hi(k) << 8) - BG2VOFS_copy2);
-        if (((x | y) & 0xff00) != 0 || (frame_counter & 0xf) != 0)
+        if (CannonStops(k, x | y) || (frame_counter & 0xf) != 0)
             return;
 
         byte_7E0FB6 = 0;
@@ -639,7 +644,7 @@ public static partial class Overlord
     public static void Overlord03_VerticalCannon(int k)
     {
         ushort x = (ushort)((Get_overlord_x_lo(k) | Get_overlord_x_hi(k) << 8) - BG2HOFS_copy2);
-        if ((x & 0xff00) != 0)
+        if (CannonStops(k, x))
         {
             Set_overlord_gen2(k, 255);
             return;

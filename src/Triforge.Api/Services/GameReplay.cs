@@ -89,7 +89,11 @@ public sealed class ReplayRecord
         string full = Path.IsPathRooted(path) ? path : Path.Combine(GameReplay.Folder, path);
         try { return new ReplayRecord(ReplayData.Load(full), GhostTrack.Load(GhostTrack.PathBeside(full))); }
         catch (System.Exception ex) when (ex is IOException or InvalidDataException or System.UnauthorizedAccessException
-                                              or System.Text.Json.JsonException or System.IO.EndOfStreamException) { return null; }
+                                              or System.Text.Json.JsonException or System.IO.EndOfStreamException)
+        {
+            Triforge.Diagnostics.GameLog.Log($"[REPLAY] {Path.GetFileName(full)} cannot be opened: {ex.Message}");
+            return null;
+        }
     }
 }
 
@@ -189,7 +193,7 @@ public sealed class GameReplay
     /// played (another version of the game, other mods...), in words for the player; empty when it plays.
     /// </summary>
     public IReadOnlyList<string> Play(ReplayRecord replay) =>
-        replay == null ? new[] { "This is not a replay." } : Replay.Play(replay.Data);
+        replay == null ? new[] { "This is not a replay, or it cannot be opened with this game data (zelda_debug.log says why)." } : Replay.Play(replay.Data);
 
     /// <summary>Stops the replay played: the player has the game from here.</summary>
     public void StopPlaying() => Replay.StopPlaying();

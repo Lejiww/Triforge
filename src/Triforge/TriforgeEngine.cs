@@ -81,7 +81,7 @@ public sealed class TriforgeEngine : Game
 
         _display = new Display(_graphics, Window);
         _runner = new GameRunner(_audio, _autoTest);
-        _input = new InputRouter(OpenPauseMenu, SaveAndQuit, ToggleAutoTest, _runner.StateSlot);
+        _input = new InputRouter(OpenPauseMenu, SaveAndQuit, ToggleAutoTest, ReportBug.Mark, _runner.StateSlot);
         if (DevPanelLink.Active)
             _panel = new DevPanelSession(_runner, _input, () => { _exitConfirmed = true; Quit(); }, () => Window.Handle,
                 () => _mods?.WaitingForPlayer == true, () => _mods?.Continue());
@@ -119,11 +119,13 @@ public sealed class TriforgeEngine : Game
         Engine.Settings.SettingsStore.Applied += _runner.ApplySettings;
         Presentation.Ui.UiScreens.Host = new Modding.ModUiHost();
         Presentation.Ui.AchievementToast.Install();   // the card of an achievement unlocked (with or without mods)
+        Presentation.Ui.QuickNote.Install();
         Presentation.Ui.FileSelectTimes.Install();    // the time played on each game file, on the file select
     }
 
     protected override void LoadContent()
     {
+        BugLog.Start();   // the whole session, in the profile
         CrashReport.WindowMade(GraphicsDevice);
         _spriteBatch = new SpriteBatch(GraphicsDevice);
         _pixel = new Texture2D(GraphicsDevice, 1, 1, false, SurfaceFormat.Color);
@@ -174,6 +176,9 @@ public sealed class TriforgeEngine : Game
         _panel?.Started();
         Recorder.Init();   // TF_REC (the trailer's rushes): every picture of the TF_SHOT run, in lockstep
         _testRun.Start(() => _runner.FrameCount);
+        Presentation.Settings.GameSettings.OpenReplay = BugReport.Choose;
+        Presentation.Ui.PauseScreen.MarkBug = ReportBug.MarkFromMenu;
+        BugReport.FromCommandLine();
     }
 
     // Escape: the pause menu (HD), saving, resetting and quitting through the game's own paths.
@@ -182,7 +187,13 @@ public sealed class TriforgeEngine : Game
         GameSave.CanSave, GameSave.HasUnsavedProgress,
         save: () => { lock (_audio.Lock) { GameSave.Save(); } },
         reset: _runner.Reset,
-        quit: () => { _exitConfirmed = true; Quit(); }, ask));
+        quit: () => { if (!ReportBug.AskFirst(SaveAll, Leave)) Leave(); }, ask));
+
+    private void Leave()
+    {
+        _exitConfirmed = true;
+        Quit();
+    }
 
     // The inputs that save and quit (L + R + Start + Select): the game saved, then the choice of the game file, the title's
     // pictures passed at once. False: it cannot be saved at this moment; the last time it is asked instead, as in the pause menu.
@@ -224,6 +235,7 @@ public sealed class TriforgeEngine : Game
             TitleClip.Hide(Window);
         if (_over)
             return;
+        BugLog.Alive();
         bool scriptedKeys = _testRun.HoldKeys(_runner.FrameCount);
         Presentation.Input.PlayerKeys.Update();
         Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, needed: _mods.Loading);
@@ -262,6 +274,9 @@ public sealed class TriforgeEngine : Game
             else OpenPauseMenu(ask);
         }
         _input.Update(IsActive || scriptedKeys, _testRun.Active ? _testRun.HeldButtons(_runner.FrameCount) : 0);
+        ReplayPlayer.Update(IsActive || scriptedKeys);
+        if (!_testRun.Active && !HiddenRun.Active || LaunchArgs.Has("TF_BUGTELL"))   // (a run nobody sees would wait for its answer for ever)
+            ReportBug.TellOnce();
         IsMouseVisible = Presentation.Ui.UiScreens.IsOpen;
 
         bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
@@ -269,6 +284,8 @@ public sealed class TriforgeEngine : Game
         if (paused != _pausedSeen)
         {
             _pausedSeen = paused;
+            if (paused)
+                BugLog.Paused();   // (a player who saw a bug stops there)
             if (Modding.ModHooks.Started)
                 Modding.ModHooks.Paused(paused);   // Game.Events.Program.Paused / Resumed
         }
@@ -372,7 +389,10 @@ public sealed class TriforgeEngine : Game
         double now = _clock.Now;
         int baseSpeed = cfg.GameSpeed >= 2 ? 2 : 1;
         int speed = _input.Turbo ? Math.Max(baseSpeed, (int)cfg.TurboSpeed) : _runner.LastWasReplay && ReplayTurbo ? 8 : baseSpeed;
-        if (speed > 1 && !underScreen)
+        if (ReplayPlayer.Active)
+            speed = Math.Max(1, (int)ReplayPlayer.Speed);
+        _clock.Rate = Math.Min(1, ReplayPlayer.Speed);
+        if (speed > 1 && !underScreen && !ReplayPlayer.Active)
             Engine.Achievements.AchievementBook.MarkUnclean(_input.Turbo ? "turbo" : "game speed");   // the game run faster than the console
         if (_mapShown && !WorldMapArt.Drawn)
             _clock.TryAgain();   // (the map is the heaviest picture: a card too slow for it is not for the game)
@@ -380,6 +400,7 @@ public sealed class TriforgeEngine : Game
         _display.FollowScreen(GraphicsDevice, byClock: _testRun.Active || _clock.GaveUp);
         _clock.FollowScreen(_display.FollowedRate, now);
         MotionSmoothing.FrameByFrame = _clock.FrameByFrame;
+        _clock.FixedStep = _testRun.Active ? _testRun.SmoothStep(_runner.FrameCount) : 0;
         _clock.Advance(now, speed, Recorder.Active);
         int maxFrames = 4 * speed, ran = 0;
         // Recording (TF_REC) or TF_FAST: the frames before the next picture wanted run at once, none drawn.
@@ -394,8 +415,11 @@ public sealed class TriforgeEngine : Game
         if (covered || _sceneMaker != null)
             _clock.GameFrames = maxFrames = 120;
         _testCover.Update();
+        bool skipped = ReplayPlayer.Skipping(out int skip);   // (the way to the moment asked of a replay)
+        if (skipped)
+            _clock.GameFrames = maxFrames = Math.Min(skip, 600);
         while (_clock.GameFrames >= 1 && ran < maxFrames && (underScreen || !Presentation.Ui.UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen)   // a screen opened: paused at once
-               && !(toTitle && _titleClip.AtTitle(_runner.FrameCount)))
+               && !(toTitle && _titleClip.AtTitle(_runner.FrameCount)) && !ReplayPlayer.Waits)
         {
             _clock.GameFrames -= 1;
             ran++;
@@ -404,7 +428,7 @@ public sealed class TriforgeEngine : Game
                 inputs = Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount)));
             if (_sceneMaker != null)
                 inputs = _input.GameButtons(_sceneMaker.Buttons(_runner.FrameCount));
-            RunGameFrame(inputs, speed, covered || _sceneMaker != null);
+            RunGameFrame(inputs, speed, covered || skipped || _sceneMaker != null || _clock.Rate < 1);
         }
         if (_sceneMaker != null)
         {
@@ -421,7 +445,7 @@ public sealed class TriforgeEngine : Game
         if (ran != 0 || MotionSmoothing.Active)
             _renderer.Invalidate();
 
-        if (!_clock.PictureDue(now, cfg.FpsLimit, Recorder.Active))
+        if (!_clock.PictureDue(now, cfg.FpsLimit, Recorder.Active || _clock.FixedStep > 0))
             SuppressDraw();
     }
 
@@ -495,6 +519,11 @@ public sealed class TriforgeEngine : Game
             GameLog.LogOnce("draw_crash", $"Draw CRASH: {ex.GetType().Name}: {ex.Message}\n{ex.StackTrace}");
         }
 
+        if (_input.PictureWanted)
+        {
+            _input.PictureWanted = false;
+            ScreenPicture.Take(GraphicsDevice);
+        }
         Recorder.OnDraw(GraphicsDevice, _runner.FrameCount);
         if (_panel != null)
         {
@@ -508,6 +537,8 @@ public sealed class TriforgeEngine : Game
         }
         // (--TF_SHOTPICTURES=1: the shots' numbers count the pictures drawn, the game's paused frames too: a screen over it)
         _pictures++;
+        if (_testRun.Active)
+            _testRun.SaveSmooth(GraphicsDevice, _runner.FrameCount, _clock.GameFrames);
         if (_testRun.SaveShot(GraphicsDevice, LaunchArgs.Has("TF_SHOTPICTURES") ? _pictures : _runner.FrameCount))
         {
             Recorder.Finish();
@@ -532,6 +563,12 @@ public sealed class TriforgeEngine : Game
         {
             args.Cancel = true;
             OpenPauseMenu("Quit");
+            return;
+        }
+        // (closed again while it asks, or from the pause menu: the bugs marked are still asked about, once)
+        if (!_exitConfirmed && _saves.Read && ReportBug.AskFirst(SaveAll, Leave))
+        {
+            args.Cancel = true;
             return;
         }
         End();
@@ -563,8 +600,15 @@ public sealed class TriforgeEngine : Game
     {
         if (_over || _mods == null || _mods.Loading)
             return;
+        SaveAll();
+        BugLog.WriteNow("the player left for another app");
+    }
+
+    private void SaveAll()
+    {
         lock (_audio.Lock)
             _saves.SaveOnExit();
+        GameSettings.SaveIfChanged();
         Engine.Achievements.AchievementBook.Flush();
     }
 
@@ -574,11 +618,14 @@ public sealed class TriforgeEngine : Game
         if (_over)
             return;
         _over = true;
+        BugLog.WriteNow("the game was closed");
         if (Modding.ModHooks.Started)
             Modding.ModHooks.Quitting();
         _saves.SaveOnExit();
+        GameSettings.SaveIfChanged();   // (the window closed with the options open)
         Engine.Achievements.AchievementBook.Flush();   // the game file's time played and achievements written
         Modding.ModLoader.UnloadAll();
+        BugLog.Closed();
         GameLog.Close();
         DevPanelLink.Stop();
 

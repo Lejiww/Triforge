@@ -27,7 +27,6 @@ public static class DungeonWideView
         public int X0, X1, Y0, Y1;   // the scroll's range: the picture covers X0..X1+256, Y0..Y1+224
         public bool Contains(int x, int y) => x >= X0 && x < X1 + 256 && y >= Y0 && y < Y1 + 224;
         public Area Moved(int dx, int dy) => new Area { X0 = X0 + dx, X1 = X1 + dx, Y0 = Y0 + dy, Y1 = Y1 + dy };
-        public Area Union(Area o) => new Area { X0 = Math.Min(X0, o.X0), X1 = Math.Max(X1, o.X1), Y0 = Math.Min(Y0, o.Y0), Y1 = Math.Max(Y1, o.Y1) };
     }
 
     // the last frame drawn
@@ -124,7 +123,7 @@ public static class DungeonWideView
                 Shift(cur, s_dir >= 2 ? end : h, s_dir < 2 ? end : v, e, bottomSpace, out int sx1, out int sy1);
                 shiftX = (int)Math.Round(s_shiftX0 + (sx1 - s_shiftX0) * p);
                 shiftY = (int)Math.Round(s_shiftY0 + (sy1 - s_shiftY0) * p);
-                Extra(s_old.Union(cur), h, v, e, bottomSpace, shiftX, shiftY, out extraLeft, out extraRight, out extraBottom);
+                Extra(Between(s_old, cur, p), h, v, e, bottomSpace, shiftX, shiftY, out extraLeft, out extraRight, out extraBottom);
             }
             if (commit)
             {
@@ -185,6 +184,15 @@ public static class DungeonWideView
         extraLeft = Math.Clamp(h + shiftX - a.X0, 0, e);
         extraRight = Math.Clamp(a.X1 - h - shiftX, 0, e);
         extraBottom = Math.Clamp(a.Y1 - v + shiftY, 0, bottomSpace);
+    }
+
+    // What is shown at that point of the scroll (0..1): each side goes from the end of the room left to the end of the next
+    // one, so the next room opens and the one left closes as they go by (both were shown whole while they scrolled: a
+    // side lit up at once when the scroll began, and went black at once when it ended).
+    private static Area Between(Area left, Area next, double p)
+    {
+        int At(int from, int to) => (int)Math.Round(from + (to - from) * p);
+        return new Area { X0 = At(left.X0, next.X0), X1 = At(left.X1, next.X1), Y0 = At(left.Y0, next.Y0), Y1 = At(left.Y1, next.Y1) };
     }
 
     // The old room's BG1 / BG2 tilemaps as VRAM holds them now (64 x 64, in VRAM's four 32 x 32 screens).

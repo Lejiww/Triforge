@@ -236,16 +236,51 @@ public static partial class ZeldaRtl
         PpuWrite(addr + 1, (byte)(val >> 8));
     }
 
-    // Port (wide camera): how much of the camera's moves BG1 follows outdoors, in quarters, as the overworld's
-    // scrolling moves its overlay (the parallax of the camera's steps: a quarter for 0x95 / 0x9E, the Lost Woods'
-    // canopy; none for the drifting fog 0x97 / 0x9D; all for 0x9C; a half for the others).
-    private static int OverlayShiftQuarters()
+    // Port (wide camera): how much of the camera's moves BG1 follows, in quarters. Indoors as Dungeon_HandleCamera moves it:
+    // half of them where it is a layer far below (bg2_properties 1 and 5: the Tower of Hera's floors seen through the
+    // holes), all of them elsewhere (the lamp's light and the moving floors too, placed from BG2). Outdoors as the
+    // overworld's scrolling moves its overlay (the parallax of the camera's steps: a quarter for 0x95 / 0x9E, the Lost
+    // Woods' canopy; none for the drifting fog 0x97 / 0x9D; all for 0x9C; a half for the others).
+    private static int Bg1ShiftQuarters()
     {
         if (Ram.player_is_indoors != 0)
-            return 4;
+        {
+            // while a room loads or scrolls in, the game holds the two layers together: so does the shift
+            if ((Ram.main_module_index != 7 || Ram.submodule_index != 0)
+                && Ram.BG1HOFS_copy2 == Ram.BG2HOFS_copy2 && Ram.BG1VOFS_copy2 == Ram.BG2VOFS_copy2)
+                return 4;
+            if (Ram.main_module_index != 7 || Ram.submodule_index != 0)
+                return s_bg1Quarters;
+            return Ram.dung_hdr_bg2_properties is 1 or 5 && Ram.dung_hdr_collision_2_mirror == 0
+                && !(Ram.hdr_dungeon_dark_with_lantern != 0 && Ram.TS_copy != 0) ? 2 : 4;
+        }
         byte oi = (byte)Ram.overlay_index;
         return oi == 0x9c ? 4 : oi is 0x97 or 0x9d ? 0 : oi is 0x95 or 0x9e ? 1 : 2;
     }
+
+    // BG1's part of the shift, and what is added to it so that the layer stays where it is when that part changes (a room
+    // of two depths entered: they part from there, as in the game).
+    private static int s_bg1Quarters = 4, s_bg1MoreX, s_bg1MoreY;
+
+    private static void ShiftBg1(bool commit, int shiftX, int shiftY)
+    {
+        var (partX, partY) = Bg1Part();
+        if (commit)
+        {
+            int q = Bg1ShiftQuarters();
+            if (q == 4 || Ram.player_is_indoors == 0) s_bg1MoreX = s_bg1MoreY = 0;
+            else if (q != s_bg1Quarters) (s_bg1MoreX, s_bg1MoreY) = (shiftX - (shiftX * q + partX >> 2), shiftY + (partY - shiftY * q >> 2));
+            s_bg1Quarters = q;
+        }
+        var (smoothX, smoothY) = GameHost.Services.Bg1ShiftOffset(s_bg1Quarters, ref partX, ref partY);
+        Env.ppu.SetBg1Shift((shiftX * s_bg1Quarters + smoothX + partX >> 2) + s_bg1MoreX,
+                            s_bg1MoreY - (partY - shiftY * s_bg1Quarters - smoothY >> 2));
+    }
+
+    /// <summary>Port: the quarters of a pixel the game keeps aside for BG1 where it moves slower than the ground. Without
+    /// them the layer trembled by a pixel, the camera moving in a wide picture that stands still.</summary>
+    public static (int X, int Y) Bg1Part() =>
+        Bg1ShiftQuarters() is 1 or 2 ? (Ram.BG1HOFS_subpixel >> 14, Ram.BG1VOFS_subpixel >> 14) : (0, 0);
 
     // C reference: zelda_rtl.c lines 140-173
     // Tells the PPU about extra rendering space for overworld/dungeon/attract
@@ -260,10 +295,8 @@ public static partial class ZeldaRtl
         // the camera near an area's edge: smoothed scrolling on a shift jumping a frame at a time waved)
         if (!RepeatPicture) GameHost.Services.NoteViewShift(shiftX, shiftY);
         var (smoothX, smoothY) = GameHost.Services.ViewShiftOffset();
-        shiftX += smoothX;
-        shiftY += smoothY;
-        Env.ppu.SetViewShift(shiftX, shiftY);
-        Env.ppu.bg1ShiftQuarters = OverlayShiftQuarters();
+        Env.ppu.SetViewShift(shiftX + smoothX, shiftY + smoothY);
+        ShiftBg1(!RepeatPicture, shiftX, shiftY);
         Env.ppu.SetExtraSideSpace(extraLeft, extraRight, extraBottom);
         Env.ppu.spriteWrapCentered = GameHost.PortAdditions;
     }
@@ -1296,10 +1329,13 @@ public static partial class ZeldaRtl
         }
         else
         {
-            name = Path.Combine(GameFolders.Saves, $"save{which}.sav");
+            name = SlotFile(which);
         }
         SaveLoadFile(cmd, name, which);
     }
+
+    /// <summary>A save state's file (slots 0 to 9: F1 to F10; 10: the player's own shortcuts').</summary>
+    public static string SlotFile(int which) => Path.Combine(GameFolders.Saves, $"save{which}.sav");
 
     /// <summary>Body of SaveLoadSlot once the file name is known (used directly by ZeldaDiff).</summary>
     public static void SaveLoadFile(int cmd, string name, int which = -1)

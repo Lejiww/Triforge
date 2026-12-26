@@ -383,7 +383,7 @@ public sealed partial class MainWindow
         Item("Delete", () => DeleteSelection(), "Delete", chosen);
         Item("Select all", SelectAll, "Ctrl+A");
         l.Add(new Separator());
-        if (_open.Kind == MapKind.Field) Item("Set Link's start here", () => SetStart(ec));
+        if (CanStartHere) Item("Set Link's start here", () => SetStart(ec));
         else Item("Set Link's start here (on your own maps)", () => { }, null, false);
         Item("Test play", () => _ = TestPlay(), "F9");
         foreach (var ev in here)

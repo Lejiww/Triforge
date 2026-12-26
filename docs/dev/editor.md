@@ -844,6 +844,11 @@ else its place alone ("North-west room"; a number when two share it). Rooms outs
   used, any area in a list; also "Tiles from" at the top of the palette), its music (the area's, or any track), its
   weather (none, rain, snow: WorldBook.AfterFrame plays them when Link comes in). A new size keeps the tiles from the
   top left, the new ones the ground.
+- **The places made** (dungeons, houses, caves: BookPlace.Folder, zelda3_rooms.json) are in the project's folders beside
+  its maps, their rooms under them: opened, renamed, deleted, dragged as a map is (MainWindow.MapTree.cs, OwnPlaces). Link
+  can start in one of their rooms (right click a tile; BookStart.Room; in the game a starting point made for that tile,
+  Entrances.Add), and "Transfer Link" lists them ("A tile in one of my dungeons, houses or caves": kind 2, a
+  room's number). In an empty project the game's intro (Link put in his bed as he enters a room) never applies.
 - **A project's map** (MapKind.Field, Views/MainWindow.Fields.cs): its tiles in the work under `FieldBase + id` (the
   journal's `tiles:K`, painted, undone like an area's), the book's other contents the journal's part `world`; saved in
   zelda3_world.json. Its palette: the objects and tiles of its look, people and enemies (put as events playing the

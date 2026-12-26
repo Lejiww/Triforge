@@ -142,7 +142,7 @@ public sealed partial class MainWindow
     // ---------------------------------------------------------------- ① where to
 
     private IEnumerable<MapNode> LinkRooms(string tab) =>
-        (Folder(tab) is { } f ? All(f) : Enumerable.Empty<MapNode>()).Where(n => n.Kind == MapKind.Room).GroupBy(n => n.Id).Select(g => g.First());
+        OwnPlaces(tab == "Dungeons").SelectMany(All).Concat(Folder(tab) is { } f ? All(f) : Enumerable.Empty<MapNode>()).Where(n => n.Kind == MapKind.Room).GroupBy(n => n.Id).Select(g => g.First());
 
     // the rooms of a made room's place (its ways lead inside it)
     private IEnumerable<MapNode> WayRooms(int room) => _places.Room(room) is { } r

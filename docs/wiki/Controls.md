@@ -29,14 +29,15 @@ These keys belong to Triforge itself, not to a Super Nintendo button.
 
 | Key | Does |
 |---|---|
-| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first: with progress not saved yet, **Save and return to title** or **Save and quit** is chosen, so pressing A again is enough; else **Back**). On a controller: a click of the right stick (R3); on one with no right stick, as the Super Nintendo's, L and R held together. |
+| `Esc` | Opens the pause menu: **Continue**, **Options**, **Achievements**, **Save**, then **Return to title screen** and **Quit to desktop** (both ask first: with progress not saved yet, **Save and return to title** or **Save and quit** is chosen, so pressing A again is enough; else **Back**), and **Mark this moment for bug report** ([the bug log](Troubleshooting#the-bug-log)). On a controller: a click of the right stick (R3); on one with no right stick, as the Super Nintendo's, L and R held together. |
 | `C` + `V` + `Enter` + `Right Shift` | Held together: saves the game and goes straight back to the choice of the game file. On a controller: L, R, Start and Select. See [Save and quit at once](#save-and-quit-at-once). |
+| `M` | Marks this moment for a bug report: see [the bug log](Troubleshooting#the-bug-log). On a controller: a click of the left stick (L3). Can be changed with the other buttons. |
 | `P` | Pauses the game, and resumes it. |
-| Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo key** is on. |
+| Key left of `1` | Turbo: while held, the game runs faster (x2, x4 or x8). It is the key under `Esc`: `` ` `` on a QWERTY keyboard, `²` on an AZERTY one. On when **Turbo** is on. Another key, or a controller button, can do it: [Change buttons](#in-the-options). |
 | `F1` … `F10` | Loads save state 1 … 10. |
 | `Shift` + `F1` … `F10` | Saves save state 1 … 10. |
 | `Ctrl` + `F1` … `F10` | Replays save state 1 … 10. |
-| `F11`, on a Mac `Cmd` + `G` | Saves the Super Nintendo picture of the frame as a `.bmp` file, in the `Screenshots` folder of your profile. |
+| `F11`, on a Mac `Cmd` + `G` | Saves what you see on the screen as a `.png` picture, in the `Screenshots` folder of your profile (on a Mac: `Pictures`, folder `Triforge`). Another key, or a controller button, can do it: [Change buttons](#in-the-options). |
 | `Ctrl` + `R` | Resets the game to the title screen, after asking. |
 | `F12` | A test aid of the engine (it plays buttons by itself). Not for play: press it again to turn it off. |
 
@@ -100,19 +101,24 @@ The bindings are general settings of the profile, kept in its `settings.json` un
 
 ### In the options
 
-Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then four more, and two columns: the keyboard key and the controller input.
+Options, tab **CONTROLS**, **Change buttons** opens the buttons screen. It has one line per Super Nintendo button, then nine more, and two columns: the keyboard key and the controller input.
 
 | Line | What it is |
 |---|---|
 | **Pause menu** | One input, or up to four held together |
 | **Save and quit** | Two to four inputs held together |
+| **Turbo** | The game runs faster while it is held: one input, or up to four together. The key left of `1` until you choose another |
+| **Save state** | Keeps the exact moment you are at, in a place of its own: the states of `F1` to `F10` stay as they are. One input, or up to four together; nothing until you choose |
+| **Load state** | Goes back to the moment kept with **Save state** |
+| **Screenshot** | Saves what you see as a picture. `F11` until you choose another |
+| **Mark a bug** | One input, or two to four held together |
 | **Confirm**, **Go back** | In the menus only: the game keeps its own buttons |
 
 1. Choose a line and a column (`←` `→`), then confirm.
-2. Press the new key, or the new input on any controller. `Esc` cancels, and so does waiting six seconds. For the pause menu and for save and quit, hold the inputs you want together, then let go.
+2. Press the new key, or the new input on any controller. `Esc` cancels, and so does waiting six seconds. For the pause menu, save and quit, and the four lines after them, hold the inputs you want together, then let go.
 3. If another button had that input, the two are swapped and the screen says so.
 
-`Delete` or Y clears the chosen cell. The last line, **Restore every button…**, asks first, then gives every line its first keys and controller inputs back. Cleared, **Save and quit** does nothing any more, and **Confirm** or **Go back** is as in the game again. A key the game keeps for itself is refused with the reason: `Esc`, `F1` to `F12` (save states, screenshots), `P` (pause), the turbo key and `Ctrl`.
+`Delete` or Y clears the chosen cell. The last line, **Restore every button…**, asks first, then gives every line its first keys and controller inputs back. Cleared, **Save and quit** and the four lines after it do nothing any more, and **Confirm** or **Go back** is as in the game again. A key the game keeps for itself is refused with the reason: `Esc`, `F1` to `F10` and `F12`, `P` (pause), the keys chosen for the turbo and the screenshots, and `Ctrl`. The same inputs cannot do two things.
 
 When the screen is wide enough, the Super Nintendo controller is drawn beside the lines: the chosen button glows on it, and a button held lights up, so a press shows which button it is.
 
@@ -127,6 +133,9 @@ Close the game first: it writes `settings.json` again when its options close.
 | `keyboardMenu` | The pause menu's key, or two to four keys held together written `A & B`. `Esc` always opens it too | `Escape` |
 | `gamepadMenu` | The pause menu's controller input, or two to four held together | `R3` |
 | `keyboardSaveQuit`, `gamepadSaveQuit` | Save and quit: two to four inputs held together, written the same way; `none` for nothing | L, R, Start and Select, wherever they are |
+| `keyboardTurbo`, `gamepadTurbo` | The turbo: one input, or two to four held together; `none` for nothing | The key left of `1` |
+| `keyboardSaveState`, `gamepadSaveState`, `keyboardLoadState`, `gamepadLoadState` | Your own save state, kept and gone back to, written the same way | Nothing |
+| `keyboardScreenshot`, `gamepadScreenshot` | The picture of the screen, written the same way | `F11` |
 | `keyboardInMenus`, `gamepadInMenus` | What confirms and what goes back in the menus, in that order, separated by a comma (`A, B`) | The game's A and B |
 
 An empty entry means the defaults. An empty or unknown name between two commas leaves that button with no input.

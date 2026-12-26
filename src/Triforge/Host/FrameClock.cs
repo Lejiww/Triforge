@@ -31,8 +31,14 @@ public sealed class FrameClock
     /// <summary>Game frames due (whole ones to run now, the fraction: how far the clock is toward the next one).</summary>
     public double GameFrames;
 
+    /// <summary>A test's pace (TF_SMOOTHSHOT): so many game frames a picture, whatever the time that went by (0: the clock's).</summary>
+    public double FixedStep;
+
     /// <summary>The speed of the last frames run (1, or the turbo's).</summary>
     public int Speed { get; set; } = 1;
+
+    /// <summary>The time the game is given for a second of the clock's, 1 or less: slow motion.</summary>
+    public double Rate { get; set; } = 1;
 
     public double Now => _clock.Elapsed.TotalSeconds;
 
@@ -97,8 +103,14 @@ public sealed class FrameClock
             GameFrames = 1;
             return;
         }
+        if (FixedStep > 0)
+        {
+            GameFrames += FixedStep * speed;
+            return;
+        }
         if (InStep)
             dt = Refreshes(dt, now);
+        dt *= Rate;
         if (!FrameByFrame)
         {
             GameFrames += dt * GameHz * speed;

@@ -115,7 +115,7 @@ internal static class ModStates
             if (state.FileData != null && state.FileData.TryGetValue(d.Id, out var values))
                 d.Import(state.File, values);
         RoomRegistry.Instance.FlagsFromFileData();
-        GameMap.Instance.FromFileData();
+        GameMap.Instance.FromState();
         RoomStore.ResetObjects();
         if (state.Blocks != null)
         {

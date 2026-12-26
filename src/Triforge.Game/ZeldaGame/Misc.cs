@@ -759,6 +759,7 @@ public static partial class Misc
     public static void AncillaAdd_ItemReceipt(byte ain, byte yin, int chest_pos)
     {
         int ancilla = Ancilla.Ancilla_AddAncilla(ain, yin);
+        if (ancilla < 0) ancilla = ItemReceipts.MakeRoom(ain, yin);   // port: the item is never lost
         if (ancilla < 0) return;
 
         flag_is_link_immobilized = (byte)(link_receiveitem_index == 0x20 ? 2 : 1);

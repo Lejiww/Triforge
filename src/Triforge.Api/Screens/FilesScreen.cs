@@ -37,9 +37,17 @@ internal sealed class FilesScreen : UiScreen
     private bool _onPlaces, _follow = true;
     private float _scroll, _most, _view;
 
-    public FilesScreen(string title, IReadOnlyList<string> kinds, Action<string, byte[]> chosen) : this()
+    /// <param name="first">a place of the caller's, before the others, where it opens (null: none)</param>
+    public FilesScreen(string title, IReadOnlyList<string> kinds, Action<string, byte[]> chosen, (string Name, string Path)? first = null) : this()
     {
         (_title, _kinds, _chosen) = (title, kinds, chosen);
+        if (first is { } place && Directory.Exists(place.Path))
+        {
+            _places.RemoveAll(p => p.Path == place.Path);
+            _places.Insert(0, place);
+            Open(place.Path);
+            return;
+        }
         Start();
     }
 
@@ -50,6 +58,9 @@ internal sealed class FilesScreen : UiScreen
     }
 
     private FilesScreen() { }
+
+    /// <summary>The folder open (once a file is kept: where it is).</summary>
+    public string Folder => _folder;
 
     public override bool ShowsGame => false;
     public override bool KeepsSound => true;
@@ -227,7 +238,9 @@ internal sealed class FilesScreen : UiScreen
                         _said = EngineTexts.FilesTooBig;
                         break;
                     }
-                    var bytes = File.ReadAllBytes(row.Path);
+                    var bytes = new byte[new FileInfo(row.Path).Length];
+                    using (var from = new FileStream(row.Path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))   // (the bug log is still written)
+                        from.ReadExactly(bytes);
                     s_last = _folder;
                     Close();
                     _chosen(row.Name, bytes);

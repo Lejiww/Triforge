@@ -905,6 +905,7 @@ float DarkRoom;
 float GlowStrength;
 
 float TorchLight;   // the Lights pass: the flames' light in a lit room (0 none)
+float LightPower;   // the Lights pass: the player's Light strength (1: whole), of what a flame adds to a room in the dark
 float StormNight;   // the Lights pass: a house during the stormy night (cold light: the moon, the lightning)
 float Lightning;    // the lightning's light there now (0 .. about 1.5)
 
@@ -965,6 +966,7 @@ float4 LightsPSFull(VertexShaderOutput input)
     if (DarkRoom > 0.5)
     {
         float light = L.g * 1.5;   // (HdPrep's LightMap: light / 1.5, above 1 by a flame)
+        light = min(light, 1.0) + max(light - 1.0, 0.0) * LightPower;
         float3 tint = lerp(float3(0.50, 0.56, 0.85), float3(1.06, 0.98, 0.88), saturate(light * 1.3));
         if (StormNight > 0.5)
         {

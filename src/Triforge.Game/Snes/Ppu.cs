@@ -1581,14 +1581,15 @@ namespace Triforge.Snes
         }
 
         /// <summary>
-        /// Port (wide camera): BG1's share of the view shift, in quarters. An overworld overlay scrolls slower than
-        /// the ground (the game moves it by a part of the camera's steps: the Lost Woods' canopy by a quarter), so the
-        /// shift moves it by the same part: otherwise it would stick to the ground near an area's edges and slide
-        /// everywhere else. 4 (all of it) for the ground layers.
+        /// Port (wide camera): BG1's own shift. An overworld overlay or a dungeon's far floor scrolls slower than the
+        /// ground (the game moves it by a part of the camera's steps: the Lost Woods' canopy by a quarter), so the shift
+        /// moves it by the same part (ZeldaRtl.ShiftBg1): with all of it, it would slide the wrong way near an area's
+        /// edges. The same as the view's for the ground layers.
         /// </summary>
-        public int bg1ShiftQuarters = 4;
-        private int ShiftX(int layer) => layer == 2 ? 0 : layer == 0 ? viewShiftX * bg1ShiftQuarters / 4 : viewShiftX;
-        private int ShiftY(int layer) => layer == 2 ? 0 : layer == 0 ? viewShiftY * bg1ShiftQuarters / 4 : viewShiftY;
+        public void SetBg1Shift(int x, int y) => (bg1ShiftX, bg1ShiftY) = (x, y);
+        public int bg1ShiftX, bg1ShiftY;
+        private int ShiftX(int layer) => layer == 2 ? 0 : layer == 0 ? bg1ShiftX : viewShiftX;
+        private int ShiftY(int layer) => layer == 2 ? 0 : layer == 0 ? bg1ShiftY : viewShiftY;
 
         public void SetExtraSideSpace(int left, int right, int bottom)
         {

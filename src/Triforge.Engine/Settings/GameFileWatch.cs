@@ -14,6 +14,7 @@ public static class GameFileWatch
     public static void AfterFrame()
     {
         Watch();
+        Play.ExploredPlaces.AfterFrame();
         ItemChoice.AfterFrame();
     }
 
@@ -30,6 +31,7 @@ public static class GameFileWatch
             bool isNew = s_module == 0x04 || file == s_namedFile;
             s_namedFile = 0;
             SettingsStore.OpenFile(file, isNew);
+            Play.ExploredPlaces.Open(file, isNew);
         }
         else if (module == 0x00)
             SettingsStore.CloseFile();
@@ -49,14 +51,17 @@ public static class GameFileWatch
         s_module = Ram.main_module_index;
         int file = Ram.srm_var1 >> 1;
         if (s_module >= 0x05 && file is >= 1 and <= 3)
+        {
             SettingsStore.OpenFile(file, false);
+            Play.ExploredPlaces.StateLoaded(file);
+        }
         ItemChoice.StateLoaded();
     }
 }
 
 /// <summary>
 /// The game's events with the game files' options kept beside them: a file copied or erased on the file select
-/// takes its options and achievements along; every event then goes on to <paramref name="inner"/>.
+/// takes its options, achievements and places seen along; every event then goes on to <paramref name="inner"/>.
 /// </summary>
 public sealed class GameFileEvents : IGameEvents
 {
@@ -79,7 +84,7 @@ public sealed class GameFileEvents : IGameEvents
 
     public void OnStateSaved(string file) => _inner.OnStateSaved(file);
     // A state kept in memory: the game file whose options apply and what GameFileWatch has seen, exactly (a save
-    // state's file only tells the game file it holds), then the layers above's part.
+    // state's file only tells the game file it holds), the layers above's part, then the places Link has been to.
     public byte[] CaptureState()
     {
         var ms = new System.IO.MemoryStream();
@@ -93,6 +98,10 @@ public sealed class GameFileEvents : IGameEvents
         w.Write(inner?.Length ?? -1);
         if (inner != null)
             w.Write(inner);
+        int[] places = Play.ExploredPlaces.All;
+        w.Write((byte)places.Length);
+        foreach (int p in places)
+            w.Write((byte)p);
         w.Flush();
         return ms.ToArray();
     }
@@ -106,11 +115,16 @@ public sealed class GameFileEvents : IGameEvents
             int file = r.ReadInt32();
             GameFileWatch.Seen = (r.ReadInt32(), r.ReadInt32());
             if (file is >= 1 and <= 3)
+            {
                 SettingsStore.OpenFile(file, false);
+                Play.ExploredPlaces.StateLoaded(file);
+            }
             else
                 SettingsStore.CloseFile();
             int n = r.ReadInt32();
             inner = n < 0 ? null : r.ReadBytes(n);
+            if (r.BaseStream.Position < r.BaseStream.Length)   // (a replay of before 1.0.5 has none)
+                Play.ExploredPlaces.All = System.Array.ConvertAll(r.ReadBytes(r.ReadByte()), p => (int)p);
         }
         else
             GameFileWatch.StateLoaded();
@@ -122,6 +136,7 @@ public sealed class GameFileEvents : IGameEvents
     public void OnFileSaved(int file)
     {
         Achievements.AchievementBook.Flush();   // its time played written with it
+        Play.ExploredPlaces.Save(file);
         _inner.OnFileSaved(file);
     }
 
@@ -129,6 +144,7 @@ public sealed class GameFileEvents : IGameEvents
     {
         SettingsStore.CopyFile(from, to);
         Achievements.AchievementBook.CopyFile(from, to);
+        Play.ExploredPlaces.CopyFile(from, to);
         _inner.OnFileCopied(from, to);
     }
 
@@ -136,6 +152,7 @@ public sealed class GameFileEvents : IGameEvents
     {
         SettingsStore.EraseFile(file);
         Achievements.AchievementBook.EraseFile(file);
+        Play.ExploredPlaces.EraseFile(file);
         _inner.OnFileErased(file);
     }
 

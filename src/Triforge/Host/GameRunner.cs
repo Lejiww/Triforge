@@ -55,8 +55,12 @@ public sealed class GameRunner
     {
         lock (_audio.Lock)
         {
+            inputs = ReplayPlayer.Before(inputs);
             inputs = Engine.Play.Replay.Frame(inputs);   // a replay played gives the frame's input; one recorded keeps it
             long pt = Profiler.Begin();
+            BugLog.Before(inputs);
+            Profiler.End("bug log", pt);
+            pt = Profiler.Begin();
             if (Modding.ModHooks.Started)
                 inputs = Modding.ModHooks.BeforeFrame(inputs);
             Profiler.End("mods before frame", pt);
@@ -71,6 +75,10 @@ public sealed class GameRunner
         }
         Engine.Settings.GameFileWatch.AfterFrame();   // the game file played: its options
         Engine.Achievements.AchievementBook.AfterFrame();   // and its achievements
+        long pb = Profiler.Begin();
+        BugLog.After(inputs);
+        Profiler.End("bug log", pb);
+        ReplayPlayer.After();
         PerfCounter.OnUpdate();
         MotionSmoothing.AfterGameFrame();   // (motion smoothing: this frame's camera and sprites kept)
         FrameCount++;

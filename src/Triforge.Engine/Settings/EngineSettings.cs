@@ -38,6 +38,8 @@ public sealed class DisplaySettings
     public string AspectRatio { get; set; } = "4:3";
     /// <summary>Sixteen more lines at the bottom. Applied at start.</summary>
     public bool TallerScreen { get; set; }
+    /// <summary>With a wide or taller picture, the enemies wake and leave where the SNES's 4:3 picture has them do so.</summary>
+    public bool ConsoleEnemies { get; set; }
     public bool FastRenderer { get; set; }
     /// <summary>The game's HUD at the sides of a wide picture, not where the 4:3 one ends.</summary>
     public bool HudAtEdges { get; set; }
@@ -76,6 +78,8 @@ public sealed class EffectSettings
     public bool WaterGlints { get; set; } = true;
     public bool Caustics { get; set; }
     public bool Lights { get; set; }
+    /// <summary>With the HD lights: how strong the glow of the flames is and their light on what is around them, percent.</summary>
+    public int LightStrength { get; set; } = 100;
     /// <summary>With the HD lights: the lit rooms in a dim light, their torches glowing, Link's lamp lighting around him.</summary>
     public bool Ambience { get; set; }
     public bool CloudShadows { get; set; }
@@ -123,9 +127,23 @@ public sealed class ControlSettings
     /// <summary>The 12 SNES buttons on a controller, by input name; "" the defaults.</summary>
     public string Gamepad { get; set; } = "";
     public string GamepadMenu { get; set; } = "";
+    /// <summary>What marks a moment for a bug report on the keyboard, held together ("M"; "none": nothing).</summary>
+    public string KeyboardMark { get; set; } = "";
+    /// <summary>The same on a controller.</summary>
+    public string GamepadMark { get; set; } = "";
     /// <summary>What saves and goes back to the game files, held together ("L & R & ..."); "" the SNES's L, R, Start and Select, "none" nothing.</summary>
     public string KeyboardSaveQuit { get; set; } = "";
     public string GamepadSaveQuit { get; set; } = "";
+    /// <summary>Triforge's own shortcuts, one input or up to four held together ("A & B"); "" as they come, "none" nothing.
+    /// Turbo (the key left of 1), a state saved and loaded (the player's own, apart from F1 to F10's), a picture of the screen (F11).</summary>
+    public string KeyboardTurbo { get; set; } = "";
+    public string GamepadTurbo { get; set; } = "";
+    public string KeyboardSaveState { get; set; } = "";
+    public string GamepadSaveState { get; set; } = "";
+    public string KeyboardLoadState { get; set; } = "";
+    public string GamepadLoadState { get; set; } = "";
+    public string KeyboardScreenshot { get; set; } = "";
+    public string GamepadScreenshot { get; set; } = "";
     /// <summary>What confirms and what goes back in the menus ("confirm, back"), where the player wants others than the game's A and B; "" theirs.</summary>
     public string KeyboardInMenus { get; set; } = "";
     public string GamepadInMenus { get; set; } = "";
@@ -176,6 +194,12 @@ public sealed class SystemSettings
     public string LinkGraphics { get; set; } = "";
     /// <summary>Link's hair as #RRGGBB (the Super Nintendo's 5 bits per channel), "" the game's own.</summary>
     public string LinkHairColor { get; set; } = "";
+    /// <summary>The options show the debug menu (the debug mode, the bug logs).</summary>
+    public bool DebugMenu { get; set; }
+    /// <summary>The session is kept for a bug report (bug-log.jsonl, bug-log.tfreplay).</summary>
+    public bool BugLog { get; set; } = true;
+    /// <summary>The player was told how to report a bug.</summary>
+    public bool BugReportsTold { get; set; }
     /// <summary>The debug mode: the mod makers' tools (Ctrl+I: the inspector); see <see cref="Settings.DebugMode"/>.</summary>
     public bool DebugMode { get; set; }
 }

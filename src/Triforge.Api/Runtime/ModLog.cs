@@ -54,9 +54,10 @@ internal static class ModLog
             {
                 s_lines++;
                 string tag = level switch { ModLogLevel.Warning => "WARN ", ModLogLevel.Error => "ERROR ", _ => "" };
-                s_writer.WriteLine($"{DateTime.Now:HH:mm:ss} [{source}] {tag}{message}");
+                // (the file is sent to others: the player's folder, their name in it, is written "~")
+                s_writer.WriteLine($"{DateTime.Now:HH:mm:ss} [{source}] {tag}{Diagnostics.HomeFolder.Hidden(message)}");
                 if (detail != null)
-                    s_writer.WriteLine(detail);
+                    s_writer.WriteLine(Diagnostics.HomeFolder.Hidden(detail));
                 if (s_lines == MaxLines)
                     s_writer.WriteLine("--- log limit reached ---");
             }

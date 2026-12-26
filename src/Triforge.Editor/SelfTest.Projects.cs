@@ -21,6 +21,9 @@ namespace Triforge.Editor;
 /// </summary>
 internal static partial class SelfTest
 {
+    // every room under a line of the tree
+    private static IEnumerable<MapNode> Rooms(MapNode n) => n.Children.SelectMany(c => c.Kind == MapKind.Room ? new[] { c } : Rooms(c));
+
     private static void Projects(MainWindow w, string folder, string assets, Action<string> Log)
     {
         int ok = 0, failed = 0, n = 0;
@@ -224,7 +227,40 @@ internal static partial class SelfTest
                 $"{room:X3}: {w.RoomPieces.Count(p => p.Here)} pieces of its style, {w.RoomPieces.Count} in all, {same} drawn as in the game's room {looks[k][0].Room:X3}");
             Snap(w, Path.Combine(folder, $"projects_place{k}.png"));
         }
-        for (int k = 0; k < 3; k++) w.UndoStep(true);
+        // ---------------------------------------------------------------- they are the project's: in its folder, Link's start, a way there
+        string TreePath(MapNode x) { var l = new List<string>(); for (; x != null; x = x.Parent) l.Insert(0, x.Name); return string.Join(" > ", l); }
+        var own = w.Maps.First(x => x.OwnFolder && x.Id == 0);
+        Check("the dungeon, the house and the cave are in the project's own folder, none under the original game's", Enumerable.Range(0, 3).All(k => own.Children.Any(c => c.Name == $"Mine {k}"))
+            && !w.Maps.Where(x => x != own).SelectMany(Rooms).Any(x => x.Id >= MapCatalog.RoomCount), string.Join(", ", own.Children.Select(c => c.Name)));
+        int dungeonRoom = Rooms(own.Children.First(c => c.Name == "Mine 0")).First().Id;
+        Pump(w.Open(Rooms(own).First(x => x.Id == dungeonRoom))); Settle();
+        for (int i = 0; i < 100; i++) Pump(Task.Delay(10));
+        var startBefore = w.World.Start;
+        w.SetLayer(EditLayer.Events); w.SetTool(PaintTool.Select); Settle();
+        Click(new PixelPoint(16, 40), MouseButton.Right); Settle();
+        Check("a made room's right click offers \"Set Link's start here\"", w.LastMenu.Contains("Set Link's start here"), string.Join(", ", w.LastMenu));
+        w.TestSetStart(new PixelPoint(0, 0));
+        Check("not in a wall", w.World.Start == startBefore || w.World.Start?.Room == null, w.TestStartText);
+        w.TestSetStart(new PixelPoint(8, 20)); Settle(); for (int i = 0; i < 50; i++) Pump(Task.Delay(10));
+        Check("Link's start in the dungeon: its mark, no problem to test", w.TestStartText == $"r{dungeonRoom:X}:8,20" && w.OpenEvents.Any(x => x.Kind == EventKind.GameStart) && w.StartProblem() == null, w.TestStartText);
+        Snap(w, Path.Combine(folder, "projects_startroom.png"));
+        Pump(w.UndoStep(true)); Settle();
+        Check("undone: the start back on the map", w.World.Start?.Room == null && w.World.Start?.Map == startBefore.Map, w.TestStartText);
+        Pump(w.UndoStep(false)); Settle();
+        Check("an event's \"Transfer Link\": the dungeon's rooms in the list", w.TestTransferRooms().Any(r => r.Item1 == dungeonRoom && r.Item2.Contains("Mine 0")), string.Join(", ", w.TestTransferRooms().Take(3).Select(r => r.Item2)));
+        int into = w.NewFolder(0); Settle();
+        w.MoveNode(own.Children.FirstOrDefault(c => c.Name == "Mine 0") ?? w.TreeNode("Mine 0"), into); Settle();
+        own = w.Maps.First(x => x.OwnFolder && x.Id == 0);
+        Check("the dungeon moved into a folder", Rooms(own.Children.First(c => c.OwnFolder && c.Id == into)).Any(x => x.Id == dungeonRoom), TreePath(Rooms(own).First(x => x.Id == dungeonRoom)));
+        Snap(w, Path.Combine(folder, "projects_tree.png"));
+        // (the project so far kept aside: played by the game itself, its start in the dungeon)
+        string kept2 = Path.Combine(folder, "startroom"); Directory.CreateDirectory(kept2);
+        File.Copy(assets, Path.Combine(kept2, "zelda3_assets.dat"), true);
+        w.TestWriteInto(Path.Combine(kept2, "zelda3_assets.dat"));
+        for (int i = 0; i < 3; i++) { Pump(w.UndoStep(true)); Settle(); }
+        Check("all undone: the start as before", w.World.Start?.Room == null, w.TestStartText);
+        for (int k = 0; k < 3; k++) { Pump(w.UndoStep(true)); Settle(); }
+        Check("the three places undone: gone from the tree", !w.Maps.SelectMany(Rooms).Any(x => x.Id >= MapCatalog.RoomCount));
         Pump(w.Open(field)); Settle();
 
         // ---------------------------------------------------------------- saved, opened again

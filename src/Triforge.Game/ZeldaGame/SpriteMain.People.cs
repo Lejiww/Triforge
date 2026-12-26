@@ -1027,6 +1027,13 @@ public static partial class SpriteMain
     private static readonly sbyte[] kRunningMan_Yvel = { -54, 54, 0, 0 };
     private static readonly sbyte[] kRunningMan_Dir = { 3, 1, 3, -1 };
     private static readonly byte[] kRunningMan_A = { 120, 24, 128, 3 };
+    /// <summary>
+    /// Port (the open world, the wide view): Kakariko's running man once he has left his place. He runs until he is off the
+    /// screen, where the C takes him away (he is back at his place the next time): kept alive there as the others, he
+    /// waited in the middle of his way, or stopped at its end, which the C never shows.
+    /// </summary>
+    internal static bool RunsOff(int k) => sprite_type[k] == 0x74 && (sprite_ai_state[k] != 0 || sprite_B[k] != 0);
+
     private static void Sprite_RunningMan(int k)  // 85e8b2
     {
         int j;
@@ -1039,7 +1046,11 @@ public static partial class SpriteMain
         Sprite.Sprite_CheckTileCollision(k);
         byte bak0 = sprite_flags4[k];
         sprite_flags4[k] = 7;
-        if (Sprite.Sprite_CheckDamageToLink_same_layer(k)) {
+        // port: caught, he speaks once, then goes on his way through Link: with Link still in his way when the text closes,
+        // the C has him say it again, for ever (sprite_G: he has spoken and still touches Link)
+        bool caught = Sprite.Sprite_CheckDamageToLink_same_layer(k);
+        if (!caught && GameHost.PortAdditions) sprite_G[k] = 0;
+        if (caught && !(GameHost.PortAdditions && sprite_G[k] != 0)) {
             sprite_C[k] = sprite_ai_state[k];
             sprite_ai_state[k] = 3;
         }
@@ -1080,6 +1091,9 @@ public static partial class SpriteMain
                 if (sprite_ai_state[k] == 1) {  // left
                     sprite_A[k] = 255;
                     sprite_head_dir[k] = 2;
+                } else if (sprite_B[k] >= kRunningMan_A.Length) {
+                    sprite_A[k] = 255;   // port: sent off again from his way's end (past the C's tables): straight on
+                    sprite_head_dir[k] = 3;
                 } else {
                     j = sprite_B[k]++;
                     sprite_A[k] = kRunningMan_A[j];
@@ -1097,6 +1111,7 @@ public static partial class SpriteMain
             if (link_player_handler_state >= Player.kPlayerState_RecoilWall)  // wtf
                 sprite_D[k] = link_player_handler_state;
             sprite_ai_state[k] = sprite_C[k];
+            if (GameHost.PortAdditions) sprite_G[k] = 1;
             break;
         }
     }

@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A bug of a mod
+    url: https://github.com/Lejiww/Triforge-mods/issues
+    about: The Randomizer, Living World and every mod of the Browse page
+  - name: Discord
+    url: https://discord.gg/kHYyqwqM4s
+    about: Help, ideas, and a talk with the others

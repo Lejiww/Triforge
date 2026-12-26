@@ -26,6 +26,7 @@ public static partial class Hud
     private const byte kJoypadH_Start = 0x10;
     private const byte kJoypadH_Select = 0x20;
     private const byte kJoypadH_Y = 0x40;
+    private const byte kJoypadH_B = 0x80;
     private const byte kJoypadH_Up = 0x08;
     private const byte kJoypadH_Down = 0x04;
     private const byte kJoypadH_Left = 0x02;
@@ -989,6 +990,8 @@ public static partial class Hud
                 Hud_EquipPrevItem(itemIdx);
             else if ((filtered_joypad_H & kJoypadH_Right) != 0)
                 Hud_EquipNextItem(itemIdx);
+            else if (GameHost.PortAdditions && btn_index != 0 && (filtered_joypad_H & kJoypadH_B) != 0)
+                SetItemByIndex(itemIdx, 0);   // port: X, L or R held, B takes its item off (Left before the first one does too)
             else
                 picked = false;
             if (picked || !GameCode.Has(CodeDifference.MenuCursorHeldByDirectionsOnly))
@@ -1801,8 +1804,9 @@ public static partial class Hud
         {
             if (link_item_bow >= 3)
             {
-                hud_write(HUDXY(15, 0), 0x2486);
-                hud_write(HUDXY(16, 0), 0x2487);
+                int silver = inv_offs == 0 && GameHost.PortAdditions ? 16 : 15;   // port: four digits of rupees move the plain arrow, the C leaves the silver one behind
+                hud_write(HUDXY(silver, 0), 0x2486);
+                hud_write(HUDXY(silver + 1, 0), 0x2487);
                 link_item_bow = (byte)(link_num_arrows != 0 ? 4 : 3);
             }
             else

@@ -1,8 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.IO.Compression;
-using System.Text;
+using System.Linq;
 using Triforge.ZeldaGame;
 
 namespace Triforge.Engine.Play;
@@ -13,7 +12,7 @@ public readonly record struct FrameInput(ushort Buttons, bool Music);
 /// <summary>
 /// A replay: the whole game at its start (a state in memory) and every frame's buttons after it, with the game's
 /// fingerprint. The same game (code, data, options, mods) plays it again frame for frame: the game is deterministic.
-/// File: "TFREPLAY", then compressed: version, fingerprint, start state, frames (buttons, music, how many frames).
+/// File: <see cref="ReplayFile"/>.
 /// </summary>
 public sealed class ReplayData
 {
@@ -21,55 +20,23 @@ public sealed class ReplayData
     public ZeldaRtl.GameSnapshot Start { get; init; }
     public List<FrameInput> Frames { get; init; } = new();
 
-    private static readonly byte[] kMagic = Encoding.ASCII.GetBytes("TFREPLAY");
-
     public void Save(string path)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path)));
-        using var f = File.Create(path);
-        f.Write(kMagic);
-        using var z = new GZipStream(f, CompressionLevel.Optimal);
-        var w = new BinaryWriter(z);
-        w.Write(1);
-        w.Write(Fingerprint.ToJson());
-        byte[] start = Start.ToBytes();
-        w.Write(start.Length);
-        w.Write(start);
-        w.Write(Frames.Count);
-        for (int i = 0; i < Frames.Count;)
-        {
-            int run = 1;
-            while (i + run < Frames.Count && Frames[i + run] == Frames[i])
-                run++;
-            w.Write(Frames[i].Buttons);
-            w.Write(Frames[i].Music);
-            w.Write7BitEncodedInt(run);
-            i += run;
-        }
-        w.Flush();
+        var part = new ReplayPart(Start.ToBytes()) { Setup = new(Fingerprint) };
+        part.Frames.AddRange(Frames);
+        File.WriteAllBytes(path, new ReplayRecording { Parts = { part } }.ToBytes());
     }
 
+    /// <summary>A replay file, from its start as far as its frames lead (a bug report's may go on elsewhere: a state loaded).</summary>
     public static ReplayData Load(string path)
     {
-        using var f = File.OpenRead(path);
-        var magic = new byte[kMagic.Length];
-        if (f.ReadAtLeast(magic, magic.Length, false) != magic.Length || !magic.AsSpan().SequenceEqual(kMagic))
-            throw new InvalidDataException("not a replay");
-        using var z = new GZipStream(f, CompressionMode.Decompress);
-        var r = new BinaryReader(z);
-        if (r.ReadInt32() != 1)
-            throw new InvalidDataException("a replay of a newer version of the game");
-        var fp = SessionFingerprint.FromJson(r.ReadString());
-        var start = ZeldaRtl.GameSnapshot.FromBytes(r.ReadBytes(r.ReadInt32()));
-        int count = r.ReadInt32();
-        var frames = new List<FrameInput>(count);
-        while (frames.Count < count)
-        {
-            var fi = new FrameInput(r.ReadUInt16(), r.ReadBoolean());
-            for (int run = r.Read7BitEncodedInt(); run > 0; run--)
-                frames.Add(fi);
-        }
-        return new ReplayData { Fingerprint = fp, Start = start, Frames = frames };
+        var parts = ReplayFile.Read(File.ReadAllBytes(path)).Parts;
+        var r = new ReplayData { Fingerprint = parts[0].Setup.Same, Start = parts[0].Start() };
+        r.Frames.AddRange(parts[0].Frames);
+        foreach (var p in parts.Skip(1).TakeWhile(p => p.GoesOn))
+            r.Frames.AddRange(p.Frames);
+        return r;
     }
 }
 
@@ -108,17 +75,31 @@ public static class Replay
         return r;
     }
 
-    /// <summary>Plays a replay from its start: the reasons it cannot (another game), or an empty list.</summary>
-    public static List<string> Play(ReplayData replay)
+    /// <summary>
+    /// Plays a replay from its start: the reasons it cannot (another game), or an empty list.
+    /// <paramref name="anyway"/>: it plays in another game too, as near as it can (a bug report, looked at with a mod
+    /// corrected since): the differences are told, and only a start this game cannot take stops it.
+    /// </summary>
+    public static List<string> Play(ReplayData replay, bool anyway = false)
     {
         // compared once at the replay's start: its game file's options are this profile's for that file
         StopRecording();
         var before = ZeldaRtl.CaptureState();
         bool wasForeign = ZeldaRtl.ForeignGame;
         ZeldaRtl.BeginForeignGame();   // (its saves are not the player's: not written)
-        ZeldaRtl.RestoreState(replay.Start);
-        var problems = SessionFingerprint.Current().Differences(replay.Fingerprint, "the replay");
-        if (problems.Count != 0)
+        List<string> problems;
+        bool taken = true;
+        try
+        {
+            ZeldaRtl.RestoreState(replay.Start);
+            problems = SessionFingerprint.Current().Differences(replay.Fingerprint, "the replay");
+        }
+        catch (Exception ex) when (anyway)
+        {
+            taken = false;
+            problems = new() { $"This game cannot take the replay's start ({ex.Message})." };
+        }
+        if (problems.Count != 0 && !(anyway && taken))
         {
             ZeldaRtl.RestoreState(before);   // not played: the game as it was
             if (!wasForeign)

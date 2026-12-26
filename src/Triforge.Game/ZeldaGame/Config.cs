@@ -59,6 +59,8 @@ public class Config
     public bool EnableAudio = true;
     // Port-only ([Sound] Music / SoundEffects): mute the music or the sound effects separately (mixing only).
     public bool Music = true;
+    // Port-only: ExtendedAspectRatio = ..., unchanged_sprites (kept for auto, whose width comes later)
+    public bool UnchangedSprites;
     // Port-only: ExtendedAspectRatio = auto (width from the screen's shape, resolved by the host at start-up)
     // and [Graphics] FillScreen (scale the picture to fill the window instead of whole multiples only).
     public bool AutoAspect;
@@ -909,6 +911,7 @@ public class Config
                     else
                         return false;
                 }
+                g_config.UnchangedSprites = nospr;
                 if (g_config.ExtendedAspectRatio != 0 && !nospr)
                     g_config.Features0 |= Features.kFeatures0_ExtendScreen64;
                 if (g_config.ExtendedAspectRatio != 0 && !novis)

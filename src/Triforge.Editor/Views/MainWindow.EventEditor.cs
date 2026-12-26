@@ -205,6 +205,8 @@ public sealed partial class MainWindow
 
     /// <summary>The project's own maps (zelda3_world.json).</summary>
     private List<(int, string)> FieldChoices => _project.Maps.Select(m => (m.Id, $"{m.Name}  ({m.Width} × {m.Height})")).ToList();
+    private List<(int, string)> OwnRoomChoices => _places.Rooms.OrderBy(r => r.Place).ThenByDescending(r => r.Floor).ThenBy(r => r.Id).Select(r => (r.Id, $"{MapCatalog.Title(r.Id)}  ({r.Id:X3})")).ToList();
+    private List<(int, string)> RoomsNow => OwnRoomChoices.Concat(RoomChoices).ToList();
     private static List<(int, string)> RoomChoices => Enumerable.Range(0, MapCatalog.RoomCount).Select(r => (r, $"{MapCatalog.Title(r)}  ({r:X3})")).ToList();
     private static List<(int, string)> AreaChoices => Enumerable.Range(0, 0x80).Concat(new[] { 0x80, 0x81, 0x82, 0x89, 0x8a })
         .Select(a => (a, $"{MapCatalog.AreaName(a)}  ({a:X2})")).ToList();

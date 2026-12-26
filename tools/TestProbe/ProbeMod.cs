@@ -266,6 +266,225 @@ public sealed class ProbeMod : Mod
                 }
             });
         }
+        // PALLITEMS=M:FF:TT with PROBE=room:RRRR: once in the room, Link gets every item FF to TT (hex) one after the other with the
+        // receipt method M (1: a chest's), the texts closed with A; each one after which the method is not back to 0 is logged.
+        if (Game.Launch.Get("PALLITEMS") is { Length: > 0 } allItems && p.StartsWith("room:"))
+        {
+            var ai = allItems.Split(':');
+            int method = int.Parse(ai[0]), it = Convert.ToInt32(ai[1], 16), last = Convert.ToInt32(ai[2], 16), ar = Convert.ToInt32(p[5..], 16), wait = -1, free = 0, bad = 0, clock = 0;
+            Game.Events.Input.Read.Subscribe(e => { if (wait >= 0 && Game.Memory.main_module_index == 14 && ++clock % 8 < 3) e.Held |= Buttons.A; });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var m = Game.Memory;
+                bool calm = Game.World.IsPlaying && m.main_module_index == 7 && m.submodule_index == 0 && m.flag_is_link_immobilized == 0 && m.link_player_handler_state == 0;
+                if (wait == -2 || RoomNumbers.Now != ar && wait < 0) return;
+                free = calm ? free + 1 : 0;
+                wait++;
+                if (free < 40 && wait < 900) return;
+                if (wait > 40)
+                {
+                    if (m.item_receipt_method != 0 || wait >= 900) { bad++; ctx.Log($"allitems: 0x{it - 1:x2} leaves the method at {m.item_receipt_method} (still {m.flag_is_link_immobilized}, state {m.link_player_handler_state}, module {m.main_module_index:x}.{m.submodule_index:x}, room {RoomNumbers.Now:x}, after {wait} frames)"); m.item_receipt_method = 0; }
+                }
+                if (it > last || RoomNumbers.Now != ar) { ctx.Log($"allitems: done to 0x{it - 1:x2}, {bad} left on, room {RoomNumbers.Now:x}"); wait = -2; return; }
+                wait = 0; free = 0;
+                if (it % 8 == 0) ctx.Log($"allitems: at 0x{it:x2}");
+                m.item_receipt_method = (byte)method;
+                Triforge.ZeldaGame.Player.Link_ReceiveItem((byte)it++, 0x0a0c);
+            });
+        }
+        // PSTAIRS=N with PROBE=room:RRRR: once in the room, Link is put below its N-th staircase going to another floor (all
+        // are logged) and walks up into it.
+        if (Game.Launch.Get("PSTAIRS") is { Length: > 0 } stairs && p.StartsWith("room:"))
+        {
+            int sr = Convert.ToInt32(p[5..], 16), sw = -1;
+            Game.Events.Input.Read.Subscribe(e => { if (sw is > 42 and < 200) e.Held |= Buttons.Up; });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (sw == -1 && Game.World.IsPlaying && RoomNumbers.Now == sr && Game.Memory.main_module_index == 7 && Game.Memory.submodule_index == 0) sw = 0;
+                if (sw < 0 || sw > 1000) return;
+                if (sw < 200 && RoomNumbers.Now != sr) { ctx.Log($"stairs: in room {RoomNumbers.Now:x}, lower level {Triforge.ZeldaGame.Ram.link_is_on_lower_level}"); sw = 1001; return; }
+                if (sw++ != 40) return;
+                var found = new List<(int X, int Y, int Low, int Tile)>();
+                for (int q = 0; q < 0x2000; q++)
+                    if (Triforge.ZeldaGame.Ram.Get_dung_bg2_attr_table((ushort)q) is var t && t is 0x5e or 0x5f && (q & 63) > 0 && Triforge.ZeldaGame.Ram.Get_dung_bg2_attr_table((ushort)(q - 1)) != t)
+                        found.Add(((q & 63) * 8, (q >> 6 & 63) * 8, q >> 12, t));
+                ctx.Log("stairs: " + string.Join("  ", found) + " to " + string.Join(" ", Enumerable.Range(0, 5).Select(i => Triforge.ZeldaGame.Ram.Get_dung_hdr_travel_destinations(i).ToString("x2"))));
+                if (int.Parse(stairs) is var n && n < found.Count) { Game.Link.X = (sr & 15) * 512 + found[n].X; Game.Link.Y = (sr >> 4 & 15) * 512 + found[n].Y + 12; Triforge.ZeldaGame.Ram.link_is_on_lower_level = (byte)found[n].Low; }
+            });
+        }
+        // PCANNON=1 with PROBE=room:00b9 (PENEMIES=1, PGOD=1): the cannons' balls (0x50) fired in the last 120 frames, those
+        // there now, the sprites in all, and each cannon's place on the picture ("cannon:").
+        if (Game.Launch.Get("PCANNON") == "1")
+        {
+            int fired = 0, tick = 0;
+            var was = new bool[16];
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying || !Game.World.IsIndoors)
+                    return;
+                int balls = 0, all = 0;
+                for (int k = 0; k < 16; k++)
+                {
+                    bool live = Triforge.ZeldaGame.Ram.sprite_state[k] != 0, ball = live && Triforge.ZeldaGame.Ram.sprite_type[k] == 0x50;
+                    if (live) all++;
+                    if (ball) balls++;
+                    if (ball && !was[k]) fired++;
+                    was[k] = ball;
+                }
+                if (++tick % 120 != 0)
+                    return;
+                var mem = Game.Memory;
+                var at = Enumerable.Range(0, 8).Where(k => mem.Get_overlord_type(k) is 2 or 3)
+                    .Select(k => $"{mem.Get_overlord_type(k)}@{(mem.Get_overlord_x_lo(k) | mem.Get_overlord_x_hi(k) << 8) - mem.BG2HOFS_copy2},{(mem.Get_overlord_y_lo(k) | mem.Get_overlord_y_hi(k) << 8) - mem.BG2VOFS_copy2}");
+                ctx.Log($"cannon: room {RoomNumbers.Now:x} fired {fired}, there {balls} of {all} sprites, Link {mem.link_x_coord & 0x1ff},{mem.link_y_coord & 0x1ff}, cannons {string.Join(" ", at)}");
+                fired = 0;
+            });
+        }
+        // PBALL=1 with PROBE=room:0020 (PENEMIES=1, PGOD=1, PSAVESET="359=2"): Agahnim fought for real: his words passed, Link
+        // below him, turned to each ball that comes and the sword swung at it; logged: the swings, the balls sent back, his health.
+        if (Game.Launch.Get("PBALL") is { Length: > 0 } && p.StartsWith("room:"))
+        {
+            int bt = 0, swing = 0, swings = 0, wait = 0, lastHp = -1, free = 0;
+            var back = new HashSet<int>();
+            Game.Events.Input.Read.Subscribe(e =>
+            {
+                if (Game.Memory.main_module_index == 14 && bt++ % 24 < 4) e.Held |= Buttons.A;
+                if (swing > 0) { swing--; e.Held |= Buttons.B; }
+                if (free > 60 && RoomNumbers.Now == 0x30) e.Held |= Buttons.Up;
+            });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var m = Game.Memory;
+                // (from the room before, PROBE=room:0030: Zelda's scene over, Link put under the door, which he takes on foot)
+                if (Game.World.IsPlaying && RoomNumbers.Now == 0x30 && m.main_module_index == 7 && m.submodule_index == 0)
+                {
+                    bool scene = m.flag_is_link_immobilized != 0 || Enumerable.Range(0, 16).Any(i => m.sprite_state[i] != 0 && m.sprite_type[i] is 0xc1 or 0x7a);
+                    if (scene) free = 0;
+                    int was = Game.Link.Y;
+                    if (!scene && ++free == 60) { Game.Link.X = 0x78; Game.Link.Y = (0x30 >> 4) * 512 + 48; ctx.Log($"ball: the scene is over, level {Triforge.ZeldaGame.Ram.link_is_on_lower_level}, quadrant {Triforge.ZeldaGame.Ram.link_quadrant_y}, Link was at {was:x}"); }
+                }
+                if (!Game.World.IsPlaying || RoomNumbers.Now != 0x20 || m.main_module_index != 7 || m.submodule_index != 0) return;
+                int a = Enumerable.Range(0, 16).FirstOrDefault(i => m.sprite_state[i] != 0 && m.sprite_type[i] == 0x7a, -1);
+                if (a >= 0 && m.sprite_health[a] != lastHp) ctx.Log($"ball: Agahnim's health {lastHp = m.sprite_health[a]}, sword {Triforge.ZeldaGame.Ram.link_sword_type}, floors {m.sprite_floor[a]} / Link {Triforge.ZeldaGame.Ram.link_is_on_lower_level}");
+                if (wait > 0) wait--;
+                if (Game.Launch.Get("PBALL") == "2" && Game.World.FrameCounter % 60 == 0 && a >= 0)   // (PBALL=2: every second, where they all are)
+                    ctx.Log($"ball: f{_frame} Agahnim ai {m.sprite_ai_state[a]} at {Triforge.ZeldaGame.Sprite.Sprite_GetX(a):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(a):x}, Link {Game.Link.X:x},{Game.Link.Y:x} quadrant {Triforge.ZeldaGame.Ram.link_quadrant_y} state {m.link_player_handler_state} imm {m.flag_is_link_immobilized}, balls "
+                        + string.Join(" ", Enumerable.Range(0, 16).Where(i => m.sprite_state[i] != 0 && m.sprite_type[i] == 0x7b && m.sprite_ai_state[i] == 0).Select(i => $"{i}:A{m.sprite_A[i]}B{m.sprite_B[i]}@{Triforge.ZeldaGame.Sprite.Sprite_GetX(i):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(i):x}")));
+                for (int i = 0; i < 16; i++)
+                {
+                    if (m.sprite_state[i] != 9 || m.sprite_type[i] != 0x7b || m.sprite_ai_state[i] != 0) { back.Remove(i); continue; }
+                    if (m.sprite_A[i] != 0) { if (back.Add(i)) ctx.Log($"ball: sent back, slot {i}"); continue; }
+                    if (m.sprite_B[i] != 0 || a < 0) continue;
+                    int dx = Triforge.ZeldaGame.Sprite.Sprite_GetX(i) - Game.Link.X, dy = Triforge.ZeldaGame.Sprite.Sprite_GetY(i) - Game.Link.Y - 8;
+                    if (Math.Abs(dx) + Math.Abs(dy) > 44 || wait > 0) continue;
+                    m.link_direction_facing = (byte)(Math.Abs(dx) > Math.Abs(dy) ? dx < 0 ? 4 : 6 : dy < 0 ? 0 : 2);
+                    swing = 3; wait = 26; swings++;
+                    ctx.Log($"ball: swing {swings} at {dx},{dy} floor {m.sprite_floor[i]} facing {m.link_direction_facing} hand {m.link_item_in_hand:x} mode {m.link_position_mode:x} b {m.button_b_frames:x}");
+                }
+            });
+        }
+        // PAGA2=1 with PROBE=room:000D: the second Agahnim beaten at once (the game's own way out: the bird, the bat, the pyramid);
+        // logged every 60 frames: the module, the scene's step, the area, Link and the camera.
+        if (Game.Launch.Get("PAGA2") == "1")
+        {
+            int at = -1;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var m = Game.Memory;
+                if (at < 0 && (!Game.World.IsPlaying || RoomNumbers.Now != 0x0d || m.main_module_index != 7 || m.submodule_index != 0)) return;
+                if (++at == 60)
+                {
+                    if (Game.Launch.Get("PMENUCTR") is { Length: > 0 } ctr) Triforge.ZeldaGame.Ram.some_menu_ctr = Convert.ToByte(ctr, 16);   // (PMENUCTR=40: the flute's map left with X before)
+                    Triforge.ZeldaGame.Dungeon.PrepareDungeonExitFromBossFight();
+                }
+                if (at % 60 == 0 && at < 2400)
+                    ctx.Log($"aga2 {at}: module {m.main_module_index}/{m.submodule_index} step {m.overworld_map_state} area {m.overworld_screen_index:x2} dark {Triforge.ZeldaGame.Ram.savegame_is_darkworld:x} Link {Game.Link.X:x4},{Game.Link.Y:x4} camera {m.BG2HOFS_copy2:x4},{m.BG2VOFS_copy2:x4} indoors {m.player_is_indoors}");
+            });
+        }
+        // PSPAWNAT=TT:XXXX:YYYY with PROBE=room:RRRR: that sprite put at that world place once in the room (hex).
+        // PJOIN=RRRR:WxH: those rooms are one big room (a sprite in the part beside lives).
+        // Its OAM entries shown are logged every 60 frames.
+        if (Game.Launch.Get("PSPAWNAT") is { Length: > 0 } putAt && p.StartsWith("room:"))
+        {
+            var v = putAt.Split(':').Select(x => Convert.ToInt32(x, 16)).ToArray();
+            if (Game.Launch.Get("PJOIN") is { Length: > 0 } join)
+                Triforge.ZeldaGame.DungBigRoom.Define(Convert.ToInt32(join[..4], 16), join[5] - '0', join[7] - '0');
+            int putRoom = Convert.ToInt32(p[5..], 16), slot = -1, n = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var m = Game.Memory;
+                if (!Game.World.IsPlaying || RoomNumbers.Now != putRoom || m.main_module_index != 7 || m.submodule_index != 0) return;
+                if (++n == 20 && (slot = Triforge.ZeldaGame.Sprite.Sprite_SpawnDynamically(0, (byte)v[0], out var _)) >= 0)
+                {
+                    Triforge.ZeldaGame.Sprite.Sprite_SetX(slot, (ushort)v[1]);
+                    Triforge.ZeldaGame.Sprite.Sprite_SetY(slot, (ushort)v[2]);
+                }
+                if (slot < 0 || n % 60 != 30) return;
+                var eyes = Enumerable.Range(0, 128).Where(i => Triforge.ZeldaGame.Ram.g_ram[0x801 + i * 4] < 0xf0 && Triforge.ZeldaGame.OamOwners.Of[i] == slot + 2)
+                    .Select(i => $"{i}:{Triforge.ZeldaGame.Oam.ShownX(i, Triforge.ZeldaGame.Ram.g_ram[0x800 + i * 4] | (Triforge.ZeldaGame.Ram.g_ram[0xa20 + i] & 1) << 8)},{Triforge.ZeldaGame.Ram.g_ram[0x801 + i * 4]}");
+                ctx.Log($"spawnat {n}: slot {slot} state {m.sprite_state[slot]} type {m.sprite_type[slot]:x} at {Triforge.ZeldaGame.Sprite.Sprite_GetX(slot):x4},{Triforge.ZeldaGame.Sprite.Sprite_GetY(slot):x4} camera {m.BG2HOFS_copy2:x4}, big room {Triforge.ZeldaGame.DungBigRoom.Active}, alive there {Triforge.ZeldaGame.ViewReach.KeepsAlive((ushort)v[1], (ushort)v[2])}, paused {Triforge.ZeldaGame.Ram.sprite_pause[slot]}: shown {string.Join(" ", eyes)}");
+            });
+        }
+        // PTORCHCHEST=1 with PROBE=room:RRRR: once in the room, its torches are lit one after the other (the game's own
+        // Dungeon_LightTorch, as the fire rod does), then Link is put below its first chest, faces up and presses A; what
+        // the game knows of the chest and the item received are logged.
+        if (Game.Launch.Get("PTORCHCHEST") == "1" && p.StartsWith("room:"))
+        {
+            int tr = Convert.ToInt32(Game.Launch.Get("PTORCHROOM") ?? p[5..], 16), tt = -1;   // (PTORCHROOM=RRRR: that room, reached on foot from the first)
+            Game.Events.Input.Read.Subscribe(e =>
+            {
+                if (tt >= 202 && tt < 228) e.Held |= Buttons.Up;   // (long enough for a slow Link)
+                if (tt is >= 230 and < 233 or >= 290 and < 293) e.Held |= Buttons.A;
+            });
+            Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"torchchest: received 0x{(int)e.Item:x2} in room {RoomNumbers.Now:x}"));
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (tt == -1 && Game.World.IsPlaying && RoomNumbers.Now == tr && Game.Memory.main_module_index == 7 && Game.Memory.submodule_index == 0) tt = Game.Launch.Get("PTAKE") == "1" ? -240 : 0;
+                // PTAKE=1: the item lying in the room (a key, a piece of heart) is taken first
+                if (tt < -1)
+                {
+                    foreach (var s in Game.Actors.Sprites.ToList())
+                        if (tt == -230 && s.Type.ToString() is var lies && (lies.Contains("Key") || lies.Contains("Heart") || lies.Contains("Piece"))) { Game.Link.X = s.X; Game.Link.Y = s.Y - 4; ctx.Log($"torchchest: on {s.Type} at {s.X & 511},{s.Y & 511}"); }
+                    if (tt == -231) ctx.Log("torchchest: sprites " + string.Join(" ", Game.Actors.Sprites.Select(x => $"{x.Type}@{x.X & 511},{x.Y & 511}")));
+                    if (tt is -200 or -120 or -10) ctx.Log($"torchchest {tt}: receipt method {Game.Memory.item_receipt_method}, state {Game.Memory.link_player_handler_state}, aux {Triforge.ZeldaGame.Ram.link_auxiliary_state}, module {Game.Memory.main_module_index:x}.{Game.Memory.submodule_index:x}");
+                    if (++tt == -1) tt = 0;
+                    return;
+                }
+                if (tt < 0 || tt > 500) return;
+                int n = Game.World.Rooms[(RoomId)tr].Definition.Torches.Count;
+                int which = int.Parse(Game.Launch.Get("PCHEST") ?? "0"), loc = Triforge.ZeldaGame.Ram.Get_dung_chest_locations(which),   // (PCHEST=N: the room's N-th chest)
+                    pos = (loc & 0x7fff) >> 1, x = (pos & 63) * 8, y = (pos >> 6 & 63) * 8;
+                if (tt >= 60 && tt < 60 + n * 10 && tt % 10 == 0)
+                {
+                    Triforge.ZeldaGame.Ram.g_ram[0x333] = (byte)(0xc0 | (tt - 60) / 10);
+                    Triforge.ZeldaGame.Misc.Dungeon_LightTorch();
+                }
+                if (tt == 199 && Game.Launch.Get("PWAITOUT") == "1" && Enumerable.Range(0, 16).Any(q => Triforge.ZeldaGame.Ram.Get_dung_torch_timers(q) != 0)) return;   // (PWAITOUT=1: only once they have burnt out)
+                // PFULL=TT: at the first press on A every slot of what Link throws and leaves is taken by one of type TT (hex; 7 a bomb);
+                // taken off again once the chest has been touched
+                if (Game.Launch.Get("PFULL") is { Length: > 0 } full && tt is 229 or 240)
+                    for (int q = 0; q < 5; q++)
+                        if (tt == 229) Triforge.ZeldaGame.Ram.ancilla_type[q] = Convert.ToByte(full, 16);
+                        else if (Triforge.ZeldaGame.Ram.ancilla_type[q] == Convert.ToByte(full, 16)) Triforge.ZeldaGame.Ram.ancilla_type[q] = 0;
+                if (tt == 200 && Game.Launch.Get("PRECEIPT") is { Length: > 0 } method) Game.Memory.item_receipt_method = byte.Parse(method);   // (PRECEIPT=1: as if an item were still being received)
+                if (tt == 200 && Game.Launch.Get("PLEVEL") is { Length: > 0 } level) { Triforge.ZeldaGame.Ram.link_is_on_lower_level = Triforge.ZeldaGame.Ram.link_is_on_lower_level_mirror = byte.Parse(level); ctx.Log($"torchchest: level {level}, the room's collision {Triforge.ZeldaGame.Ram.dung_hdr_collision}, bg2 {Triforge.ZeldaGame.Ram.dung_hdr_bg2_properties}"); }   // (PLEVEL=1: Link on the lower level)
+                if (tt == 200) { Game.Link.X = (tr & 15) * 512 + x; Game.Link.Y = (tr >> 4 & 15) * 512 + y + 24; }
+                if (tt is >= 226 and < 236)
+                {
+                    int lx = Triforge.ZeldaGame.Ram.link_x_coord, ly = Triforge.ZeldaGame.Ram.link_y_coord, q = ((ly + 7) & 0x1f8) * 8 + ((lx + 8 & 0x1f8) >> 3);
+                    string around = string.Join(" ", new[] { -64, 0, 64 }.Select(r => string.Join(",", Enumerable.Range(-1, 3).Select(c => Triforge.ZeldaGame.Ram.Get_dung_bg2_attr_table((ushort)(q + r + c)).ToString("x2")))));
+                    ctx.Log($"torchchest {tt} flags: at {lx:x},{ly:x} mask {Triforge.ZeldaGame.Ram.tilemap_location_calc_mask:x} level {Triforge.ZeldaGame.Ram.link_is_on_lower_level}/{Triforge.ZeldaGame.Ram.link_is_on_lower_level_mirror} walls {Triforge.ZeldaGame.Ram.cheatWalkThroughWalls} tiles {around} best {Triforge.ZeldaGame.Player.Link_HandleLiftables()} state {Triforge.ZeldaGame.Ram.link_player_handler_state} transforming {Triforge.ZeldaGame.Ram.link_is_transforming} sub {Game.Memory.submodule_index:x} pressed {Triforge.ZeldaGame.Ram.filtered_joypad_L:x} room {Triforge.ZeldaGame.Ram.dungeon_room_index:x}");
+                }
+                if (tt is 228 or 231 or 240 or 291 or 300 or 400 or 499)   // everything that refuses the A button or the chest
+                {
+                    var m = Game.Memory;
+                    ctx.Log($"torchchest {tt} flags: hand {m.link_item_in_hand:x} mode {m.link_position_mode:x} 379 {m.byte_7E0379:x} b {m.button_b_frames:x}/{m.button_mask_b_y:x} state {m.link_state_bits:x} wall {m.link_grabbing_wall:x} rupees {m.link_need_for_pullforrupees_sprite:x} statue {m.link_is_near_moveable_statue:x} ancilla {m.flag_is_ancilla_to_pick_up:x} sprite {m.flag_is_sprite_to_pick_up:x} ability {Triforge.ZeldaGame.Ram.link_ability_flags:x} facing {m.link_direction_facing:x} receipt {m.item_receipt_method:x} aux {Triforge.ZeldaGame.Ram.link_auxiliary_state:x} a {m.bitfield_for_a_button:x} stun {m.link_incapacitated_timer:x} touch {Triforge.ZeldaGame.Ram.tiledetect_chest:x} still {m.flag_is_link_immobilized:x} pressed {Triforge.ZeldaGame.Ram.filtered_joypad_L:x}/{Triforge.ZeldaGame.Ram.joypad1L_last:x} action {Triforge.ZeldaGame.Ram.tile_action_index:x}");
+                }
+                if (tt is 50 or 199 or 228 or 240 or 300)
+                    ctx.Log($"torchchest {tt}: Link {Game.Link.X & 511},{Game.Link.Y & 511} level {Triforge.ZeldaGame.Ram.link_is_on_lower_level}, chest at {x},{y} level {pos >> 12 & 1}, {n} torches, tags {Triforge.ZeldaGame.Ram.g_ram[0xae]:x2} {Triforge.ZeldaGame.Ram.g_ram[0xaf]:x2}, chests {Triforge.ZeldaGame.Ram.dung_num_chests_x2 / 2} at {loc:x4} ({x},{y}) attr {Triforge.ZeldaGame.Ram.g_ram[0x12000 + pos]:x2}, link {Game.Link.X & 511},{Game.Link.Y & 511} state {Game.Memory.link_player_handler_state} lower {Triforge.ZeldaGame.Ram.link_is_on_lower_level}, module {Game.Memory.main_module_index:x}.{Game.Memory.submodule_index:x}, text {Triforge.ZeldaGame.Ram.dialogue_message_index:x}, receipt method {Game.Memory.item_receipt_method}, aux {Triforge.ZeldaGame.Ram.link_auxiliary_state}");
+                tt++;
+            });
+        }
         // PSETTINGS=Key:choice;Key:choice... : from t300, one every 60 frames, chosen as in the options menu (the window's
         // and the picture's size logged after each)
         if (Game.Launch.Get("PSETTINGS") is { Length: > 0 } pset)
@@ -313,6 +532,20 @@ public sealed class ProbeMod : Mod
                         + $"pal {Game.Memory.palette_sp0l},{Game.Memory.palette_sp5l},{Game.Memory.palette_sp6l} cg13 {string.Join(",", Enumerable.Range(0xD0, 16).Select(i => Triforge.ZeldaGame.ZeldaRtl.Env.ppu.cgram[i].ToString("x4")))} | "
                         + string.Join(" ", Enumerable.Range(0, 16).Where(i => Game.Memory.sprite_state[i] != 0)
                             .Select(i => $"{Game.Memory.sprite_type[i]:x2}/{Game.Memory.sprite_state[i]}p{Game.Memory.sprite_oam_flags[i] >> 1 & 7}@{(Game.Launch.Get("PSPRFULL") == "1" ? Triforge.ZeldaGame.Sprite.Sprite_GetX(i) : Triforge.ZeldaGame.Sprite.Sprite_GetX(i) & 0x1ff):x},{(Game.Launch.Get("PSPRFULL") == "1" ? Triforge.ZeldaGame.Sprite.Sprite_GetY(i) : Triforge.ZeldaGame.Sprite.Sprite_GetY(i) & 0x1ff):x}{(Game.Launch.Get("PSPRFULL") == "1" ? " " + Triforge.ZeldaGame.OpenWorld.Describe(i).Replace(" ", "") + " attr" + Triforge.ZeldaGame.OwExtTilemap.TileAttr(Triforge.ZeldaGame.Sprite.Sprite_GetX(i) + 8, Triforge.ZeldaGame.Sprite.Sprite_GetY(i) + 8).ToString("x") : "")}")));
+            });
+        }
+        // PPLACES=N: the places of the world's map Link has been to (Map fog), logged every N frames; PPLACESADD=F:AA one counted at
+        // frame F (hex): with PSTATEAT before and PSTATELOAD after, it must be gone.
+        if (Game.Launch.Get("PPLACES") is { Length: > 0 } places)
+        {
+            int placeF = 0;
+            var add = Game.Launch.Get("PPLACESADD")?.Split(':');
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                placeF++;
+                if (add != null && placeF == int.Parse(add[0])) Triforge.Engine.Play.ExploredPlaces.Explore(Convert.ToInt32(add[1], 16));
+                if (placeF % int.Parse(places) == 0)
+                    ctx.Log($"places f{placeF}: {string.Join(",", Triforge.Engine.Play.ExploredPlaces.All.Select(i => i.ToString("x2")))}");
             });
         }
         // PSTATEAT=N: a save state (slot 9) at frame N, for ZeldaDiff --state (the reference from there)
@@ -1581,6 +1814,125 @@ public sealed class ProbeMod : Mod
                 ct++;
             });
             Game.Events.Player.ItemReceived.Subscribe(e => ctx.Log($"received item 0x{(int)e.Item:x2} in room {RoomNumbers.Now:x}"));
+        }
+        // PBRIDGE=DX:DY[:F] (with room:0062 and PENEMIES=1): once Link walks in the room, he is put DX, DY further on its lower
+        // level, and a soldier of an extra sprite slot (past the game's 16) over him on the floor F (0 up, the default): on
+        // a walkway Link passes under, the soldier must be whole and Link hidden.
+        if (Game.Launch.Get("PBRIDGE") is { Length: > 0 } bridge)
+        {
+            var a = Array.ConvertAll(bridge.Split(':'), int.Parse);
+            int bt = -1, slot = -1, x = 0, y = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (bt < 0 && Game.World.IsPlaying && Game.World.IsIndoors && $"room:{RoomNumbers.Now:X4}" == p.ToUpperInvariant().Replace("ROOM", "room") && Game.Memory.link_player_handler_state == 0) bt = 0;
+                if (bt < 0) return;
+                if (bt++ == 0)
+                {
+                    (x, y) = (Game.Link.X + a[0], Game.Link.Y + a[1]);
+                    for (int i = 0; i < 40 && slot < 16; i++)
+                        slot = Game.Sprites[SpriteId.BlueSwordSoldier].Spawn(x, y)?.Slot ?? slot;
+                    for (int k = 0; k < 16; k++) Triforge.ZeldaGame.Ram.sprite_state[k] = 0;
+                    ctx.Log($"bridge: Link at {x:x} {y:x}, soldier in slot {slot}, sort {Game.Memory.sort_sprites_setting}");
+                }
+                (Game.Link.X, Game.Link.Y) = (x, y);
+                Game.Memory.link_is_on_lower_level = Game.Memory.link_is_on_lower_level_mirror = 1;
+                if (slot < 16) return;
+                Triforge.ZeldaGame.Sprite.Sprite_SetX(slot, (ushort)x);
+                Triforge.ZeldaGame.Sprite.Sprite_SetY(slot, (ushort)(y - 2));
+                Triforge.ZeldaGame.Ram.sprite_floor[slot] = (byte)(a.Length > 2 ? a[2] : 0);
+            });
+        }
+        // PLAYERS=1 (walk: Link goes right, left, up and down by himself, through the walls): each game frame the camera moves, where BG1 and BG2 stand in the picture (scroll + the wide camera's shift),
+        // in the game's frame: a far layer goes at its part of the ground's speed, and stands still with it.
+        if (Game.Launch.Get("PLAYERS") is "1" or "walk")
+        {
+            var last = (0, 0, 0, 0);
+            int lt = 0;
+            string start = p.Split(':')[0];
+            Game.Events.Input.Read.Subscribe(e =>
+            {
+                if (Game.Launch.Get("PLAYERS") != "walk" || !Game.World.IsPlaying) return;
+                bool there = start == "room" ? Game.World.IsIndoors && $"room:{RoomNumbers.Now:x4}" == p.ToLowerInvariant()
+                    : !Game.World.IsIndoors && (int)Game.Memory.overworld_screen_index == Convert.ToInt32(p.Split(':')[1], 16);
+                if (!there && lt == 0 || Game.Memory.submodule_index != 0) return;
+                lt++;
+                Game.Memory.cheatWalkThroughWalls = 1;
+                if (lt < 60) return;
+                e.Held = (lt - 60) switch { < 60 => start == "room" ? Buttons.Up : Buttons.None, < 160 => Buttons.Right, < 360 => Buttons.Left, < 460 => Buttons.Right, < 520 => Buttons.Up, < 580 => Buttons.Down, _ => Buttons.None };
+            });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                var ppu = Triforge.ZeldaGame.ZeldaRtl.Env.ppu;
+                var at = (Triforge.ZeldaGame.Ram.BG1HOFS_copy2 + ppu.bg1ShiftX, Triforge.ZeldaGame.Ram.BG2HOFS_copy2 + ppu.viewShiftX,
+                          Triforge.ZeldaGame.Ram.BG1VOFS_copy2 - ppu.bg1ShiftY, Triforge.ZeldaGame.Ram.BG2VOFS_copy2 - ppu.viewShiftY);
+                if (!Game.World.IsPlaying || Game.Launch.Get("PLAYERS") == "1" && at == last) return;
+                last = at;
+                ctx.Log($"layers: bg1 {at.Item1},{at.Item3} bg2 {at.Item2},{at.Item4} scroll {Triforge.ZeldaGame.Ram.BG1HOFS_copy2},{Triforge.ZeldaGame.Ram.BG2HOFS_copy2} shift {ppu.bg1ShiftX},{ppu.viewShiftX} sub {Triforge.ZeldaGame.Ram.submodule_index} overlay {Triforge.ZeldaGame.Ram.overlay_index:x}");
+            });
+        }
+        // PHUDBOW=N:R[:DX:DY]: once the game is played, the bow N (1 to 4: 3 and 4 the silver arrows) and R rupees; DX, DY: Link
+        // held that far from the first sprite of the room (a picture to look at beside him).
+        if (Game.Launch.Get("PHUDBOW") is { Length: > 0 } hudBow)
+        {
+            var a = Array.ConvertAll(hudBow.Split(':'), int.Parse);
+            int ht = 0;
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying) return;
+                if (++ht == 60)
+                {
+                    Game.Memory.link_item_bow = (byte)a[0];
+                    Game.Memory.link_rupees_goal = Game.Memory.link_rupees_actual = (ushort)a[1];
+                    Triforge.ZeldaGame.Hud.Hud_RefreshIcon();
+                }
+                if (a.Length < 4 || !Game.World.IsIndoors || $"room:{RoomNumbers.Now:x4}" != p.ToLowerInvariant()) return;
+                for (int k = 15; k >= 0; k--)
+                    if (Triforge.ZeldaGame.Ram.sprite_state[k] == 9 && Triforge.ZeldaGame.Ram.sprite_type[k] == 0x33)
+                    {
+                        (Game.Link.X, Game.Link.Y) = (Triforge.ZeldaGame.Sprite.Sprite_GetX(k) + a[2], Triforge.ZeldaGame.Sprite.Sprite_GetY(k) + a[3]);
+                        if (ht % 200 == 0) ctx.Log($"picture: sprite {k} at {Triforge.ZeldaGame.Sprite.Sprite_GetX(k):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(k):x}, Link {Game.Link.X:x},{Game.Link.Y:x}");
+                        break;
+                    }
+            });
+        }
+        // PBOY=caught|away (with area:18:...): Kakariko's running man, on his way to the right: caught, Link right in front of
+        // him (A pressed to close his text: he must say it once and go on); away, Link stays where he is (he must be gone
+        // once off the picture, his place free again).
+        if (Game.Launch.Get("PBOY") is { Length: > 0 } boy)
+        {
+            int slot = -1, ft = 0, said = 0, blk = 0;
+            bool talking = false;
+            string was = "";
+            Game.Events.Input.Read.Subscribe(e => { if (talking && ft % 16 < 4) e.Held |= Buttons.A; });
+            Game.Events.Frame.Ended.Subscribe(_ =>
+            {
+                if (!Game.World.IsPlaying && slot < 0 || Game.World.IsIndoors) return;
+                if (slot < 0)
+                {
+                    if (ft++ < 60) return;
+                    for (int k = 0; k < Triforge.ZeldaGame.ExtSpriteSlots.First + 40 && slot < 0; k++)
+                        if (Triforge.ZeldaGame.Ram.sprite_state[k] == 9 && Triforge.ZeldaGame.Ram.sprite_type[k] == 0x74) slot = k;
+                    if (slot < 0) { if (ft % 120 == 0) ctx.Log($"boy: not there (Link {Game.Link.X:x},{Game.Link.Y:x})"); return; }
+                    blk = Triforge.ZeldaGame.Ram.sprite_N_word[slot];
+                    int x = Triforge.ZeldaGame.Sprite.Sprite_GetX(slot), y = Triforge.ZeldaGame.Sprite.Sprite_GetY(slot);
+                    ctx.Log($"boy: slot {slot} at {x:x},{y:x}, open world {Triforge.ZeldaGame.OpenWorld.Active}, whole screen {Triforge.ZeldaGame.ViewReach.WholeScreen}, Link {Game.Link.X:x},{Game.Link.Y:x}");
+                    Triforge.ZeldaGame.Ram.sprite_ai_state[slot] = 2;
+                    Triforge.ZeldaGame.Ram.sprite_head_dir[slot] = 3;
+                    Triforge.ZeldaGame.Ram.sprite_A[slot] = 100;
+                    Triforge.ZeldaGame.Ram.sprite_B[slot] = 1;
+                    if (boy == "caught") (Game.Link.X, Game.Link.Y) = (x + 18, y + 4);
+                    ft = 0;
+                    return;
+                }
+                ft++;
+                bool now = Game.Memory.main_module_index == 14 && Game.Memory.submodule_index == 2;
+                if (now && !talking) ctx.Log($"boy: frame {ft}, text {Game.Memory.dialogue_message_index:x}, time {++said}");
+                talking = now;
+                var r = Triforge.ZeldaGame.Ram.sprite_state[slot] == 0 || Triforge.ZeldaGame.Ram.sprite_type[slot] != 0x74 ? "gone"
+                    : $"ai {Triforge.ZeldaGame.Ram.sprite_ai_state[slot]} leg {Triforge.ZeldaGame.Ram.sprite_B[slot]} pause {Triforge.ZeldaGame.Ram.sprite_pause[slot]}";
+                if (r != was) ctx.Log($"boy: frame {ft}, {r}, at {Triforge.ZeldaGame.Sprite.Sprite_GetX(slot):x},{Triforge.ZeldaGame.Sprite.Sprite_GetY(slot):x}, view {Triforge.ZeldaGame.Ram.BG2HOFS_copy2:x}, loaded {(Triforge.ZeldaGame.Ram.Get_overworld_sprite_was_loaded(blk >> 3) & 0x80 >> (blk & 7)) != 0}");
+                was = r;
+            });
         }
         // PMENU=KEY: at frame 300 the options opened on the line KEY (e.g. WorldMap: its live preview), kept open.
         if (Game.Launch.Get("PMENU") is { Length: > 0 } menuKey)
@@ -5459,6 +5811,14 @@ public sealed class ProbeMod : Mod
                 entered = true;   // PENTRANCE=N: that entrance (a door rather than a hole to drop in)
                 ctx.Log($"entering entrance {chosen}");
                 Game.World.EnterEntrance((EntranceId)chosen);
+                return;
+            }
+            if (Game.Launch.Get("PTILE") is { Length: > 0 } onTile)
+            {
+                entered = true;   // PTILE=X:Y: onto that tile of the room (16 pixels), the view on Link as a door sets it
+                var xy = onTile.Split(':');
+                ctx.Log($"entering room {room:x} on tile {onTile}");
+                Game.World.EnterEntrance(Game.World.Entrances.Add((RoomId)room, int.Parse(xy[0]), int.Parse(xy[1])));
                 return;
             }
             for (int i = Game.World.Entrances.Count - 1; i >= 0; i--)

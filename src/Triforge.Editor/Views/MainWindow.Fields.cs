@@ -134,7 +134,7 @@ public sealed partial class MainWindow
     // ---------------------------------------------------------------- the tree
 
     /// <summary>The project's own maps in the tree: its folder (the project's name) after the game's, its folders and
-    /// maps inside; an empty project shows of the game's maps only the places made (dungeons, houses, caves).</summary>
+    /// maps inside, the dungeons, houses and caves made too; an empty project shows none of the game's maps.</summary>
     private void FieldsInTree()
     {
         Maps.RemoveAll(n => n.OwnFolder && n.Id == 0);
@@ -152,6 +152,7 @@ public sealed partial class MainWindow
                 Fill(into.Add(new MapNode { Name = f.Name, Kind = MapKind.Folder, OwnFolder = true, Id = f.Id }), f.Id);
             foreach (var m in _project.Maps.Where(m => m.Folder == folder))
                 into.Add(new MapNode { Name = m.Name, Kind = MapKind.Field, Id = m.Id });
+            foreach (var (_, node) in _placeNodes.Where(p => FolderOf(p.Place) == folder)) into.Add(node);
         }
         Fill(root, 0);
         Maps.Add(root);
@@ -165,6 +166,9 @@ public sealed partial class MainWindow
 
     }
 
+    // the project's folder a place made is in (one no longer there: the top)
+    private int FolderOf(Triforge.Modding.BookPlace p) => _project.Folder(p.Folder) == null ? 0 : p.Folder;
+
     /// <summary>The first map of the project's own (the empty project opens on it).</summary>
     private MapNode FirstField() => _project.Maps.Count == 0 ? null : Find(Maps, MapKind.Field, _project.Maps[0].Id);
 
@@ -177,14 +181,35 @@ public sealed partial class MainWindow
     private List<MapEvent> FieldMarks(int id)
     {
         var l = new List<MapEvent>();
-        if (_project.Start is { } s && s.Map == id)
+        if (_project.Start is { Room: null } s && s.Map == id)
             l.Add(new MapEvent(EventKind.GameStart, s.X * 16 + 8, s.Y * 16 + 8, "Link starts here", "Where a new game starts (right click another tile: Link starts here)") { Source = new FieldStartRef() });
         return l;
     }
 
-    /// <summary>A new game starts on this tile of the project's map open (RPG Maker's "Set start position").</summary>
+    /// <summary>The marks of a room made: where a new game starts (the gold S), when it is there.</summary>
+    private IEnumerable<MapEvent> RoomStartMark(int room)
+    {
+        if (_project.Start is { Room: int r } s && r == room)
+            yield return new MapEvent(EventKind.GameStart, s.X * 16 + 8, s.Y * 16 + 8, "Link starts here", "Where a new game starts (right click another tile: Link starts here)") { Source = new FieldStartRef() };
+    }
+
+    /// <summary>Whether a new game can start on the map open: one of the project's own, a room made.</summary>
+    private bool CanStartHere => _open?.Kind == MapKind.Field || _open?.Kind == MapKind.Room && _places.Room(_open.Id) != null;
+
+    /// <summary>A new game starts on this tile of the project's map or room open (RPG Maker's "Set start position").</summary>
     private void SetStart(PixelPoint c)
     {
+        if (_open?.Kind == MapKind.Room && _places.Room(_open.Id) is { } room)
+        {
+            if (c.X < 0 || c.Y < 0 || c.X > 31 || c.Y > 31) return;
+            if (WallAt(true, c.X, c.Y) is { } why) { _state.Text = why; return; }
+            var rs = Begin("Link starts here", new[] { "world" }, session: false);
+            _project.Start = new BookStart { Room = room.Id, X = c.X, Y = c.Y };
+            End(rs);
+            _ = LoadEvents(_open);
+            _state.Text = $"A new game starts in {MapCatalog.Title(room.Id)}, tile {c.X}, {c.Y}.";
+            return;
+        }
         if (_open?.Kind != MapKind.Field || _project.Map(_open.Id) is not { } m || c.X < 0 || c.Y < 0 || c.X >= m.Width || c.Y >= m.Height) return;
         var step = Begin("Link starts here", new[] { "world" }, session: false);
         _project.Start = new BookStart { Map = m.Id, X = c.X, Y = c.Y };

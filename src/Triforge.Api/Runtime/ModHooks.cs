@@ -82,7 +82,6 @@ internal static partial class ModHooks
                 foreach (var d in ModLoader.FileStores)
                     d.Open(file, false);
             RoomRegistry.Instance.FlagsFromFileData();
-            GameMap.Instance.FromFileData();
             ModWorldRegistry.Instance.Load();
             LinkLimits.Instance.FileStarted();
             LinkBonusHealth.Instance.FileStarted();
@@ -440,7 +439,7 @@ internal static partial class ModHooks
                 foreach (var d in ModLoader.FileStores)
                     d.Open(file, newFile);
                 RoomRegistry.Instance.FlagsFromFileData();
-                GameMap.Instance.FromFileData();
+                Engine.Play.ExploredPlaces.Open(file, newFile);   // (before the engine does: FileStarted's mods may ask for them)
                 ModWorldRegistry.Instance.NewFile();   // a game file starts in the game's own overworld (house, sanctuary...)
                 LinkLimits.Instance.FileStarted();
                 LinkBonusHealth.Instance.FileStarted();
@@ -491,7 +490,7 @@ internal static partial class ModHooks
                 ModLog.Write("game", $"area {s_area:x2}{(s_world != null ? " (world " + s_world.FullId + ")" : "")}, Link at {link_x_coord:x4},{link_y_coord:x4}");
                 ModWorldRegistry.Instance.AreaEntered(s_area);
                 if (s_world == null)
-                    GameMap.Instance.Explore((AreaId)s_area);   // the game's own world: the map's places Link has been to
+                    GameMap.Instance.Explore((AreaId)s_area);   // (the engine counts it too, after this frame: AreaEntered's mods find it counted)
                 EventHub.Instance.World.AreaEntered.Raise(new AreaArgs(WorldRegistry.Instance.Areas[(AreaId)s_area], s_world) { WalkedOn = walked });
             }
             else if (indoors && module == 0x07 && s_indoors && dungeon_room_index != s_room && DungBigRoom.SameBigRoom(s_room, dungeon_room_index))

@@ -120,6 +120,9 @@ internal readonly record struct InputBinding(BindingKind Kind, int Code = 0, int
     }
 }
 
+/// <summary>What Triforge itself does at an input of the player's choice, beside the pause menu and saving and quitting.</summary>
+internal enum Shortcut { Turbo, SaveState, LoadState, Screenshot }
+
 /// <summary>
 /// The player's controls (host): for each SNES button one keyboard key and one controller input, read from and saved
 /// to settings.json (controls: keyboard, gamepad). Every connected controller counts (the recognised ones by
@@ -173,6 +176,49 @@ internal static class InputBindings
     private static bool MenuIsShoulders => MenuController.AsSpan().SequenceEqual(DefaultMenuController) && InputDevice.NoRightStick;
     private static InputBinding[] s_shoulders = { Controller[(int)SnesButton.L], Controller[(int)SnesButton.R] };
 
+    // ---- Marking a moment for a bug report while playing: as the pause menu's, one input or several held together.
+    // settings.json: controls.keyboardMark / gamepadMark ("none": nothing).
+    private static readonly InputBinding[] s_markKeyboard = new InputBinding[Together], s_markController = new InputBinding[Together];
+
+    private static void DefaultMark()
+    {
+        Array.Clear(s_markKeyboard);
+        Array.Clear(s_markController);
+        (s_markKeyboard[0], s_markController[0]) = (InputBinding.Key(Keys.M), InputBinding.Pad(PadInput.LeftStick));
+    }
+
+    /// <summary>The inputs that mark a moment on one side, held together; empty: none (one alone that a player gave to a button
+    /// of the game, to the pause menu or to a shortcut is theirs).</summary>
+    public static InputBinding[] MarkInputs(bool keyboard)
+    {
+        var inputs = Array.FindAll(keyboard ? s_markKeyboard : s_markController, b => !b.IsNone);
+        return inputs.Length == 1 && HasOtherUse(inputs[0]) ? Array.Empty<InputBinding>() : inputs;
+    }
+
+    private static bool HasOtherUse(InputBinding b)
+    {
+        if (Array.IndexOf(b.IsKeyboard ? Keyboard : Controller, b) >= 0)
+            return true;
+        var menu = b.IsKeyboard ? MenuKeyboard : MenuController;
+        if (menu[0] == b && menu[1].IsNone)
+            return true;
+        for (int s = 0; s < Shortcuts; s++)
+            if (ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
+                return true;
+        return false;
+    }
+
+    public static bool MarkHeld(KeyboardState kb) => AllHeld(MarkInputs(true), kb) || AllHeld(MarkInputs(false), kb);
+
+    /// <summary>Sets the inputs that mark a moment on one side (none: nothing) and saves.</summary>
+    public static void SetMark(bool keyboard, params InputBinding[] inputs)
+    {
+        var side = keyboard ? s_markKeyboard : s_markController;
+        for (int i = 0; i < Together; i++)
+            side[i] = i < inputs.Length ? inputs[i] : InputBinding.None;
+        Save();
+    }
+
     // ---- Saving and going back to the game files at once: several inputs held together, the SNES's L, R, Start and
     // Select until the player chooses others. settings.json: controls.keyboardSaveQuit / gamepadSaveQuit.
     private static InputBinding[] s_quitKeyboard, s_quitController;   // null: the SNES buttons, empty: nothing
@@ -211,6 +257,52 @@ internal static class InputBindings
         if (keyboard) s_quitKeyboard = inputs; else s_quitController = inputs;
         Save();
     }
+
+    // ---- Triforge's own shortcuts: one input, or several held together, on each side. settings.json: controls.keyboardTurbo...
+    public const int Shortcuts = 4;
+    private static readonly InputBinding[][] s_shortcutKeyboard = new InputBinding[Shortcuts][], s_shortcutController = new InputBinding[Shortcuts][];   // null: as it comes, empty: nothing
+
+    private static readonly InputBinding[] s_f11 = { InputBinding.Key(Keys.F11) };
+
+    /// <summary>A shortcut's inputs on one side; empty: none (or the turbo's own key, that MonoGame has no name for: <see cref="TurboHasItsKey"/>).</summary>
+    public static InputBinding[] ShortcutInputs(Shortcut s, bool keyboard) =>
+        (keyboard ? s_shortcutKeyboard : s_shortcutController)[(int)s]
+        ?? (keyboard && s == Shortcut.Screenshot ? s_f11 : Array.Empty<InputBinding>());
+
+    /// <summary>The turbo is still on the key it comes with, the one left of 1.</summary>
+    public static bool TurboHasItsKey => s_shortcutKeyboard[(int)Shortcut.Turbo] == null;
+
+    /// <summary>The shortcut's inputs are held now (on one side, all of them).</summary>
+    public static bool ShortcutHeld(Shortcut s, KeyboardState kb) =>
+        AllHeld(ShortcutInputs(s, true), kb) || AllHeld(ShortcutInputs(s, false), kb) || s == Shortcut.Turbo && TurboHasItsKey && TurboKey.IsHeld();
+
+    /// <summary>Sets a shortcut's inputs on one side (empty: none) and saves.</summary>
+    public static void SetShortcut(Shortcut s, bool keyboard, InputBinding[] inputs)
+    {
+        (keyboard ? s_shortcutKeyboard : s_shortcutController)[(int)s] = inputs;
+        Save();
+    }
+
+    /// <summary>
+    /// The game's buttons (joypad bits) of the shortcuts held now: the press that completes one is not for the game (a
+    /// trigger and Y for a state: the item must not be used too).
+    /// </summary>
+    public static int ShortcutBitsHeld(KeyboardState kb)
+    {
+        int bits = 0;
+        for (int s = 0; s < Shortcuts; s++)
+            foreach (bool keyboard in s_bothSides)
+            {
+                var combo = ShortcutInputs((Shortcut)s, keyboard);
+                if (combo.Length < 2 || !AllHeld(combo, kb))
+                    continue;
+                foreach (var b in combo)
+                    if (Array.IndexOf(keyboard ? Keyboard : Controller, b) is >= 0 and var i)
+                        bits |= 1 << Bit[i];
+            }
+        return bits;
+    }
+    private static readonly bool[] s_bothSides = { true, false };
 
     private static bool AllHeld(InputBinding[] combo, KeyboardState kb)
     {
@@ -349,12 +441,15 @@ internal static class InputBindings
         Save();
     }
 
-    /// <summary>Puts everything that is not a SNES button back as it came: the pause menu, saving and quitting, the menus' two buttons; saves.</summary>
+    /// <summary>Puts everything that is not a SNES button back as it came: the pause menu, saving and quitting, the shortcuts, the menus' two buttons; saves.</summary>
     public static void ResetOthers()
     {
         s_quitKeyboard = s_quitController = null;
         Array.Clear(s_chosenKeyboard);
         Array.Clear(s_chosenController);
+        Array.Clear(s_shortcutKeyboard);
+        Array.Clear(s_shortcutController);
+        DefaultMark();
         ResetMenu();
     }
 
@@ -606,6 +701,12 @@ internal static class InputBindings
 
     // ---------------------------------------------------------------- changing the bindings
 
+    /// <summary>A shortcut's work, as a refusal says it ("F11 is kept for screenshots").</summary>
+    public static string ShortcutName(Shortcut s) => s switch
+    {
+        Shortcut.Turbo => "turbo", Shortcut.SaveState => "saving a state", Shortcut.LoadState => "loading a state", _ => "screenshots",
+    };
+
     /// <summary>
     /// The engine's command already on a key (the save states, pause, cheats...), or null when the key is free for a
     /// SNES button. Escape always opens the pause menu / goes back.
@@ -614,15 +715,19 @@ internal static class InputBindings
     {
         if (!b.IsNone && (b.IsKeyboard ? MenuKeyboard : MenuController) is var menu && menu[0] == b && menu[1].IsNone)
             return "the pause menu";   // (an input of a combination does its own work too)
+        for (int s = 0; s < Shortcuts && !b.IsNone; s++)
+            if (ShortcutInputs((Shortcut)s, b.IsKeyboard) is { Length: 1 } one && one[0] == b)
+                return ShortcutName((Shortcut)s);
+        if (!b.IsNone && MarkInputs(b.IsKeyboard) is [var mark] && mark == b)
+            return "marking a bug";
         if (b.Kind != BindingKind.Key)
             return null;
         var k = (Keys)b.Code;
         if (k == Keys.Escape) return "the pause menu";
         if (k >= Keys.F1 && k <= Keys.F10) return $"save state {k - Keys.F1 + 1}";
-        if (k == Keys.F11) return "screenshots";
         if (k == Keys.F12) return "the autotest";
         if (k == Keys.P) return "pause";
-        if (k == Keys.OemTilde) return "turbo";
+        if (k == Keys.OemTilde && TurboHasItsKey) return "turbo";
         if (k is Keys.LeftControl or Keys.RightControl) return "Ctrl+R (reset)";
         return null;
     }
@@ -685,8 +790,15 @@ internal static class InputBindings
         ReadLine(c.Gamepad, Controller, false);
         ReadMenu(c.KeyboardMenu, MenuKeyboard, true);
         ReadMenu(c.GamepadMenu, MenuController, false);
+        DefaultMark();
+        ReadMenu(c.KeyboardMark, s_markKeyboard, true);
+        ReadMenu(c.GamepadMark, s_markController, false);
         s_quitKeyboard = ReadQuit(c.KeyboardSaveQuit, true);
         s_quitController = ReadQuit(c.GamepadSaveQuit, false);
+        ReadShortcut(Shortcut.Turbo, c.KeyboardTurbo, c.GamepadTurbo);
+        ReadShortcut(Shortcut.SaveState, c.KeyboardSaveState, c.GamepadSaveState);
+        ReadShortcut(Shortcut.LoadState, c.KeyboardLoadState, c.GamepadLoadState);
+        ReadShortcut(Shortcut.Screenshot, c.KeyboardScreenshot, c.GamepadScreenshot);
         ReadInMenus(c.KeyboardInMenus, s_chosenKeyboard, true);
         ReadInMenus(c.GamepadInMenus, s_chosenController, false);
         Deadzone = Math.Clamp(c.Deadzone, 0f, 0.95f);
@@ -710,6 +822,14 @@ internal static class InputBindings
     // "": the SNES's buttons (null); "none", or one input alone: nothing
     private static InputBinding[] ReadQuit(string line, bool keyboard) => string.IsNullOrWhiteSpace(line) ? null
         : ReadCombination(line, keyboard) is { Length: > 1 } read ? read : Array.Empty<InputBinding>();
+
+    private static void ReadShortcut(Shortcut s, string keyboard, string controller)
+    {
+        s_shortcutKeyboard[(int)s] = string.IsNullOrWhiteSpace(keyboard) ? null : ReadCombination(keyboard, true);
+        s_shortcutController[(int)s] = string.IsNullOrWhiteSpace(controller) ? null : ReadCombination(controller, false);
+    }
+
+    private static string ShortcutLine(Shortcut s, bool keyboard) => QuitLine((keyboard ? s_shortcutKeyboard : s_shortcutController)[(int)s]);
 
     private static string QuitLine(InputBinding[] combo) => combo == null ? "" : combo.Length == 0 ? "none" : MenuLine(combo);
 
@@ -744,8 +864,14 @@ internal static class InputBindings
         c.Gamepad = Line(Controller);
         c.KeyboardMenu = MenuLine(MenuKeyboard);
         c.GamepadMenu = MenuLine(MenuController);
+        c.KeyboardMark = MenuLine(s_markKeyboard) is { Length: > 0 } mk ? mk : "none";
+        c.GamepadMark = MenuLine(s_markController) is { Length: > 0 } mc ? mc : "none";
         c.KeyboardSaveQuit = QuitLine(s_quitKeyboard);
         c.GamepadSaveQuit = QuitLine(s_quitController);
+        (c.KeyboardTurbo, c.GamepadTurbo) = (ShortcutLine(Shortcut.Turbo, true), ShortcutLine(Shortcut.Turbo, false));
+        (c.KeyboardSaveState, c.GamepadSaveState) = (ShortcutLine(Shortcut.SaveState, true), ShortcutLine(Shortcut.SaveState, false));
+        (c.KeyboardLoadState, c.GamepadLoadState) = (ShortcutLine(Shortcut.LoadState, true), ShortcutLine(Shortcut.LoadState, false));
+        (c.KeyboardScreenshot, c.GamepadScreenshot) = (ShortcutLine(Shortcut.Screenshot, true), ShortcutLine(Shortcut.Screenshot, false));
         c.KeyboardInMenus = InMenusLine(s_chosenKeyboard);
         c.GamepadInMenus = InMenusLine(s_chosenController);
         c.Deadzone = Deadzone;

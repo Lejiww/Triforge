@@ -788,6 +788,14 @@ h3.sec { font-size: 16px; }
 button.pnew { width: 100%; }
 button.plc.new { border: 0; cursor: pointer; font: inherit; }
 .news button.it { display: block; width: 100%; text-align: left; color: var(--txt); }
+.news .itf { border-radius: 16px; background: var(--s2); } .news .itf + .itf, .news .it + .itf, .news .itf + .it { margin-top: 8px; }
+.news .itf .it { position: relative; padding-right: 44px; background: none; } .news .itf .it:hover { background: var(--s3); } .news .itf .it span { display: block; }
+.itf .it svg, .m-news.fold button svg { position: absolute; right: 14px; top: 16px; width: 18px; height: 18px; color: var(--mut); transition: transform .2s; }
+.itf .it[aria-expanded="true"] svg, .m-news.fold button[aria-expanded="true"] svg { transform: rotate(180deg); }
+.nl { padding: 0 14px 14px; font-size: 13px; line-height: 1.45; }
+.nl h4 { margin: 10px 0 4px; font: inherit; font-weight: 800; color: var(--gold); }
+.nl ul { margin: 0; padding-left: 18px; } .nl li { margin: 3px 0; } .nl li::marker { color: var(--mut); }
+.nl .nth { margin: 12px 0 0; color: var(--mut); } .nl .link { margin-top: 10px; }
 .link.under { text-decoration: underline; text-underline-offset: 3px; color: var(--sec); }
 .mrow2 .nmb { font: inherit; color: inherit; text-align: left; } .mrow2 .nmb:hover { color: var(--sec); }
 .mpage .gal .shot { display: block; cursor: zoom-in; } .mpage .gal .shot img { cursor: zoom-in; }

@@ -443,7 +443,7 @@ public sealed partial class MainWindow
         ParamKind.Music => new List<(int, string)> { (-1, "(the music fades out)") }.Concat(Enum.GetValues<MusicTrack>().Distinct().Select(m => ((int)m, Events.Words(m.ToString())))).ToList(),
         ParamKind.Area => AreaChoices,
         ParamKind.Entrance => EntranceChoicesNow,
-        ParamKind.Room => RoomChoices,
+        ParamKind.Room => RoomsNow,
         ParamKind.Field => FieldChoices,
         ParamKind.Message => MessageChoices,
         ParamKind.Common => _book.Common.Select(c => (c.Id, $"{c.Id:D3}: {c.Name}")).ToList(),
@@ -451,6 +451,8 @@ public sealed partial class MainWindow
             .Select(e => (e.Id, $"{e.Id:D3}: {EventTitle(e)}" + (e.Map == OpenMapKey ? "" : $" ({e.Map})")))).ToList(),
         _ => null,
     };
+
+    private const int kMyRoom = 100;   // ("Transfer Link": a room made, in the window's list only)
 
     // a number of a kind in words (the commands' lines)
     private string Word(int packed)
@@ -1077,14 +1079,22 @@ public sealed partial class MainWindow
             {
                 var tos = new List<(int, string)> { (0, "An area's tile"), (2, "A room's tile"), (1, "A room, through an entrance") };
                 if (_project.Maps.Count > 0) tos.Insert(0, (3, "A tile of one of my maps"));
-                p.Children.Add(EventWindow.Row("To", w.Choice(tos, n[0], v => { n[0] = v; n[1] = v == 0 ? 0x2c : v == 2 ? 0x104 : v == 3 ? _project.Maps[0].Id : 0; n[2] = n[3] = v == 2 ? 8 : 16; }, true)));
+                var ownRooms = OwnRoomChoices;
+                if (ownRooms.Count > 0) tos.Insert(_project.Maps.Count > 0 ? 1 : 0, (kMyRoom, "A tile in one of my dungeons, houses or caves"));
+                int to = n[0] == 2 && _places.Room(n[1]) != null ? kMyRoom : n[0];   // (kept as "a room's tile")
+                p.Children.Add(EventWindow.Row("To", w.Choice(tos, to, v =>
+                {
+                    n[1] = v == kMyRoom ? ownRooms[0].Item1 : v == 0 ? 0x2c : v == 2 ? 0x104 : v == 3 ? _project.Maps[0].Id : 0;
+                    n[0] = v == kMyRoom ? 2 : v;
+                    n[2] = n[3] = n[0] == 2 ? 8 : 16;
+                }, true)));
                 if (n[0] is 0 or 2 or 3)
                 {
                     bool room = n[0] == 2, field = n[0] == 3;
                     int max = room ? 31 : 63, maxY = max;
                     if (field && _project.Map(n[1]) is { } fm) { max = fm.Width - 1; maxY = fm.Height - 1; }
                     p.Children.Add(field ? EventWindow.Row("Map", w.Choice(FieldChoices, n[1], v => n[1] = v, true))
-                        : room ? EventWindow.Row("Room", w.Choice(RoomChoices, n[1], v => n[1] = v, true)) : EventWindow.Row("Area", w.Choice(AreaChoices, n[1], v => n[1] = v, true)));
+                        : room ? EventWindow.Row("Room", w.Choice(to == kMyRoom ? ownRooms : RoomChoices, n[1], v => n[1] = v, true)) : EventWindow.Row("Area", w.Choice(AreaChoices, n[1], v => n[1] = v, true)));
                     var pick = EventWindow.Action("Choose on the map...", async () =>
                     {
                         var pic = await MapPictureOf(field ? EventBook.FieldKey(n[1]) : EventBook.MapKey(room, n[1]));
@@ -1095,7 +1105,7 @@ public sealed partial class MainWindow
                     }, "Click the tile on the map's picture");
                     p.Children.Add(EventWindow.Row("Tile x", w.Number(Math.Min(n[2], max), 0, max, v => n[2] = v), "16 pixels from the map's left", pick));
                     p.Children.Add(EventWindow.Row("Tile y", w.Number(Math.Min(n[3], maxY), 0, maxY, v => n[3] = v), "Link's feet"));
-                    if (room) p.Children.Add(EventWindow.Note("Link comes in as through the game's door into that room nearest the tile (its dungeon, its music), standing on the tile."));
+                    if (room && to != kMyRoom) p.Children.Add(EventWindow.Note("Link comes in as through the game's door into that room nearest the tile (its dungeon, its music), standing on the tile."));
                 }
                 else p.Children.Add(EventWindow.Row("Entrance", w.Choice(EntranceChoicesNow, n[1], v => n[1] = v), "Link comes into its room as through that door (its arrival: the entrance's window)"));
                 p.Children.Add(EventWindow.Row("Facing", w.Choice(new[] { (0, "As he is"), (1, "Up"), (2, "Down"), (3, "Left"), (4, "Right") }, n[4], v => n[4] = v)));

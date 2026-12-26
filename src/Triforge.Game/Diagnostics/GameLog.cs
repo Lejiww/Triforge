@@ -68,7 +68,7 @@ public static class GameLog
     public static void Log(string message)
     {
         Written?.Invoke(message);
-        string line = $"[F{_frameCount:D4}] {message}";
+        string line = $"[F{_frameCount:D4}] {HomeFolder.Hidden(message)}";
         lock (_last)
             _last[_lastAt++ % _last.Length] = line;
         if (!_enabled || _writer == null || _lineCount >= _maxLines) return;

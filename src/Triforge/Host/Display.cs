@@ -82,8 +82,8 @@ public sealed class Display
     }
 
     // The pictures wait for the screen's refresh: with VSync, and with an FPS limit the screen does not go beyond (more
-    // pictures than it shows would only make it skip some of them, unevenly). Max never waits.
-    private bool Waits(Config cfg) => cfg.FpsLimit > 0 && (cfg.VSync || !_byClock && ScreenRate > 0 && cfg.FpsLimit >= ScreenRate);
+    // pictures than it shows would only make it skip some of them, unevenly). Max without VSync never waits.
+    private bool Waits(Config cfg) => cfg.VSync || cfg.FpsLimit > 0 && !_byClock && ScreenRate > 0 && cfg.FpsLimit >= ScreenRate;
     private bool _byClock = TestRun.Requested;   // (a test's pictures follow no screen)
 
     /// <summary>The refreshes a second the pictures follow, one picture each (0: the FPS limit paces them).</summary>
@@ -92,18 +92,22 @@ public sealed class Display
         get
         {
             var cfg = Config.Instance;
-            return !_byClock && _graphics.SynchronizeWithVerticalRetrace && ScreenRate > 0 && cfg.FpsLimit >= ScreenRate ? ScreenRate : 0;
+            return !_byClock && _graphics.SynchronizeWithVerticalRetrace && ScreenRate > 0 && (cfg.FpsLimit == 0 || cfg.FpsLimit >= ScreenRate) ? ScreenRate : 0;
         }
     }
 
     /// <summary>
     /// ExtendedAspectRatio = auto: extra columns on each side so the picture has the shape of the screen
-    /// (the chosen Resolution, or the desktop), within the PPU's 96 extra columns. Same features as the
+    /// (the chosen Resolution, or the desktop), within the PPU's 160 extra columns. Same features as the
     /// config parser adds for a fixed widescreen ratio.
+    /// 21:9 is a family's name more than a shape (3440 x 1440 is 21.5:9, 3840 x 1600 is 21.6:9): on such a screen it takes
+    /// the screen's own shape too, no thin bars left on the sides.
     /// </summary>
     public static void ResolveAutoAspect(Config cfg)
     {
-        if (!cfg.AutoAspect)
+        int h = cfg.ExtendY ? 240 : 224;
+        bool ultraWide = !cfg.AutoAspect && cfg.ExtendedAspectRatio == (h * 21 / 9 - 256) / 2;
+        if (!cfg.AutoAspect && !ultraWide)
             return;
         double aspect;
         if (cfg.WindowWidth > 0 && cfg.WindowHeight > 0)
@@ -115,11 +119,14 @@ public sealed class Display
             if (OperatingSystem.IsAndroid() && aspect < 1)
                 aspect = 1 / aspect;   // (a phone's screen as it is held upright; the game is played lying down)
         }
-        int h = cfg.ExtendY ? 240 : 224;
+        if (ultraWide && aspect is (< 2.3 or > 2.45))
+            return;   // (another kind of screen: the shape asked for, with its bars)
         int extra = (int)Math.Round((aspect * h - 256) / 2);
         cfg.ExtendedAspectRatio = (byte)Math.Clamp(extra, 0, (int)Ppu.kPpuExtraLeftRight);
+        if (ultraWide)
+            return;   // (its features: already set as the option says)
         if (cfg.ExtendedAspectRatio != 0)
-            cfg.Features0 |= Features.kFeatures0_ExtendScreen64 | Features.kFeatures0_WidescreenVisualFixes;
+            cfg.Features0 |= (cfg.UnchangedSprites ? 0 : Features.kFeatures0_ExtendScreen64) | Features.kFeatures0_WidescreenVisualFixes;
     }
 
     /// <summary>The picture's size, as the C's main.c: g_snes_width = extended_aspect_ratio * 2 + 256.</summary>
@@ -192,7 +199,25 @@ public sealed class Display
             _graphics.PreferredBackBufferWidth = gd.PresentationParameters.BackBufferWidth;
             _graphics.PreferredBackBufferHeight = gd.PresentationParameters.BackBufferHeight;
             _graphics.SynchronizeWithVerticalRetrace = vsync;
-            _graphics.ApplyChanges();
+            if (!SetWaiting(vsync))
+                _graphics.ApplyChanges();
+        }
+    }
+
+    [DllImport("SDL2", CallingConvention = CallingConvention.Cdecl)]
+    private static extern int SDL_GL_SetSwapInterval(int interval);
+
+    // The pictures wait for the screen from now on, or not: that alone (the whole mode applied again resets the window
+    // and the screen, seen as a blink when it comes in the middle of the game).
+    private static bool SetWaiting(bool vsync)
+    {
+        if (OperatingSystem.IsAndroid())
+            return false;
+        try { return SDL_GL_SetSwapInterval(vsync ? 1 : 0) == 0; }
+        catch (Exception ex)
+        {
+            GameLog.LogOnce("swapinterval", "waiting for the screen: " + ex.Message);
+            return false;
         }
     }
 
