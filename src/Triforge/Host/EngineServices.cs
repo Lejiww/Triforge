@@ -31,4 +31,5 @@ public sealed class EngineServices : IHostServices
     public bool HudMoved => Presentation.Ui.HudPlaces.Any;
     public (int X, int Y) HudShift(HudPiece piece) => Presentation.Ui.HudPlaces.Shift(piece);
     public (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of) => Presentation.Ui.HudPlaces.PictureShift(x, y, width, height, of);
+    public bool HudAway => SidePanel.HasHud;
 }

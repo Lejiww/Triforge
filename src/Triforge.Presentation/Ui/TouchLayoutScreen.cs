@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using Triforge.Engine.Settings;
 using Triforge.Presentation.Input;
 using Triforge.Presentation.Settings;
 
@@ -39,7 +38,7 @@ internal sealed class TouchLayoutScreen : UiScreen
         if (input.Click)
         {
             if (_done.Contains(input.Mouse)) { Close(); return; }
-            if (_reset.Contains(input.Mouse)) { SettingsStore.General.Touch.Layout = ""; return; }
+            if (_reset.Contains(input.Mouse)) { TouchPad.PutBack(); return; }
             // the smallest group under the finger (a small one may lie over a big one)
             _held = TouchPad.Parts().Where(p => p.Box.Contains(input.Mouse)).OrderBy(p => p.Box.Width * p.Box.Height)
                 .Select(p => (TouchPad.Part?)p.Part).FirstOrDefault();
@@ -64,7 +63,7 @@ internal sealed class TouchLayoutScreen : UiScreen
             p.Fill(r, Color.White * (part == _held ? 0.16f : 0.06f));
             p.Frame(r, part == _held ? UiTheme.Gold : UiTheme.Gold * 0.55f, Math.Max(1, (int)(2 * S)));
         }
-        float w = Math.Min(p.Width * 0.44f, 420 * S), pad = 22 * S, bh = 46 * S;
+        float w = Math.Min(p.Width * (Upright.Is(p.Width, p.Height) ? 0.8f : 0.44f), 420 * S), pad = 22 * S, bh = 46 * S;
         var lines = p.Wrap(EngineTexts.TouchLayoutText, w - 2 * pad, UiTextSize.Normal);
         float h = pad + p.LineHeight(UiTextSize.Large) + 8 * S + lines.Count * p.LineHeight(UiTextSize.Normal) + 16 * S + bh + pad;
         var panel = new Rectangle((int)((p.Width - w) / 2), (int)((p.Height - h) / 2), (int)w, (int)h);

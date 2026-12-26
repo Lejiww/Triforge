@@ -235,11 +235,17 @@ internal sealed class OptionsScreen : UiScreen
         }
         p.Glyph("NextTab", tx + glyphGap, gy);
 
-        // The list and the help, side by side (about 60 / 40), the scroll bar between them.
+        // The list and the help, side by side (about 60 / 40), the scroll bar between them; one above the other upright.
         float top = barH + 34 * S, bottom = H - 64 * S;
         float listW = (W - 2 * M) * 0.60f;
         var list = new Rectangle((int)M, (int)top, (int)listW, (int)(bottom - top));
         var help = new Rectangle((int)(M + listW + 44 * S), (int)top, (int)(W - 2 * M - listW - 44 * S), (int)(bottom - top));
+        if (Input.Upright.Is(W, H))
+        {
+            int helpH = (int)((bottom - top) * 0.24f), gap = (int)(24 * S);
+            help = new Rectangle(list.X, (int)bottom - helpH, (int)(W - 2 * M), helpH);
+            list = new Rectangle(list.X, list.Y, help.Width, help.Y - gap - list.Y);
+        }
         p.Panel(help);
 
         var grouped = GameSettings.Grouped(_tab);

@@ -22,7 +22,7 @@ public sealed class Display
 
     private readonly GraphicsDeviceManager _graphics;
     private readonly GameWindow _window;
-    private (int, int, int, int, int, int) _appliedDisplay;
+    private (int, int, int, int, int, int, Engine.Settings.ScreenTurn) _appliedDisplay;
     private bool _titlePerf;
 
     public Display(GraphicsDeviceManager graphics, GameWindow window)
@@ -115,11 +115,28 @@ public sealed class Display
             if (OperatingSystem.IsAndroid() && aspect < 1)
                 aspect = 1 / aspect;   // (a phone's screen as it is held upright; the game is played lying down)
         }
+        if (s_upright)
+            aspect = 0;   // (played upright: the game's own shape, as wide as the screen)
         int h = cfg.ExtendY ? 240 : 224;
         int extra = (int)Math.Round((aspect * h - 256) / 2);
         cfg.ExtendedAspectRatio = (byte)Math.Clamp(extra, 0, (int)Ppu.kPpuExtraLeftRight);
         if (cfg.ExtendedAspectRatio != 0)
             cfg.Features0 |= Features.kFeatures0_ExtendScreen64 | Features.kFeatures0_WidescreenVisualFixes;
+    }
+
+    private static bool s_upright;
+
+    /// <summary>The options may have changed: the way the screen is held, the second screen (the Android app asks the system for them).</summary>
+    public static Action ScreensChosen { get; set; }
+
+    /// <summary>The window became upright, or is no more (a phone turned): the picture's shape is to be made again.</summary>
+    public bool Turned(Viewport view)
+    {
+        bool now = Presentation.Input.Upright.Is(view.Width, view.Height);
+        if (now == s_upright)
+            return false;
+        s_upright = now;
+        return true;
     }
 
     /// <summary>The picture's size, as the C's main.c: g_snes_width = extended_aspect_ratio * 2 + 256.</summary>
@@ -129,10 +146,10 @@ public sealed class Display
         SnesHeight = cfg.ExtendY ? 240 : 224;
     }
 
-    private (int, int, int, int, int, int) DisplayKey()
+    private (int, int, int, int, int, int, Engine.Settings.ScreenTurn) DisplayKey()
     {
         var cfg = Config.Instance;
-        return (cfg.WindowScale, cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, SnesWidth, SnesHeight);
+        return (cfg.WindowScale, cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, SnesWidth, SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
     }
 
     /// <summary>
@@ -153,11 +170,15 @@ public sealed class Display
             (w, h) = (GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Width, GraphicsAdapter.DefaultAdapter.CurrentDisplayMode.Height);
         else
             (w, h) = (SnesWidth * windowScale, SnesHeight * windowScale);
-        if (OperatingSystem.IsAndroid())   // (the whole screen, lying down: no window, no video mode)
+        if (OperatingSystem.IsAndroid())   // (the whole screen: no window, no video mode)
         {
             var mode = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
             (w, h) = (Math.Max(mode.Width, mode.Height), Math.Min(mode.Width, mode.Height));
-            _graphics.SupportedOrientations = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight;
+            const DisplayOrientation Lying = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight, Upright = DisplayOrientation.Portrait | DisplayOrientation.PortraitDown;
+            _graphics.SupportedOrientations = Engine.Settings.SettingsStore.General.Display.Orientation switch
+            {
+                Engine.Settings.ScreenTurn.Portrait => Upright, Engine.Settings.ScreenTurn.Auto => Lying | Upright, _ => Lying,
+            };
             fullscreen = true;
             fixedSize = false;
         }
@@ -172,6 +193,7 @@ public sealed class Display
         _graphics.SynchronizeWithVerticalRetrace = Waits(cfg);
         _appliedDisplay = DisplayKey();
         _graphics.ApplyChanges();
+        ScreensChosen?.Invoke();   // (the window takes its new shape by itself, once the system has turned)
         if (MinWindow && !OperatingSystem.IsAndroid())
             try { SDL_SetWindowMinimumSize(_window.Handle, kMinWindowWidth, kMinWindowHeight); }
             catch (Exception ex) { GameLog.LogOnce("minsize", "window minimum size: " + ex.Message); }
@@ -194,6 +216,7 @@ public sealed class Display
             _graphics.SynchronizeWithVerticalRetrace = vsync;
             _graphics.ApplyChanges();
         }
+        ScreensChosen?.Invoke();
     }
 
     /// <summary>Each picture: whether they wait for the screen, set again when it changed (the window came to a screen of
@@ -225,7 +248,12 @@ public sealed class Display
     /// </summary>
     public Rectangle PictureRect(Viewport view, out int scale)
     {
-        int viewW = view.Width, viewH = view.Height;
+        int viewW = view.Width, viewH = view.Height, top = 0;
+        if (Presentation.Input.Upright.Is(viewW, viewH))
+        {
+            var part = Presentation.Input.Upright.Parts(viewW, viewH, SnesWidth, SnesHeight).Picture;
+            (top, viewH) = (part.Y, part.Height);
+        }
         int scaledW, scaledH;
         scale = Math.Max(1, Math.Min(viewW / SnesWidth, viewH / SnesHeight));
         if (Config.Instance.FillScreen)
@@ -239,6 +267,6 @@ public sealed class Display
             scaledW = SnesWidth * scale;
             scaledH = SnesHeight * scale;
         }
-        return new Rectangle((viewW - scaledW) / 2, (viewH - scaledH) / 2, scaledW, scaledH);
+        return new Rectangle((viewW - scaledW) / 2, top + (viewH - scaledH) / 2, scaledW, scaledH);
     }
 }

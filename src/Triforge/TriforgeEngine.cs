@@ -45,6 +45,7 @@ public sealed class TriforgeEngine : Game
     private readonly PictureGrab _grab = new();   // the small pictures both take while the game is played
     private readonly TitleClip _titleClip = TitleClip.Requested();   // --TF_TITLECLIP: the launcher's picture of a new game data         // the launcher's clips of a profile, from the player's game
     private readonly SessionSaves _saves = new();
+    private readonly SidePanel _sidePanel = new();   // on a second screen, or under the picture on a phone held upright
     private readonly GameRunner _runner;
     private readonly InputRouter _input;
     private readonly Queue<Api.ModMenuEntry> _startupScreens = new();
@@ -228,6 +229,9 @@ public sealed class TriforgeEngine : Game
         Presentation.Input.PlayerKeys.Update();
         Presentation.Input.TouchPad.Update(GraphicsDevice.Viewport.Width, GraphicsDevice.Viewport.Height, needed: _mods.Loading);
         _panel?.Update();
+        if (_display.Turned(GraphicsDevice.Viewport))
+            ApplyLiveSettings();
+        _sidePanel.Update(GraphicsDevice.Viewport, _display.SnesWidth, _display.SnesHeight);
         if (_mods.Loading)
         {
             _panel?.Loading();
@@ -454,6 +458,7 @@ public sealed class TriforgeEngine : Game
                 _renderer.Invalidate();
             if (Presentation.Ui.HudPlaces.TakeRedraw())
                 _renderer.Invalidate();   // (the player moves the HUD's pieces, the game waiting)
+            _sidePanel.Prepare(GraphicsDevice, _spriteBatch);
             _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
 
             // a side panel (the inspector) keeps the window's right: the picture fits in the rest
@@ -483,6 +488,8 @@ public sealed class TriforgeEngine : Game
                     Exit();
                 }
             }
+
+            _sidePanel.Show(GraphicsDevice, _spriteBatch);
 
             // no turbo badge on the tests' pictures and the trailer's rushes
             _overlays.Draw(picture, w, h, _testRun.Active ? 1 : _clock.Speed, _input.Paused);

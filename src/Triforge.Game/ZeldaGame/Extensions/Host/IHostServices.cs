@@ -39,6 +39,9 @@ public interface IHostServices
 
     /// <summary>How far a mods' picture drawn on the HUD at that box shows from there: as the piece it is on, or as what it is a part of (<see cref="Snes.Ppu.ExtObj.Of"/>).</summary>
     (int X, int Y) HudPictureShift(int x, int y, int width, int height, string of);
+
+    /// <summary>The game's HUD is left out of the picture: it is shown beside it (the panel of a second screen, of a phone held upright).</summary>
+    bool HudAway => false;
 }
 
 /// <summary>

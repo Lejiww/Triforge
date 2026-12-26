@@ -21,6 +21,12 @@ public sealed class EngineSettings
 
 public enum CounterPlace { Off, Title, Screen }
 
+/// <summary>How a phone's screen is held: lying down, as the phone is turned, or upright.</summary>
+public enum ScreenTurn { Landscape, Auto, Portrait }
+
+/// <summary>The panel on a device's second screen: Auto, the consoles with two screens; Always, any other screen connected too.</summary>
+public enum SecondScreenMode { Auto, Always, Never }
+
 public sealed class DisplaySettings
 {
     /// <summary>"auto" (the window from WindowScale, the desktop in fullscreen) or "WxH".</summary>
@@ -57,6 +63,12 @@ public sealed class DisplaySettings
     public CounterPlace ShowPlayTime { get; set; }
     /// <summary>The engine's menus' text, in percent of its design size: 100, 115 or 130.</summary>
     public int MenuTextSize { get; set; } = 100;
+    /// <summary>A phone or a tablet: which way the game is played on it.</summary>
+    public ScreenTurn Orientation { get; set; }
+    /// <summary>The hearts, the counters, the items and the map on a second screen.</summary>
+    public SecondScreenMode SecondScreen { get; set; }
+    /// <summary>The game's HUD leaves the picture while the panel shows it.</summary>
+    public bool HudOnPanel { get; set; } = true;
 }
 
 public enum WorldMapStyle { Original, OriginalHd, RealWorld, Parchment }
@@ -160,6 +172,8 @@ public sealed class TouchSettings
     public bool FastForward { get; set; }
     /// <summary>The groups the player moved ("Cross 3,-10; Menu 0,5": hundredths of the screen's height); "" the usual places.</summary>
     public string Layout { get; set; } = "";
+    /// <summary>The same with the screen held upright (hundredths of the buttons' own height there).</summary>
+    public string LayoutUpright { get; set; } = "";
 }
 
 public sealed class SystemSettings
