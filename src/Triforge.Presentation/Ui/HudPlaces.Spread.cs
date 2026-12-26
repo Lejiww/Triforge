@@ -101,7 +101,7 @@ internal static partial class HudPlaces
     internal static int UnderPieces(Rectangle signs)
     {
         bool moving = UiScreens.Top is HudLayoutScreen;
-        if (!Any || !InPlay && !moving)
+        if (!Any || !InPlay && !moving || !moving && GameHost.Services.HudAway)
             return 0;
         var box = InGame(signs);
         int down = 0;

@@ -76,7 +76,8 @@ public static class HudView
         ppu.hudPieces.Clear();
         ppu.hudKept = null;
         ppu.hudAlways = Sample = false;
-        if (!GameHost.PortAdditions || !Editing && !GameHost.Services.HudMoved)
+        bool away = !Editing && GameHost.Services.HudAway;
+        if (!GameHost.PortAdditions || !Editing && !away && !GameHost.Services.HudMoved)
             return;
         bool there = HudIsThere(ppu);
         if (!there && !Editing)
@@ -94,6 +95,16 @@ public static class HudView
 
         if (there)
             LeavePicturesToPieces(ppu);
+        if (away)
+        {
+            for (int at = kMap; at < kMap + Size; at++)
+                if ((ppu.vram[at] & 0x3ff) != 0x7f)
+                {
+                    s_left.Add((at, ppu.vram[at]));
+                    ppu.vram[at] = kBlank;
+                }
+            return;
+        }
         var tiles = there ? ppu.vram.AsSpan(kMap, Size).ToArray() : s_ownTiles ??= Hud.SampleTiles();
         if (!there)
             LoadOwn();

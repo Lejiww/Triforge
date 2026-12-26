@@ -41,7 +41,23 @@ internal static class TouchPad
     private static Texture2D s_disc;
     private static bool s_menuDown;
 
+    private static float s_unit = 1;   // what the pad is measured in, pixels: a hundredth of its height
+    private static float s_top;        // held upright: where its part of the screen begins (0: it is over the picture)
+
     private static TouchSettings Set => SettingsStore.General.Touch;
+
+    /// <summary>The player's own places, for the way the screen is held.</summary>
+    private static string Layout
+    {
+        get => (Upright.Is(s_for.W, s_for.H) ? Set.LayoutUpright : Set.Layout) ?? "";
+        set
+        {
+            if (Upright.Is(s_for.W, s_for.H)) Set.LayoutUpright = value; else Set.Layout = value;
+        }
+    }
+
+    /// <summary>Every part back to its usual place.</summary>
+    public static void PutBack() => Layout = "";
 
     /// <summary>This system plays by touch (--TF_TOUCH=density: a computer's test run does as if it did, fingers from --TF_FINGER).</summary>
     public static bool Exists { get; } = OperatingSystem.IsAndroid() || Triforge.LaunchArgs.Has("TF_TOUCH");
@@ -117,16 +133,26 @@ internal static class TouchPad
     private static void Place(int w, int h)
     {
         var set = Set;
-        var now = (w, h, Math.Clamp(set.Size, 50, 150), set.FastForward, set.Layout ?? "", Column);
-        if (s_for == now && !s_newHoles)
+        bool first = s_for.H == 0;
+        (s_for.W, s_for.H, bool turned) = (w, h, s_for.W != w || s_for.H != h);
+        var now = (w, h, Math.Clamp(set.Size, 50, 150), set.FastForward, Layout, Column);
+        if (s_for == now && !s_newHoles && !turned)
             return;
         s_newHoles = false;
-        if (s_for.Layout != now.Item5 || s_for.H == 0)
+        if (s_for.Layout != now.Item5 || first)
             ReadLayout(now.Item5);
         s_for = now;
+        s_unit = h / 100f;
+        s_top = 0;
         if (Column > 0)
         {
             PlaceColumns(w, h);
+            Placed?.Invoke();
+            return;
+        }
+        if (Upright.Is(w, h))
+        {
+            PlaceUpright(w, h);
             Placed?.Invoke();
             return;
         }
@@ -157,6 +183,40 @@ internal static class TouchPad
         Placed?.Invoke();
     }
 
+    // Held upright, the pad has the foot of the screen to itself: measured by its width there, or the thumbs would not reach.
+    private const float kUprightWide = 112, kUprightTop = 20;   // the screen's width in units; the row of L, R and the small buttons
+    private static float UprightUnit(int w) => w / kUprightWide;
+    private static float UprightSize => Math.Clamp(Set.Size, 50, 115) / 100f;   // (more: the cross and the buttons would touch)
+
+    /// <summary>How high the pad is on a screen that wide held upright.</summary>
+    internal static int UprightHeight(int w) => (int)MathF.Ceiling(UprightUnit(w) * (kUprightTop + 4 + 44 * UprightSize + 8));
+
+    private static void PlaceUpright(int w, int h)
+    {
+        float u = s_unit = UprightUnit(w), k = UprightSize, r = 8.5f * u * k, d = 13.5f * u * k, small = 6 * u * k;
+        float top = s_top = h - UprightHeight(w), row = top + 10 * u, middle = h - 8 * u - d - r;
+        var grey = new Color(150, 150, 165);
+        var dark = new Color(120, 120, 135);
+        s_buttons.Clear();
+        s_dpadRadius = 21 * u * k;
+        s_dpad = s_dpadHome = At(Part.Cross, 5 * u + s_dpadRadius, middle, s_dpadRadius);
+        var c = At(Part.Buttons, w - 4 * u - d - r, middle, d + r);
+        void Add(string text, SnesButton b, Vector2 at, float radius, Color color, Part part) => s_buttons.Add(new Button(text, BitOf(b), at, radius, color, part));
+        Add("A", SnesButton.A, c + new Vector2(d, 0), r, ColorOf(SnesButton.A)!.Value, Part.Buttons);
+        Add("B", SnesButton.B, c + new Vector2(0, d), r, ColorOf(SnesButton.B)!.Value, Part.Buttons);
+        Add("X", SnesButton.X, c - new Vector2(0, d), r, ColorOf(SnesButton.X)!.Value, Part.Buttons);
+        Add("Y", SnesButton.Y, c - new Vector2(d, 0), r, ColorOf(SnesButton.Y)!.Value, Part.Buttons);
+        Add("L", SnesButton.L, At(Part.L, 12 * u, row, r), r, grey, Part.L);
+        Add("R", SnesButton.R, At(Part.R, w - 12 * u, row, r), r, grey, Part.R);
+        Add("Select", SnesButton.Select, At(Part.Select, 33 * u, row, small), small, dark, Part.Select);
+        Add("Start", SnesButton.Start, At(Part.Start, w - 33 * u, row, small), small, dark, Part.Start);
+        float half = 5 * u * k;
+        var m = At(Part.Menu, s_for.Fast ? w / 2f + 8 * u : w / 2f, row, half);
+        s_menu = new Rectangle((int)(m.X - half), (int)(m.Y - half), (int)(2 * half), (int)(2 * half));
+        s_fastRadius = s_for.Fast ? small : 0;
+        s_fast = At(Part.Fast, w / 2f - 8 * u, row, small);
+    }
+
     // Beside a mod's screen: Select, L and the cross on the left; the menu (the way back), R and the four buttons on the right.
     private static void PlaceColumns(int w, int h)
     {
@@ -183,7 +243,7 @@ internal static class TouchPad
     // A part's middle: its usual place moved as the player did, whole on the screen, beside a hole in it.
     private static Vector2 At(Part part, float x, float y, float radius, bool own = true)
     {
-        float w = s_for.W, h = s_for.H, u = h / 100f;
+        float w = s_for.W, h = s_for.H, u = s_unit;
         if (own && s_moved.TryGetValue(part, out var by))
             (x, y) = (x + by.X * u, y + by.Y * u);
         foreach (var hole in Holes)
@@ -246,7 +306,7 @@ internal static class TouchPad
     {
         // from where it is really shown: a part held at the screen's edge does not go on past it
         var before = Parts().First(p => p.Part == part).Box.Center;
-        float u = s_for.H / 100f;
+        float u = s_unit;
         var was = s_moved.GetValueOrDefault(part);
         s_moved[part] = was + by / u;
         Rewrite();
@@ -257,11 +317,11 @@ internal static class TouchPad
 
     private static void Rewrite()
     {
-        Set.Layout = string.Join("; ", s_moved.Where(m => m.Value.Length() > 0.05f)
+        Layout = string.Join("; ", s_moved.Where(m => m.Value.Length() > 0.05f)
             .Select(m => string.Create(CultureInfo.InvariantCulture, $"{m.Key} {m.Value.X:0.##},{m.Value.Y:0.##}")));
         (int w, int h) = (s_for.W, s_for.H);
         s_for.Size = 0;
-        s_for.Layout = Set.Layout;   // (what was just written: not read again, its hundredths would add up)
+        s_for.Layout = Layout;   // (what was just written: not read again, its hundredths would add up)
         Place(w, h);
     }
 
@@ -494,7 +554,7 @@ internal static class TouchPad
 
     private static bool OnCross(Vector2 p) =>
         Vector2.Distance(p, s_dpadHome) < s_dpadRadius * 1.3f
-        || Set.FollowThumb && Column == 0 && p.X < s_for.W * 0.4f && p.Y > s_for.H * 0.35f && !OnPad(p);
+        || Set.FollowThumb && Column == 0 && p.X < s_for.W * 0.4f && p.Y > (s_top > 0 ? s_top : s_for.H * 0.35f) && !OnPad(p);
 
     private static bool OnPad(Vector2 p) =>
         Grown(s_menu, 1.2f).Contains(p) || s_fastRadius > 0 && Vector2.Distance(p, s_fast) < s_fastRadius * 1.35f
@@ -553,7 +613,7 @@ internal static class TouchPad
             return;
         s_disc ??= Disc(sb.GraphicsDevice, 128);
         sb.Begin(SpriteSortMode.Deferred, BlendState.NonPremultiplied, SamplerState.LinearClamp);
-        float k = Column > 0 ? 1 : s_for.Size / 100f, u = s_for.H / 100f * k;
+        float k = Column > 0 ? 1 : s_top > 0 ? UprightSize : s_for.Size / 100f, u = s_unit * k;
         Round(sb, s_dpad, s_dpadRadius, new Color(20, 20, 30, Alpha(0.66f)));
         int arm = (int)(s_dpadRadius * 0.62f), reach = (int)(s_dpadRadius * 0.92f);
         int up = BitOf(SnesButton.Up), down = BitOf(SnesButton.Down), left = BitOf(SnesButton.Left), right = BitOf(SnesButton.Right);

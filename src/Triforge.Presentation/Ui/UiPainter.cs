@@ -900,7 +900,7 @@ public sealed class UiPainter
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Snes.Ppu.ExtImage, Texture2D> s_images = new();
 
     /// <summary>The part <paramref name="source"/> of a picture drawn into a rectangle (sharp pixels when enlarged).</summary>
-    internal void DrawPixels(Snes.Ppu.ExtImage ext, Rectangle source, Rectangle dest, bool flipX = false)
+    internal void DrawPixels(Snes.Ppu.ExtImage ext, Rectangle source, Rectangle dest, bool flipX = false, bool fill = false)
     {
         if (ext == null)
             return;
@@ -919,7 +919,7 @@ public sealed class UiPainter
         }
         _sb.End();
         Begin(BlendState.AlphaBlend, SamplerState.PointClamp);
-        Put(tex, Sharp(source.Width, source.Height, dest), source, Color.White * Alpha, flipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
+        Put(tex, fill ? dest : Sharp(source.Width, source.Height, dest), source, Color.White * Alpha, flipX ? SpriteEffects.FlipHorizontally : SpriteEffects.None);
         _sb.End();
         Begin();
     }
