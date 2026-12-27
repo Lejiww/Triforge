@@ -96,6 +96,27 @@ public static class OwExtTilemap
     }
 
     /// <summary>
+    /// The map16 at a world position of the overworld area whose map is loaded, -1 past it. As a transition begins, the
+    /// game's area number is the next one's already and the buffer still holds the area left: read by that number, the
+    /// old area's houses were found in the next one. Nothing is known until its own map is there. (Link outdoors only.)
+    /// </summary>
+    public static int Map16At(int wx, int wy)
+    {
+        // The game's own offsets, at the moments they are those of the map there: BeginFrame may not have seen it yet (a saved
+        // state just loaded) or have forgotten it. At any other moment, as the area changes, those it kept.
+        bool fits = pending || Ram.main_module_index switch   // (pending: just decompressed)
+        {
+            9 or 11 => Ram.submodule_index == 0,   // Link plays in the area
+            14 => IsOverworld(Ram.saved_module_for_menu) && Ram.submodule_index != 10,   // the menu or a text over it (not the flute's map, 10)
+            6 or 0x0f or 0x11 or 0x12 or 0x17 => true,   // left by a door, a hole, a death or save and quit: the room's map is not there yet
+            _ => false,
+        };
+        var at = !fits ? cur : new AreaKey { Valid = true, BaseX = Ram.overworld_offset_base_x, BaseY = Ram.overworld_offset_base_y,
+                                             MaskX = Ram.overworld_offset_mask_x, MaskY = Ram.overworld_offset_mask_y };
+        return at.Contains(wx, wy) ? BitConverter.ToUInt16(Ram.g_ram, 0x2000 + at.Map16Offset(wx, wy)) : -1;
+    }
+
+    /// <summary>
     /// Tile attribute (the game's 8x8 behavior: 0x08 deep water, 0x09 shallow water...) at a world position of
     /// the current or previous overworld area, or -1 when unknown. Same data as the game's own tile detection.
     /// </summary>

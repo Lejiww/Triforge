@@ -153,8 +153,7 @@ public sealed partial class OverworldMap
             return -1;
         if (OpenWorld.TryRead(x, y, out ushort tile))
             return tile;
-        int area = overworld_area_index, tx = x - (area & 7) * 512 >> 4, ty = y - (area >> 3 & 7) * 512 >> 4, size = overworld_area_is_big != 0 ? 64 : 32;
-        return (uint)tx < (uint)size && (uint)ty < (uint)size ? Get_dung_bg2(ty * 64 + tx) : -1;
+        return OwExtTilemap.Map16At(x, y);   // (not by the area's number: the next one's before its map is loaded)
     }
 
     /// <summary>
