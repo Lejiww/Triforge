@@ -2,6 +2,12 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.5
+
+- **The panel beside the game** (a second screen, a phone held upright). `Game.World.Map.DrawOnPanel(draw)`: a mod's marks on
+  the panel's map of the overworld, with the way from a world point to its place there. The menus of `ModContext.AddMenu` (HD or
+  described) can be kept on the panel while the game is played, with nothing to change in them.
+
 ## 14.4
 
 - **The HUD where the player wants it.** The options' Video tab has "Spread the HUD" (a wide screen: the magic and the item at the

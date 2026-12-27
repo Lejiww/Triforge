@@ -1796,7 +1796,9 @@ draws a picture INTO the map itself (the mode 7 plane: zoom, perspective, HD smo
 there opens the game's own map with Link at that world point (0-4095), on that side; `Game.Events.World.MapOpening` (X pressed
 for the map: `Cancel` keeps the game's map or a mod world's map screen from opening, show your own; `World`, `GameMap`);
 whole-map edits: Probe PMAP7 exports the plane, tools/worldmap_import.py makes the changed pixels a picture for
-`Game.World.Map.SetPicture(-2048, -2048, image)`; `Game.World.ModWorlds.Warp(to, exit, facing)` arrives as across an area's edge (Link keeps facing, no door walk); `Game.Items.RupeePicture(type)`
+`Game.World.Map.SetPicture(-2048, -2048, image)`;
+ModApi 14.5: `Game.World.Map.DrawOnPanel((p, place) => ...)` the same marks on the map of the panel beside the game (`place(x, y)`: a world
+point's place there); `Game.World.ModWorlds.Warp(to, exit, facing)` arrives as across an area's edge (Link keeps facing, no door walk); `Game.Items.RupeePicture(type)`
 the rupee lying on the ground (8 x 16); HD screens: `UiPainter.Clip(Rectangle?)` draws only inside a rectangle (a scrolled panel), null ends it.
 Map packs (mods/MapPacks): the Map Editor's zips, put on the game by the Map Packs mod (docs/dev/map-editor.md).
 Taking things away: `ModWorld.ResetTile / RemoveSprite / RemoveDoor /

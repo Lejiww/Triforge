@@ -78,8 +78,8 @@ internal sealed class PanelMenus
             else OpenList();
             return;
         }
-        // A screen made for a paused game reads some of it once, when it opens: made anew when Link went somewhere else or
-        // has something new, unless the player is using it.
+        // A screen made for a paused game reads some of it once, when it opens: made anew when Link has something new or
+        // opened something, unless the player is using it. (Not for each room: making one may take it seconds of drawing.)
         if (_shown is not { Watches: true } || UiScreens.BesideCount != 1 || _touched && _still < kQuiet)
             return;
         int state = State();
@@ -90,11 +90,14 @@ internal sealed class PanelMenus
     private static int State()
     {
         var hash = new HashCode();
-        hash.Add(Ram.player_is_indoors);
-        hash.Add(Ram.player_is_indoors != 0 ? Ram.dungeon_room_index : Ram.overworld_area_index);
         for (int at = 0xf340; at < 0xf37c; at++)   // what Link has, but the bombs, the rupees, the hearts, the magic, the keys and the arrows
             if (at is not (0xf343 or >= 0xf360 and < 0xf36b or >= 0xf36d and < 0xf374 or >= 0xf375 and < 0xf379))
                 hash.Add(Ram.g_ram[at]);
+        // the chests and what else was taken in the rooms (as saved when Link leaves them) and on the overworld's screens
+        for (int at = 0xf000; at < 0xf250; at += 2)
+            hash.Add((Ram.g_ram[at] | Ram.g_ram[at + 1] << 8) & 0x0ff0);
+        for (int at = 0xf280; at < 0xf300; at++)
+            hash.Add(Ram.g_ram[at] & 0x40);
         return hash.ToHashCode();
     }
 

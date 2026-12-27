@@ -19,6 +19,13 @@ internal static partial class UiScreens
     private static double s_besideTime;
     private static float s_besideScale = 1;
 
+    // The design's units: how wide a screen made for the fingers is at least, and the height from which it is laid out as on a
+    // computer; lower, it has to put its parts side by side, smaller.
+    private const float kFingersWide = 1080, kRoomy = 621;
+
+    /// <summary>A place of that size is too low for a screen's full layout.</summary>
+    public static bool IsLow(Point size) => size.Y < kRoomy / kFingersWide * size.X;
+
     /// <summary>How many screens are beside the game, one over the other.</summary>
     public static int BesideCount => s_beside.Count;
 
@@ -115,9 +122,9 @@ internal static partial class UiScreens
         var whole = gd.Viewport;
         gd.Viewport = new Viewport(place);
         var p = new UiPainter(sb, gd, s_besidePool, s_besideTime) { GameView = new Rectangle(0, 0, place.Width, place.Height), TextZoom = TextZoom };
-        // (one made for the fingers fits 1080 x 500 times S: as big as that allows)
+        // (one made for the fingers fits 1080 x 500 times S: as big as that allows, but with its room for all when it can have it)
         if (top.TouchSized)
-            p.S = Math.Clamp(Math.Min(p.Width / 1080f, p.Height / 500f), p.S, 1.45f * p.S);
+            p.S = Math.Clamp(Math.Min(p.Width / kFingersWide, p.Height / (p.Height < 0.5f * p.Width ? 500f : kRoomy)), p.S, 1.45f * p.S);
         s_besideScale = p.S;
         p.Touching = top.TouchSized;
         s_besideKeys.Clear();

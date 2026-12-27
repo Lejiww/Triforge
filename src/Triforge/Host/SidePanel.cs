@@ -43,7 +43,7 @@ internal sealed class SidePanel
             ? Upright.Parts(window.Width, window.Height, gameWidth, gameHeight).Panel : Rectangle.Empty;
         bool shown = second != Point.Zero || PanelPainter.Fits(_under.Size);
         WorldMapArt.OnPanel = shown;
-        HasHud = shown && Playing && SettingsStore.General.Display.HudOnPanel;
+        HasHud = shown && Playing && SettingsStore.General.Display.HudOnPanel && PanelPainter.HasStatus(second != Point.Zero ? second : _under.Size);
 
         _menuPlace = shown && Playing ? PanelPainter.MenuPlace(second != Point.Zero ? second : _under.Size) : Rectangle.Empty;
         if (_menuPlace.IsEmpty)
@@ -117,6 +117,10 @@ internal sealed class SidePanel
         long now = Environment.TickCount64;
         bool resized = _picture == null || _picture.Width != size.X || _picture.Height != size.Y || _picture.IsContentLost;
         if (!resized && !_touched && now - _drawn < kEvery)
+            return;
+        // Under an open screen the game waits, and the menu keeps its last picture: the same mod's screen may be the one open,
+        // and the two share what they draw (the Randomizer's tracker: one picture of the world, made again for each size).
+        if (!resized && !_menuPlace.IsEmpty && UiScreens.IsOpen)
             return;
         (_drawn, _touched, _fresh) = (now, false, true);
         if (resized)

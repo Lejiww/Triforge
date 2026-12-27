@@ -42,6 +42,9 @@ internal sealed class PanelPainter
     /// <summary>Where the menu is in a panel of that size (empty: another page shows, or there is no room for one).</summary>
     public static Rectangle MenuPlace(Point size) => Shown == PanelPage.Menu ? Page(size) : Rectangle.Empty;
 
+    /// <summary>A panel of that size shows the hearts and the counters: not where the menu needs their room (the game's picture has them then).</summary>
+    public static bool HasStatus(Point size) => Shown != PanelPage.Menu || Page(size, kStatus + kPad) is var page && (page.IsEmpty || !UiScreens.IsLow(page.Size));
+
     /// <summary>The hearts and the counters fit in a panel of that size.</summary>
     public static bool Fits(Point size) => size.X > 0 && size.Y >= (kStatus + kPad) * size.X / kWide;
 
@@ -58,12 +61,15 @@ internal sealed class PanelPainter
     }
 
     // The page under the tabs, in a panel of that size; empty: no room for one.
-    private static Rectangle Page(Point size)
+    private static Rectangle Page(Point size) => Page(size, HasStatus(size) ? kStatus + kPad : 0);
+
+    // (over: what the hearts and the counters take, under the tabs)
+    private static Rectangle Page(Point size, float over)
     {
         float S = size.X / kWide, pad = kPad * S;
         if (size.Y - kStatus * S - 3 * pad < kLeast * S)
             return Rectangle.Empty;
-        float y = kStatus * S + 2 * pad + (kTabs + kPad * 0.75f) * S;
+        float y = over * S + pad + (kTabs + kPad * 0.75f) * S;
         return new Rectangle((int)pad, (int)y, (int)(size.X - 2 * pad), (int)(size.Y - pad - y));
     }
 
@@ -92,10 +98,12 @@ internal sealed class PanelPainter
         float status = kStatus * S;
         var page = Page(new Point(p.Width, p.Height));
         bool alone = page.IsEmpty;
-        Status(p, new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad), (int)(p.Width - 2 * pad), (int)status));
+        if (HasStatus(new Point(p.Width, p.Height)))
+            Status(p, new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad + (kTabs + kPad * 0.75f) * S), (int)(p.Width - 2 * pad), (int)status));
         if (alone)
             return;
-        float y = status + 2 * pad, tab = (p.Width - 2 * pad) * 0.28f;   // (the third one wider: a mod's name for its menu)
+        // (the tabs above all, so that they stay where they are from one page to the next)
+        float y = pad, tab = (p.Width - 2 * pad) * 0.28f;   // (the third one wider: a mod's name for its menu)
         Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelItems, Shown == PanelPage.Items, () => Shown = PanelPage.Items);
         Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelMap, Shown == PanelPage.Map, () => Shown = PanelPage.Map);
         // (touched again, the list of the menus)
@@ -360,6 +368,7 @@ internal sealed class PanelPainter
             if (picture != null)
                 p.DrawPixels(picture, new Rectangle(0, 0, picture.Width, picture.Height), Around(place(mark.X / 16f, mark.Y / 16f), picture.Width));
         }
+        GameMap.Instance.PaintPanel(p, (x, y) => place(x / 16f, y / 16f));
         if (link is not var (lx, ly))
             return;
         var now = (LinkHeads.Mail, Config.Instance.LinkHairColor);

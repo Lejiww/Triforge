@@ -54,6 +54,37 @@ public sealed partial class GameMap
     /// worlds) shows on the map: a point of the game's view; false when it is off the part shown.</summary>
     public bool ScreenPoint(int x, int y, out int sx, out int sy) => Messaging.WorldMap_PointOf(x, y, out sx, out sy);
 
+    // ---- the map of the panel beside the game ----
+
+    private readonly System.Collections.Generic.List<System.Action<Presentation.Ui.UiPainter, System.Func<float, float, Microsoft.Xna.Framework.Vector2>>> _onPanel = new();
+
+    /// <summary>
+    /// Draws on the map of the panel beside the game too (a second screen, or under the picture on a phone held upright): called
+    /// each time that map is drawn while it shows the overworld, over the game's own marks and under Link's head. The world
+    /// shown is <see cref="IsDarkWorld"/>'s. (ModApi 14.5)
+    /// </summary>
+    /// <param name="draw">What draws, with the panel's painter and the way from a world point (overworld pixels) to its place
+    /// there; what falls outside the map is cut. One that throws is logged and called no more.</param>
+    public void DrawOnPanel(System.Action<Presentation.Ui.UiPainter, System.Func<float, float, Microsoft.Xna.Framework.Vector2>> draw)
+    {
+        System.ArgumentNullException.ThrowIfNull(draw);
+        _onPanel.Add(draw);
+    }
+
+    internal void PaintPanel(Presentation.Ui.UiPainter p, System.Func<float, float, Microsoft.Xna.Framework.Vector2> place)
+    {
+        for (int i = _onPanel.Count - 1; i >= 0; i--)
+        {
+            try { _onPanel[i](p, place); }
+            catch (System.Exception ex)
+            {
+                Modding.ModLog.Write("map", Modding.ModLogLevel.Error, $"a mod's drawing on the panel's map: {ex.Message}", ex.ToString());
+                _onPanel.RemoveAt(i);
+            }
+            p.Alpha = 1;
+        }
+    }
+
     // ---- pictures drawn into the map itself ----
 
     /// <summary>World pixels a pixel of the map's own picture stands for (the map shows the world at 1 / 16).</summary>

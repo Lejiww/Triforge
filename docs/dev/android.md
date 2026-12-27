@@ -46,8 +46,9 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
 - **A menu on the panel** (`Host/Panel/PanelMenus`, `UiScreens.Beside`): its third page is a mod's screen from `ModContext.AddMenu`, HD or
   described, or the achievements, made as the options make it and not changed for it. It lives beside the game, not over it: it is
   updated after the game's frames, gets the finger and no key of its own, and a screen it opens stays there unless it needs the
-  keyboard. As such a screen expects a game that is paused, an HD one is made anew when Link's room or items change, but not
-  within 20 seconds of a touch on it.
+  keyboard. As such a screen expects a game that is paused, an HD one is made anew when Link has a new item or opened something, but
+  not within 20 seconds of a touch on it. Where the page would be too low for a mod's full layout (a phone held upright), it takes the
+  place of the hearts and the counters, and those are drawn over the game again (`PanelPainter.HasStatus`).
 - **A second screen** (`SecondDisplay`): a `Presentation` that never takes the keys, holding a surface. The game's thread draws the
   panel's picture there with the game's own GL context, made current on that surface for the time of one quad. Nothing in Android tells
   a built-in screen from a television: the device's or the screen's name does (`SecondDisplay.BuiltIn`), to be completed
