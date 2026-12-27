@@ -504,6 +504,24 @@ public static partial class PlayerOam
         OamOwners.End(0);    // port
     }
 
+    // The high bits of an entry of Link's (its x is written already), as the game gives them. Port (widescreen): most of
+    // his pieces get no ninth bit of x, the console's picture ending there. In a wide one he walks on past its sides,
+    // and they were drawn 256 pixels away from the others: the bit (and the whole x) from where he is.
+    private static void LinkOam_SetExt(int i, byte ext)
+    {
+        if ((Ram.enhanced_features0 & Features.kFeatures0_WidescreenVisualFixes) != 0)
+        {
+            int link = (short)(link_x_coord - BG2HOFS_copy2);
+            if (!Oam.SpriteOffView((ushort)link))
+            {
+                int x = link + (sbyte)(Ram.g_ram[OAM_BASE + i * 4] - (byte)link);
+                Oam.RecordTrueX(OAM_BASE + i * 4, (ushort)x);
+                ext = (byte)(ext & ~1 | x >> 8 & 1);
+            }
+        }
+        Set_bytewise_extended_oam(i, ext);
+    }
+
     private static void LinkOam_MainBody()
     {
         if (GameHost.Player.LinkHidden || ExtCamera.Active && ExtCamera.LinkOffView)
@@ -731,7 +749,7 @@ public static partial class PlayerOam
                 ushort q = PrioWord(bank1 >> 1);
                 q = (bank1 & 1) != 0 ? (ushort)(q << 4) : q;
                 OamSetCharFlags(oam_pos, (ushort)((q & 0xc000) | oam_priority_value | link_palette_bits_of_oam | 4));
-                Set_bytewise_extended_oam(oam_pos, 0);
+                LinkOam_SetExt(oam_pos, 0);
             }
 
             byte bank2 = (byte)kPlayerOam_Spr2Bank[j];
@@ -745,7 +763,7 @@ public static partial class PlayerOam
                 ushort q = PrioWord(bank2 >> 1);
                 q = (bank2 & 1) != 0 ? (ushort)(q << 4) : q;
                 OamSetCharFlags(oam_pos, (ushort)((q & 0xc000) | oam_priority_value | link_palette_bits_of_oam | 0x14));
-                Set_bytewise_extended_oam(oam_pos, 0);
+                LinkOam_SetExt(oam_pos, 0);
             }
         }
 
@@ -791,7 +809,7 @@ public static partial class PlayerOam
                     OamSetY(oam_pos, oam_y);
                     ushort xxt = (ushort)((byte)xcoord - oam_x);
                     if ((short)xxt < 0) xxt = (ushort)(-(short)xxt);
-                    Set_bytewise_extended_oam(oam_pos, (byte)(sr.r12 | (xxt >= 0x80 ? 1 : 0)));
+                    LinkOam_SetExt(oam_pos, (byte)(sr.r12 | (xxt >= 0x80 ? 1 : 0)));
                     oam_pos++;
                 }
                 oam_x += 8;
@@ -820,7 +838,7 @@ public static partial class PlayerOam
                 OamSetCharFlags(oam_pos, td);
                 Ram.g_ram[OAM_BASE + oam_pos * 4] = oam_x;
                 Ram.g_ram[OAM_BASE + oam_pos * 4 + 1] = oam_y;
-                Set_bytewise_extended_oam(oam_pos, (byte)(sr.r12 | bit9_of_xcoord));
+                LinkOam_SetExt(oam_pos, (byte)(sr.r12 | bit9_of_xcoord));
                 oam_x += 8;
                 if (i == 1) { oam_x -= 16; oam_y += 8; }
             }
@@ -858,8 +876,8 @@ public static partial class PlayerOam
                         OamSetCharFlags(oam_pos + 1, (ushort)((td & ~0xC000) | 0x4000));
                         OamSetXY(oam_pos, shadow_oam_x, (byte)shadow_oam_y);
                         OamSetXY(oam_pos + 1, (byte)(shadow_oam_x + 8), (byte)shadow_oam_y);
-                        Set_bytewise_extended_oam(oam_pos, 0);
-                        Set_bytewise_extended_oam(oam_pos + 1, 0);
+                        LinkOam_SetExt(oam_pos, 0);
+                        LinkOam_SetExt(oam_pos + 1, 0);
                     }
                 }
             }
@@ -886,14 +904,14 @@ public static partial class PlayerOam
                 {
                     OamSetCharFlags(oam_pos, (ushort)((td & 0xf000) | oam_priority_value | link_palette_bits_of_oam));
                     OamSetXY(oam_pos, body_oam_x, body_oam_y);
-                    Set_bytewise_extended_oam(oam_pos, (byte)(2 + (body_oam_x >= 0xf8 ? 1 : 0)));
+                    LinkOam_SetExt(oam_pos, (byte)(2 + (body_oam_x >= 0xf8 ? 1 : 0)));
                 }
 
                 if (((td << 4) & 0xf000) != 0xf000)
                 {
                     OamSetCharFlags(oam_pos + 1, (ushort)(((td << 4) & 0xf000) | oam_priority_value | link_palette_bits_of_oam | 2));
                     OamSetXY(oam_pos + 1, xcoord, (byte)(ycoord - zcoord + 8));
-                    Set_bytewise_extended_oam(oam_pos + 1, 2);
+                    LinkOam_SetExt(oam_pos + 1, 2);
                 }
             }
         }
@@ -1001,7 +1019,7 @@ public static partial class PlayerOam
         oam_y = (byte)(oam_y + player_oam_y_offset);
         OamSetXY(oam_pos, oam_x, oam_y);
         LinkOam_CalculateXOffsetRelativeLink(player_oam_x_offset);
-        Set_bytewise_extended_oam(oam_pos, (byte)bit9_of_xcoord);
+        LinkOam_SetExt(oam_pos, (byte)bit9_of_xcoord);
         return oam_pos + 1;
     }
 
@@ -1017,7 +1035,7 @@ public static partial class PlayerOam
                 OamSetCharFlags(oam_pos, (ushort)((0x2609 & ~0x3000) | oam_priority_value));
                 OamSetX(oam_pos, (byte)(oam_x + kPlayerOam_DrawOam_Throwing_X[j]));
                 OamSetY(oam_pos, (byte)(oam_y + kPlayerOam_DrawOam_Throwing_Y[j]));
-                Set_bytewise_extended_oam(oam_pos, 0);
+                LinkOam_SetExt(oam_pos, 0);
                 oam_pos++;
             }
         }
@@ -1041,7 +1059,7 @@ public static partial class PlayerOam
                 OamSetCharFlags(oam_pos, (ushort)((td & ~0x3000) | oam_priority_value_2));
                 OamSetXY(oam_pos, xcoord, ycoord);
             }
-            Set_bytewise_extended_oam(oam_pos, 0);
+            LinkOam_SetExt(oam_pos, 0);
             xcoord += 8;
         }
     }
@@ -1090,8 +1108,8 @@ public static partial class PlayerOam
         OamSetX(oam_pos + 1, (byte)(oam_x + 8));
         OamSetY(oam_pos, oam_y);
         OamSetY(oam_pos + 1, oam_y);
-        Set_bytewise_extended_oam(oam_pos, 0);
-        Set_bytewise_extended_oam(oam_pos + 1, 0);
+        LinkOam_SetExt(oam_pos, 0);
+        LinkOam_SetExt(oam_pos + 1, 0);
     }
 
     public static void LinkOam_CalculateXOffsetRelativeLink(byte x)
