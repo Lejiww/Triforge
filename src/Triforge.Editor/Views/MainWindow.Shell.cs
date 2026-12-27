@@ -141,6 +141,7 @@ public sealed partial class MainWindow
             Check("Rectangle", () => SetTool(PaintTool.Rectangle), () => _tool == PaintTool.Rectangle, "R"),
             Check("Ellipse", () => SetTool(PaintTool.Ellipse), () => _tool == PaintTool.Ellipse, "O"),
             Check("Fill", () => SetTool(PaintTool.Fill), () => _tool == PaintTool.Fill, "G"),
+            Check("Terrain brush", () => SetTool(PaintTool.Terrain), () => _tool == PaintTool.Terrain),
             Check("Eraser", () => SetTool(PaintTool.Eraser), () => _tool == PaintTool.Eraser, "E"),
             S(),
             Item("Upper layer: the brush's tiles stop Link / Link passes under (★)", ToggleUpperSolid));
@@ -265,6 +266,7 @@ public sealed partial class MainWindow
             (PaintTool.Rectangle, Ui.Rectangle, "Rectangle (R): drag to fill a rectangle"),
             (PaintTool.Ellipse, Ui.Ellipse, "Ellipse (O): drag to fill an ellipse"),
             (PaintTool.Fill, Ui.Fill, "Fill (G): the tiles alike that touch the one clicked"),
+            (PaintTool.Terrain, Ui.Terrain, "Terrain brush: sample a 3 x 3 block, drag to grow connected borders"),
             (PaintTool.Eraser, Ui.Eraser, "Eraser (E): the ground put back (the upper layer: nothing left); in a room, the pieces deleted"),
         })
         {
@@ -391,6 +393,7 @@ public sealed partial class MainWindow
         ClearSelection();
         if (InRoomObjects) SetRoomLayer(l switch { EditLayer.Lower => _roomLowerLayer, EditLayer.Upper => 2, _ => -1 });
         if (l == EditLayer.Events) SetTool(PaintTool.Select);
+        else if (_tool == PaintTool.Terrain && !CanTerrain) SetTool(PaintTool.Pencil);
         else if (_tool == PaintTool.Select && !InRoomObjects && _lastDrawTool != PaintTool.Select) SetTool(_lastDrawTool);
         ShowLayerButtons();
         ShowUpperView();
@@ -413,6 +416,7 @@ public sealed partial class MainWindow
         _map.RightPicks = _layer != EditLayer.Events;
         if (_layer == EditLayer.Events && _tool != PaintTool.Select && _placing == null) _tool = PaintTool.Select;
         if (_layer != EditLayer.Events && _tool == PaintTool.Select && !InRoomObjects && _lastDrawTool != PaintTool.Select) _tool = _lastDrawTool;
+        if (_tool == PaintTool.Terrain && !CanTerrain) _tool = PaintTool.Pencil;
         foreach (var (k, b) in _toolButtons) b.IsChecked = k == _tool;
         ShowLayerButtons();
         ShowUpperView();

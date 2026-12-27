@@ -20,7 +20,7 @@ namespace Triforge.Editor.Views;
 /// tiles, the eraser (the ground put back; in a room: its pieces deleted); the arrow (choose, move, copy) everywhere,
 /// the pencil in a room (put the piece chosen).
 /// </summary>
-public enum PaintTool { Pencil, Rectangle, Fill, Select, Ellipse, Eraser }
+public enum PaintTool { Pencil, Rectangle, Fill, Select, Ellipse, Eraser, Terrain }
 
 /// <summary>The side column's three tabs: put things on the map, change the thing chosen, the map itself.</summary>
 public enum SideTab { Place, Edit, Map }
@@ -420,7 +420,7 @@ public sealed partial class MainWindow : Window
     private void SetBrush(int[,] b)
     {
         _brush = b;
-        _map.HoverSize = _tool == PaintTool.Pencil ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
+        _map.HoverSize = _tool is PaintTool.Pencil or PaintTool.Terrain ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
         UpdateGhost();
     }
 
@@ -523,7 +523,7 @@ public sealed partial class MainWindow : Window
             return;
         }
         var after = _work[OpenKey];
-        if (Same(_strokeBefore, after)) return;
+        if (Same(_strokeBefore, after) && !TerrainChanged()) return;
         try { StoreTiles(OpenKey, after); }
         catch (TableFullException e)
         {
@@ -538,10 +538,11 @@ public sealed partial class MainWindow : Window
             if (!SelfTesting) _ = Dialogs.Ask(this, "The game's table is full", e.Message, "OK");
             return;
         }
-        string what = _tool switch { PaintTool.Eraser => "Erase on ", PaintTool.Rectangle => "Rectangle on ", PaintTool.Ellipse => "Ellipse on ", PaintTool.Fill => "Fill on ", _ => "Paint " };
+        string what = _tool switch { PaintTool.Eraser => "Erase on ", PaintTool.Rectangle => "Rectangle on ", PaintTool.Ellipse => "Ellipse on ", PaintTool.Fill => "Fill on ", PaintTool.Terrain => "Grow terrain on ", _ => "Paint " };
         var step = Begin(what + _open.Name, Array.Empty<string>(), session: false);
         step.Before[$"tiles:{OpenKey}"] = _strokeBefore;
         step.After[$"tiles:{OpenKey}"] = (int[,])after.Clone();
+        FinishTerrain(step);
         Push(step);
     }
 
@@ -760,13 +761,14 @@ public sealed partial class MainWindow : Window
         PaintTool.Select => true,
         PaintTool.Pencil => CanPaint || InRoomObjects || _placing != null,
         PaintTool.Eraser => CanPaint || InRoomObjects,
+        PaintTool.Terrain => CanTerrain,
         _ => CanPaint,
     });
 
     public void SetTool(PaintTool t)
     {
         if (_open != null && !CanUseTool(t)) return;
-        if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser) _placing = null;
+        if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser or PaintTool.Terrain) _placing = null;
         if (t != PaintTool.Select && _band != null) { _band = null; _map.Band = null; }
         if (t != PaintTool.Pencil) { _doorBrush = false; _templateBrush = null; }
         _tool = t;
@@ -774,7 +776,7 @@ public sealed partial class MainWindow : Window
         foreach (var (k, b) in _toolButtons) b.IsChecked = k == t;
         RefreshMenuChecks();
         if (InRoomObjects) SetRoomHover();
-        else _map.HoverSize = t == PaintTool.Pencil && _placing == null ? new PixelSize(_brush.GetLength(1), _brush.GetLength(0)) : new PixelSize(1, 1);
+        else _map.HoverSize = (t is PaintTool.Pencil or PaintTool.Terrain) && _placing == null ? new PixelSize(_brush.GetLength(1), _brush.GetLength(0)) : new PixelSize(1, 1);
         if (_open != null) RefreshView();
         UpdateBrushHint();
         UpdateGhost();

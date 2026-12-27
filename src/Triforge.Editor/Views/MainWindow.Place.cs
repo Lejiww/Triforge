@@ -557,6 +557,11 @@ public sealed partial class MainWindow
         if (room) { _routed = 'r'; RoomPressed(c, false); return; }
         _routed = 't';
         if (!CanPaint) return;
+        if (_tool == PaintTool.Terrain && (!CanTerrain || !TerrainSampleReady))
+        {
+            _state.Text = "Terrain: right-drag a filled 3 x 3 block (corners, edges, centre) first.";
+            return;
+        }
         BeginStroke(c);
         switch (_tool)
         {
@@ -570,6 +575,7 @@ public sealed partial class MainWindow
             case PaintTool.Rectangle:
             case PaintTool.Ellipse: ShowRectangle(Span(c, c)); break;
             case PaintTool.Fill: Fill(c); break;
+            case PaintTool.Terrain: BeginTerrain(); GrowTerrain(c); break;
         }
     }
 
@@ -579,6 +585,7 @@ public sealed partial class MainWindow
         _strokeStart = c;
         _dragLast = c;
         _strokeBefore = (int[,])Painted.Clone();
+        ClearTerrainStroke();
         _rectShown = null;
     }
 
@@ -597,6 +604,7 @@ public sealed partial class MainWindow
         if (!_painting) return;
         // the pencil and the eraser leave no hole when the mouse goes fast
         if (_tool == PaintTool.Pencil) { foreach (var p in LineCells(_dragLast, c)) Stamp(p); _lastStamp = (_open.Id, c); }
+        else if (_tool == PaintTool.Terrain) { foreach (var p in LineCells(_dragLast, c)) GrowTerrain(p); }
         else if (_tool == PaintTool.Eraser) EraseTiles(LineCells(_dragLast, c));
         else if (_tool is PaintTool.Rectangle or PaintTool.Ellipse) ShowRectangle(Span(_strokeStart, c));
         _dragLast = c;
@@ -639,9 +647,12 @@ public sealed partial class MainWindow
             return;
         }
         if (!_painting) return;
+        if (_tool == PaintTool.Terrain && c != _dragLast)
+            foreach (var p in LineCells(_dragLast, c)) GrowTerrain(p);
         _painting = false;
         _map.Chosen = null;
-        EndStroke();
+        try { EndStroke(); }
+        finally { ClearTerrainStroke(); }
     }
 
     /// <summary>The brush of the palette put on the map at a cell (the map's cell: 8 pixels in a room).</summary>

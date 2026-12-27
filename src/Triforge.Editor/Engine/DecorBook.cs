@@ -35,7 +35,10 @@ public sealed class DecorBook
 
     [JsonPropertyName("objects")] public List<Item> Objects { get; set; } = new();
 
-    [JsonIgnore] public bool IsEmpty => Objects.Count == 0;
+    // Editor metadata only; the game receives ordinary tiles.
+    public sealed record TerrainMark(int Tile, string Sample);
+    [JsonPropertyName("terrain")] public Dictionary<string, Dictionary<int, TerrainMark>> Terrain { get; set; } = new();
+    [JsonIgnore] public bool IsEmpty => Objects.Count == 0 && Terrain.Count == 0;
 
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
 

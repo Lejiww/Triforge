@@ -133,7 +133,7 @@ public sealed partial class MainWindow
         _map.CellSize = objects ? 8 : 16;
         if (objects && _tool == PaintTool.Pencil && _placing != null) { _map.HoverSize = new PixelSize(2, 2); _map.HoverOffset = default; ShowRoomBoxes(); return; }
         if (!objects) { _map.Boxes = AreaBoxes; _map.HoverOffset = default; return; }
-        if (_tool is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill || _tool == PaintTool.Pencil && _brushPiece == null && _placing == null && !_doorBrush && _templateBrush == null) { _tool = PaintTool.Select; foreach (var (k, b) in _toolButtons) b.IsChecked = k == _tool; }
+        if (_tool is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Terrain || _tool == PaintTool.Pencil && _brushPiece == null && _placing == null && !_doorBrush && _templateBrush == null) { _tool = PaintTool.Select; foreach (var (k, b) in _toolButtons) b.IsChecked = k == _tool; }
         SetRoomHover();
         ShowRoomBoxes();
     }

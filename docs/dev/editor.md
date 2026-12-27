@@ -132,6 +132,11 @@ Each map drawn is kept. Every version the game plays draws (checked: USA, France
   the map, Ctrl+G the grid, 1 / 2 / 3 (T, M) the tabs, F5 Test here, F9 the database, Ctrl+P the properties.
 
 ## Painting (the overworld's areas)
+- **Terrain brush** (Azakaela Redfire): right-drag a filled 3 x 3 sample on a lower-layer map
+  (corners, edges and centre). Choose Terrain brush beside Fill, then drag to grow a patch. Joining strokes
+  with the same sample updates old borders locally. Unrelated tiles stay untouched outside the stroke.
+  One drag is one undo step; the editor keeps tags in its objects book. The game receives ordinary tiles.
+  Use a sample compatible with the map's look.
 - The brush: a click in the palette (a tile) or a drag (a block of tiles), or Alt+click on the map. A changed map has a
   dot in the tree, the title a star; closing asks Save / Don't save / Cancel.
 - **Save** (Ctrl+S) writes into the game data open; a launcher's original game data gets rom.json `edited: true` (the

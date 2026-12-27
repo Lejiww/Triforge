@@ -144,6 +144,7 @@ public sealed partial class MainWindow
                 PaintTool.Rectangle => "Drag: a rectangle of the brush",
                 PaintTool.Ellipse => "Drag: an ellipse of the brush",
                 PaintTool.Fill => "Click: fill the tiles alike with the brush",
+                PaintTool.Terrain => TerrainSampleReady ? "Drag: grow connected 3 x 3 terrain" : "Right-drag a filled 3 x 3 block of corners, edges and centre",
                 PaintTool.Pencil when _templateBrush != null && InRoomObjects => $"{TemplateName(_templateBrush.Value)}: click a part of the room to put it there",
                 PaintTool.Pencil when _doorBrush && InRoomObjects => "Door: click near a wall - it goes to the nearest of the game's places there",
                 _ when what != null => $"Click: put {what} · Esc: stop",
@@ -189,7 +190,7 @@ public sealed partial class MainWindow
             _map.GhostRect = new Rect(8 - bmp.PixelSize.Width / 2.0, 16 - bmp.PixelSize.Height, bmp.PixelSize.Width, bmp.PixelSize.Height);
             return;
         }
-        if (!CanPaint || _placing != null || _tool == PaintTool.Select) return;
+        if (!CanPaint || _placing != null || _tool == PaintTool.Select || _tool == PaintTool.Terrain && !TerrainSampleReady) return;
         int[,] b = _tool == PaintTool.Eraser ? new[,] { { GroundOf(OpenKey) } } : _brush;
         int bh = b.GetLength(0), bw = b.GetLength(1);
         var ghost = new Picture(bw * 16, bh * 16);

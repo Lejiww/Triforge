@@ -355,7 +355,9 @@ public sealed partial class MainWindow
                     for (int y = 0; y < now.GetLength(0); y++)
                         for (int x = 0; x < now.GetLength(1); x++)
                             if (now[y, x] != tiles[y, x]) changes.Add((x, y, tiles[y, x]));
-                    Apply(changes);
+                    var activeLayer = _layer;
+                    try { _layer = EditLayer.Lower; Apply(changes); }
+                    finally { _layer = activeLayer; }
                 }
                 else { _work[id] = tiles; _drawn.Remove(DrawnKey(id)); if (_strips.Any(s => s.Area == id)) ShowBeside(); }
                 StoreTiles(id, _work[id]);
