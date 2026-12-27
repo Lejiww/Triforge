@@ -760,7 +760,9 @@ internal static class HdScene
     // pixel on), unless swimming (feet in deep water: in the water, not above it).
     private static void FindMirrors(Ppu ppu)
     {
-        Mirror(ppu, link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX, link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY, -4, 20, -12, 30);
+        // (Link's swimming asked of the game, not of the tile: pushing against a rock, the lowest row of his stroke lies on it)
+        if (link_is_in_deep_water == 0)
+            Mirror(ppu, link_x_coord + MotionSmoothing.LinkDX - BG2HOFS_copy2 - MotionSmoothing.CamDX, link_y_coord + MotionSmoothing.LinkDY - BG2VOFS_copy2 - MotionSmoothing.CamDY, -4, 20, -12, 30);
         // The follower (Zelda, the old man, the maiden...): drawn where the trail's point tagalong_var2 is.
         if (follower_indicator != 0)
         {
