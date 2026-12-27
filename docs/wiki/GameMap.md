@@ -36,6 +36,7 @@ The game's own map of the world (X outdoors), for a mod's marks on it: whether i
 | Member | What it does |
 |---|---|
 | `void ClearPicture(int worldX, int worldY, int width, int height, bool darkWorld = false)` | Takes away the pictures' pixels of a rectangle of world pixels (the map shows again). |
+| `void DrawOnPanel(Action<UiPainter, Func<float, float, Vector2>> draw)` | Draws on the map of the panel beside the game too (a second screen, or under the picture on a phone held upright): called each time that map is drawn while it shows the overworld, over the game's own marks and under Link's head. The world shown is [GameMap.IsDarkWorld](GameMap)'s. (ModApi 14.5) `draw`: What draws, with the panel's painter and the way from a world point (overworld pixels) to its place there; what falls outside the map is cut. One that throws is logged and called no more. |
 | `void Explore(AreaId area)` | Counts an area as explored, as if Link had been there (its number as the game gives it: a large area's top left screen, + 0x40 in the Dark World; its four screens with it). |
 | `(AreaId, int, int) FluteDestination(int spot)` | Where the bird puts Link for the flute's place `spot`: the area and Link's place (world pixels). |
 | `(int, int) FluteIcon(int spot)` | The flute map's icon of place `spot` (0-7), world pixels. Moved with [GameMap.SetFluteIcon](GameMap); the game's: [GameMap.OriginalFluteIcon](GameMap). |
@@ -59,4 +60,4 @@ The game's own map of the world (X outdoors), for a mod's marks on it: whether i
 | `bool TakeWhirlpool(AreaId to, int x, int y)` | A whirlpool swallows Link here and now (outdoors, in play) and leaves him at (x, y), world pixels, of area `to`, in either world: in the water he swims (with the flippers), on a bank he stands. The passage is the game's own (the whirl's sound, all blue, the other place). What whirlpools do when he touches them: [WorldEvents.WhirlpoolEntering](EventHub.WorldEvents). False: not now (indoors, a text, a transition). |
 | `(AreaId, int, int)? WhirlpoolDestination(AreaId from)` | Where the whirlpool of an area leads (the area and Link's place, world pixels), or null when it has none. |
 
-**Types used here:** [AreaId](AreaId), [DungeonId](DungeonId), [MapLook](MapLook), [MapMark](MapMark), [MapPlaceName](MapPlaceName), [ModImage](ModImage)
+**Types used here:** [AreaId](AreaId), [DungeonId](DungeonId), [MapLook](MapLook), [MapMark](MapMark), [MapPlaceName](MapPlaceName), [ModImage](ModImage), [UiPainter](UiPainter)
