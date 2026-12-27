@@ -912,6 +912,8 @@ public static class DungBigRoom
     // whose values are in WRAM now in place of the current one's (indexes, -1: none), the current one's being in its own copy
     // meanwhile.
     private static int s_running = -1, s_home = -1, s_ownPart = -1, s_placePart = -1, s_placeKind;
+    // The game's two room numbers as they were before the sprite ran.
+    private static ushort s_goingTo, s_goingTo2;
 
     /// <summary>
     /// Sprite <paramref name="k"/> is about to run: one that a part's list or another such sprite put here runs with the
@@ -937,6 +939,8 @@ public static class DungBigRoom
         if (home != s_cur)
         {
             Lend(s_ownPart = PartIndex(home), kSpriteOwn);
+            s_goingTo = dungeon_room_index;   // (another room than the current one: Link took stairs or fell in this frame)
+            s_goingTo2 = dungeon_room_index2;
             dungeon_room_index = dungeon_room_index2 = (ushort)home;
         }
         LendPlace(PartAt(Sprite.Sprite_GetX(k) + 8, Sprite.Sprite_GetY(k) + 8), 0);
@@ -1009,8 +1013,8 @@ public static class DungBigRoom
             int bits = own[0x402] | own[0x403] << 8;
             if (bits != before)
                 Set_save_dung_info(s_home, (ushort)(Get_save_dung_info(s_home) | bits >> 4 & 0xff0));
-            if (dungeon_room_index == s_home) dungeon_room_index = (ushort)s_cur;   // (else changed meanwhile: kept)
-            if (dungeon_room_index2 == s_home) dungeon_room_index2 = (ushort)s_cur;
+            if (dungeon_room_index == s_home) dungeon_room_index = s_goingTo;   // (else changed meanwhile: kept)
+            if (dungeon_room_index2 == s_home) dungeon_room_index2 = s_goingTo2;
         }
         s_running = s_home = s_ownPart = s_placePart = -1;
     }
