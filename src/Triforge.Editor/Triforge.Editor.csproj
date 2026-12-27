@@ -34,4 +34,20 @@
     <ProjectReference Include="..\Triforge.RomData\Triforge.RomData.csproj" />
   </ItemGroup>
 
+  <!--
+    32-bit Windows: the editions of SkiaSharp and HarfBuzzSharp for .NET 8 and later call their library as a stdcall one, and
+    it is cdecl: each call leaves its arguments on the stack, till the editor closes by itself (Link's sheet opened, a long
+    list scrolled). Their .NET 6 editions, in the same packages, say cdecl. (github.com/dotnet/SkiaSharp/issues/5168: gone
+    since SkiaSharp 4.157; on 64 bits both are the same.)
+  -->
+  <Target Name="CdeclSkiaOnX86" AfterTargets="ResolvePackageAssets" Condition="'$(RuntimeIdentifier)' == 'win-x86'">
+    <ItemGroup>
+      <_Stdcall Include="@(RuntimeCopyLocalItems)" Condition="'%(Filename)' == 'SkiaSharp' Or '%(Filename)' == 'HarfBuzzSharp'" />
+      <_Cdecl Include="@(_Stdcall->'%(RootDir)%(Directory)..\net6.0\%(Filename)%(Extension)')" />
+      <RuntimeCopyLocalItems Remove="@(_Stdcall)" />
+      <RuntimeCopyLocalItems Include="@(_Cdecl)" />
+    </ItemGroup>
+    <Error Condition="!Exists('%(_Cdecl.FullPath)')" Text="win-x86: %(_Cdecl.Filename)'s .NET 6 edition is not in its package (see above: a newer version may not need it)." />
+  </Target>
+
 </Project>
