@@ -43,6 +43,11 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   shader with a view of its own (`ShaderPipeline.PanelMap`), the other two the game's flat picture. A dungeon's
   floors are drawn from the tiles of the game's own dungeon map (`Messaging.DungeonFloorTiles`). While it shows, the game's HUD is
   left out of the picture (`IHostServices.HudAway`), its tilemap put back after each frame.
+- **A menu on the panel** (`Host/Panel/PanelMenus`, `UiScreens.Beside`): its third page is a mod's screen from `ModContext.AddMenu`, HD or
+  described, or the achievements, made as the options make it and not changed for it. It lives beside the game, not over it: it is
+  updated after the game's frames, gets the finger and no key of its own, and a screen it opens stays there unless it needs the
+  keyboard. As such a screen expects a game that is paused, an HD one is made anew when Link's room or items change, but not
+  within 20 seconds of a touch on it.
 - **A second screen** (`SecondDisplay`): a `Presentation` that never takes the keys, holding a surface. The game's thread draws the
   panel's picture there with the game's own GL context, made current on that surface for the time of one quad. Nothing in Android tells
   a built-in screen from a television: the device's or the screen's name does (`SecondDisplay.BuiltIn`), to be completed
@@ -56,7 +61,7 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   2772x1272 at half its size: `1.9375` in a window of 1386x636), `--TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2"` touches it, and
   `--TF_GLYPHS=xbox` with them is a phone with a controller connected. A window higher than wide is a phone held upright.
   `--TF_SECONDSCREEN=1240x1080` with a `TF_SHOT` run saves what a second screen of that size shows beside each picture;
-  `"1240x1080;1290:260,655"` taps it there at that frame.
+  `"1240x1080;1290:260,655"` taps it there at that frame, `1290:260,655>260,300` drags.
 - **The launcher's page on a phone**: `ui/phone.js` (its pages) and `ui/phone.css` (`html.android`), put in the page by
   `Assets.Page(phone: true)` and in no other system's. The state, the words and what the buttons do stay `app.js`'s. One
   column, nothing scrolls sideways: the four pages in a bar at the foot (at the left when the screen is wider than high), a

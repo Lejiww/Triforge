@@ -335,6 +335,8 @@ internal static class EngineTexts
 
     public static readonly EngineText PanelItems = Add("panel.items", "Items", "the panel beside the game (a second screen, a phone held upright): its page of items");
     public static readonly EngineText PanelMap = Add("panel.map", "Map", "the panel beside the game: its page of the map");
+    public static readonly EngineText PanelMenus = Add("panel.menus", "Menus", "the panel beside the game: its page of the mods' menus, while none is chosen");
+    public static readonly EngineText PanelChoose = Add("panel.choose", "Which menu to show here?", "the panel beside the game: the list of the mods' menus");
     public static readonly EngineText HudLayoutTitle = Add("hud.layout.title", "Move the HUD", "the HUD's pieces moved (options, Video)");
     public static readonly EngineText HudLayoutText = Add("hud.layout.text", "Hearts, items, counters, what your mods add: put each one where you want it.", "the HUD's pieces moved (options, Video)");
     public static readonly EngineText HudLayoutTextTouch = Add("hud.layout.text.touch", "Drag each piece where you want it.", "the HUD's pieces moved with the fingers (options, Video)");

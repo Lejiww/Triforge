@@ -21,7 +21,7 @@ namespace Triforge.Host.DevTools;
 /// TF_OPEN=pause / quit / options / hud (its pieces moved) opens that HD screen at start, "pause:N" / "quit:N" at the N-th frame instead
 /// ("pause:N1,N2,...": at each of those frames);
 /// TF_SECONDSCREEN=WxH: as on a device with a second screen of that size (with TF_TOUCH too): what it shows is saved beside
-/// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;..." taps it there at those frames;
+/// each picture, as DIR/second_FRAME.png; "WxH;FRAME:X,Y;FRAME:X,Y>X2,Y2;..." taps it there at those frames, or drags;
 /// TF_REACH: the arrows walk about a screen, to find what they never reach (<see cref="ReachTest"/>);
 /// TF_SMOOTHSHOT="FROM-TO,HZ" (with TF_SHOT): every picture drawn during those game frames, as on a screen of HZ refreshes a second
 /// (the ones between two frames too, after every shader pass), as DIR/smooth_NNNN.png, their frame, part and Link's place in DIR/smooth.csv.
@@ -115,13 +115,16 @@ public sealed class TestRun
             return;
         var taps = new Queue<int[]>();
         foreach (string tap in parts[1..])
-            taps.Enqueue(Array.ConvertAll(tap.Split(':', ','), int.Parse));
+            taps.Enqueue(Array.ConvertAll(tap.Split(':', ',', '>'), int.Parse));
         SecondScreen.Show = (_, _, picture) =>
         {
             if (taps.TryPeek(out var next) && frame() >= next[0])
             {
                 taps.Dequeue();
-                SecondScreen.Touch(next[1] / (float)w, next[2] / (float)h);
+                SecondScreen.Touch(TouchStep.Down, next[1] / (float)w, next[2] / (float)h);
+                if (next.Length > 4)   // (a drag to another place)
+                    SecondScreen.Touch(TouchStep.Move, next[3] / (float)w, next[4] / (float)h);
+                SecondScreen.Touch(TouchStep.Up, next[^2] / (float)w, next[^1] / (float)h);
             }
             _second = picture;
             return true;

@@ -434,6 +434,8 @@ public sealed class TriforgeEngine : Game
                 inputs = _input.GameButtons(_sceneMaker.Buttons(_runner.FrameCount));
             RunGameFrame(inputs, speed, covered || skipped || _sceneMaker != null || _clock.Rate < 1);
         }
+        if (ran != 0)
+            _sidePanel.AfterFrames();
         if (_sceneMaker != null)
         {
             _sceneMaker.AfterFrames(_runner.FrameCount, _display.SnesWidth, _display.SnesHeight);

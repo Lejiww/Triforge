@@ -162,7 +162,7 @@ public abstract class UiScreen
 /// The HD screens open, a stack (the options over the pause menu...): the top one gets the input, all are drawn
 /// bottom up. The game is paused while one is open (the host). A screen that throws closes (it is logged).
 /// </summary>
-internal static class UiScreens
+internal static partial class UiScreens
 {
     private static readonly List<UiScreen> s_stack = new();
     private static readonly List<Texture2D> s_pool = new();
@@ -247,6 +247,8 @@ internal static class UiScreens
     public static void Open(UiScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
+        if (TakesBeside(screen))
+            return;
         s_stack.Add(screen);
         s_justOpened = true;
         lock (s_typed) s_typed.Clear();   // what was typed before is not the new screen's   // buttons already down (the one that opened it) do not count
@@ -333,7 +335,7 @@ internal static class UiScreens
             {
                 s.Draw(p);
                 if (s == Top)
-                    DrawBack(p, s);
+                    s_touches.Back = DrawBack(p, s);
             }
             catch (Exception ex)
             {
@@ -352,19 +354,17 @@ internal static class UiScreens
     private static float TouchZoom(float design) =>
         Input.TouchPad.Exists ? Math.Clamp(0.7f * Input.TouchPad.Density / design, 1, 1.45f) : 1;
 
-    private static Rectangle s_back;
-
     // The way out of a full screen touched with the fingers, where the keys' help is with a controller.
-    private static void DrawBack(UiPainter p, UiScreen s)
+    private static Rectangle DrawBack(UiPainter p, UiScreen s)
     {
-        s_back = Rectangle.Empty;
         if (!p.Touching || !s.TouchBack)
-            return;
+            return Rectangle.Empty;
         float S = p.S, h = 46 * S, w = p.Measure(EngineTexts.HintBack, UiTextSize.Normal).X + 78 * S;
-        s_back = new Rectangle((int)(44 * S), (int)(p.Height - 55 * S), (int)w, (int)h);
-        p.Fill(s_back, UiTheme.Row);
-        p.Triangle(new Vector2(s_back.X + 24 * S, s_back.Center.Y), -1, 14 * S, UiTheme.Gold);
-        p.Text(EngineTexts.HintBack, s_back.X + 44 * S, s_back.Y + (h - p.LineHeight(UiTextSize.Normal)) / 2, UiTheme.Text, UiTextSize.Normal);
+        var back = new Rectangle((int)(44 * S), (int)(p.Height - 55 * S), (int)w, (int)h);
+        p.Fill(back, UiTheme.Row);
+        p.Triangle(new Vector2(back.X + 24 * S, back.Center.Y), -1, 14 * S, UiTheme.Gold);
+        p.Text(EngineTexts.HintBack, back.X + 44 * S, back.Y + (h - p.LineHeight(UiTextSize.Normal)) / 2, UiTheme.Text, UiTextSize.Normal);
+        return back;
     }
 
     /// <summary>The screens' text size (the options' Menu text size): 1, 1.15 or 1.3.</summary>
@@ -492,7 +492,7 @@ internal static class UiScreens
             s_prevBits = bits;
             s_prevMenu = menu;
             s_held = -2;
-            s_speed = 0;
+            s_touches.Stop();
         }
         else if (s_bindings != Input.InputBindings.Changes)
         {
@@ -561,7 +561,7 @@ internal static class UiScreens
         s_prevMouse = mouse;
         Pointed(input);
         if (Input.TouchPad.Exists && (active || Input.TouchPad.Scripted != null))
-            Fingers(input, seconds);
+            s_touches.Read(input, Input.TouchPad.Finger, Top, Input.TouchPad.Column, Input.TouchPad.Density, seconds);
         return input;
     }
 
@@ -578,16 +578,7 @@ internal static class UiScreens
                 if (r.Contains(input.Mouse))
                 {
                     s_pointed = action;
-                    input.Click = false;
-                    switch (action)
-                    {
-                        case "Confirm": input.Confirm = true; break;
-                        case "Back": input.Back = true; break;
-                        case "PrevTab": input.PrevTab = true; break;
-                        case "NextTab": input.NextTab = true; break;
-                        case "PageUp" or "Clear": input.PageUp = true; break;
-                        case "PageDown": input.PageDown = true; break;
-                    }
+                    Press(input, action);
                     break;
                 }
         if (s_pointed == null)
@@ -602,87 +593,114 @@ internal static class UiScreens
         input.PressedAt = null;
     }
 
+    // The click was on that key's help: the key is pressed instead.
+    private static void Press(UiInput input, string action)
+    {
+        input.Click = false;
+        switch (action)
+        {
+            case "Confirm": input.Confirm = true; break;
+            case "Back": input.Back = true; break;
+            case "PrevTab": input.PrevTab = true; break;
+            case "NextTab": input.NextTab = true; break;
+            case "PageUp" or "Clear": input.PageUp = true; break;
+            case "PageDown": input.PageDown = true; break;
+        }
+    }
+
     // Where the top screen last drew the help of a key that can be pressed there.
     private static readonly List<(Rectangle At, string Action)> s_keyAreas = new();
 
-    private static float s_lastY, s_dragged, s_speed;
-    private static bool s_stopped;   // this touch only stopped the page running on
-    private static UiScreen s_touched;   // the screen this touch began on: what it closed or opened is not touched by it
+    private static readonly Touches s_touches = new();
 
-    // A finger on a screen: a tap is a click where it began, a drag scrolls (the page runs on a little when let go).
-    private static void Fingers(UiInput input, double seconds)
+    /// <summary>What a finger does on a screen: a tap is a click where it began, a drag scrolls (the page runs on a little when let go).</summary>
+    private sealed class Touches
     {
-        var f = Input.TouchPad.Finger;
-        var top = Top;
-        if (f.Pressed)
-            s_touched = top;
-        if ((f.Down || f.Released) && s_touched != top)
-            return;
-        if (f.Down)
-            input.PressedAt = f.At.ToPoint();
-        if (top.TakesDrag)
+        /// <summary>Where the top screen's Back button is drawn (empty: it has none).</summary>
+        public Rectangle Back;
+
+        private float _lastY, _dragged, _speed;
+        private bool _stopped;      // this touch only stopped the page running on
+        private UiScreen _touched;  // the screen this touch began on: what it closed or opened is not touched by it
+
+        /// <summary>The page runs on no more.</summary>
+        public void Stop() => _speed = 0;
+
+        /// <summary>The page still runs on by itself.</summary>
+        public bool Runs => _speed != 0;
+
+        public void Read(UiInput input, Input.TouchPad.FingerState f, UiScreen top, int column, float density, double seconds)
         {
-            if (f.Down || f.Released)
+            if (f.Pressed)
+                _touched = top;
+            if ((f.Down || f.Released) && _touched != top)
+                return;
+            if (f.Down)
+                input.PressedAt = f.At.ToPoint();
+            if (top.TakesDrag)
             {
-                input.Mouse = f.At.ToPoint();
-                input.MouseMoved = input.Touch = true;
-                input.MouseDown = f.Down;
-                input.Click = f.Pressed;
+                if (f.Down || f.Released)
+                {
+                    input.Mouse = f.At.ToPoint();
+                    input.MouseMoved = input.Touch = true;
+                    input.MouseDown = f.Down;
+                    input.Click = f.Pressed;
+                }
+                return;
             }
-            return;
-        }
-        if (f.Released && f.Moved)
-        {
-            // sideways for good, not a scroll that leans
-            var way = f.At - f.Start;
-            if (Math.Abs(way.X) > 48 * Input.TouchPad.Density && Math.Abs(way.X) > 1.6f * Math.Abs(way.Y))
+            if (f.Released && f.Moved)
             {
-                input.Swipe = way.X < 0 ? -1 : 1;
-                s_speed = 0;
+                // sideways for good, not a scroll that leans
+                var way = f.At - f.Start;
+                if (Math.Abs(way.X) > 48 * density && Math.Abs(way.X) > 1.6f * Math.Abs(way.Y))
+                {
+                    input.Swipe = way.X < 0 ? -1 : 1;
+                    _speed = 0;
+                }
             }
-        }
-        float moved = 0;
-        if (f.Pressed)
-        {
-            s_lastY = f.At.Y;
-            s_stopped = Math.Abs(s_speed) > 200 * Input.TouchPad.Density;   // (slower, it is all but still: a tap)
-            s_speed = s_dragged = 0;
-        }
-        else if (f.Down && f.Moved)
-        {
-            moved = f.At.Y - s_lastY;
-            s_lastY = f.At.Y;
-            if (seconds > 0)
-                s_speed = MathHelper.Lerp(s_speed, moved / (float)seconds, 0.35f);
-        }
-        else if (f.Released && !f.Moved && !s_stopped)
-        {
-            input.Mouse = f.Start.ToPoint();
-            if (top.TouchColumns)
-                input.Mouse = new Point(input.Mouse.X - Input.TouchPad.Column, input.Mouse.Y);
-            input.Click = input.MouseMoved = input.Touch = true;
-            if (s_back.Contains(input.Mouse))
+            float moved = 0;
+            if (f.Pressed)
             {
-                input.Click = input.MouseMoved = false;
-                input.Back = true;
+                _lastY = f.At.Y;
+                _stopped = Math.Abs(_speed) > 200 * density;   // (slower, it is all but still: a tap)
+                _speed = _dragged = 0;
             }
-        }
-        else if (!f.Down && s_speed != 0)
-        {
-            moved = s_speed * (float)seconds;
-            s_speed *= MathF.Exp(-4 * (float)seconds);
-            if (Math.Abs(s_speed) < 60)
-                s_speed = 0;
-        }
-        if (moved == 0)
-            return;
-        input.Drag = moved;
-        if (top.DragStep > 0)
-        {
-            s_dragged += moved;
-            int steps = (int)(s_dragged / top.DragStep);
-            s_dragged -= steps * top.DragStep;
-            input.Wheel += steps;
+            else if (f.Down && f.Moved)
+            {
+                moved = f.At.Y - _lastY;
+                _lastY = f.At.Y;
+                if (seconds > 0)
+                    _speed = MathHelper.Lerp(_speed, moved / (float)seconds, 0.35f);
+            }
+            else if (f.Released && !f.Moved && !_stopped)
+            {
+                input.Mouse = f.Start.ToPoint();
+                if (top.TouchColumns)
+                    input.Mouse = new Point(input.Mouse.X - column, input.Mouse.Y);
+                input.Click = input.MouseMoved = input.Touch = true;
+                if (Back.Contains(input.Mouse))
+                {
+                    input.Click = input.MouseMoved = false;
+                    input.Back = true;
+                }
+            }
+            else if (!f.Down && _speed != 0)
+            {
+                moved = _speed * (float)seconds;
+                _speed *= MathF.Exp(-4 * (float)seconds);
+                if (Math.Abs(_speed) < 60)
+                    _speed = 0;
+            }
+            if (moved == 0)
+                return;
+            input.Drag = moved;
+            if (top.DragStep > 0)
+            {
+                _dragged += moved;
+                int steps = (int)(_dragged / top.DragStep);
+                _dragged -= steps * top.DragStep;
+                input.Wheel += steps;
+            }
         }
     }
 }

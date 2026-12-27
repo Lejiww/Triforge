@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Triforge.Diagnostics;
@@ -12,7 +13,7 @@ using Triforge.ZeldaGame;
 namespace Triforge.Host;
 
 /// <summary>
-/// The panel beside the game's picture: the hearts and the counters, the items (touched, they go on Y), the map. On the
+/// The panel beside the game's picture: the hearts and the counters, the items (touched, they go on Y), the map, a menu of a mod's. On the
 /// second screen of a device that has two (<see cref="SecondScreen"/>), else under the picture on a phone held upright
 /// (<see cref="Upright"/>). It is drawn into a picture of its own a few times a second, and that picture shown.
 /// </summary>
@@ -44,13 +45,63 @@ internal sealed class SidePanel
         WorldMapArt.OnPanel = shown;
         HasHud = shown && Playing && SettingsStore.General.Display.HudOnPanel;
 
+        _menuPlace = shown && Playing ? PanelPainter.MenuPlace(second != Point.Zero ? second : _under.Size) : Rectangle.Empty;
+        if (_menuPlace.IsEmpty)
+            _painter.Menus.Leave();
+
         bool free = Playing && !UiScreens.IsOpen && !Api.ModScreens.Instance.IsOpen;
-        while (SecondScreen.TakeTouch(out var at))
+        while (SecondScreen.TakeTouch(out var finger))
             if (free && second != Point.Zero)
-                _touched |= _painter.Touch(at);
-        if (free && TouchPad.Finger is { Pressed: true } finger && _under.Contains(finger.At))
-            _touched |= _painter.Touch(finger.At.ToPoint() - _under.Location);
+                Finger(finger);
+        if (free && TouchPad.Finger is { } on && (on.Down || on.Released) && _under.Contains(on.Start))
+            Finger(on with { At = on.At - _under.Location.ToVector2(), Start = on.Start - _under.Location.ToVector2() });
+        if (!free)
+        {
+            _fingers.Clear();
+            _held = default;
+        }
     }
+
+    private Rectangle _menuPlace;   // the menu's, in the panel (empty: another page)
+    private readonly List<TouchPad.FingerState> _fingers = new();   // on the menu, since the game's last frame
+    private long _updated;
+
+    // On the menu, it is the menu's (with the game's next frame); elsewhere what is under it as it comes down.
+    private void Finger(TouchPad.FingerState finger)
+    {
+        if (_menuPlace.Contains(finger.Start))
+        {
+            var by = _menuPlace.Location.ToVector2();
+            _fingers.Add(finger with { At = finger.At - by, Start = finger.Start - by });
+        }
+        else if (finger.Pressed)
+            _touched |= _painter.Touch(finger.At.ToPoint());
+    }
+
+    /// <summary>
+    /// After the game's frames, not only when a picture is due: the menu's update. A mod that opens its screen with a key sees
+    /// the key in its own frame first, as without the panel.
+    /// </summary>
+    public void AfterFrames()
+    {
+        long now = Environment.TickCount64;
+        double seconds = Math.Min(0.1, (now - _updated) / 1000.0);
+        _updated = now;
+        if (_menuPlace.IsEmpty || !Playing)
+            return;
+        var menus = _painter.Menus;
+        float density = Second != Point.Zero ? SecondScreen.Density : TouchPad.Density;
+        for (int i = 0; i < _fingers.Count - 1; i++)
+            menus.Update(0, _fingers[i], density);
+        menus.Update(seconds, _fingers.Count != 0 ? _fingers[^1] : _held, density);
+        menus.TakeChosen();
+        _touched |= _fingers.Count != 0 || UiScreens.BesideRuns;
+        if (_fingers.Count != 0)
+            _held = _fingers[^1] with { Pressed = false, Released = false };
+        _fingers.Clear();
+    }
+
+    private TouchPad.FingerState _held;   // where the finger was left on the menu: it may be still
 
     /// <summary>Before the game's picture: the panel's own drawn again when it is time.</summary>
     public void Prepare(GraphicsDevice gd, SpriteBatch batch, ShaderPipeline shaders)
@@ -80,6 +131,8 @@ internal sealed class SidePanel
             gd.SetRenderTarget(_picture);
             gd.Clear(UiTheme.Top);
             UiScreens.PaintPart(batch, gd, p => _painter.Draw(p, Playing, view, ground));
+            if (Playing)
+                UiScreens.DrawBeside(batch, gd, _menuPlace);
         }
         catch (Exception ex) { GameLog.LogOnce("panel", $"the panel beside the game: {ex.Message}\n{ex.StackTrace}"); }
         finally { gd.SetRenderTarget(null); }

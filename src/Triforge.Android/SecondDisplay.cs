@@ -93,12 +93,19 @@ internal sealed class SecondDisplay : Java.Lang.Object, DisplayManager.IDisplayL
             window.Window!.AddFlags(WindowManagerFlags.NotFocusable | WindowManagerFlags.KeepScreenOn);
             window.SetCancelable(false);
             var view = new SurfaceView(window.Context);
+            SecondScreen.Density = window.Context.Resources?.DisplayMetrics?.Density ?? 1;
             view.Holder!.AddCallback(this);
             view.Touch += (_, e) =>
             {
                 e.Handled = true;
-                if (e.Event is { ActionMasked: MotionEventActions.Down or MotionEventActions.PointerDown } touch && view is { Width: > 0, Height: > 0 })
-                    SecondScreen.Touch(touch.GetX(touch.ActionIndex) / view.Width, touch.GetY(touch.ActionIndex) / view.Height);
+                // (one finger: the first one down)
+                TouchStep? step = e.Event?.ActionMasked switch
+                {
+                    MotionEventActions.Down => TouchStep.Down, MotionEventActions.Move => TouchStep.Move,
+                    MotionEventActions.Up or MotionEventActions.Cancel => TouchStep.Up, _ => null,
+                };
+                if (step is { } what && view is { Width: > 0, Height: > 0 })
+                    SecondScreen.Touch(what, e.Event.GetX() / view.Width, e.Event.GetY() / view.Height);
             };
             window.SetContentView(view);
             window.Window.DecorView.SystemUiFlags = SystemUiFlags.LayoutStable | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutFullscreen

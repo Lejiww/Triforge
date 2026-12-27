@@ -22,7 +22,25 @@ internal sealed class PanelPainter
     private const float kWide = 620, kPad = 12, kStatus = 64, kTabs = 42, kLeast = 110;
 
     private readonly List<(Rectangle Box, Action Do)> _touch = new();
-    private bool _map, _wholeMap;
+    private bool _wholeMap;
+
+    /// <summary>The third page: a mod's menu.</summary>
+    public PanelMenus Menus { get; } = new();
+
+    private static PanelPage Shown
+    {
+        get => SettingsStore.General.Display.PanelPage;
+        set
+        {
+            if (Shown == value)
+                return;
+            SettingsStore.General.Display.PanelPage = value;
+            SettingsStore.Save();
+        }
+    }
+
+    /// <summary>Where the menu is in a panel of that size (empty: another page shows, or there is no room for one).</summary>
+    public static Rectangle MenuPlace(Point size) => Shown == PanelPage.Menu ? Page(size) : Rectangle.Empty;
 
     /// <summary>The hearts and the counters fit in a panel of that size.</summary>
     public static bool Fits(Point size) => size.X > 0 && size.Y >= (kStatus + kPad) * size.X / kWide;
@@ -53,7 +71,7 @@ internal sealed class PanelPainter
     public PanelMapView? MapWanted(Point size, bool playing)
     {
         var page = Page(size);
-        if (!playing || !_map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
+        if (!playing || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
             return null;
         var (dark, at) = PanelMaps.Link();
         return PanelMapView.Of(page.Size, dark, _wholeMap ? null : at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2));
@@ -77,17 +95,30 @@ internal sealed class PanelPainter
         Status(p, new Rectangle((int)pad, (int)(alone ? (p.Height - status) / 2 : pad), (int)(p.Width - 2 * pad), (int)status));
         if (alone)
             return;
-        float y = status + 2 * pad, tab = (p.Width - 2 * pad) / 2;
-        Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelItems, !_map, () => _map = false);
-        Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelMap, _map, () => _map = true);
-        if (_map) Map(p, page, ground != null ? view : null, ground);
-        else Items(p, page);
+        float y = status + 2 * pad, tab = (p.Width - 2 * pad) * 0.28f;   // (the third one wider: a mod's name for its menu)
+        Tab(p, new Rectangle((int)pad, (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelItems, Shown == PanelPage.Items, () => Shown = PanelPage.Items);
+        Tab(p, new Rectangle((int)(pad + tab), (int)y, (int)tab, (int)(kTabs * S)), EngineTexts.PanelMap, Shown == PanelPage.Map, () => Shown = PanelPage.Map);
+        // (touched again, the list of the menus)
+        Tab(p, new Rectangle((int)(pad + 2 * tab), (int)y, (int)(p.Width - 2 * pad - 2 * tab), (int)(kTabs * S)), Menus.Title, Shown == PanelPage.Menu, () =>
+        {
+            if (Shown == PanelPage.Menu) Menus.Turn();
+            Shown = PanelPage.Menu;
+        }, more: true);
+        if (Shown == PanelPage.Map) Map(p, page, ground != null ? view : null, ground);
+        else if (Shown == PanelPage.Items) Items(p, page);   // (the menu is drawn over it: SidePanel)
     }
 
-    private void Tab(UiPainter p, Rectangle r, string name, bool on, Action open)
+    private void Tab(UiPainter p, Rectangle r, string name, bool on, Action open, bool more = false)
     {
         p.Fill(r, on ? UiTheme.Bar : UiTheme.Row);
-        p.TextCentered(name, r.Center.X, r.Y + (r.Height - p.LineHeight(UiTextSize.Normal)) / 2, on ? UiTheme.BarText : UiTheme.Dim);
+        float mark = more ? 24 * p.S : 0;
+        var color = on ? UiTheme.BarText : UiTheme.Dim;
+        float room = r.Width - 2 * mark - 8 * p.S;
+        var size = p.Measure(name, UiTextSize.Normal).X <= room ? UiTextSize.Normal : UiTextSize.Small;   // (a mod's long name)
+        name = p.Ellipsis(name, room, size);
+        for (int i = 0; i < (int)(mark / 4); i++)   // a small triangle: more under it
+            p.Fill(new Rectangle((int)(r.Right - mark * 0.75f) - (int)(mark / 4) + i, r.Center.Y - (int)(mark / 8) + i, 2 * ((int)(mark / 4) - i), 1), color);
+        p.TextCentered(name, r.Center.X, r.Y + (r.Height - p.LineHeight(size)) / 2, color, size);
         _touch.Add((r, open));
     }
 
