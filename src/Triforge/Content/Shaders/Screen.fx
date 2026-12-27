@@ -1148,6 +1148,16 @@ float3 RainbowOver(float3 c, float2 sp)
     return c;
 }
 
+// How much of what is at sp is drawn over Link, a roof or a tree's top (HdPrep's LightMap, 10 / 255 in A): read at the
+// four pixels around, the sampler would blend a character's edge (100 / 255) into the same number.
+float OverLinkAt(float2 p) { float a = Mask((p + 0.5) / SourceSize).a * 255.0; return a > 6.0 && a < 14.0 ? 1.0 : 0.0; }
+float OverLink(float2 sp)
+{
+    float2 p = floor(sp - 0.5), f = sp - 0.5 - p;
+    return lerp(lerp(OverLinkAt(p), OverLinkAt(p + float2(1.0, 0.0)), f.x),
+                lerp(OverLinkAt(p + float2(0.0, 1.0)), OverLinkAt(p + float2(1.0, 1.0)), f.x), f.y);
+}
+
 float4 GradePSFull(VertexShaderOutput input)
 {
     float2 uv = input.TextureCoordinates;
@@ -1193,6 +1203,7 @@ float4 GradePSFull(VertexShaderOutput input)
         float flicker = 1.0 + 0.03 * sin(t * 13.0) + 0.02 * sin(t * 7.3);
         // Link's light: his lamp's cone only (GradeLightRadius 0 without the lamp)
         float lightA = LampCone((sp - GradeLightPos) * float2(1.0, 1.15), GradeLightFace, GradeLightRadius * 1.6 * flicker);
+        lightA *= 1.0 - OverLink(sp);   // (he holds it low: it does not light the roof he is behind)
         float3 tint = lerp(float3(1.0, 1.0, 1.0), float3(1.10, 0.93, 0.72), GradeLightWarmth) * lightA;
         float weight = lightA, unlit = 1.0 - lightA;
         for (int i = 0; i < MAX_LIGHTS; i++)

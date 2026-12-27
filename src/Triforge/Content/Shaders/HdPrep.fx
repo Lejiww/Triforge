@@ -3,7 +3,7 @@
 //   Lights: FireCells (fire colored pixels summed in 4 x 4 cells, those just off the picture with them: REACH cells
 //           around it) -> CellBlur x4 (two box blurs, separable)
 //           -> PoolBlur x4 (wider) -> LightMap (R glow, G light level in dark rooms / the flames' light in lit
-//           ones, B contact shadows, A HUD / sprite layer).
+//           ones, B contact shadows, A HUD / sprite layer / outdoors what is over Link).
 //   Water:  WaterMask (water tiles' pixels) -> ShoreStep x16 (the shore tiles' pixels that show water, reached from
 //           the water through the colors seen often on it) -> WaterBehind (the water going on behind a sprite, the
 //           HUD) -> EdgeRows, DistColumns, TintRows -> WaterInfo
@@ -348,6 +348,8 @@ float4 LightMapPS(QuadOutput input) : COLOR
         }
     }
     float hud = layer == 2 ? 1.0 : layer == 4 ? 100.0 / 255.0 : 0.0;
+    if (Indoors < 0.5 && layer == 1 && LevelAt(p) > 10)   // outdoors, what is drawn over Link (BG2's high priority: a roof,
+        hud = 10.0 / 255.0;                               // a tree's top): his lamp is under it (Screen.fx's OverLink)
     if (Storm > 0.5 && hud == 0.0 && ObjAt(p).a == 0)
     {
         // a pane of the stormy night's windows: which way it goes down, in A (12, 20, 28, 36 / 255; its wood 44 to 68)
