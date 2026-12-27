@@ -157,6 +157,18 @@ Game files that were replaced can be brought back from a profile's backups: see
 `<id>` is the profile's folder name. **More > Open the folder** in a profile's page opens that folder
 (**Show in Finder** on macOS, **Show in Files** on Android).
 
+## The speed test
+
+If the game is slow, or its sound breaks up, the options (SYSTEM, **Speed test**) tell what your device can run. The game plays three
+places by itself in full screen for about two minutes, each full of enemies, shots and blasts: with each **Picture
+quality** (Fast, Balanced, Beautiful), and with Beautiful in the widest picture (21:9, taller screen; not on a phone held upright, which has none). Your own game
+waits and comes back as it was; nothing is saved over it. Back gives the test up.
+
+The results say how many pictures a second were drawn and how many long pauses there were (the sound breaks up at each of them).
+**Copy the details** copies all that was measured as text, with the speed of the game and how long a picture takes.
+It is also kept as `speed-test.json` in the profile's folder. It holds the kind of device (a phone's model, the processor, the graphics card, the memory, the system, the screen's
+size), the version of Triforge and how many mods are on. It holds no name, no serial number, no folder and nothing of your games. **Nothing is sent anywhere.**
+
 ## The bug log
 
 The game keeps the whole session in the profile's folder as you play: `bug-log.jsonl`, to read, and `bug-log.tfreplay`, to

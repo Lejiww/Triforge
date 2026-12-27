@@ -147,6 +147,7 @@ internal static class GameSettings
         ("CONTROLS", "Controller", new[] { "SwapButtons", "StickAsDpad", "Deadzone", "ControllerInBackground", "Vibration" }),
         ("SYSTEM", "The game", new[] { "Autosave", "SkipIntroOnKeypress", "BugLog", "DebugMenu" }),
         ("SYSTEM", "Comfort", new[] { "DimFlashes" }),
+        ("SYSTEM", "This device", new[] { "SpeedTest" }),
         ("SYSTEM", "Debug", new[] { "DebugMode", "OpenReplay" }),
     };
 
@@ -557,6 +558,7 @@ internal static class GameSettings
             "Keeps what happens as you play, in this profile's folder, so that a moment you mark as a bug can be reported with all it takes to find it. Nothing is sent by itself. Turn it off if the game is slow on this device."),
         Toggle("SYSTEM", "DebugMenu", "Debug menu", () => DebugMenu, v => (G.System.DebugMenu, G.System.DebugMode) = (v, v && G.System.DebugMode),
             "Shows the Debug options under this page: the mod makers' tools, and the replays of bug reports, to watch or play again. Turning it off turns the debug mode off too. You do not need it to report a bug: use Mark this moment for bug report in the pause menu."),
+        SpeedTestLine(),
         DebugLine(),
         ReplayLine(),
     }.Where(OnThisSystem).Select(WithChoiceHelp).Select(WithStartChoice).Select(WithNeeds).ToList();
@@ -634,6 +636,16 @@ internal static class GameSettings
         Tab = "SYSTEM", Key = "OpenReplay", InDebugMenu = true, Label = "Replay", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
         Run = () => OpenReplay?.Invoke(),
         Help = "Opens a replay (.tfreplay), from a bug report or from this profile's own bug log: go to any moment of it, at any speed, and play on from there. Your saves are not touched.",
+    };
+
+    /// <summary>Asks for the speed test and runs it (the program sets it).</summary>
+    public static Action OpenSpeedTest;
+
+    private static Setting SpeedTestLine() => new()
+    {
+        Tab = "SYSTEM", Key = "SpeedTest", Label = "Speed test", Choices = new[] { "Open" }, Get = () => 0, Set = v => { },
+        Run = () => OpenSpeedTest?.Invoke(),
+        Help = "Plays three busy places of the game by itself for about two minutes, with each picture quality (Fast, Balanced, Beautiful), then with Beautiful in a wide picture, and tells how well this device runs each: which one to choose. Your game waits and comes back as it was. Nothing is sent anywhere.",
     };
 
     // The debug mode's tools are made for 720p at least: a smaller window is made 1280 x 720 first (asked), a smaller

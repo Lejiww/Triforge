@@ -133,6 +133,9 @@ public sealed class Display
 
     private static bool s_upright;
 
+    /// <summary>The window is upright, as a phone held so: the picture has the game's own shape, never a wide one.</summary>
+    public bool IsUpright => s_upright;
+
     /// <summary>The options may have changed: the way the screen is held, the second screen (the Android app asks the system for them).</summary>
     public static Action ScreensChosen { get; set; }
 
@@ -153,6 +156,17 @@ public sealed class Display
         SnesHeight = cfg.ExtendY ? 240 : 224;
     }
 
+    private (int Width, int Height)? _keptShape, _keptWindow;
+
+    /// <summary>From now on another shape of the picture does not make the window again, and a window left for the full screen
+    /// comes back with the size it has now (the speed test's); or all as ever.</summary>
+    public void KeepWindow(bool keep)
+    {
+        var now = _graphics.GraphicsDevice.PresentationParameters;
+        _keptShape = keep ? (SnesWidth, SnesHeight) : null;
+        _keptWindow = keep ? (now.BackBufferWidth, now.BackBufferHeight) : null;
+    }
+
     private (int, int, int, int, int, Engine.Settings.ScreenTurn) DisplayKey()
     {
         var cfg = Config.Instance;
@@ -160,7 +174,7 @@ public sealed class Display
         // perhaps lost, for a new aspect ratio)
         if (OperatingSystem.IsAndroid())
             return (0, 0, 0, 0, 0, Engine.Settings.SettingsStore.General.Display.Orientation);
-        return (cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, SnesWidth, SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
+        return (cfg.WindowWidth, cfg.WindowHeight, cfg.Fullscreen, _keptShape?.Width ?? SnesWidth, _keptShape?.Height ?? SnesHeight, Engine.Settings.SettingsStore.General.Display.Orientation);
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -233,6 +247,8 @@ public sealed class Display
             fullscreen = true;
             fixedSize = false;
         }
+        if (!fullscreen && _keptWindow is { } kept)
+            (w, h) = kept;
         if (!fullscreen && MinWindow)
             (w, h) = (Math.Max(w, kMinWindowWidth), Math.Max(h, kMinWindowHeight));
         _graphics.HardwareModeSwitch = fullscreen && fixedSize;

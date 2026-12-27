@@ -291,6 +291,24 @@ internal static class EngineTexts
     public static readonly EngineText ReportForeign = Add("report.foreign", "A replay is being played: this is not your session.", "a bug reported from the pause menu");
     public static readonly EngineText ReportOff = Add("report.off", "The bug log is off. Turn it on in the options (SYSTEM), then report the bug when you see it again.", "a bug reported from the pause menu");
     public static readonly EngineText ReportStopped = Add("report.stopped", "The bug log could not be written. Look in zelda_debug.log for the reason.", "a bug reported from the pause menu");
+    public static readonly EngineText SpeedTitle = Add("speed.title", "Speed test", "the speed test");
+    public static readonly EngineText SpeedAsk = Add("speed.ask", "The game plays by itself in full screen for about two minutes, to see how well this device runs it. Your own game waits and comes back as it was. Leave it in front, and the device plugged in if you can. Nothing is sent anywhere.", "the speed test, before it starts");
+    public static readonly EngineText SpeedStart = Add("speed.start", "Start", "the speed test: a button");
+    public static readonly EngineText SpeedReady = Add("speed.ready", "Getting ready...", "the speed test, while a place is loaded");
+    public static readonly EngineText SpeedStep = Add("speed.step", "Speed test {0}/{1}: {2}", "the speed test ({0}: which part, {1}: of how many, {2}: the options tried)");
+    public static readonly EngineText SpeedFailed = Add("speed.failed", "The speed test could not run", "the speed test");
+    public static readonly EngineText SpeedFailedText = Add("speed.failed.text", "Your game is as it was. The reason is in zelda_debug.log.", "the speed test");
+    public static readonly EngineText SpeedFast = Add("speed.fast", "Fast", "the speed test: the picture quality tried");
+    public static readonly EngineText SpeedBalanced = Add("speed.balanced", "Balanced", "the speed test: the picture quality tried");
+    public static readonly EngineText SpeedBeautiful = Add("speed.beautiful", "Beautiful", "the speed test: the picture quality tried");
+    public static readonly EngineText SpeedWide = Add("speed.wide", "Beautiful, 21:9", "the speed test: the picture quality tried");
+    public static readonly EngineText SpeedGood = Add("speed.good", "Full speed", "the speed test: a result");
+    public static readonly EngineText SpeedFair = Add("speed.fair", "Playable, with slowdowns", "the speed test: a result");
+    public static readonly EngineText SpeedPoor = Add("speed.poor", "Too slow", "the speed test: a result");
+    public static readonly EngineText SpeedLine = Add("speed.line", "{0}: {1} of 60 pictures a second at worst, {2} long pauses", "the speed test: a result ({0}: in a word, {1}: pictures a second, {2}: how many long pauses)");
+    public static readonly EngineText SpeedCopy = Add("speed.copy", "Copy the details", "the speed test's results: a button");
+    public static readonly EngineText SpeedCopied = Add("speed.copied", "The details are copied: paste them where you want.", "the speed test's results");
+    public static readonly EngineText SpeedDone = Add("speed.done", "Done", "the speed test's results: a button");
     public static readonly EngineText PauseBand = Add("pause.band", "PAUSE", "the band over the game while a screen pauses it");
 
     // the options

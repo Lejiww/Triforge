@@ -34,6 +34,8 @@ public sealed class GameActivity : AndroidGameActivity
             LaunchArgs.Use(args);
             ProgramRun.Read(args);
             CrashReport.Device = $"{Android.OS.Build.Manufacturer} {Android.OS.Build.Model}";
+            DeviceInfo.Chip = OperatingSystem.IsAndroidVersionAtLeast(31) ? $"{Android.OS.Build.SocManufacturer} {Android.OS.Build.SocModel}" : Android.OS.Build.Hardware;
+            DeviceInfo.GraphicsCard = () => Android.Opengl.GLES20.GlGetString(Android.Opengl.GLES20.GlRenderer);
             CrashReport.Watch();
             if (!ZeldaGame.GameFolders.Chosen || !System.IO.File.Exists(ZeldaGame.GameFolders.AssetsFile))
             {

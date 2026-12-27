@@ -64,10 +64,28 @@ public static class SettingsStore
     /// <summary>A setting changed in the menu: the game's config follows (all but the start-only ones).</summary>
     public static void ApplyLive() => Config.Apply(Lines(atStart: false));
 
+    private static EngineSettings s_own;   // the player's, while others are tried (Try)
+
+    /// <summary>A copy of the player's settings, to change and <see cref="Try"/>.</summary>
+    internal static EngineSettings CopyOfOwn() => JsonSerializer.Deserialize<EngineSettings>(JsonSerializer.Serialize(s_own ?? General, s_json), s_json);
+
+    /// <summary>
+    /// The game plays with other settings for a while (the speed test's), null: with the player's again. They are never
+    /// written: a program stopped meanwhile starts with the player's own.
+    /// </summary>
+    internal static void Try(EngineSettings settings)
+    {
+        s_own ??= General;
+        General = settings ?? s_own;
+        if (settings == null)
+            s_own = null;
+        ApplyLive();
+    }
+
     /// <summary>settings.json and the game file's options being played written.</summary>
     public static void Save()
     {
-        Write(SettingsPath, General);
+        Write(SettingsPath, s_own ?? General);
         SaveFileOptions();
     }
 

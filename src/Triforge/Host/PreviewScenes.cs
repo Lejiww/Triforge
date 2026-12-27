@@ -103,6 +103,9 @@ internal sealed class PreviewScenes
 
     // ---- making them
 
+    /// <summary>Runs of the game are making scenes now (they take the processor).</summary>
+    public bool Making => _maker is { IsCompleted: false };
+
     /// <summary>The scenes not there made in the background, one run after the other (once a session).</summary>
     public void MakeMissing()
     {

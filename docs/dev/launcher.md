@@ -46,6 +46,10 @@ never references the engine and talks to the game only through files and the gam
   lines; the user's folder shown as `~`); the launcher tells the player once - when the game ends, or at its next
   start if it was closed - with the text to copy. A game stopped by the system with no report (its exit code): a
   shorter one is made here. Tests: the game's `--TF_CRASH=start` or `--TF_CRASH=<frame>`.
+- **The speed test** (`src/Triforge/Host/SpeedTest`, options, SYSTEM): `SpeedTest` plays a game that is not the player's
+  (`ZeldaRtl.ForeignGame`) in three places full of enemies and shots, each from the same state for each set of options (`SettingsStore.Try`: never written), then puts the
+  player's game back. What fills them is `SpeedTest.Crowd` and `Strike`, by the test's own dice, so every run is the same game. `DeviceInfo` is all that is told of the device. `--TF_SPEEDTEST=<frame>` runs it from that frame of the game (60 or more); its results are
+  in the log and in `speed-test.json`.
 - **The bug log** (`src/Triforge/Host/BugLog`, off with the option **Bug log**): `bug-log.jsonl` in the profile, the whole
   session (`BugLog`: its lines), only ever added to, on a thread of its own (`SessionFile`); a new file is begun at 32 MB.
   `MemoryChanges` tells what each frame changed, by the names of `MemoryNames.g.cs` (made by

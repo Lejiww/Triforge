@@ -180,8 +180,13 @@ public sealed class TriforgeEngine : Game
         _testRun.Start(() => _runner.FrameCount);
         Presentation.Settings.GameSettings.OpenReplay = BugReport.Choose;
         Presentation.Ui.PauseScreen.MarkBug = ReportBug.MarkFromMenu;
+        Presentation.Settings.GameSettings.OpenSpeedTest = () => SpeedTestScreen.Ask(NewSpeedTest());
         BugReport.FromCommandLine();
     }
+
+    private SpeedTest NewSpeedTest() => new(GraphicsDevice, _display, _audio.Lock, ApplyLiveSettings, () => _scenes?.Making != true);
+    private long _drawing;   // when the picture was begun (the speed test's)
+    private uint? _speedAt = uint.TryParse(LaunchArgs.Get("TF_SPEEDTEST"), out uint frame) ? frame : null;
 
     // Escape: the pause menu (HD), saving, resetting and quitting through the game's own paths.
     // ask: "Reset" / "Quit" opens it on that question (Ctrl+R, closing the window).
@@ -282,6 +287,11 @@ public sealed class TriforgeEngine : Game
         ReplayPlayer.Update(IsActive || scriptedKeys);
         if (!_testRun.Active && !HiddenRun.Active || LaunchArgs.Has("TF_BUGTELL"))   // (a run nobody sees would wait for its answer for ever)
             ReportBug.TellOnce();
+        if (_speedAt <= _runner.FrameCount)   // (--TF_SPEEDTEST=FRAME: the speed test from that frame of the game)
+        {
+            _speedAt = null;
+            SpeedTestScreen.Run(NewSpeedTest());
+        }
         IsMouseVisible = Presentation.Ui.UiScreens.IsOpen;
 
         bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
@@ -344,7 +354,8 @@ public sealed class TriforgeEngine : Game
             _testRun.InjectPresses(_runner.FrameCount);
             _runner.CountPausedFrame();
         }
-        _scenes?.MakeMissing();   // (the previews' scenes made in the background the first time a menu opens)
+        if (SpeedTest.Running == null)
+            _scenes?.MakeMissing();   // (the previews' scenes made in the background the first time a menu opens)
         Presentation.Ui.UiScreens.Update(gameTime.ElapsedGameTime.TotalSeconds, IsActive || Presentation.Input.PlayerKeys.Scripted != null, scripted);
         // the inspector's Run: the game goes on under it (no button of the player's); its Step: one frame
         if (Presentation.Ui.UiScreens.RunsGame)
@@ -421,6 +432,9 @@ public sealed class TriforgeEngine : Game
         if (covered || _sceneMaker != null)
             _clock.GameFrames = maxFrames = 120;
         _testCover.Update();
+        bool readying = SpeedTest.Running?.Readying == true;   // (the way to a place of the speed test, unseen)
+        if (readying)
+            _clock.GameFrames = maxFrames = 120;
         bool skipped = ReplayPlayer.Skipping(out int skip);   // (the way to the moment asked of a replay)
         if (skipped)
             _clock.GameFrames = maxFrames = Math.Min(skip, 600);
@@ -432,9 +446,11 @@ public sealed class TriforgeEngine : Game
             // frames run at once (TF_REC, TF_FAST): TF_HOLD's buttons read at each of them, not once for the whole run
             if (ran > 1 && _testRun.Active && !underScreen)
                 inputs = Host.Rendering.WorldMapCamera.Filter(_input.GameButtons(_testRun.HeldButtons(_runner.FrameCount)));
+            if (SpeedTest.Running is { } played && underScreen)
+                inputs = played.Buttons;   // (each frame's own: the same game however many run at once)
             if (_sceneMaker != null)
                 inputs = _input.GameButtons(_sceneMaker.Buttons(_runner.FrameCount));
-            RunGameFrame(inputs, speed, covered || skipped || _sceneMaker != null || _clock.Rate < 1);
+            RunGameFrame(inputs, speed, covered || skipped || readying || _sceneMaker != null || _clock.Rate < 1);
         }
         if (ran != 0)
             _sidePanel.AfterFrames();
@@ -461,7 +477,9 @@ public sealed class TriforgeEngine : Game
     private void RunGameFrame(int inputs, int speed, bool silent = false)
     {
         CrashReport.Frame(_runner.FrameCount);
+        long began = System.Diagnostics.Stopwatch.GetTimestamp();
         _runner.RunFrame(inputs);
+        SpeedTest.Running?.FrameRun(began);
         _renderer.NewGameFrame();
         if (silent) _audio.SilentFrame();
         else _audio.AfterGameFrame(speed);
@@ -480,6 +498,7 @@ public sealed class TriforgeEngine : Game
             return;
         }
         MotionSmoothing.Drawing = true;
+        _drawing = System.Diagnostics.Stopwatch.GetTimestamp();
         try
         {
             int w = _display.SnesWidth, h = _display.SnesHeight;
@@ -574,11 +593,13 @@ public sealed class TriforgeEngine : Game
     {
         WindowPicture.End(GraphicsDevice, _spriteBatch);
         GpuTimes.Mark("to the window");
+        SpeedTest.Running?.Drawn(_drawing);
         long p = Profiler.Begin();
         base.EndDraw();   // the picture shown (waits for the screen with VSync)
         Profiler.End("present (GPU + VSync wait)", p);
         GpuTimes.Shown();
         Profiler.FrameShown();
+        SpeedTest.Running?.Shown();
     }
 
     protected override void OnExiting(object sender, ExitingEventArgs args)

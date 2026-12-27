@@ -180,6 +180,13 @@ public static class AchievementBook
         MarkUnclean("a state loaded");
     }
 
+    /// <summary>Whether the session is clean, to put back after a game that was not the player's (the speed test's): his own was not touched.</summary>
+    internal static (bool Unclean, bool StateLoaded) Cleanness
+    {
+        get => (s_unclean, s_stateLoaded);
+        set => (s_unclean, s_stateLoaded) = value;
+    }
+
     /// <summary>After each game frame: the game file opened or left, the game's own read from the game's memory.</summary>
     public static void AfterFrame()
     {

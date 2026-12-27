@@ -304,6 +304,12 @@ The keys and buttons themselves are described in [Controls](Controls).
 |---|---|---|---|
 | Dim flashes | Off, On | Off | Softens the bright full screen flashes such as lightning. |
 
+### This device
+
+| Option | Choices | Default | What it does |
+|---|---|---|---|
+| Speed test | Open | | Plays three places of the game by itself for about two minutes and tells how well this device runs them: see [The speed test](Troubleshooting#the-speed-test). |
+
 ### Debug
 
 Shown when **Debug menu** is on.
