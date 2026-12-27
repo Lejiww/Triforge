@@ -49,6 +49,8 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
   keyboard. As such a screen expects a game that is paused, an HD one is made anew when Link has a new item or opened something, but
   not within 20 seconds of a touch on it. Where the page would be too low for a mod's full layout (a phone held upright), it takes the
   place of the hearts and the counters, and those are drawn over the game again (`PanelPainter.HasStatus`).
+- **The surface kept** (`KeptSurface`): MonoGame makes its surface again at each turn of the phone, and draws on nothing for good when
+  the system refuses it once. A few times a second the game's activity looks whether there is one, of its view's size, and asks for it again.
 - **A second screen** (`SecondDisplay`): a `Presentation` that never takes the keys, holding a surface. The game's thread draws the
   panel's picture there with the game's own GL context, made current on that surface for the time of one quad. Nothing in Android tells
   a built-in screen from a television: the device's or the screen's name does (`SecondDisplay.BuiltIn`), to be completed

@@ -23,6 +23,7 @@ public sealed class GameActivity : AndroidGameActivity
 
     private TriforgeEngine _engine;
     private SecondDisplay _second;
+    private KeptSurface _surface;
 
     protected override void OnCreate(Bundle bundle)
     {
@@ -44,6 +45,8 @@ public sealed class GameActivity : AndroidGameActivity
             _engine.Content = new EsContent(_engine.Services, _engine.Content.RootDirectory);
             var view = (View)_engine.Services.GetService(typeof(View));
             SetContentView(view);
+            if (view is SurfaceView shown && view is ISurfaceHolderCallback game)
+                _surface = new KeptSurface(game, shown);
             WholeScreen();
             Fingers(view);
             Files();
@@ -232,9 +235,16 @@ public sealed class GameActivity : AndroidGameActivity
             WholeScreen();
     }
 
+    protected override void OnResume()
+    {
+        base.OnResume();
+        _surface?.Watch(true);
+    }
+
     // Another app in front: Android may end this one there without a word.
     protected override void OnPause()
     {
+        _surface?.Watch(false);
         try { _engine?.SaveNow(); }
         catch (Exception ex) { TriforgeApp.Note(ex); }
         base.OnPause();
