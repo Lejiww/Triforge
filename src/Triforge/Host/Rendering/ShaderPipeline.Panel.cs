@@ -22,8 +22,9 @@ internal readonly record struct PanelMapView(Point Size, bool Dark, Vector2 Eye,
     private static float Row(float s) => s * kDistance / (kDistance * s_cos - s * s_sin);
     private static float Depth(float y) => (kDistance + y * s_sin) / kDistance;
 
-    /// <summary>The whole world, or a part of it round a place (in the plane's pixels from the world's corner), as wide as the view where it can be.</summary>
-    public static PanelMapView Of(Point size, bool dark, (float X, float Y)? near)
+    /// <summary>The whole world, or a part of it round a place (in the plane's pixels from the world's corner), as wide as the view
+    /// where it can be, seen <paramref name="closer"/> times nearer.</summary>
+    public static PanelMapView Of(Point size, bool dark, (float X, float Y)? near, float closer = 1)
     {
         const float close = 0.6f;
         float past = WorldMapArt.Parchment ? 24 : 12;   // round the world: the sheet's border, or the sea
@@ -31,7 +32,7 @@ internal readonly record struct PanelMapView(Point Size, bool Dark, Vector2 Eye,
         float narrowest = aspect * Depth(-s_bottom);
         float span = Math.Max(wide / (s_top + s_bottom), wide / narrowest);
         if (near != null)
-            span = Math.Min(close * span, wide / aspect);
+            span = Math.Min(close * span, wide / aspect) / closer;
         float Between(float at, float before, float after)
         {
             float low = kFirst - past + before, high = kFirst + kSide + past - after;

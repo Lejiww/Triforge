@@ -74,6 +74,8 @@ public sealed class DisplaySettings
     public bool HudOnPanel { get; set; } = true;
     /// <summary>The page the panel shows.</summary>
     public PanelPage PanelPage { get; set; }
+    /// <summary>How near its map is: 0 the whole world, 1 as wide as the page, then each time half as near again.</summary>
+    public int PanelMapZoom { get; set; } = 1;
     /// <summary>The menu on the panel's third page ("ModId/its line on the mod's page"), "" for none chosen.</summary>
     public string PanelMenu { get; set; } = "";
 }

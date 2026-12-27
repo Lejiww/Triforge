@@ -22,7 +22,19 @@ internal sealed class PanelPainter
     private const float kWide = 620, kPad = 12, kStatus = 64, kTabs = 42, kLeast = 110;
 
     private readonly List<(Rectangle Box, Action Do)> _touch = new();
-    private bool _wholeMap;
+
+    // How near the map is: 0 the whole world, 1 as wide as the page round Link, then half as near again each time.
+    private const int kNearest = 5;
+    private static int Near
+    {
+        get => Math.Clamp(SettingsStore.General.Display.PanelMapZoom, 0, kNearest);
+        set
+        {
+            SettingsStore.General.Display.PanelMapZoom = Math.Clamp(value, 0, kNearest);
+            SettingsStore.Save();
+        }
+    }
+    private static float Closer => MathF.Pow(1.5f, Math.Max(0, Near - 1));
 
     /// <summary>The third page: a mod's menu.</summary>
     public PanelMenus Menus { get; } = new();
@@ -80,7 +92,7 @@ internal sealed class PanelPainter
         if (!playing || Shown != PanelPage.Map || page.IsEmpty || Config.Instance.WorldMap < 2 || PanelMaps.InDungeon != null)
             return null;
         var (dark, at) = PanelMaps.Link();
-        return PanelMapView.Of(page.Size, dark, _wholeMap ? null : at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2));
+        return PanelMapView.Of(page.Size, dark, Near == 0 ? null : at ?? (PanelMaps.WorldSide / 2, PanelMaps.WorldSide / 2), Closer);
     }
 
     /// <summary>Draws the panel, over <paramref name="ground"/> where it shows the map <see cref="MapWanted"/> asked for.</summary>
@@ -316,28 +328,29 @@ internal sealed class PanelPainter
             return;
         }
         var (dark, at) = PanelMaps.Link();
-        _touch.Add((r, () => _wholeMap = !_wholeMap));
         if (view is { } seen)
         {
             p.Picture(ground, r);
             p.Clip(r);
             Marks(p, dark, at, (x, y) => seen.PointOf(x, y) + r.Location.ToVector2());
             p.Clip(null);
+            Zooms(p, r);
             return;
         }
         if (PanelMaps.World(dark) is not { } world)
             return;
-        // the world as wide as the page around Link, or the whole of it
+        // (the page's part of the world, from a point that is not always a whole pixel: it glides with Link)
         const int kSide = PanelMaps.WorldSide;
-        float scale = (_wholeMap ? Math.Min(r.Width, r.Height) : Math.Max(r.Width, r.Height)) / (float)kSide;
-        int w = Math.Min(kSide, (int)(r.Width / scale)), h = Math.Min(kSide, (int)(r.Height / scale));
-        var part = new Rectangle(Math.Clamp((int)(at?.X ?? 128) - w / 2, 0, kSide - w), Math.Clamp((int)(at?.Y ?? 128) - h / 2, 0, kSide - h), w, h);
+        float scale = (Near == 0 ? Math.Min(r.Width, r.Height) : Math.Max(r.Width, r.Height) * Closer) / kSide;
+        float w = Math.Min(kSide, r.Width / scale), h = Math.Min(kSide, r.Height / scale);
+        float left = Math.Clamp((at?.X ?? 128) - w / 2, 0, kSide - w), top = Math.Clamp((at?.Y ?? 128) - h / 2, 0, kSide - h);
         var shown = new Rectangle(0, 0, (int)(w * scale), (int)(h * scale));
         shown.Offset(r.Center.X - shown.Width / 2, r.Center.Y - shown.Height / 2);
-        p.DrawPixels(world, part, shown, fill: true);
+        int X(float x) => (int)MathF.Round(shown.X + (x - left) * scale);
+        int Y(float y) => (int)MathF.Round(shown.Y + (y - top) * scale);
+        int x0 = (int)left, y0 = (int)top, x1 = Math.Min(kSide, (int)MathF.Ceiling(left + w)), y1 = Math.Min(kSide, (int)MathF.Ceiling(top + h));
         p.Clip(shown);
-        int X(float x) => (int)MathF.Round(shown.X + (x - part.X) * scale);
-        int Y(float y) => (int)MathF.Round(shown.Y + (y - part.Y) * scale);
+        p.DrawPixels(world, new Rectangle(x0, y0, x1 - x0, y1 - y0), new Rectangle(X(x0), Y(y0), X(x1) - X(x0), Y(y1) - Y(y0)), fill: true);
         if (SettingsStore.Current.MapFog)
             for (int s = 0; s < 64; s++)
                 if (!GameMap.Instance.IsExplored((AreaId)(s | (dark ? 0x40 : 0))))
@@ -347,6 +360,42 @@ internal sealed class PanelPainter
                 }
         Marks(p, dark, at, (x, y) => new Vector2(X(x), Y(y)));
         p.Clip(null);
+        Zooms(p, r);
+    }
+
+    // On the map's right: nearer, further, the whole world.
+    private void Zooms(UiPainter p, Rectangle r)
+    {
+        float S = p.S, gap = 6 * S, side = Math.Min(46 * S, (r.Height - 4 * gap) / 3), arm = side * 0.26f, thick = Math.Max(2, 3 * S);
+        float y = r.Center.Y - (3 * side + 2 * gap) / 2;
+        for (int i = 0; i < 3; i++, y += side + gap)
+        {
+            var box = new Rectangle((int)(r.Right - gap - side), (int)y, (int)side, (int)side);
+            bool works = i == 0 ? Near < kNearest : Near > 0;
+            int next = i switch { 0 => Near + 1, 1 => Near - 1, _ => 0 };
+            p.Fill(box, UiTheme.Row * 0.88f);
+            p.Frame(box, UiTheme.NoteBar, Math.Max(1, (int)S));
+            var c = box.Center.ToVector2();
+            var ink = works ? UiTheme.Text : UiTheme.Dim * 0.5f;
+            if (i < 2)
+            {
+                p.Fill(new Rectangle((int)(c.X - arm), (int)(c.Y - thick / 2), (int)(2 * arm), (int)thick), ink);
+                if (i == 0)
+                    p.Fill(new Rectangle((int)(c.X - thick / 2), (int)(c.Y - arm), (int)thick, (int)(2 * arm)), ink);
+            }
+            else
+                foreach (var (sx, sy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })   // the four corners of a sheet
+                {
+                    float x = c.X + sx * arm, top = c.Y + sy * arm, leg = arm * 0.75f;
+                    p.Fill(new Rectangle((int)Math.Min(x, x - sx * leg), (int)(top - thick / 2), (int)leg, (int)thick), ink);
+                    p.Fill(new Rectangle((int)(x - thick / 2), (int)Math.Min(top, top - sy * leg), (int)thick, (int)leg), ink);
+                }
+            _touch.Add((box, () =>
+            {
+                if (next is >= 0 and <= kNearest && next != Near)
+                    Near = next;
+            }));
+        }
     }
 
     private const double kFrame = 1000 / 60.0;   // (milliseconds: the marks blink at the game's pace)

@@ -138,7 +138,7 @@ On Android, in place of the window's options:
 | Second screen | Auto, Always, Never | Auto | Shows the hearts, the counters, the item menu, the map and a menu of your choice (below) on the device's other screen. Auto does it on the consoles with two screens (AYN Thor, Ayaneo Pocket DS). Always does it on any screen connected, a television too: it then shows this instead of a copy of the game. |
 | HUD beside the game | Off, On | On | While the hearts and the counters show on the second screen, or under the game in portrait, they are not drawn over the game too. |
 
-On the second screen, or under the game in portrait, the third tab holds any menu your mods add to the options (a randomizer's tracker, a checklist), or the achievements, while you play. Touch the tab to open it, touch it again to choose another menu. The choice is kept. Menus made in the look of the original game are not in the list.
+On the second screen, or under the game in portrait, the third tab holds any menu your mods add to the options (a randomizer's tracker, a checklist), or the achievements, while you play. Touch the tab to open it, touch it again to choose another menu. The choice is kept. Menus made in the look of the original game are not in the list. On the map of the overworld, the buttons at the right go nearer, further, and to the whole world.
 
 A change of **Resolution**, **Window size** or **Fullscreen** asks **Keep this display?**. With no answer, the previous display comes back by itself after 15 seconds.
 
