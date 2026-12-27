@@ -420,7 +420,7 @@ public sealed partial class MainWindow : Window
     private void SetBrush(int[,] b)
     {
         _brush = b;
-        _map.HoverSize = _tool is PaintTool.Pencil or PaintTool.Terrain ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
+        _map.HoverSize = _tool == PaintTool.Terrain && TerrainBrushRules.IsSample(b) ? new PixelSize(3,3) : _tool is PaintTool.Pencil or PaintTool.Terrain ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
         UpdateGhost();
     }
 
@@ -776,7 +776,7 @@ public sealed partial class MainWindow : Window
         foreach (var (k, b) in _toolButtons) b.IsChecked = k == t;
         RefreshMenuChecks();
         if (InRoomObjects) SetRoomHover();
-        else _map.HoverSize = (t is PaintTool.Pencil or PaintTool.Terrain) && _placing == null ? new PixelSize(_brush.GetLength(1), _brush.GetLength(0)) : new PixelSize(1, 1);
+        else _map.HoverSize = t == PaintTool.Terrain && TerrainSampleReady ? new PixelSize(3,3) : (t is PaintTool.Pencil or PaintTool.Terrain) && _placing == null ? new PixelSize(_brush.GetLength(1), _brush.GetLength(0)) : new PixelSize(1, 1);
         if (_open != null) RefreshView();
         UpdateBrushHint();
         UpdateGhost();

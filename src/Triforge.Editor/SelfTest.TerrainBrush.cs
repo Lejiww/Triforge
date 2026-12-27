@@ -26,7 +26,27 @@ internal static partial class SelfTest
         Check(TerrainBrushRules.Grow(sample, cells, 19, 19, 20, 20).Count == 1, "right and bottom clipping");
         cells.Clear();
         Check(TerrainBrushRules.Grow(sample, cells, -2, -2, 20, 20).Count == 1, "left and top clipping");
-        Check(!TerrainBrushRules.IsSample(new[,] { { 1, 2 }, { 3, 4 } }), "non-3 x 3 sample refused");
+        Check(!TerrainBrushRules.IsSample(new[,] { { 1, 2 }, { 3, 4 } }), "invalid sample refused");
+        var extended=new[,]{{2,3,4,11,12},{5,6,7,13,14},{8,9,10,-1,-1}};
+        Check(TerrainBrushRules.IsSample(extended) && TerrainBrushRules.OuterId(extended)==TerrainBrushRules.SampleId(sample),
+            "extended sample retains the original outer nine tiles");
+        string sig=TerrainBrushRules.SampleId(extended);
+        extended[2,3]=99;extended[2,4]=98;
+        Check(sig==TerrainBrushRules.SampleId(extended),"unused bottom cells do not affect identity");
+        foreach(var (dx,dy,expected) in new[]{(-1,-1,11),(1,-1,12),(-1,1,13),(1,1,14)})
+        {
+            var turn=new HashSet<(int X,int Y)>();
+            for(int y=0;y<3;y++)for(int x=0;x<3;x++)if((x,y)!=(1+dx,1+dy))turn.Add((x,y));
+            Check(TerrainBrushRules.TileAt(extended,turn,1,1)==expected,$"inward corner {dx},{dy}");
+            Check(TerrainBrushRules.TileAt(sample,turn,1,1)==6,"original sample keeps centre");
+        }
+        var lShape=new HashSet<(int X,int Y)>();
+        TerrainBrushRules.Grow(extended,lShape,0,0,20,20);
+        TerrainBrushRules.Grow(extended,lShape,3,0,20,20);
+        var bend=TerrainBrushRules.Grow(extended,lShape,0,3,20,20);
+        Check(bend.Contains((2,2,14)),"growing an L updates the inner diagonal");
+        var fillCorner=TerrainBrushRules.Grow(extended,lShape,3,3,20,20);
+        Check(fillCorner.Contains((2,2,6)),"filling the diagonal restores the centre");
 
         var area = Find(w.Maps, MapKind.Area, 0x2c);
         w.Select(area); Pump(w.Open(area));
@@ -40,10 +60,10 @@ internal static partial class SelfTest
         int[,] Copy() => (int[,])w.OpenTiles.Clone();
         bool Same(int[,] a, int[,] b) => a.Cast<int>().SequenceEqual(b.Cast<int>());
         var before = Copy();
-        int n = w.JournalCount;
+        long n = w.JournalPosition;
         w.TestSetBrush(new[,] { { 2 } });
         Drag(new(1, 1), new(8, 1));
-        Check(Same(before, Copy()) && n == w.JournalCount, "wrong sample does not paint");
+        Check(Same(before, Copy()) && n == w.JournalPosition, "wrong sample does not paint");
         // Paint a sample with the ordinary pencil, right-drag it back, undo just the
         // pencil placement (the picked brush survives), then use the terrain tool.
         w.SetTool(PaintTool.Pencil); w.TestSetBrush(sample);
@@ -58,7 +78,7 @@ internal static partial class SelfTest
         Check(after[1, 1] == 2 && after[1, 5] == 3 && after[1, 10] == 4 &&
             after[2, 1] == 5 && after[2, 7] == 6 && after[2, 10] == 7 &&
             after[3, 1] == 8 && after[3, 4] == 9 && after[3, 10] == 10, "fast pointer drag has connected border");
-        Check(n + 1 == w.JournalCount && after[0, 0] == before[0, 0] && after[15, 15] == before[15, 15], "one journal step; unrelated cells untouched");
+        Check(n + 1 == w.JournalPosition && after[0, 0] == before[0, 0] && after[15, 15] == before[15, 15], "one journal step; unrelated cells untouched");
         Drag(new(11, 1), new(11, 1));
         var joined = Copy();
         Check(joined[2, 10] == 6 && joined[2, 11] == 6 && joined[2, 13] == 7, "next stroke joins earlier one");

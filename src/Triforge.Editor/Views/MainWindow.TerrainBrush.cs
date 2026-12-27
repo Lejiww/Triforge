@@ -17,7 +17,8 @@ public sealed partial class MainWindow
     {
         _terrainCells = new();
         _terrainSample = (int[,])_brush.Clone();
-        _terrainId = string.Join(",", _terrainSample.Cast<int>());
+        _terrainId = TerrainBrushRules.SampleId(_terrainSample);
+        string oldId = TerrainBrushRules.HasInner(_terrainSample) ? TerrainBrushRules.OuterId(_terrainSample) : _terrainId;
         _terrainKey = $"{OpenKey}/{LookArea}/{Painted.GetLength(1)}/{Painted.GetLength(0)}";
         _terrainMarks = new();
         var tiles = Painted;
@@ -27,7 +28,7 @@ public sealed partial class MainWindow
                 int x = key & 65535, y = key >> 16;
                 if ((uint)x >= tiles.GetLength(1) || (uint)y >= tiles.GetLength(0) || tiles[y, x] != mark.Tile) continue;
                 _terrainMarks.Add(key, mark);
-                if (mark.Sample == _terrainId) _terrainCells.Add((x, y));
+                if (mark.Sample == _terrainId || mark.Sample == oldId) _terrainCells.Add((x,y));
             }
     }
 

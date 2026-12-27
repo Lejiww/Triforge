@@ -266,7 +266,7 @@ public sealed partial class MainWindow
             (PaintTool.Rectangle, Ui.Rectangle, "Rectangle (R): drag to fill a rectangle"),
             (PaintTool.Ellipse, Ui.Ellipse, "Ellipse (O): drag to fill an ellipse"),
             (PaintTool.Fill, Ui.Fill, "Fill (G): the tiles alike that touch the one clicked"),
-            (PaintTool.Terrain, Ui.Terrain, "Terrain brush: sample a 3 x 3 block, drag to grow connected borders"),
+            (PaintTool.Terrain, Ui.Terrain, "Terrain brush: sample 3 x 3 or 5 x 3 (inward corners), drag to grow connected borders"),
             (PaintTool.Eraser, Ui.Eraser, "Eraser (E): the ground put back (the upper layer: nothing left); in a room, the pieces deleted"),
         })
         {

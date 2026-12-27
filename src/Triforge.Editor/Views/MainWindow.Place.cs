@@ -559,7 +559,7 @@ public sealed partial class MainWindow
         if (!CanPaint) return;
         if (_tool == PaintTool.Terrain && (!CanTerrain || !TerrainSampleReady))
         {
-            _state.Text = "Terrain: right-drag a filled 3 x 3 block (corners, edges, centre) first.";
+            _state.Text = "Terrain: right-drag a 3 x 3 sample, or 5 x 3 with inward corners in the 2 x 2 block at its right.";
             return;
         }
         BeginStroke(c);

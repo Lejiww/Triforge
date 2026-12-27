@@ -137,6 +137,12 @@ Each map drawn is kept. Every version the game plays draws (checked: USA, France
   with the same sample updates old borders locally. Unrelated tiles stay untouched outside the stroke.
   One drag is one undo step; the editor keeps tags in its objects book. The game receives ordinary tiles.
   Use a sample compatible with the map's look.
+  Optional **5 x 3 sample**: keep the normal 3 x 3 block at the left, and put the four inward
+  corners at the right in a 2 x 2 block (top-left, top-right / bottom-left, bottom-right);
+  the two unused cells below these are ignored. The brush still paints a 3 x 3 footprint.
+  It picks the inward corner when all four sides are occupied and exactly one diagonal is missing.
+  Drag over an old matching 3 x 3 terrain patch with this sample to refine its nearby corners.
+
 - The brush: a click in the palette (a tile) or a drag (a block of tiles), or Alt+click on the map. A changed map has a
   dot in the tree, the title a star; closing asks Save / Don't save / Cancel.
 - **Save** (Ctrl+S) writes into the game data open; a launcher's original game data gets rom.json `edited: true` (the
