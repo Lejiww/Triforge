@@ -93,6 +93,7 @@ public sealed partial class DatabaseWindow
         }
         foreach (var t in _tilesets?.Invoke() ?? new())
         {
+            if (t.Surfaces != null) continue; // local recipes, not exportable project artwork
             var ts = t;
             var maps = _mapsOfTileset?.Invoke(t.Id) ?? new();
             string file = _tilesetFile?.Invoke(t);

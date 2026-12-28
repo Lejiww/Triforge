@@ -22,6 +22,8 @@
   <ItemGroup>
     <Compile Include="..\..\src\Triforge.Api\Runtime\GameDatabase.cs" Link="GameDatabase.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\WorldBook.cs" Link="WorldBook.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\SurfaceRecipe.cs" Link="SurfaceRecipe.cs" />
+    <Compile Include="..\..\src\Triforge.Api\Runtime\RegionMaterial.cs" Link="RegionMaterial.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\RoomBook.cs" Link="RoomBook.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectItems.cs" Link="ProjectItems.cs" />
     <Compile Include="..\..\src\Triforge.Api\Runtime\ProjectTitle.cs" Link="ProjectTitle.cs" />

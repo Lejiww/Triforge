@@ -562,7 +562,14 @@ public sealed partial class MainWindow
             _state.Text = "Terrain: right-drag a 3 x 3 sample, or 5 x 3 with inward corners in the 2 x 2 block at its right.";
             return;
         }
+        if (_tool==PaintTool.Surface && _surfaceBusy) return;
+        if (_tool == PaintTool.Surface && !SurfaceSampleReady)
+        {
+            _state.Text = "Choose an unanimated tile from the palette, or right-drag ground and surface. Painting only changes walkable ground.";
+            return;
+        }
         BeginStroke(c);
+        if (_tool == PaintTool.Surface && !BeginSurface()) { _painting=false; return; }
         switch (_tool)
         {
             case PaintTool.Pencil:
@@ -576,6 +583,7 @@ public sealed partial class MainWindow
             case PaintTool.Ellipse: ShowRectangle(Span(c, c)); break;
             case PaintTool.Fill: Fill(c); break;
             case PaintTool.Terrain: BeginTerrain(); GrowTerrain(c); break;
+            case PaintTool.Surface: GrowSurface(c); break;
         }
     }
 
@@ -586,6 +594,7 @@ public sealed partial class MainWindow
         _dragLast = c;
         _strokeBefore = (int[,])Painted.Clone();
         ClearTerrainStroke();
+        ClearSurfaceStroke();
         _rectShown = null;
     }
 
@@ -605,6 +614,7 @@ public sealed partial class MainWindow
         // the pencil and the eraser leave no hole when the mouse goes fast
         if (_tool == PaintTool.Pencil) { foreach (var p in LineCells(_dragLast, c)) Stamp(p); _lastStamp = (_open.Id, c); }
         else if (_tool == PaintTool.Terrain) { foreach (var p in LineCells(_dragLast, c)) GrowTerrain(p); }
+        else if (_tool == PaintTool.Surface) { foreach(var p in LineCells(_dragLast,c)) GrowSurface(p); }
         else if (_tool == PaintTool.Eraser) EraseTiles(LineCells(_dragLast, c));
         else if (_tool is PaintTool.Rectangle or PaintTool.Ellipse) ShowRectangle(Span(_strokeStart, c));
         _dragLast = c;
@@ -649,10 +659,13 @@ public sealed partial class MainWindow
         if (!_painting) return;
         if (_tool == PaintTool.Terrain && c != _dragLast)
             foreach (var p in LineCells(_dragLast, c)) GrowTerrain(p);
+        if (_tool == PaintTool.Surface && c != _dragLast)
+            foreach(var p in LineCells(_dragLast,c)) GrowSurface(p);
         _painting = false;
         _map.Chosen = null;
         try { EndStroke(); }
-        finally { ClearTerrainStroke(); }
+        finally { ClearTerrainStroke(); ClearSurfaceStroke(); }
+        _ = RefreshSurface();
     }
 
     /// <summary>The brush of the palette put on the map at a cell (the map's cell: 8 pixels in a room).</summary>

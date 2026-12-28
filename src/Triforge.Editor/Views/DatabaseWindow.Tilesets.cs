@@ -74,6 +74,7 @@ public sealed partial class DatabaseWindow
 
     private Control TilesetDetail(BookTileset t)
     {
+        if (t.Surfaces != null) return new TextBlock { Text = $"{t.Name}: {t.Surfaces.Count} surface variants. Generated from local game data when the map opens, not stored as images.", TextWrapping = TextWrapping.Wrap };
         var tiles = MainWindow.CutTiles(_tilesetFile?.Invoke(t));
         int columns = 8;
         try { if (_tilesetFile?.Invoke(t) is { } f && File.Exists(f)) columns = Math.Max(1, Png.Read(f).W / 16); } catch (Exception) { }

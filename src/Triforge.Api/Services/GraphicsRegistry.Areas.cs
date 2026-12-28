@@ -94,6 +94,20 @@ public sealed partial class GraphicsRegistry
         return new ModImage(width * 16, height * 16, px);
     }
 
+    /// <summary>Eight local background palette rows (RGBA, sixteen colours each), as an area draws them.
+    /// Read apart from the live game graphics; the caller owns the arrays.</summary>
+    public uint[][] AreaPalette(AreaId area)
+    {
+        var c = Area((int)area & 0x7f).cgram;
+        var rows = new uint[8][];
+        for(int p=0;p<8;p++)
+        {
+            rows[p]=new uint[16];
+            for(int i=0;i<16;i++)rows[p][i]=Rgba(c[i==0?0:p*16+i]);
+        }
+        return rows;
+    }
+
     // A palette of the game's changed: what was drawn from the data is drawn again with it.
     internal void ForgetColors()
     {

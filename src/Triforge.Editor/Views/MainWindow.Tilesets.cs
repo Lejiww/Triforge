@@ -47,7 +47,13 @@ public sealed partial class MainWindow
     private OwnTileset OwnOf(int mapId)
     {
         if (_project.Map(mapId) is not { Tileset: > 0 } m || _project.Tilesets?.FirstOrDefault(t => t.Id == m.Tileset) is not { } ts) return null;
-        var tiles = CutTiles(TilesetFile(ts));
+        List<uint[]> tiles;
+        if (ts.Surfaces != null)
+        {
+            try { tiles = GameEngine.RunFirst(() => SurfaceRecipe.RenderAll(ts.Surfaces, SurfaceRecipe.LocalTile)).GetAwaiter().GetResult(); }
+            catch (Exception ex) { throw new InvalidDataException("Cannot reconstruct local surface tiles: " + ex.Message, ex); }
+        }
+        else tiles = CutTiles(TilesetFile(ts));
         return new OwnTileset(string.IsNullOrWhiteSpace(ts.Name) ? $"{ts.Id}" : ts.Name, tiles, ts.Types ?? new int[tiles.Count]);
     }
 
@@ -103,6 +109,8 @@ public sealed partial class MainWindow
         var keep = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var ts in _project.Tilesets ?? new())
         {
+            // Generated surfaces are reconstructed on demand by both the editor and game.
+            if (ts.Surfaces != null) continue;
             string to = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dataPath)) ?? "", ts.Picture);
             keep.Add(Path.GetFileName(to));
             if (_tilesetSources.TryGetValue(ts.Id, out var src) && File.Exists(src) && !string.Equals(Path.GetFullPath(src), Path.GetFullPath(to), StringComparison.OrdinalIgnoreCase))

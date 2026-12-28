@@ -1093,3 +1093,9 @@ The overhaul (2026-11-16, I Wanna Maker's way):
    this map" and `--testhere8` are gone; `TestHere(tile)` stays for the self tests and tools/editor-play only.
    `--projects` checks each refusal and the arguments (45 OK), `--fix11` the real game's project (15 OK); the real game
    run hidden with them: `testhere: ready: at the game's start (map 1, Link on tile 5,6)`.
+
+### Surface blends (local-recipe prototype)
+
+In a project field on the Lower layer, select Blend surfaces beside the Terrain brush. The palette's surface dropdown offers the six original surface textures (dirty grass, dry dirt, rocky ground, gravel, sand and mud), and Restore local ground. Drag to paint walkable ground. Adjacent materials share a quadratic, dithered seam derived from the original terrain tool and the local palette. For a sampled surface, choose a static tile from the palette (the artwork is used, not its collision), or right-drag a two-tile ground/material sample. Existing events, the start tile, occupied upper layers, other scenery, and imported PNG tilesets are protected. One stroke is one undo. The sampled edge brush and surface material brush are deliberately separate styles in this prototype.
+
+Generated tilesets contain versioned source tile numbers, material codes, positions and neighbor masks instead of raster art. Both the editor and game reconstruct them from the player's own compatible local data; the save and Share my game (.tfgame) store recipes and map IDs only. Generated pictures never enter project resources. The existing map-only .tfmap command handles native areas and rooms, not project fields; use .tfgame for this work. This is a local implementation candidate; wider biome, cliff/lake, elevation and generator integration is subsequent work. No existing project or game installation is replaced.

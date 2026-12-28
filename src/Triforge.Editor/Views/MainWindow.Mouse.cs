@@ -1,4 +1,5 @@
 using Triforge.Api;
+using Triforge.Modding;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -144,6 +145,7 @@ public sealed partial class MainWindow
                 PaintTool.Rectangle => "Drag: a rectangle of the brush",
                 PaintTool.Ellipse => "Drag: an ellipse of the brush",
                 PaintTool.Fill => "Click: fill the tiles alike with the brush",
+                PaintTool.Surface => RegionSurface ? "Drag: paint "+RegionMaterial.Names[SurfacePicker.SelectedIndex]+" with connected surface blends" : SurfaceSampleReady ? "Drag: blend the sampled surface into its ground" : "Choose a surface tile, or right-drag ground and surface",
                 PaintTool.Terrain => TerrainSampleReady ? "Drag: grow connected terrain" : "Right-drag a 3 x 3 sample, or 5 x 3 with inward corners",
                 PaintTool.Pencil when _templateBrush != null && InRoomObjects => $"{TemplateName(_templateBrush.Value)}: click a part of the room to put it there",
                 PaintTool.Pencil when _doorBrush && InRoomObjects => "Door: click near a wall - it goes to the nearest of the game's places there",
@@ -190,8 +192,9 @@ public sealed partial class MainWindow
             _map.GhostRect = new Rect(8 - bmp.PixelSize.Width / 2.0, 16 - bmp.PixelSize.Height, bmp.PixelSize.Width, bmp.PixelSize.Height);
             return;
         }
-        if (!CanPaint || _placing != null || _tool == PaintTool.Select || _tool == PaintTool.Terrain && !TerrainSampleReady) return;
-        int[,] b = _tool == PaintTool.Eraser ? new[,] { { GroundOf(OpenKey) } } : _tool == PaintTool.Terrain ? TerrainBrushRules.OuterSample(_brush) : _brush;
+        if (_tool==PaintTool.Surface && RegionSurface) return;
+        if (!CanPaint || _placing != null || _tool == PaintTool.Select || _tool == PaintTool.Terrain && !TerrainSampleReady || _tool == PaintTool.Surface && !SurfaceSampleReady) return;
+        int[,] b = _tool == PaintTool.Eraser ? new[,] { { GroundOf(OpenKey) } } : _tool == PaintTool.Terrain ? TerrainBrushRules.OuterSample(_brush) : _tool == PaintTool.Surface ? new int[,]{{SurfaceMaterial}} : _brush;
         int bh = b.GetLength(0), bw = b.GetLength(1);
         var ghost = new Picture(bw * 16, bh * 16);
         for (int y = 0; y < bh; y++)

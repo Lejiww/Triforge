@@ -52,6 +52,7 @@ internal static class Ui
     public static readonly (string Data, bool Stroked) Eraser = ("M8 20h12 M4.5 15.5l9-9a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19H8.5z M9 11l5 5", true);
     public static readonly (string Data, bool Stroked) Fit = ("M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5", true);
     public static readonly (string Data, bool Stroked) Fill = ("M5 12l7-7 7 7-7 7z M19.5 15.5c.8 1.4.8 2.4 0 3.4", false);
+    public static readonly (string Data, bool Stroked) Blend = ("M3 4h18v16H3z M9 4c8 5-2 11 6 16 M6 7h1 M5 12h1 M7 17h1 M17 7h1 M18 12h1 M17 17h1", true);
     public static readonly (string Data, bool Stroked) Terrain = ("M3 3h18v18H3z M9 3v6h6V3 M3 15h6v6 M21 9h-6v6h6", true);
     public static readonly (string Data, bool Stroked) Grid = ("M3 3h18v18H3z M9 3v18 M15 3v18 M3 9h18 M3 15h18", true);
     public static readonly (string Data, bool Stroked) Eye = ("M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", true);

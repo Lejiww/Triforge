@@ -152,7 +152,12 @@ internal sealed class WorldBook
         string folder = Path.GetDirectoryName(Path.GetFullPath(assetsFile)) ?? "";
         var sets = new Dictionary<int, (ModImage Image, int[] Types)>();
         foreach (var ts in book.Tilesets ?? new())
-            try { if (ts.Picture is { Length: > 0 } p && File.Exists(Path.Combine(folder, p))) sets[ts.Id] = (ModImage.Load(Path.Combine(folder, p), 16, 16), ts.Types ?? Array.Empty<int>()); }
+            try
+            {
+                if (ts.Surfaces != null) sets[ts.Id] = (SurfaceRecipe.Image(ts.Surfaces), ts.Types ?? Array.Empty<int>());
+                else if (ts.Picture is { Length: > 0 } p && File.Exists(Path.Combine(folder, p)))
+                    sets[ts.Id] = (ModImage.Load(Path.Combine(folder, p), 16, 16), ts.Types ?? Array.Empty<int>());
+            }
             catch (Exception e) { Game.Log.Error("World", $"Tileset {ts.Id} ({ts.Name}): " + e.Message); }
         foreach (var m in book.Maps)
         {
@@ -297,6 +302,8 @@ internal sealed class BookTileset
     public string Name { get; set; }
     /// <summary>Its picture beside the game data ("zelda3_tilesets/1.png").</summary>
     public string Picture { get; set; }
+    /// <summary>Locally reconstructed surface tiles, in map tile order. Never saved as pictures.</summary>
+    public List<SurfaceRecipe> Surfaces { get; set; }
     /// <summary>Each tile's type (0 ground, 1 wall, 8 deep water...: the game's attributes), in the picture's order.</summary>
     public int[] Types { get; set; }
 
