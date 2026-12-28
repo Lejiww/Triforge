@@ -159,21 +159,17 @@ public static partial class ZeldaRtl
 
         int height = 224 + Env.ppu.extraBottomMax;
 
-        // Port enhancement (HD atmosphere): the fog overlays (0x97, 0x9D: the Lost Woods...) are kept still on the
-        // screen by the game (only a slow drift, Overworld_OperateCameraScroll), so they seem to follow Link; drawn
-        // here pinned to the ground instead. The picture only: the scroll registers are put back after the frame,
-        // the game's RAM never changes.
+        // The fog of the HD atmosphere (FogIsOnGround): moved with the ground, as far as the ground is drawn (between two
+        // frames too, motion smoothing). The picture only: the scroll registers are put back after the frame, the game's
+        // RAM never changes.
         ushort fogH = 0, fogV = 0;
-        bool overworld = OwExtTilemap.IsOverworld(Ram.main_module_index) ||
-                         Ram.main_module_index is 0x0f or 0x10 && Ram.player_is_indoors == 0;   // (the spotlight at a door there)
-        bool fog = GameHost.PortAdditions && Config.Instance.EnhAtmosphere && overworld &&
-                   ((byte)Ram.overlay_index == 0x97 || (byte)Ram.overlay_index == 0x9d);
+        bool fog = FogIsOnGround;
         if (fog)
         {
             fogH = Env.ppu.bgLayer[0].hScroll;
             fogV = Env.ppu.bgLayer[0].vScroll;
-            Env.ppu.bgLayer[0].hScroll = (ushort)(fogH + Ram.BG2HOFS_copy2);
-            Env.ppu.bgLayer[0].vScroll = (ushort)(fogV + Ram.BG2VOFS_copy2);
+            Env.ppu.bgLayer[0].hScroll = (ushort)(fogH + Ram.BG2HOFS_copy2 + (Env.ppu.interpOn ? Env.ppu.interpH[1] : 0));
+            Env.ppu.bgLayer[0].vScroll = (ushort)(fogV + Ram.BG2VOFS_copy2 + (Env.ppu.interpOn ? Env.ppu.interpV[1] : 0));
         }
 
         GameHost.World.TilesDrawing(Env.ppu);   // port: the tiles a mod gives other colors
@@ -243,11 +239,26 @@ public static partial class ZeldaRtl
         PpuWrite(addr + 1, (byte)(val >> 8));
     }
 
+    // Port enhancement (HD atmosphere): the fog overlays (0x97, 0x9D: the Lost Woods...) are kept still on the screen by the
+    // game (only a slow drift, Overworld_OperateCameraScroll), so they seem to follow Link; drawn pinned to the ground
+    // instead, wherever the woods are shown: under the item menu and the messages, at a door, as Link falls, as the game is left.
+    private static bool FogIsOnGround
+    {
+        get
+        {
+            if (!GameHost.PortAdditions || !Config.Instance.EnhAtmosphere || (byte)Ram.overlay_index is not (0x97 or 0x9d))
+                return false;
+            int module = Ram.main_module_index == 14 ? Ram.saved_module_for_menu : Ram.main_module_index;
+            return OwExtTilemap.IsOverworld(module) || module is 0x0f or 0x10 or 0x12 or 0x17 && Ram.player_is_indoors == 0;
+        }
+    }
+
     // Port (wide camera): how much of the camera's moves BG1 follows, in quarters. Indoors as Dungeon_HandleCamera moves it:
     // half of them where it is a layer far below (bg2_properties 1 and 5: the Tower of Hera's floors seen through the
     // holes), all of them elsewhere (the lamp's light and the moving floors too, placed from BG2). Outdoors as the
     // overworld's scrolling moves its overlay (the parallax of the camera's steps: a quarter for 0x95 / 0x9E, the Lost
-    // Woods' canopy; none for the drifting fog 0x97 / 0x9D; all for 0x9C; a half for the others).
+    // Woods' canopy; none for the drifting fog 0x97 / 0x9D, but all where it is pinned to the ground; all for 0x9C; a half
+    // for the others).
     private static int Bg1ShiftQuarters()
     {
         if (Ram.player_is_indoors != 0)
@@ -262,7 +273,7 @@ public static partial class ZeldaRtl
                 && !(Ram.hdr_dungeon_dark_with_lantern != 0 && Ram.TS_copy != 0) ? 2 : 4;
         }
         byte oi = (byte)Ram.overlay_index;
-        return oi == 0x9c ? 4 : oi is 0x97 or 0x9d ? 0 : oi is 0x95 or 0x9e ? 1 : 2;
+        return oi == 0x9c || FogIsOnGround ? 4 : oi is 0x97 or 0x9d ? 0 : oi is 0x95 or 0x9e ? 1 : 2;
     }
 
     // BG1's part of the shift, and what is added to it so that the layer stays where it is when that part changes (a room
