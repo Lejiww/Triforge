@@ -1177,13 +1177,27 @@ float OverLink(float2 sp)
                 lerp(OverLinkAt(p + float2(0.0, 1.0)), OverLinkAt(p + float2(1.0, 1.0)), f.x), f.y);
 }
 
+// How much of what is at sp hides Link: what reaches from there down to where he stands (the roof he is behind, the tree at his
+// side). What ends above him he stands before (the arch of a gate, the tree he faces): his lamp lights it as the rest.
+float HidesLink(float2 sp)
+{
+    float over = OverLink(sp);
+    float down = GradeLightPos.y - sp.y;
+    for (int i = 1; i <= 4; i++)
+    {
+        float2 p = floor(float2(sp.x, sp.y + max(down, 0.0) * i / 4.0));   // (a crown is narrower at its foot: 6 pixels around)
+        over = min(over, max(OverLinkAt(p), max(OverLinkAt(p - float2(6.0, 0.0)), OverLinkAt(p + float2(6.0, 0.0)))));
+    }
+    return over;
+}
+
 // The night's light at a point of the picture: around Link the warm light he carries (his lamp's cone only: GradeLightRadius 0
 // without the lamp), and the mods' lights in the world, each its color (where they meet: their light added, their colors mixed).
 float4 NightLightsPS(VertexShaderOutput input) : COLOR
 {
     float2 sp = input.TextureCoordinates * SourceSize;
     float lightA = LampCone((sp - GradeLightPos) * float2(1.0, 1.15), GradeLightFace, GradeLightRadius);
-    lightA *= 1.0 - OverLink(sp);   // (he holds it low: it does not light the roof he is behind)
+    lightA *= 1.0 - HidesLink(sp);   // (he holds it low: it does not light the roof he is behind)
     float3 tint = lerp(float3(1.0, 1.0, 1.0), float3(1.10, 0.93, 0.72), GradeLightWarmth) * lightA;
     float weight = lightA, unlit = 1.0 - lightA;
     for (int i = 0; i < MAX_LIGHTS; i++)

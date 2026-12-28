@@ -349,6 +349,16 @@ public sealed class HdLayers
 
     private float _nightTintMax = 1.1f;   // the strongest of the night's lights' colors (their picture holds 0 .. 1)
 
+    // How far Link is out of the doorway he comes out of, down (1: out, or in none): his lamp's light comes out with him. Till then
+    // he is inside, behind the wall over the door: the circle opens on him, a big door opens before him, he takes his 16 last steps.
+    private static float OutOfDoor() => (Ram.main_module_index, Ram.submodule_index) switch
+    {
+        (16, _) => Ram.link_direction_facing != 0 && GameHost.World.ModWorld?.PeekArrivalFacing() == null ? 0f : 1f,   // (a mod's warp: no door)
+        (9, 9) => 0f,
+        (9, 10) => 1f - Math.Min(Ram.ow_countdown_transition, (byte)16) / 16f,
+        _ => 1f,
+    };
+
     // The night's lights (Screen.fx, NightLights): Link's lamp and the mods', flickering a little.
     private void SetNightLights(Effect fx, uint frame, int snesWidth, int snesHeight)
     {
@@ -364,6 +374,7 @@ public sealed class HdLayers
         float lamp = Math.Max(0f, Presentation.Hd.GradeFx.LightRadius);
         if (HdScene.StormOutside() && Ram.link_item_torch != 0)
             lamp = Math.Max(lamp, 44f);
+        lamp *= OutOfDoor();
         fx.Parameters["GradeLightRadius"].SetValue(lamp * 1.6f * (float)(1 + 0.03 * Math.Sin(t * 13) + 0.02 * Math.Sin(t * 7.3)));
         fx.Parameters["GradeLightWarmth"].SetValue(Math.Clamp(Presentation.Hd.GradeFx.LightWarmth, 0f, 1f));
         // the mods' lights in the world (Api.WorldLights) that reach the view, on the picture
