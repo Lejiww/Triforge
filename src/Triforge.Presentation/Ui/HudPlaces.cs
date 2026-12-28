@@ -200,11 +200,14 @@ internal static partial class HudPlaces
 
     /// <summary>
     /// How far a piece of the game's HUD shows from where the game puts it, its top left corner; (0, 0): it is there, as the game
-    /// has it. (Open Dungeons asks it by its name, to know which pieces its darkness has not to leave out at their usual place.)
+    /// has it. While the HUD shows on the lower screen, as far as takes the piece out of the picture. (Open Dungeons asks it by its
+    /// name, to know which pieces its darkness has not to leave out at their usual place.)
     /// </summary>
     public static (int X, int Y) Shift(HudPiece piece)
     {
         Rectangle usual = BoxOf(piece), now = On(SpotOf(piece), usual);
+        if (!HudView.Editing && GameHost.Services.HudAway)
+            return (0, -usual.Bottom);
         return (now.X - usual.X, now.Location == usual.Location && now.Size != usual.Size ? 1 : now.Y - usual.Y);
     }
 
