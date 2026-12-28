@@ -1027,14 +1027,29 @@ public class Config
     }
 
     /// <summary>
+    /// Port: a fresh config, with no key and no button yet. The C reads its config once; the launcher on Android reads
+    /// it again in the same process at each option changed, and the keys added each time ended up out of room.
+    /// </summary>
+    private static void StartAfresh()
+    {
+        Instance = new Config();
+        g_config.MsuVolume = 100;  // default msu volume, 100%
+        Array.Clear(keymap_hash_first);
+        keymap_hash_size = 0;
+        Array.Clear(has_keynameid);
+        Array.Clear(joymap_first);
+        joymap_size = 0;
+        has_joypad_controls = false;
+    }
+
+    /// <summary>
     /// Port: the config from (section, key, value) lines instead of a file, as ParseConfigFile reads them: the
     /// engine's settings translated (Triforge.Engine.Settings.ConfigTranslation). A fresh config, then each line
     /// through the C's own parser, then the default keys.
     /// </summary>
     public static void Load(IEnumerable<(string Section, string Key, string Value)> lines)
     {
-        Instance = new Config();
-        g_config.MsuVolume = 100;  // default msu volume, 100%
+        StartAfresh();
         Apply(lines);
         RegisterDefaultKeys();
     }
@@ -1053,8 +1068,7 @@ public class Config
 
     public static void ParseConfigFile(string filename = null)
     {
-        Instance = new Config();
-        g_config.MsuVolume = 100;  // default msu volume, 100%
+        StartAfresh();
 
         if (filename != null || !ParseOneConfigFile("zelda3.user.ini", 0))
         {
