@@ -78,7 +78,7 @@ internal static partial class UiScreens
         s_besideTurn = true;
         try
         {
-            s_besideTouches.Read(input, finger, top, 0, density, seconds);
+            s_besideTouches.Read(input, finger, top, Rectangle.Empty, density, seconds);
             if (input.Click)
                 foreach (var (r, action) in s_besideKeys)
                     if (r.Contains(input.Mouse))

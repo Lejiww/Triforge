@@ -222,19 +222,18 @@ public sealed class UiPainter
     }
 
     /// <summary>
-    /// From now on the window is only its middle, between two columns that wide (0: all of it again): a mod's screen
-    /// beside the touch screen's buttons. Everything drawn and measured is in that part.
+    /// From now on the window is only that part of it (all of it: the whole again): a mod's screen beside the touch
+    /// screen's buttons. Everything drawn and measured is in that part.
     /// </summary>
-    internal void Between(int column)
+    internal void Within(Rectangle part)
     {
-        var now = _gd.Viewport;
-        int whole = now.Width + 2 * now.X;
-        if (now.X == column)
+        var now = _gd.Viewport.Bounds;
+        if (now == part)
             return;
         _sb.End();
-        GameView = GameView with { X = GameView.X + now.X - column };
-        _gd.Viewport = new Viewport(column, 0, whole - 2 * column, now.Height);
-        Width = _gd.Viewport.Width;
+        GameView = GameView with { X = GameView.X + now.X - part.X, Y = GameView.Y + now.Y - part.Y };
+        _gd.Viewport = new Viewport(part);
+        (Width, Height, Foot) = (part.Width, part.Height, part.Height);
         S = Math.Min(Height / 720f, Width / 1280f);
         Begin();
     }

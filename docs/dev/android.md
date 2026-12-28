@@ -61,8 +61,9 @@ The release's apk is made by `tools/package-release.sh` (`<version> android` for
 - **The screens under a finger**: the engine's own (`UiScreen.TouchSized`) are drawn bigger, with no pad, and a Back button
   (`TouchBack`); a tap is a click, a drag scrolls. A mod's own screen (`ModHdScreen`) is drawn the same way when it says
   `MadeForTouch`; else it was made for keys and a pointer: it is drawn between two columns of buttons
-  (`TouchPad.Column`), and a tap or a drag in it is a click or the wheel. With `KeepsGameButtons`, and for the retro screens, the
-  pad stays over them as it is over the game.
+  (`TouchPad.Column`), or above the pad on a phone held upright, where the pad stays as it is in the game (`TouchPad.Room`: the
+  part of the window the screen has), and a tap or a drag in it is a click or the wheel. With `KeepsGameButtons`, and for the
+  retro screens, the pad stays over them as it is over the game.
 - **A phone on this PC**: `--TF_TOUCH=DENSITY` draws and reads the touch screen as on a phone of that density (a phone of
   2772x1272 at half its size: `1.9375` in a window of 1386x636), `--TF_FINGER="FRAME:X,Y;FROM-TO:X,Y>X2,Y2"` touches it, and
   `--TF_GLYPHS=xbox` with them is a phone with a controller connected. A window higher than wide is a phone held upright.

@@ -87,9 +87,15 @@ internal static class TouchPad
 
     /// <summary>
     /// The pad stands in two columns, one on each side of the screen drawn between them (a mod's own screen): how wide
-    /// each is, pixels; 0 when it is over the picture or not shown.
+    /// each is, pixels; 0 when it is over the picture, at the foot of a screen held upright, or not shown.
     /// </summary>
     public static int Column { get; private set; }
+
+    /// <summary>
+    /// The part of the window a mod's own screen has beside the pad: between its two columns, or above it on a screen held
+    /// upright, where it stays as it is in the game. Empty: no such screen, or no pad beside it, and it has the whole window.
+    /// </summary>
+    public static Rectangle Room { get; private set; }
 
     /// <summary>The player has it over the game as he plays.</summary>
     public static bool ShownInGame => Set.Buttons switch { TouchButtons.Always => true, TouchButtons.Never => false, _ => Touching };
@@ -385,9 +391,10 @@ internal static class TouchPad
         {
             TouchButtons.Always => true, TouchButtons.Never => false, _ => !controller,
         }));
-        // (a phone's picture leaves room beside a 16:9 screen: all of it, for the thumbs)
-        Column = Shown && Ui.UiScreens.Top is { TouchColumns: true }
-            ? (int)Math.Clamp((width - height * 16f / 9) / 2, 56 * Density, 84 * Density) : 0;
+        bool beside = Shown && Ui.UiScreens.Top is { TouchColumns: true }, upright = Upright.Is(width, height);
+        // (a phone's picture leaves room beside a 16:9 screen: all of it, for the thumbs; upright, the pad has its own at the foot)
+        Column = beside && !upright ? (int)Math.Clamp((width - height * 16f / 9) / 2, 56 * Density, 84 * Density) : 0;
+        Room = !beside ? Rectangle.Empty : upright ? Upright.AbovePad(width, height) : new Rectangle(Column, 0, width - 2 * Column, height);
         int bits = 0;
         bool menu = s_menuDown;
         s_menuDown = false;

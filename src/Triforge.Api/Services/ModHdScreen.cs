@@ -35,7 +35,8 @@ public abstract class ModHdScreen : Presentation.Ui.UiScreen
 
     /// <summary>
     /// This screen is made for the fingers too (a phone). False: on a touch screen it is drawn between two columns of the
-    /// controller's buttons, at its usual size, a tap being a click and a drag the wheel. True: it has the whole screen and no
+    /// controller's buttons, or above them on a phone held upright (<see cref="Presentation.Ui.UiPainter.Width"/> and Height are
+    /// that part's), at its usual size, a tap being a click and a drag the wheel. True: it has the whole screen and no
     /// button beside it, everything a little bigger (<see cref="Presentation.Ui.UiPainter.S"/>), and a Back button at the bottom
     /// left. The screen then does its part: it fits 1080 x 500 times S (a wide phone; keep 64 * S free at the bottom), what is
     /// tapped is 44 * S high or more, and it scrolls by the pixel (<see cref="Presentation.Ui.UiInput.Drag"/>).
@@ -47,7 +48,8 @@ public abstract class ModHdScreen : Presentation.Ui.UiScreen
     /// The buttons drawn on a touch screen stay as they are in the game, where the player put them and at the size they chose:
     /// for a small screen over the game played with those buttons (an instrument), which shows the game
     /// (<see cref="ShowsGame"/>) and draws beside them (<see cref="GameControls.ByTouch"/>). False (by default): two columns of
-    /// buttons, the screen between them. A screen <see cref="MadeForTouch"/> has no buttons, whatever this says.
+    /// buttons, the screen between them; on a phone held upright, the buttons at the foot and the screen above them. A screen
+    /// <see cref="MadeForTouch"/> has no buttons, whatever this says.
     /// </summary>
     public virtual bool KeepsGameButtons => false;
 
@@ -59,7 +61,7 @@ public abstract class ModHdScreen : Presentation.Ui.UiScreen
 
     internal override bool TouchSized => MadeForTouch;
     internal override bool TouchBack => MadeForTouch && HasTouchBack;
-    // made for keys and a pointer: between the buttons; a finger's drag is the wheel's turns
+    // made for keys and a pointer: beside the buttons; a finger's drag is the wheel's turns
     internal override bool TouchColumns => !MadeForTouch && !KeepsGameButtons;
     internal override float DragStep => MadeForTouch ? 0 : 110 * Presentation.Ui.UiScreens.Scale;
 }

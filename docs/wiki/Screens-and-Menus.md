@@ -69,8 +69,9 @@ Game.Ui.Screens.Open(new EndingScreen());          // or now
 
 ### On a phone
 
-Left as it is, the screen is drawn between two columns of the controller's buttons, small. Say that it is made for the
-fingers and it has the whole phone, everything bigger, with a Back button at the bottom left:
+Left as it is, the screen is drawn small: between two columns of the controller's buttons, or above the buttons when the
+phone is held upright. `p.Width` and `p.Height` are what it has there. Say that it is made for the fingers and it has the
+whole phone, everything bigger, with a Back button at the bottom left:
 
 ```csharp
 using Microsoft.Xna.Framework;
