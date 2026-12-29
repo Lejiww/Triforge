@@ -363,7 +363,7 @@ public sealed partial class MainWindow
             tools.Children.Insert(1,_categories);
             tools.Children.Insert(2,_filter);
             tools.Children.Insert(3,quick);
-            tools.Children.Insert(5,_pin);
+            tools.Children.Insert(tools.Children.IndexOf(EraseKind)+1,_pin);
             FilterLibrary();
         }
     }

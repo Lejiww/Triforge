@@ -186,6 +186,8 @@ public sealed partial class MainWindow
                     ReplaceCover.IsChecked=previous.ReplaceCover.IsChecked;
                     ClosePlanting.IsChecked=previous.ClosePlanting.IsChecked;
                 }
+                ResetFloor.SelectedIndex=previous.ResetFloor.SelectedIndex;
+                EraseKind.SelectedIndex=previous.EraseKind.SelectedIndex;
                 _instant.IsChecked=previous._instant.IsChecked;
                 Shape.SelectedIndex=previous.Shape.SelectedIndex;
                 _size.Value=previous._size.Value;

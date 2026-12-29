@@ -188,7 +188,7 @@ public sealed partial class MainWindow
             }
             int detail=Canopy[p]=Variant(pixels);
             Output[p]=ground with {Terrain="auto:lake",Under=ground.Tile,Detail=detail,
-                Foot=-1,Surface=surface,Bank=0,WaterArt=true,Plant=0};
+                Foot=-1,Surface=surface,Bank=0,WaterArt=true,ClassicDark=true,Plant=0};
         }
 
         private void PaintClassicDark()

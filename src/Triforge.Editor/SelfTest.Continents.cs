@@ -321,13 +321,15 @@ internal static partial class SelfTest
             if(Environment.GetCommandLineArgs().Contains("--cleanup"))
             {
                 string key=$"{MainWindow.FieldBase+w.OpenNode.Id}/0/32/32";
-                foreach(string kind in new[]{"wild:tree","auto:lake","auto:hill"})
+                foreach(string kind in new[]{"wild:tree","auto:lake","auto:hill","auto:path"})
                 {
                     var marks=w.DecorModel.Depth[key];
                     bool erase=kind=="wild:tree";
                     string style=erase?"Erase vegetation":"Reset ground";
                     var item=marks.First(k=>k.Value.Terrain==kind && k.Value.Crossing==null && k.Value.Cascade==null &&
-                        (!erase || k.Value.Plant!=19 && k.Value.Tile!=k.Value.Under));
+                        (!erase || k.Value.Plant!=19 && k.Value.Tile!=k.Value.Under) &&
+                        (kind!="auto:path" || marks.GetValueOrDefault(k.Key+1)?.Terrain==kind &&
+                            marks.GetValueOrDefault(k.Key-1)?.Terrain==kind && k.Value.Detail<0));
                     var p=new PixelPoint(item.Key&65535,item.Key>>16);
                     var before=w.DecorModel.ToJson();
                     int top=w.OpenUpper[p.Y,p.X];
@@ -339,12 +341,29 @@ internal static partial class SelfTest
                     w.MapGrid.TestPress(p,false);w.MapGrid.TestDrag(p);Pump(tool.Pending);Pause();
                     Check(tool.Drawing && tool.Output.ContainsKey(p) && w.OpenTiles[p.Y,p.X]==item.Value.Tile &&
                         w.OpenUpper[p.Y,p.X]==top,style+" live preview leaves map untouched");
+                    if(erase)
+                    {
+                        Check(tool.EraseKind.IsEffectivelyVisible,"Vegetation filter visible in Paint");
+                        tool.EraseKind.SelectedIndex=3;Pump(tool.Pending);Pause();
+                        Check(tool.Output.Count==0,"Ground cover filter leaves the tree alone");
+                        tool.EraseKind.SelectedIndex=1;Pump(tool.Pending);Pause();
+                    }
                     if(erase)Check(marks.Where(k=>k.Value.Stamp==item.Value.Stamp).All(k=>
                         tool.Output.ContainsKey(new(k.Key&65535,k.Key>>16))),"Complete tree selected");
+                    if(kind=="auto:path")Check(tool.Output.Any(k=>k.Value.Terrain=="auto:path" &&
+                        k.Value.Tile!=marks[(k.Key.Y<<16)|k.Key.X].Tile),"Redraw exposed path ends");
                     var target=tool.Output[p];
-                    Check(erase?target.Tile==item.Value.Under:target.Rise==0 && target.Terrain==null,style+" restores floor");
-                    Snap(w,Path.Combine(folder,erase?"erase.png":kind=="auto:lake"?"reset-water.png":"reset.png"));
+                    Check(erase?target.Tile==item.Value.Under:target.Rise==0 && target.Terrain is null or "wild:soil",style+" restores floor");
+                    if(kind=="auto:path")
+                    {
+                        Check(target.Tile==item.Value.Under && target.Biome==item.Value.Biome,"Reset restores forest floor under path");
+                        tool.ResetFloor.SelectedIndex=1;Pump(tool.Pending);Pause();
+                        Check(tool.Output[p].Terrain==null && tool.Output[p].Biome==0,"Plain ground remains available");
+                        tool.ResetFloor.SelectedIndex=0;Pump(tool.Pending);Pause();
+                    }
+                    Snap(w,Path.Combine(folder,erase?"erase.png":kind=="auto:lake"?"reset-water.png":kind=="auto:path"?"reset-path.png":"reset.png"));
                     w.MapGrid.TestRelease(p);Pump(w.PaintCommit);Pause();
+                    if(erase)Check(w.Shapes.EraseKind.SelectedIndex==1,"Remember vegetation filter across strokes");
                     Check(w.OpenTiles[p.Y,p.X]==target.Tile && w.OpenUpper[p.Y,p.X]<0,style+" applied like preview");
                     w.TestKey(Avalonia.Input.Key.Escape);Pause();Pump(w.UndoStep(true));Pause();
                     Check(w.OpenTiles[p.Y,p.X]==item.Value.Tile && w.OpenUpper[p.Y,p.X]==top &&

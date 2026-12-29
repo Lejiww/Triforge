@@ -136,7 +136,18 @@ internal static partial class SelfTest
             var copy=new MainWindow(new GameDataChoice("Test","",assets)){Width=1400,Height=860};
             copy.Show();Pump(copy.Ready);Pump(copy.Open(copy.OpenNode));Wait();
             Check(copy.DecorModel.ToJson()==w.DecorModel.ToJson() && Same(copy.OpenUpper,w.OpenUpper),"Reopen kit with matching metadata and art");
-            w=copy;Open();Draw(13,1,0,8,6,8,6,1,true);
+            w=copy;
+            foreach(string style in new[]{"Reset ground","Erase vegetation"})
+            {
+                Open(style);
+                d.Shape.SelectedIndex=1;
+                d.CanvasMap.TestPress(new(1,3),false);d.CanvasMap.TestDrag(new(17,14));
+                d.CanvasMap.TestRelease(new(17,14));Pump(d.Pending);
+                Check(d.Style==style && !d.Output.ContainsKey(new(6,9)) && !d.Canopy.ContainsKey(new(6,9)),
+                    style+" protects saved modular window");
+                Cancel();
+            }
+            Open();Draw(13,1,0,8,6,8,6,1,true);
             Check(d.Output[new(8,6)].Piece==null && d.Output.Values.Any(m=>m.Piece?.Type==16),"Rebuild neighboring eaves after removing one saved tile");
             Cancel();Open();Draw(13,1,0,1,3,17,14,1,true);Commit();
             Check(Same(lower,w.OpenTiles) && Same(upper,w.OpenUpper),"Removing pieces restores both original layers");

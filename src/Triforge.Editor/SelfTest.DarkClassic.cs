@@ -66,6 +66,24 @@ internal static partial class SelfTest
             Check(d.Output.Values.All(m=>m.Terrain!="dark:pool" && m.Plant is not (19 or 20 or 21 or 22 or 24 or 25 or 32)),"Classic has native behavior without spectral hazards "+brush);
             if(brush is 20 or 32)Check(d.Output.Values.Any(m=>m.Surface==0x8888),"Native swimming collision");
             SavePng(d.CanvasMap.Bitmap,Path.Combine(folder,"classic-brush-"+brush+".png"));
+            if(brush is 20 or 23)
+            {
+                Click(d.ApplyButton);Pump(action);Wait();
+                action=w.ShapePaint(brush==20?"Reset ground":"Erase vegetation");Wait();d=w.Shapes;
+                if(brush==20)
+                {
+                    Stroke(6,6,8,8);
+                    Check(d.Output[new(7,7)].Terrain==null && d.Output[new(5,7)] is
+                        {Terrain:"auto:lake",ClassicDark:true,WaterArt:true,Detail:>=0},"Cut and redraw Classic shoreline");
+                }
+                else
+                {
+                    Stroke(3,3,12,12);
+                    Check(d.Output.Count==0 && d.Canopy.Count==0,"Vegetation eraser preserves Classic boulders");
+                }
+                d.Close();Pump(action);Wait();Pump(w.UndoStep(true));Wait();
+                continue;
+            }
             d.Close();Pump(action);Wait();
         }
 
