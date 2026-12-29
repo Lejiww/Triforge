@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Triforge.Editor.Engine;
 
 namespace Triforge.Editor.Views;
@@ -7,6 +8,7 @@ public sealed partial class MainWindow
 {
     internal sealed partial class ShapeWindow
     {
+        internal readonly ComboBox BlendScope=Options("Edges and details","Edges only","Paths only","Shorelines only","Ground details only");
         private bool Shuffling=>Style=="Shuffle vegetation";
         private bool Finishing=>Shuffling || Style=="Blend terrain";
 
@@ -21,7 +23,13 @@ public sealed partial class MainWindow
             if(Shuffling)ShufflePlants(safe);
             else
             {
-                RefineGround(false);
+                int scope=BlendScope.SelectedIndex;
+                if(scope is 0 or 1 or 4)RefineGround(false);
+                if(scope==4)
+                {
+                    foreach(var p in safe)Output.Remove(p);
+                    return;
+                }
                 var roads=_known.Where(k=>k.Value.Terrain=="auto:path" || k.Value.Ramp).Select(k=>k.Key).ToHashSet();
                 var bends=new Contour((x,y)=>roads.Contains(new(x,y)),true);
                 var wet=new HashSet<PixelPoint>();
@@ -30,9 +38,9 @@ public sealed partial class MainWindow
                     if(safe.Contains(p) || !_known.TryGetValue(p,out var m) || m.Stamp!=null || m.Crown>=0)continue;
                     int top=SourceTop[p.Y,p.X];
                     if(top>=0 && top!=m.Detail)continue;
-                    if(Wet(m) && m.Bank>=0 && Steps.Any(d=>InField(new PixelPoint(p.X+d.X,p.Y+d.Y)) && !Wet(_known.GetValueOrDefault(new PixelPoint(p.X+d.X,p.Y+d.Y)))))
+                    if(scope!=2 && Wet(m) && m.Bank>=0 && Steps.Any(d=>InField(new PixelPoint(p.X+d.X,p.Y+d.Y)) && !Wet(_known.GetValueOrDefault(new PixelPoint(p.X+d.X,p.Y+d.Y)))))
                         wet.Add(p);
-                    if(m.Terrain!="auto:path" || m.Detail>=0 || m.Under<0)continue;
+                    if(scope==3 || m.Terrain!="auto:path" || m.Detail>=0 || m.Under<0)continue;
                     int id=PathBlend(p,roads,m.Under,bends,m.Biome>=10?9:0);
                     if(id!=m.Tile)Output[p]=m with {Tile=id};
                 }

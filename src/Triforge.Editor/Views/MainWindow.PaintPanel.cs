@@ -106,6 +106,9 @@ public sealed partial class MainWindow
             else _state.Text="Apply or cancel your draft first, then save.";
         }
         else if(Typing(e.Source))return;
+        else if(e.KeyModifiers==KeyModifiers.None && e.Key is Key.OemOpenBrackets or Key.OemCloseBrackets &&
+            draft._size.IsVisible && draft.Shape.IsVisible && !draft.Drawing)
+            draft._size.Value=Math.Clamp(draft._size.Value+(e.Key==Key.OemOpenBrackets?-1:1),draft._size.Minimum,draft._size.Maximum);
         else if(e.Key==Key.Enter) ApplyPaint(false);
         else if(e.Key==Key.Space) _space=_map.PanKey=true;
         else if(e.Key is Key.B or Key.R or Key.O && draft.Shape.IsEnabled)
@@ -119,7 +122,7 @@ public sealed partial class MainWindow
     private async Task FinishPaint(bool repeat,bool undo,bool redo=false)
     {
         if(_committingPaint || _preparingPaint || Shapes is not {Inline:true} draft)return;
-        if(draft.Drawing)return;
+        if(draft.Drawing || draft.Original.IsChecked==true)return;
         var pending=draft.Pending;
         await pending;
         if(Shapes!=draft || pending!=draft.Pending || _committingPaint || _preparingPaint || !undo && !redo && !draft.ApplyButton.IsEnabled)return;
@@ -186,6 +189,7 @@ public sealed partial class MainWindow
                     ReplaceCover.IsChecked=previous.ReplaceCover.IsChecked;
                     ClosePlanting.IsChecked=previous.ClosePlanting.IsChecked;
                 }
+                BlendScope.SelectedIndex=previous.BlendScope.SelectedIndex;
                 ResetFloor.SelectedIndex=previous.ResetFloor.SelectedIndex;
                 EraseKind.SelectedIndex=previous.EraseKind.SelectedIndex;
                 _instant.IsChecked=previous._instant.IsChecked;
@@ -201,18 +205,44 @@ public sealed partial class MainWindow
             UpdatePaintPanel();
         }
 
-        internal Button RerollDraft;
+        internal Button RerollDraft,PreviousDraft;
+        internal readonly ToggleButton Original=new(){Content="Original",MinHeight=36};
+        private int _rollIndex;
+        private int _shownWidth=-1;
+        private void ShowEdited()
+        {
+            if(Original.IsChecked==true)Original.IsChecked=false;
+        }
+        private void UpdateReview()
+        {
+            if(!Inline || RerollDraft==null)return;
+            bool draft=!Instant && (Cleaning || Finishing);
+            bool ready=draft && !Drawing && _mask.Count>0;
+            if(!ready)ShowEdited();
+            Original.IsVisible=draft;
+            Original.IsEnabled=ready && Output.Count>0;
+            PreviousDraft.IsVisible=RerollDraft.IsVisible=Shuffling && draft;
+            PreviousDraft.IsEnabled=ready && _rollIndex>0;
+            RerollDraft.IsEnabled=ready;
+        }
+        private void RollDraft(int delta)
+        {
+            if(!Shuffling || Drawing || _mask.Count==0 || _rollIndex+delta<0)return;
+            _rollIndex+=delta;
+            _seed+=delta;
+            Refresh();
+        }
         private void UpdatePaintPanel()
         {
             _instant.IsVisible=Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Cleaning || Finishing || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only";
-            if(RerollDraft!=null)RerollDraft.IsVisible=Shuffling && !Instant;
+            UpdateReview();
             _shuffle.IsVisible=!Shuffling;
             foreach(var (name,button) in _quick)
             {
                 button.IsChecked=BrushKey==name;
                 _tints[name](BrushKey==name);
             }
-            _paintingWith.Text=AreaGenerator || BuildWorkspace?Style:(Instant?"Direct  /  ":"Draft  /  ")+BrushLabel;
+            _paintingWith.Text=Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?Style:(Instant?"Direct  /  ":"Draft  /  ")+BrushLabel;
             ToolTip.SetTip(_paintingWith,MapHint);
             _closePaint.Content=Instant?"Done":"Cancel";
             ApplyButton.IsVisible=!Instant;
@@ -225,6 +255,13 @@ public sealed partial class MainWindow
             {
                 _modes[i].IsChecked=Shape.SelectedIndex==i;
                 _modes[i].IsEnabled=Shape.IsEnabled && Shape.IsVisible;
+            }
+            int width=Shape.IsVisible && _size.IsVisible?(int)_size.Value:0;
+            if(_modes.Count>0 && width!=_shownWidth)
+            {
+                _shownWidth=width;
+                _modes[0].Content=Ui.WithText(Ui.Pencil,width>0?$"Freehand · {width}":"Freehand");
+                ToolTip.SetTip(_modes[0],"Freehand (B). Use [ and ] to change the stroke width.");
             }
             if(_w.Shapes==this)
             {
@@ -298,7 +335,18 @@ public sealed partial class MainWindow
             Mode(0,Ui.Pencil,"Freehand");
             Mode(1,Ui.Rectangle,"Rectangle");
             Mode(2,Ui.Ellipse,"Ellipse");
-            bar.Children.Add(RerollDraft=ActionButton("Reroll",()=>{_seed++;Refresh();}));
+            bar.Children.Add(Original);
+            ToolTip.SetTip(Original,"Compare the draft with the original map. Click again to return to the preview.");
+            Original.IsCheckedChanged+=(_,_)=>{
+                if(_w.Shapes!=this)return;
+                bool original=Original.IsChecked==true;
+                _w._map.PaintDraft=original?null:CanvasMap;
+                _w._map.InvalidateVisual();
+                ApplyButton.IsEnabled=!original && Output.Count>0 && !Drawing;
+                _w._map.Focus();
+            };
+            bar.Children.Add(PreviousDraft=ActionButton("Previous",()=>RollDraft(-1)));
+            bar.Children.Add(RerollDraft=ActionButton("Reroll",()=>RollDraft(1)));
             bar.Children.Add(Ui.IconButton(Ui.Undo,"Undo","Ctrl+Z",UndoPaint));
             _redoPaint=Ui.IconButton(Ui.Redo,"Redo","Ctrl+Y",()=>_w.PaintCommit=_w.FinishPaint(true,false,true));
             bar.Children.Add(_redoPaint);

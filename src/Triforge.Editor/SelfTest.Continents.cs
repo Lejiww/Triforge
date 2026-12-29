@@ -330,11 +330,22 @@ internal static partial class SelfTest
                     var tool=w.Shapes;
                     tool.PickBrush(style);Pause();Pump(tool.SamplesReady);
                     bool shuffle=style=="Shuffle vegetation";
-                    tool._instant.IsChecked=false;tool.Shape.SelectedIndex=1;
+                    tool._instant.IsChecked=false;
+                    tool.Shape.SelectedIndex=0;tool._size.Value=5;
+                    w.TestKey(Avalonia.Input.Key.OemCloseBrackets);
+                    Check(tool._size.Value==6,"Increase brush width on canvas");
+                    w.TestKey(Avalonia.Input.Key.OemOpenBrackets);
+                    Check(tool._size.Value==5,"Decrease brush width on canvas");
+                    tool.Shape.SelectedIndex=1;
                     Check(tool.Samples.ContainsKey(style) && tool._quick[style].IsVisible,style+" shows a sample");
                     w.MapGrid.TestPress(new(1,1),false);w.MapGrid.TestDrag(new(30,30));Pump(tool.Pending);Pause();
                     Check(tool.Drawing && tool.Output.Count>0 && w.DecorModel.ToJson()==before,style+" live draft without commit");
                     w.MapGrid.TestRelease(new(30,30));Pump(tool.Pending);Pause();
+                    tool.Original.IsChecked=true;Pause();
+                    Check(tool.Original.IsEffectivelyVisible && w.MapGrid.PaintDraft==null && !tool.ApplyButton.IsEnabled &&
+                        w.DecorModel.ToJson()==before,style+" compare safely");
+                    tool.Original.IsChecked=false;Pause();
+                    Check(w.MapGrid.PaintDraft==tool.CanvasMap && tool.ApplyButton.IsEnabled,style+" return to preview");
                     if(shuffle)
                     {
                         var first=tool.Output.ToDictionary(k=>k.Key,k=>tool.GroundPixels(k.Value.Detail>=0?k.Value.Detail:k.Value.Crown));
@@ -344,6 +355,21 @@ internal static partial class SelfTest
                         Click(tool.RerollDraft);Pump(tool.Pending);Pause();
                         Check(tool.Output.Any(k=>k.Value.Detail>=0 && first.TryGetValue(k.Key,out var pixels) &&
                             !pixels.SequenceEqual(tool.GroundPixels(k.Value.Detail))),"Reroll changes plant artwork");
+                        Click(tool.PreviousDraft);Pump(tool.Pending);Pause();
+                        Check(!tool.PreviousDraft.IsEnabled && first.Count==tool.Output.Count && tool.Output.All(k=>
+                            first[k.Key].SequenceEqual(tool.GroundPixels(k.Value.Detail>=0?k.Value.Detail:k.Value.Crown))),
+                            "Previous restores exact first roll");
+                        Click(tool.RerollDraft);Pump(tool.Pending);Pause();
+                    }
+                    else
+                    {
+                        foreach(int scope in new[]{2,3,4,1,0})
+                        {
+                            tool.BlendScope.SelectedIndex=scope;Pump(tool.Pending);Pause();
+                            Check(tool.BlendScope.IsEffectivelyVisible && tool.Output.Values.All(m=>scope switch {
+                                2=>m.Terrain=="auto:path",3=>m.Terrain is "auto:lake" or "dark:pool",
+                                4=>m.Terrain is "wild:soil" or "auto:hill",_=>true}),"Blend respects scope "+scope);
+                        }
                     }
                     foreach(var (p,m) in tool.Output)
                     {
@@ -356,6 +382,20 @@ internal static partial class SelfTest
                     Snap(w,Path.Combine(folder,shuffle?"shuffle.png":"blend.png"));
                     Click(tool.ApplyButton);Pump(w.PaintCommit);Pause();
                     Check(w.DecorModel.ToJson()!=before,style+" commits");
+                    if(!shuffle)
+                    {
+                        Click(w.PaintMode);Pause();var repeat=w.Shapes;
+                        repeat.PickBrush(style);repeat._instant.IsChecked=false;repeat.Shape.SelectedIndex=1;
+                        w.MapGrid.TestPress(new(1,1),false);w.MapGrid.TestRelease(new(30,30));Pump(repeat.Pending);Pause();
+                        Check(repeat.Output.Count==0 && !repeat.ApplyButton.IsEnabled,"Second Blend pass is stable");
+                        repeat.UndoMask();Pump(repeat.Pending);repeat._instant.IsChecked=true;
+                        repeat.BlendScope.SelectedIndex=2;repeat.Shape.SelectedIndex=0;repeat._size.Value=1;
+                        w.MapGrid.TestPress(new(0,0),false);w.MapGrid.TestRelease(new(0,0));Pump(w.PaintCommit);Pause();
+                        Check(repeat.Output.Count==0 && w.Shapes==repeat,"Direct miss preserves map");
+                        repeat._instant.IsChecked=false;
+                        repeat._instant.IsChecked=true;
+                        Check(repeat.Instant,"A miss leaves no hidden stroke in the undo stack");
+                    }
                     if(w.Shapes!=null){w.TestKey(Avalonia.Input.Key.Escape);Pause();}
                     Pump(w.UndoStep(true));Pause();
                     Check(w.OpenTiles.Cast<int>().SequenceEqual(lower.Cast<int>()) && w.OpenUpper.Cast<int>().SequenceEqual(upper.Cast<int>()) &&

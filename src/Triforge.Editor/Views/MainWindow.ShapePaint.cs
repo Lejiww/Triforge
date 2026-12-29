@@ -226,7 +226,7 @@ public sealed partial class MainWindow
             var cancel=ActionButton("Cancel",()=>{ if(Inline)_w.CancelDraft();else Close(); }); cancel.IsCancel=!Inline;
             var biomeTools=BiomeTools();
             var tools=new StackPanel { Spacing=5, Margin=new Thickness(0,0,12,0), Children={
-                title,subtitle,Head("Paint with"),Material,ResetFloor,EraseKind,BankStyle,DarkCollection,biomeTools,RegionPicker,HillTool,FallTool,CrossTool,AutoBridge,StructureTools(),FurnitureTools(),_note,_drawTitle,Shape,_dimensions,_size,_amount,_density,ShowSlopes,
+                title,subtitle,Head("Paint with"),Material,ResetFloor,BlendScope,EraseKind,BankStyle,DarkCollection,biomeTools,RegionPicker,HillTool,FallTool,CrossTool,AutoBridge,StructureTools(),FurnitureTools(),_note,_drawTitle,Shape,_dimensions,_size,_amount,_density,ShowSlopes,
                 _protect,Blends,Refine,Strays,Thin,(_sketchRow=Row(undo,clear,reroll)),_help,_count } };
             if(inline) PaintPanel=BuildPaintPanel(tools,cancel);
             else
@@ -241,7 +241,7 @@ public sealed partial class MainWindow
                 Head("Preview  ·  "+_width+" × "+_height) } };
             Content=new DockPanel { Margin=new Thickness(18), Children={ Docked(left,Dock.Left), Docked(bar,Dock.Top),canvas } };
             }
-            CanvasMap.CellPressed+=(p,r)=>{ if(Polishing)return; _dragging=true; if(Building)_lotId=Guid.NewGuid().ToString("N"); if(Generating && _whole.IsChecked==true)_drawnArea.IsChecked=true; _regionErase=r; _subtract=r && !BlendingRegions && !Hills && !Building && !Furnishing; _before=new(_mask); _anchor=_last=p; _generation++; ApplyButton.IsEnabled=false; Stroke(p); };
+            CanvasMap.CellPressed+=(p,r)=>{ if(Polishing)return; ShowEdited(); _dragging=true; if(Building)_lotId=Guid.NewGuid().ToString("N"); if(Generating && _whole.IsChecked==true)_drawnArea.IsChecked=true; _regionErase=r; _subtract=r && !BlendingRegions && !Hills && !Building && !Furnishing; _before=new(_mask); _anchor=_last=p; _generation++; ApplyButton.IsEnabled=false; Stroke(p); };
             CanvasMap.CellDragged+=p=>{ if (_dragging) Stroke(p); };
             CanvasMap.CellReleased+=p=>{ if(!_dragging)return; Stroke(p); _dragging=false; if(Furnishing)RecordFurniture();else if(Building)CommitStructure();else if(Hills)CommitHills();else if(BlendingRegions)CommitRegions();else _undo.Push(_before); var overlay=CanvasMap.Overlay; CanvasMap.Overlay=null; (overlay as IDisposable)?.Dispose(); Refresh(); };
             HillTool.SelectionChanged+=(_,_)=>Settings();
@@ -261,6 +261,7 @@ public sealed partial class MainWindow
             ToolTip.SetTip(Thin,"Thin crowded groups and reconnect paths where they stood. Keep individual hand-painted tiles, events and upper artwork.");
             ToolTip.SetTip(Strays,"Remove small isolated shoreline fragments only where the collision grid has no water left.");
             ToolTip.SetTip(Refine,"Preview fresh edges on all saved shapes of this material on the current map. Apply shape commits the preview.");
+            BlendScope.SelectionChanged+=(_,_)=>Refresh();
             ResetFloor.SelectionChanged+=(_,_)=>Refresh();
             EraseKind.SelectionChanged+=(_,_)=>Refresh();
             _protect.IsCheckedChanged+=(_,_)=>Refresh();
@@ -274,6 +275,7 @@ public sealed partial class MainWindow
         internal void UndoMask() { if(Furnishing){UndoFurniture();return;} if(Building){UndoStructure();return;} if(Hills){UndoHills();return;} if(BlendingRegions){UndoRegions();return;} if (_undo.TryPop(out var prev)) { _mask=prev; Refresh(); } }
         private void Settings()
         {
+            BlendScope.IsVisible=Style=="Blend terrain";
             ResetFloor.IsVisible=Style=="Reset ground";
             EraseKind.IsVisible=Style is "Erase vegetation" or "Shuffle vegetation";
             DarkCollection.IsVisible=UsingBiome || BlendingRegions;
@@ -367,6 +369,7 @@ public sealed partial class MainWindow
 
         private void Refresh()
         {
+            ShowEdited();
             if(Studio) StudioBusy(true);
             Pending=RenderPreview(++_generation);
         }
@@ -567,6 +570,13 @@ public sealed partial class MainWindow
                     if(NewTiles.Count>0) _count.Text+=$"\n{NewTiles.Count} new tiles  ·  {OverworldTiles.MaxTiles-_w._tiles.Count-NewTiles.Count} slots left";
                 }
                 if(Drawing)ApplyButton.IsEnabled=false;
+                if(Inline && !Drawing && Instant && (Cleaning || Finishing) && Output.Count==0)
+                {
+                    // A miss must not carry its mask to the next tool or consume Ctrl+Z.
+                    _mask.Clear();
+                    _undo.Clear();
+                }
+                UpdateReview();
                 SetPicture(pic);
             }
             catch(Exception e){ if(gen==_generation){ApplyButton.IsEnabled=false;_count.Text=e.Message; SetPicture(_original);} }

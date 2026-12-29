@@ -90,8 +90,14 @@ public sealed partial class MainWindow
             // The clean ID survives save/reopen. Re-rolling a seed never
             // darkens an already darkened tile or erodes a hand-drawn edge.
             int Original(PixelPoint p,DecorBook.Mark m)=>m?.RefineBase>0?m.RefineBase-1:map[p.Y,p.X];
-            var material=new int[_height,_width];
-            for(int y=0;y<_height;y++)for(int x=0;x<_width;x++)
+            // For a live stroke only its one-tile border can influence Join.
+            if(!all && _mask.Count==0)return;
+            int left=all?0:_mask.Min(p=>p.X),right=all?_width-1:_mask.Max(p=>p.X);
+            int top=all?0:_mask.Min(p=>p.Y),bottom=all?_height-1:_mask.Max(p=>p.Y);
+            int x0=Math.Max(0,left-1),y0=Math.Max(0,top-1);
+            int x1=Math.Min(_width-1,right+1),y1=Math.Min(_height-1,bottom+1);
+            var material=new int[y1-y0+1,x1-x0+1];
+            for(int y=y0;y<=y1;y++)for(int x=x0;x<=x1;x++)
             {
                 var p=new PixelPoint(x,y);
                 var m=_known.GetValueOrDefault(p);
@@ -99,21 +105,21 @@ public sealed partial class MainWindow
                     m?.Biome>0 || m!=null && (m.RefineBase<=0 || m.Terrain!="wild:soil")) ||
                     safe.Contains(p) || upper[y,x]>=0)continue;
                 int src=Original(p,m);
-                if(OpenSoil(src))material[y,x]=SoilKind(src);
+                if(OpenSoil(src))material[y-y0,x-x0]=SoilKind(src);
             }
             int[] kinds=new int[9];
             var ink=new uint[9][];
             var fixedEdge=new bool[9];
             uint[] Join(PixelPoint p,uint[] floor)
             {
-                int here=material[p.Y,p.X];
+                int here=material[p.Y-y0,p.X-x0];
                 if(here==0)return floor;
                 bool mixed=false;
                 for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
                 {
                     int index=4+j*3+i;
                     var q=new PixelPoint(Math.Clamp(p.X+i,0,_width-1),Math.Clamp(p.Y+j,0,_height-1));
-                    int other=material[q.Y,q.X];
+                    int other=material[q.Y-y0,q.X-x0];
                     var sample=other==0 || other==here?null:GroundPixels(Original(q,_known.GetValueOrDefault(q)));
                     if(sample==null || !Abrupt(floor,sample,i,j))
                     {
@@ -135,7 +141,7 @@ public sealed partial class MainWindow
             // capacity on optional flecks and leaves in open ground.
             int start=Extra.Count;
             var work=new List<(PixelPoint p,DecorBook.Mark m,int src,uint[] art,int border)>();
-            for(int y=0;y<_height;y++)for(int x=0;x<_width;x++)
+            for(int y=top;y<=bottom;y++)for(int x=left;x<=right;x++)
             {
                 var p=new PixelPoint(x,y);
                 if(!all && !_mask.Contains(p) || safe.Contains(p) || upper[y,x]>=0)continue;
@@ -146,7 +152,7 @@ public sealed partial class MainWindow
                 if(!OpenSoil(src))continue;
                 var floor=GroundPixels(src);
                 if(floor==null || floor.Any(c=>c>>24!=255))continue;
-                var art=level==0?floor:Join(p,floor);
+                var art=level==0 || Finishing && BlendScope.SelectedIndex==4?floor:Join(p,floor);
                 // Paving retains its mortar. The existing blend already joins it.
                 int border=0;
                 for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++)
@@ -166,7 +172,7 @@ public sealed partial class MainWindow
                     (Existing?.Count??used)+Extra.Count<16352)id=Variant(art,SoilBehavior(src));
                 if(Finishing && id==src && mark.RefineBase>0)continue;
                 if(id!=mark.Tile)Output[p]=mark with {Tile=id,RefineBase=src+1};
-                if(id!=src || level==0 || mark.Biome==13)continue;
+                if(id!=src || level==0 || mark.Biome==13 || Finishing && BlendScope.SelectedIndex==1)continue;
                 double patch=Region(x/scale+1.4,y/scale-.8,salt);
                 if(Noise(x,y,salt+1)>=level*(8+patch*48+border*9))continue;
                 work.Add((p,mark,src,floor,border));
