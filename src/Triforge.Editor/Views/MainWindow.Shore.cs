@@ -81,7 +81,7 @@ public sealed partial class MainWindow
                 if(!Lake(p.X,p.Y) || bank(p)<0 || !editable(p) || Center(p.X,p.Y)>29)continue;
                 bool sandy=bank(p)==1,rocky=bank(p)==2;
                 var floor=Output.GetValueOrDefault(p)??_known.GetValueOrDefault(p);
-                var regional=floor?.Biome>0 && floor.Under>=0?GroundPixels(floor.Under):null;
+                var regional=floor?.Biome>0 && floor.Under>=0?GroundPixels(floor.Under)??_w.UpperPixels(floor.Under):null;
                 bool Other(int dx,int dy)
                 {
                     var at=new PixelPoint(p.X+dx,p.Y+dy);

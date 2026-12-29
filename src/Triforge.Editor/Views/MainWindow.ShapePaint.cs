@@ -180,7 +180,7 @@ public sealed partial class MainWindow
                 CanvasMap.Scale=2.25;
             CanvasMap.Bitmap=Bitmaps.From(_original);
             if (_room) RoomStyles(); else { if (w.UpperPainting) _=w.Painted; AreaStyles(); }
-            if(!_room && CustomField)_styles.InsertRange(Math.Min(2,_styles.Count),["Hills & ramps","Waterfalls","Bridges & tunnels","Structures","Wilderness","Biome brush","Blend biomes"]);
+            if(!_room && CustomField)_styles.InsertRange(Math.Min(2,_styles.Count),["Hills & ramps","Waterfalls","Bridges & tunnels","Structures","Wilderness","Biome brush","Blend biomes","Erase vegetation","Reset ground"]);
             if(inline)
             {
                 AreaGenerator=generator!=null;
@@ -274,7 +274,7 @@ public sealed partial class MainWindow
         {
             DarkCollection.IsVisible=UsingBiome || BlendingRegions;
             Thin.IsVisible=Strays.IsVisible=Polishing;
-            _protect.IsVisible=!_room && !_w.UpperPainting && !Polishing;
+            _protect.IsVisible=!_room && !_w.UpperPainting && !Polishing && !Cleaning;
             Blends.IsVisible=(AutoTerrain || Style=="Grove") && CustomField;
             BankStyle.IsVisible=Style=="Lake" && CustomField && Blends.IsChecked==true;
             Refine.IsVisible=AutoTerrain && _w._decor.Depth.TryGetValue(_w.DepthKey,out var saved) &&
@@ -286,11 +286,13 @@ public sealed partial class MainWindow
             _dimensions.IsVisible=_size.IsVisible=!Polishing && Shape.SelectedIndex==0;
             _dimensions.Text=$"Stroke width  ·  {(int)_size.Value}";
             _amount.Text=$"Detail density  ·  {(int)_density.Value}%";
-            _amount.IsVisible=_density.IsVisible=!Polishing && Style is not ("Walled chamber" or "Pillared hall" or "3 × 3 terrain" or "Tile pattern") && !Style.StartsWith("Floor ·");
+            _amount.IsVisible=_density.IsVisible=!Polishing && !Cleaning && Style is not ("Walled chamber" or "Pillared hall" or "3 × 3 terrain" or "Tile pattern") && !Style.StartsWith("Floor ·");
             _shuffle.IsEnabled=_amount.IsVisible;
             _help.Text=frame?"Drag to replace the preview. Apply adds the frame over the current room. Doors stay separate.":"Drag to add. Right-drag to subtract. Each stroke updates the preview.";
             if(Polishing)_help.Text="Preview the whole field. Apply once, or Cancel to keep your map unchanged.";
             _note.Text=Style switch {
+                "Erase vegetation"=>"Brush over leaves or roots to remove the whole tree. Keeps terrain and rocks.",
+                "Reset ground"=>"Return to flat, walkable ground. Clears scenery and water. Buildings, events and crossings stay.",
                 "Polish field"=>"Refresh banks, cliff faces and path edges together. Keep the shore styles you painted.",
                 "Walled chamber" or "Pillared hall"=>"Drag one rectangle at least 12 × 12 cells. Walls and corners snap to even sizes.",
                 "3 × 3 terrain"=>"Uses corners, sides and center from the current brush.",
@@ -446,7 +448,8 @@ public sealed partial class MainWindow
                         if(gen!=_generation)return;
                     }
                     bool passage=PlanCrossing();
-                    if(Hills)WithStroke(()=>PaintHills(_hillDraft));
+                    if(Cleaning)PlanCleanup();
+                    else if(Hills)WithStroke(()=>PaintHills(_hillDraft));
                     else if(Building && (Village || _plots.Count>0 || Drawing && _mask.Count>0 && HouseTool.SelectedIndex!=10))
                     {
                         _masonry??=await LoadMasonry();
@@ -520,6 +523,7 @@ public sealed partial class MainWindow
                     if(!Studio && Generating && RouteSummary.Length>0)_count.Text+="\n"+RouteSummary;
                     if(BlendingRegions && _regionDraft.Count>0)
                         _count.Text=Output.Count==0?"No open ground changed.":$"{Output.Count} cells  ·  one undo step";
+                    if(Cleaning && _mask.Count>0 && Output.Count==0)_count.Text=Style=="Erase vegetation"?"No removable vegetation here.":"Already clear or protected.";
                     if(passage)_count.Text=_crossStatus;
                     if(Waterfalls)_count.Text=_fallStatus;
                     if(Building)_count.Text=Village?VillageStatus:_plots.Count==0 && !Drawing?HouseTool.SelectedIndex>=13?"Drag to assemble pieces.":"Click for a building or drag to size it. Leave room below the door.":_structureStatus;

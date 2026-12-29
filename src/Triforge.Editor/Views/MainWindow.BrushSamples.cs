@@ -121,7 +121,23 @@ public sealed partial class MainWindow
                 var p=new PixelPoint(x,y);
                 var px=Tile(_base);
                 uint[] over=null;
-                if(stamp!=null)
+                if(name is "Erase vegetation" or "Reset ground")
+                {
+                    px=Tile(Fallback);
+                    if(x+y<3)px=Tile(name=="Erase vegetation"?54:198);
+                    else if(x+y==3)
+                    {
+                        var before=Tile(name=="Erase vegetation"?54:198);
+                        px=(uint[])px.Clone();
+                        for(int i=0;i<256;i++)
+                        {
+                            int d=i%16+i/16;
+                            if(d<14)px[i]=before[i];
+                            else if(d<17)px[i]=0xfff4faff;
+                        }
+                    }
+                }
+                else if(stamp!=null)
                 {
                     int id=stamp[y%stamp.GetLength(0),x%stamp.GetLength(1)];
                     if(id>=0)px=Tile(id);

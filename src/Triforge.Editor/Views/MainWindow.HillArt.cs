@@ -55,11 +55,9 @@ public sealed partial class MainWindow
         private void RenderHill(PixelPoint p,Hill h,uint[] ground,HillTile tile,Contour[] layers,
             Contour ramps,bool rooted,bool protectedFoot)
         {
-            uint soil=_atlas.Colors[2][7],green=ground[0];
+            uint soil=_atlas.Colors[2][7];
             uint[] rock=[0xff202329,Shade(soil,35),Shade(soil,45),Shade(soil,55),Shade(soil,66),
                 Shade(soil,77),Shade(soil,88),soil,Shade(soil,116),Shade(soil,135)];
-            uint moss=Shade(green,65),sod=Shade(green,84);
-            uint sun=Tint(green,0xff8bdebd,33);
             var path=FieldTile(198);
             var rim=layers[h.Level-1];
             bool inside=!h.Ramp && rim.Sample(p.X*16+8,p.Y*16+8).d>54 &&
@@ -68,6 +66,10 @@ public sealed partial class MainWindow
             {
                 int k=j*16+i,x=p.X*16+i,y=p.Y*16+j;
                 int level=h.Level;
+                // Follow the blended ground at this pixel. A single corner
+                // sample shifts the entire 16 x 16 patch at a biome boundary.
+                uint sun=Tint(ground[k],0xff8bdebd,33);
+                uint moss=Shade(ground[k],65),sod=Shade(ground[k],84);
                 uint grass=level==1?ground[k]:Tint(ground[k],sun,level==2?14:29);
                 if(inside){tile.Pixels[k]=grass;continue;}
                 var (d,nx,ny)=rim.Sample(x,y);

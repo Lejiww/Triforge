@@ -46,15 +46,23 @@ public sealed partial class MainWindow
             }
             else if(plan.Water.Count>0)
             {
+                // PlanTerrain reads the saved map. Keep the freshly composed
+                // floor for each bank so Shore samples this draft's biome.
+                var beds=plan.Water.Where(Output.ContainsKey).ToDictionary(p=>p,p=>Output[p]);
                 _mask=plan.Water;
                 try {PlanTerrain();}
                 finally {_mask=new();}
+                foreach(var (p,bed) in beds)
+                    if(bed.Terrain=="wild:soil" && Output.TryGetValue(p,out var lake) && lake.Terrain=="auto:lake")
+                        Output[p]=lake with {Under=bed.Tile,Biome=bed.Biome,GroundSource=bed.GroundSource,ClassicDark=bed.ClassicDark};
                 Limit(p=>plan.Water.Contains(p) || ground.ContainsKey(p));
             }
+            HashSet<PixelPoint> net=null;
+            Contour road=null;
             if(plan.Paths.Count>0)
             {
-                var net=plan.Paths.Concat(_known.Where(k=>k.Value.Terrain=="auto:path" || k.Value.Ramp).Select(k=>k.Key)).ToHashSet();
-                var road=new Contour((x,y)=>net.Contains(new(x,y)),Dial("Width")==1);
+                net=plan.Paths.Concat(_known.Where(k=>k.Value.Terrain=="auto:path" || k.Value.Ramp).Select(k=>k.Key)).ToHashSet();
+                road=new Contour((x,y)=>net.Contains(new(x,y)),Dial("Width")==1);
                 foreach(var p in plan.Paths)
                 {
                     var g=Ground(p);
@@ -87,6 +95,8 @@ public sealed partial class MainWindow
                     Output[p]=m with {Surface=behavior,Detail=id,WaterArt=true};
                 }
             }
+            if(road!=null)FinishRoadEdges(plan.Paths,net,road,
+                p=>ground.ContainsKey(p) && !_landings.Contains(p),_=>plan.PathClimate);
             _seed=plan.PlantSeed;
             var heights=new Dictionary<PixelPoint,Hill>();
             int vines=Dial("Vines");

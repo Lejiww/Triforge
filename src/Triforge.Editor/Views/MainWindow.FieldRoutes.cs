@@ -556,6 +556,7 @@ public sealed partial class MainWindow
                 if(m.Terrain is not (null or "wild:soil") || m.Stamp!=null || m.Crossing!=null)continue;
                 Output[p]=m with{Tile=PathBlend(p,net,m.Tile,contour,palette),Under=m.Tile,Terrain="auto:path",Foot=-1};
             }
+            FinishRoadEdges(plan.Paths,net,contour,p=>plan.Ground.ContainsKey(p) && !_landings.Contains(p),_=>palette);
             foreach(var s in plan.Spans)
             {
                 var origin=s.Cell(0,-1);

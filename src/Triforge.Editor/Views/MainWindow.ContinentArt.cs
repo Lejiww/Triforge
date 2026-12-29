@@ -156,6 +156,7 @@ public sealed partial class MainWindow
                 }
                 Output[p]=m with {Terrain="auto:path",Foot=-1,Under=m.Tile,Tile=path};
             }
+            FinishRoadEdges(plan.Road,plan.Road,road,_=>true,p=>Output[p].Biome==15?12:0);
             if(plan.Geography.Falls)PlanFalls(new Landscape(),plan);
             plan.Reserve.UnionWith(plan.Bare);
             await Stage("Growing woodlands and shoreline plants…");

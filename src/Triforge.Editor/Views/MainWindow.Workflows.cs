@@ -322,7 +322,7 @@ public sealed partial class MainWindow
             int i=0;
             foreach(var (name,b) in _quick)
             {
-                b.IsVisible=query.Length==0?GroupOf(name)==_category:name.Contains(query,StringComparison.OrdinalIgnoreCase) ||
+                b.IsVisible=query.Length==0?(GroupOf(name)==_category || _category=="Nature" && name=="Erase vegetation"):name.Contains(query,StringComparison.OrdinalIgnoreCase) ||
                     _symbols[name].Label.Contains(query,StringComparison.OrdinalIgnoreCase) ||
                     name=="Biome brush" && Species.Items.Cast<string>().Any(s=>s.Contains(query,StringComparison.OrdinalIgnoreCase));
                 if(!b.IsVisible)continue;

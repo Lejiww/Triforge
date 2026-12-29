@@ -201,7 +201,7 @@ public sealed partial class MainWindow
 
         private void UpdatePaintPanel()
         {
-            _instant.IsVisible=Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only";
+            _instant.IsVisible=Style=="Biome brush" && Species.SelectedIndex is 27 or 28 or 29 or 31 || Cleaning || Style is "Dirt path" or "Lake" or "Cliff" or "Grove" or "Meadow" or "Bushes & rocks" or "Local ground" or "Tile pattern" or "Water only";
             foreach(var (name,button) in _quick)
             {
                 button.IsChecked=BrushKey==name;
@@ -255,6 +255,8 @@ public sealed partial class MainWindow
             }
             Add("Dirt path","Path","M3 21 C2 11 21 14 10 3 M13 21 C11 13 26 13 15 3","#edbb80");
             Add("Lake","Lake","M2 8 Q5 5 9 8 T16 8 T23 8 M2 13 Q5 10 9 13 T16 13 T23 13 M2 18 Q5 15 9 18 T16 18 T23 18","#70caff");
+            Add("Erase vegetation","Erase plants","M3 16L14 3L22 10L13 21H8ZM9 10L17 17M12 21H23","#9ae49e");
+            Add("Reset ground","Reset ground","M3 20H21M4 12L12 4L20 12M12 4V16","#f6c883");
             Add("Cliff","Cliff","M2 5 H19 L15 11 L21 20 H2 M6 9 H10 L8 14 L12 20","#e8a786");
             Add("Grove","Grove","M12 2 L4 12 H8 L2 18 H22 L16 12 H20 Z M12 18 V23","#80d9a0");
             Add("Meadow","Meadow","M4 20 Q6 12 2 8 Q10 11 11 18 Q11 9 17 3 L15 15 L22 10 L18 20 Z","#c0db76");

@@ -26,7 +26,7 @@ public sealed partial class MainWindow
             return d<.6 ? edge : d<1.35 ? Shade(edge,81) : d<2.2 ? Shade(edge,67) :
                 d<2.8 ? Shade(soil,83) : soil;
         }
-        private int PathBlend(PixelPoint p,HashSet<PixelPoint> shape,int under,Contour road,int climate=-1)
+        private int PathBlend(PixelPoint p,HashSet<PixelPoint> shape,int under,Contour road,int climate=-1,bool fringe=false)
         {
             var ground=GroundPixels(under);
             var pixels=new uint[256];
@@ -48,7 +48,7 @@ public sealed partial class MainWindow
                 int i=y*16+x;
                 int wx=p.X*16+x,wy=p.Y*16+y;
                 double d=road.Sample(wx,wy).d;
-                if(climate>=0)
+                if(climate>=0 && !fringe)
                 {
                     // Broad smoothing must not erase the centre of a trail
                     // that narrows down to one cell between two banks.
@@ -57,13 +57,34 @@ public sealed partial class MainWindow
                     double stem=Math.Min(xdist*xdist+(y-7.5)*(y-7.5),ydist*ydist+(x-7.5)*(x-7.5));
                     if(stem<36)d=Math.Max(d,6-Math.Sqrt(stem));
                 }
-                if(corner[(x>>3)+2*(y>>3)])
+                if(!fringe && corner[(x>>3)+2*(y>>3)])
                     d=Math.Max(d,5.4-.707*Math.Abs(Math.Abs(x-7.5)-Math.Abs(y-7.5)));
                 uint edge=ground!=null && (ground[i]>>24)==255?ground[i]:_atlas.Colors[2][6];
                 pixels[i]=RoadInk(wx,wy,d,edge);
                 if(tint!=null && d>=2.2)pixels[i]=Tint(pixels[i],climate>=8?tint[119]:tint[i],amount);
             }
-            return Variant(pixels);
+            return fringe && ground!=null && pixels.AsSpan().SequenceEqual(ground)?under:Variant(pixels);
+        }
+
+        // The contour extends beyond the logical road at inside bends. Sample
+        // that same curve on dry ground without widening the route or collision.
+        private void FinishRoadEdges(HashSet<PixelPoint> paths,HashSet<PixelPoint> net,Contour contour,
+            Func<PixelPoint,bool> allowed,Func<PixelPoint,int> climate)
+        {
+            var seen=new HashSet<PixelPoint>();
+            foreach(var cell in paths)
+            foreach(var step in Steps)
+            {
+                var p=new PixelPoint(cell.X+step.X,cell.Y+step.Y);
+                if(!InField(p) || net.Contains(p) || !seen.Add(p) || !allowed(p))continue;
+                if(!(net.Contains(new(p.X-1,p.Y)) || net.Contains(new(p.X+1,p.Y))) ||
+                   !(net.Contains(new(p.X,p.Y-1)) || net.Contains(new(p.X,p.Y+1))))continue;
+                var m=RouteMark(p)??new(SourceMap[p.Y,p.X],0);
+                if(m.Terrain is not (null or "wild:soil") || m.Stamp!=null || m.Crossing!=null ||
+                    m.Cascade!=null || m.Design!=null || m.Detail>=0 || m.Crown>=0 || SourceTop[p.Y,p.X]>=0)continue;
+                int tile=PathBlend(p,net,m.Tile,contour,climate(p),fringe:true);
+                if(tile!=m.Tile)Output[p]=m with {Tile=tile,Terrain="wild:soil"};
+            }
         }
 
         private void RoundPathGaps(HashSet<PixelPoint> zone,Func<PixelPoint,string> land,

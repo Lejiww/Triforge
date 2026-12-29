@@ -318,6 +318,39 @@ internal static partial class SelfTest
                 }
                 reopened.Close();
             }
+            if(Environment.GetCommandLineArgs().Contains("--cleanup"))
+            {
+                string key=$"{MainWindow.FieldBase+w.OpenNode.Id}/0/32/32";
+                foreach(string kind in new[]{"wild:tree","auto:lake","auto:hill"})
+                {
+                    var marks=w.DecorModel.Depth[key];
+                    bool erase=kind=="wild:tree";
+                    string style=erase?"Erase vegetation":"Reset ground";
+                    var item=marks.First(k=>k.Value.Terrain==kind && k.Value.Crossing==null && k.Value.Cascade==null &&
+                        (!erase || k.Value.Plant!=19 && k.Value.Tile!=k.Value.Under));
+                    var p=new PixelPoint(item.Key&65535,item.Key>>16);
+                    var before=w.DecorModel.ToJson();
+                    int top=w.OpenUpper[p.Y,p.X];
+                    Click(w.PaintMode);Pause();
+                    var tool=w.Shapes;
+                    tool.PickBrush(style);Pause();Pump(tool.SamplesReady);
+                    tool._instant.IsChecked=true;tool.Shape.SelectedIndex=0;tool._size.Value=1;
+                    Check(tool.Instant && tool.Samples.ContainsKey(style),style+" available with sample");
+                    w.MapGrid.TestPress(p,false);w.MapGrid.TestDrag(p);Pump(tool.Pending);Pause();
+                    Check(tool.Drawing && tool.Output.ContainsKey(p) && w.OpenTiles[p.Y,p.X]==item.Value.Tile &&
+                        w.OpenUpper[p.Y,p.X]==top,style+" live preview leaves map untouched");
+                    if(erase)Check(marks.Where(k=>k.Value.Stamp==item.Value.Stamp).All(k=>
+                        tool.Output.ContainsKey(new(k.Key&65535,k.Key>>16))),"Complete tree selected");
+                    var target=tool.Output[p];
+                    Check(erase?target.Tile==item.Value.Under:target.Rise==0 && target.Terrain==null,style+" restores floor");
+                    Snap(w,Path.Combine(folder,erase?"erase.png":kind=="auto:lake"?"reset-water.png":"reset.png"));
+                    w.MapGrid.TestRelease(p);Pump(w.PaintCommit);Pause();
+                    Check(w.OpenTiles[p.Y,p.X]==target.Tile && w.OpenUpper[p.Y,p.X]<0,style+" applied like preview");
+                    w.TestKey(Avalonia.Input.Key.Escape);Pause();Pump(w.UndoStep(true));Pause();
+                    Check(w.OpenTiles[p.Y,p.X]==item.Value.Tile && w.OpenUpper[p.Y,p.X]==top &&
+                        w.DecorModel.ToJson()==before,style+" undo restores both layers and marks");
+                }
+            }
             if(Environment.GetCommandLineArgs().Contains("--sapling-world"))
             {
                 var marksHere=w.DecorModel.Depth[$"{MainWindow.FieldBase+w.OpenNode.Id}/0/32/32"];
