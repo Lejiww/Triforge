@@ -57,7 +57,7 @@ public sealed partial class MainWindow
         }
 
         private Action _showPopulation;
-        private Control WorldPages(StackPanel world,Control population,Action preview)
+        private Control WorldPages(StackPanel world,Control population,Action preview,Triforge.Editor.Engine.DecorBook book)
         {
             void Later()
             {
@@ -273,15 +273,15 @@ public sealed partial class MainWindow
             },preview);
             mix.Children.Add(restoreMix);
             mix.Children.Add(FinePrint("Keep at least one biome per world. Population settings follow the dominant biome of each region."));
-            PresetPage(library,preview);
+            PresetPage(library,preview,book);
             return outer;
         }
 
-        private void ChangeTogether(Action change,Action preview)
+        private void ChangeTogether(Action change,Action preview,bool keepHeld=true)
         {
             ClearSliderQueue();
             _adjusting=true;
-            var held=WorldLocks.Values.Where(v=>v.Hold.IsChecked==true).Select(v=>(v.Dial,v.Dial.Value)).ToArray();
+            var held=WorldLocks.Values.Where(v=>keepHeld && v.Hold.IsChecked==true).Select(v=>(v.Dial,v.Dial.Value)).ToArray();
             try
             {
                 change();

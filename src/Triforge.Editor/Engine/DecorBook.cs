@@ -84,7 +84,9 @@ public sealed class DecorBook
     }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public List<Pair> WorldPairs { get; set; }
     [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public Dictionary<string,int[]> WorldGuards { get; set; }
-    [JsonIgnore] public bool IsEmpty => Objects.Count == 0 && Terrain.Count == 0 && Groups.Count == 0 && Depth.Count == 0 && Runs.Count == 0 && !(WorldPairs?.Count>0) && !(WorldGuards?.Count>0);
+    // Generation history travels with the editor's undoable project data.
+    [JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] public List<JsonElement> WorldHistory { get; set; }
+    [JsonIgnore] public bool IsEmpty => !(WorldHistory?.Count>0) && Objects.Count == 0 && Terrain.Count == 0 && Groups.Count == 0 && Depth.Count == 0 && Runs.Count == 0 && !(WorldPairs?.Count>0) && !(WorldGuards?.Count>0);
 
     private static readonly JsonSerializerOptions s_json = new() { WriteIndented = true };
 

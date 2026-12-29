@@ -121,7 +121,7 @@ public sealed partial class MainWindow
     }
 
     internal async Task<int[]> MakeContinent(Continent plan,string title,bool moveStart,int density,Action<string> progress=null,
-        WorldRequest[] requests=null,Continent night=null,WorldRequest[] darkRequests=null,bool openBorders=true)
+        WorldRequest[] requests=null,Continent night=null,WorldRequest[] darkRequests=null,bool openBorders=true,Action<DecorBook,string> remember=null)
     {
         if(_worldBroken || _bookBroken || _open?.Kind!=MapKind.Field || UpperPainting)
             throw new InvalidOperationException("Open the lower layer of a project field with a readable world and event book.");
@@ -193,6 +193,7 @@ public sealed partial class MainWindow
         int home=regions[plan.Home].Id;
         var spawn=plan.Local(plan.Home,plan.Hubs[plan.Home]);
         if(moveStart)world.Start=new BookStart{Map=home,X=spawn.X,Y=spawn.Y};
+        remember?.Invoke(decor,folder.Name);
         var results=await CommitGeneratedWorld(folder.Name,world,script,decor,sources,batches,progress);
         _treeOpen.Add("own:"+folder.Id);
         FieldsInTree();
@@ -269,7 +270,7 @@ public sealed partial class MainWindow
             var impact=Label("");
             impact.Foreground=Ui.Gold;
             var options=PopulationOptions(ShowPlan,Preview);
-            var left=WorldPages(settings,options,Preview);
+            var left=WorldPages(settings,options,Preview,w._decor);
             var toolbar=new DockPanel{Children={
                 Docked(Artwork,Dock.Right),Docked(CompareSeeds,Dock.Right),
                 Docked(ShowNight,Dock.Right),
@@ -404,10 +405,15 @@ public sealed partial class MainWindow
                 Busy=true;stop=false;Failure=null;Generate.IsEnabled=left.IsEnabled=options.IsEnabled=ShowNight.IsEnabled=false;
                 try
                 {
+                    var settingsUsed=Snapshot($"World {Plan.Seed}");
+                    var sketched=Guides!=null || Night!=null && NightGuides!=null;
+                    var moved=Move.IsChecked==true;
                     await w.MakeContinent(Plan, TitleBox.Text, Move.IsChecked == true, (int)_scenery.Value,
                         t=>{if(stop)throw new OperationCanceledException("Stopped. Nothing was changed.");status.Text=t;},
                         RequestsFor(Plan), Night, Night == null ? null : RequestsFor(Night),
-                        WalkEdges.IsChecked == true);
+                        WalkEdges.IsChecked == true,(book,name)=>
+                            (book.WorldHistory??=new()).Add(System.Text.Json.JsonSerializer.SerializeToElement(
+                                new Generation(name,settingsUsed,moved,sketched))));
                     Busy=false;Close();
                 }
                 catch(Exception e)

@@ -10,13 +10,14 @@ public sealed partial class MainWindow
     internal sealed partial class ContinentWindow
     {
         private sealed record LandSettings(int Sea=50,int Roads=40,int Scenery=58,WorldGeography Shape=null);
+        private sealed record Generation(string Title,WorldPreset Settings,bool MovedStart,bool Sketched);
         private sealed record WorldPreset(int Version,string Name,int Seed,int Columns,int Rows,int Size,
-            LandSettings Land,Dictionary<string,bool> Options,int[][] Rates)
+            LandSettings Land,Dictionary<string,bool> Options,int[][] Rates,string[] Held=null)
         {
             internal bool Valid=>Version==1 && !string.IsNullOrWhiteSpace(Name) && Name.Length<=42 &&
                 Seed is >=1 and <=999999 && Columns is >=2 and <=5 && Rows is >=2 and <=5 && Size is >=0 and <=3 &&
                 Land is {Sea:>=0 and <=100,Roads:>=0 and <=100,Scenery:>=0 and <=100,Shape.Valid:true} &&
-                Options!=null &&
+                Options!=null && Held is not {Length:>128} &&
                 Rates?.Length==Kinds.Length && Rates.All(row=>row?.Length is 4 or 5 && row.All(v=>v is >=0 and <=100));
         }
 
@@ -95,7 +96,8 @@ public sealed partial class MainWindow
             [nameof(Pair)]=Pair,[nameof(WalkEdges)]=WalkEdges,[nameof(Populate)]=Populate,[nameof(Residents)]=Residents};
         private WorldPreset Snapshot(string name)=>new(1,name,(int)(Seed.Value??0),Across.SelectedIndex+2,Down.SelectedIndex+2,
             Extent.SelectedIndex,new((int)_sea.Value,(int)_extra.Value,(int)_scenery.Value,ReadLandscape()),
-            SavedSwitches().ToDictionary(p=>p.Key,p=>p.Value.IsChecked==true),_chances.Select(row=>(int[])row.Clone()).ToArray());
+            SavedSwitches().ToDictionary(p=>p.Key,p=>p.Value.IsChecked==true),_chances.Select(row=>(int[])row.Clone()).ToArray(),
+            WorldLocks.Where(k=>k.Value.Hold.IsChecked==true).Select(k=>k.Key).ToArray());
 
         private void Restore(WorldPreset p,bool seed)
         {
@@ -108,6 +110,8 @@ public sealed partial class MainWindow
             HoldScenery.IsChecked=_sceneryLock>0;
             ShowLocks();
             ApplyLand(p.Land);
+            if(p.Held!=null)
+                foreach(var (key,control) in WorldLocks)control.Hold.IsChecked=p.Held.Contains(key);
             foreach(var (key,box) in SavedSwitches())
                 if(p.Options.TryGetValue(key,out bool value))box.IsChecked=value;
             if(Pair.IsChecked!=true)ShowNight.IsChecked=false;
@@ -115,8 +119,19 @@ public sealed partial class MainWindow
             _loadBiome();
         }
 
-        private void PresetPage(StackPanel page,Action preview)
+        private void PresetPage(StackPanel page,Action preview,Triforge.Editor.Engine.DecorBook book)
         {
+            var history=new List<Generation>();
+            if(book.WorldHistory!=null)
+                foreach(var raw in book.WorldHistory.AsEnumerable().Reverse())
+                    try
+                    {
+                        var entry=raw.Deserialize<Generation>();
+                        if(entry?.Settings?.Valid==true && !string.IsNullOrWhiteSpace(entry.Title))history.Add(entry);
+                    }
+                    catch(JsonException){ /* Keep older projects usable if a record is unreadable. */ }
+            var historyBox=new StackPanel{Spacing=6};
+            page.Children.Add(historyBox);
             var built=StartingLand();
             page.Children.Add(Section("Starting landscapes"));
             page.Children.Add(FinePrint("Try a different landscape on the same seed. These change terrain, height, scenery and biomes."));
@@ -168,7 +183,7 @@ public sealed partial class MainWindow
                     if(length>65536)throw new InvalidDataException("This preset exceeds 64 KiB.");
                     var entry=JsonSerializer.Deserialize<WorldPreset>(bytes.AsSpan(0,length));
                     if(entry?.Valid!=true || entry.Options.Count>64)throw new InvalidDataException("Invalid world settings.");
-                    ChangeTogether(()=>Restore(entry,true),preview);title.Text=entry.Name;
+                    ChangeTogether(()=>Restore(entry,true),preview,entry.Held==null);title.Text=entry.Name;
                     notice.Text="Previewing "+entry.Name+". Save it to keep a copy.";
                 }
                 catch(Exception e){notice.Text=e.Message;}
@@ -205,29 +220,71 @@ public sealed partial class MainWindow
                 if(skipped>0)notice.Text=$"Skipped {skipped} unreadable presets.";
             }
             list.SelectionChanged+=(_,_)=>CancelDelete();
-            save.Click+=(_,_)=>{
+            void SaveEntry(WorldPreset entry,TextBlock message)
+            {
                 CancelDelete();
-                string name=title.Text?.Trim();
-                if(string.IsNullOrEmpty(name)){notice.Text="Give your preset a name.";return;}
+                string name=entry.Name;
+                if(string.IsNullOrWhiteSpace(name)){message.Text="Give your preset a name.";return;}
                 if(files.Any(f=>string.Equals(name,f.Entry.Name,StringComparison.OrdinalIgnoreCase)))
-                {notice.Text="Choose a different name to keep both presets.";return;}
-                var entry=Snapshot(name);
-                if(!entry.Valid){notice.Text="Check the seed and map dimensions first.";return;}
+                {message.Text="Choose a different name to keep both presets.";return;}
+                if(!entry.Valid){message.Text="Check the seed and map dimensions first.";return;}
                 string path=Path.Combine(folder,Guid.NewGuid().ToString("N")+".json");
                 try
                 {
                     Directory.CreateDirectory(folder);
                     File.WriteAllText(path+".tmp",JsonSerializer.Serialize(entry,new JsonSerializerOptions{WriteIndented=true}));
                     File.Move(path+".tmp",path);
-                    notice.Text=$"Saved {name} with seed {entry.Seed}.";title.Text="";Reload(path);
+                    Reload(path);
+                    message.Text=$"Saved {name} with seed {entry.Seed}.";
+                    if(message==notice)title.Text="";
                 }
-                catch(Exception e) when(e is IOException or UnauthorizedAccessException){notice.Text=e.Message;}
-            };
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException){message.Text=e.Message;}
+            }
+            save.Click+=(_,_)=>SaveEntry(Snapshot(title.Text?.Trim()),notice);
+            historyBox.Children.Add(Section("Generated in this project"));
+            if(history.Count==0)
+                historyBox.Children.Add(FinePrint("New worlds remember their settings here. Save the project to keep them."));
+            else
+            {
+                var source=new ComboBox{Name="GeneratedWorlds",HorizontalAlignment=HorizontalAlignment.Stretch,
+                    ItemsSource=history.Select(g=>$"{g.Title} · {g.Settings.Seed}").ToArray()};
+                var label=new TextBox{Name="HistoryName",PlaceholderText="Preset name",MaxLength=42};
+                var info=FinePrint("");
+                var message=FinePrint("");
+                var restore=SmallButton("Use settings");restore.Name="RecallWorld";
+                var keep=SmallButton("Save as preset");keep.Name="KeepWorld";
+                historyBox.Children.Add(source);
+                historyBox.Children.Add(info);
+                historyBox.Children.Add(label);
+                historyBox.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Children={keep,restore}});
+                historyBox.Children.Add(message);
+                source.SelectionChanged+=(_,_)=>{
+                    if(source.SelectedIndex<0)return;
+                    var g=history[source.SelectedIndex];var p=g.Settings;
+                    label.Text=g.Title.Length<=42?g.Title:p.Name;
+                    message.Text="";
+                    info.Text=$"{p.Columns} × {p.Rows} · Seed {p.Seed}"+
+                        (p.Options.GetValueOrDefault("Pair")?" · Both worlds":" · Light World")+
+                        (g.MovedStart?" · Start moved in original":"")+
+                        (g.Sketched?" · Painted guides stay in the project.":"");
+                };
+                source.SelectedIndex=0;
+                keep.Click+=(_,_)=>{
+                    if(source.SelectedIndex>=0)
+                        SaveEntry(history[source.SelectedIndex].Settings with {Name=label.Text?.Trim()},message);
+                };
+                restore.Click+=(_,_)=>{
+                    if(source.SelectedIndex<0)return;
+                    var p=history[source.SelectedIndex].Settings;
+                    ChangeTogether(()=>Restore(p,true),preview,keepHeld:false);
+                    message.Text=$"Restored seed {p.Seed} and settings. Title and start unchanged.";
+                };
+            }
             load.Click+=(_,_)=>{
                 CancelDelete();
                 if((uint)list.SelectedIndex>=files.Count)return;
                 var p=files[list.SelectedIndex].Entry;
-                ChangeTogether(()=>Restore(p,useSeed.IsChecked==true),preview);
+                ChangeTogether(()=>Restore(p,useSeed.IsChecked==true),preview,p.Held==null);
                 notice.Text=$"Loaded {p.Name}  ·  seed {Seed.Value}.";
             };
             remove.Click+=(_,_)=>{

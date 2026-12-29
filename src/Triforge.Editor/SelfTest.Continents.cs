@@ -252,6 +252,7 @@ internal static partial class SelfTest
         for(int i=0;i<700 && d.Busy;i++)Pause();
         if(d.Failure!=null)throw d.Failure;
         Check(!d.Busy,"Finished drawing");Pump(launch);Pause();
+        Check(w.DecorModel.WorldHistory?.Count==1,"One history entry after generation");
         var maps=w.World.Maps.Skip(1).ToArray();
         if(lab)
         {
@@ -264,6 +265,57 @@ internal static partial class SelfTest
                 Check(reopened.TestWorldJson()==w.TestWorldJson() && reopened.BookModel.ToJson()==w.BookModel.ToJson() &&
                     reopened.DecorModel.ToJson()==w.DecorModel.ToJson(),"Reopen paired maps, roads and tree stamps unchanged");
                 Check(reopened.DecorModel.Depth.Values.SelectMany(v=>v.Values).Any(m=>m.TreeDepth!=null),"Saved canopy depths");
+                if(studio && Environment.GetCommandLineArgs().Contains("--world-history"))
+                {
+                    var oldFolder=MainWindow.GameFolderOverride;
+                    try
+                    {
+                        MainWindow.GameFolderOverride=folder;
+                        var again=reopened.OpenContinent();Pause();
+                        var dialog=reopened.WorldDialog;
+                        T ControlNamed<T>(string name) where T:Control =>
+                            dialog.GetVisualDescendants().OfType<T>().First(c=>c.Name==name);
+                        Click(ControlNamed<Button>("WorldPagePresets"));Pause();
+                        dialog.Seed.Value=12345;
+                        dialog.WorldLocks["Trees"].Dial.Value=25;
+                        dialog.WorldLocks["Trees"].Hold.IsChecked=true;
+                        var title=ControlNamed<TextBox>("HistoryName");
+                        Check(title.Text=="Foxglove Coast","Reopened history uses the generated title");
+                        title.Text="Saved after reopening";
+                        Click(ControlNamed<Button>("KeepWorld"));Pause();
+                        var file=Directory.GetFiles(Path.Combine(folder,"LauncherData","WorldPresets"),"*.json").Single();
+                        using var json=System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+                        var saved=json.RootElement;
+                        var original=reopened.DecorModel.WorldHistory.Single().GetProperty("Settings");
+                        Check(dialog.Seed.Value==12345 && saved.GetProperty("Name").GetString()==title.Text &&
+                            original.EnumerateObject().Where(p=>p.Name!="Name").All(p=>
+                                System.Text.Json.JsonElement.DeepEquals(p.Value,saved.GetProperty(p.Name))),
+                            "Save original settings independently of the current draft");
+                        Click(ControlNamed<Button>("RecallWorld"));Pause();
+                        Check(dialog.Seed.Value==42173 && dialog.Pair.IsChecked==true && dialog.Move.IsChecked!=true &&
+                            dialog.Plan.Geography.Trees==160 && dialog.WorldLocks["Trees"].Hold.IsChecked!=true &&
+                            dialog.WorldLocks["RoadWidth"].Hold.IsChecked==true &&
+                            dialog.Plan.Overview().Bgra.SequenceEqual(a.Overview().Bgra),"Recover exact plan and locks without moving start");
+                        Snap(dialog,Path.Combine(folder,"history.png"));
+                        dialog.Close();Pump(again);
+                        Check(reopened.DecorModel.WorldHistory.Count==1,"Cancel leaves history alone");
+                        var next=reopened.OpenContinent();Pause();
+                        var second=reopened.WorldDialog;
+                        second.Extent.SelectedIndex=0;
+                        second.Across.SelectedIndex=second.Down.SelectedIndex=0;
+                        second.Seed.Value=81624;second.TitleBox.Text="Second";Pause();
+                        Click(second.Generate);
+                        for(int i=0;i<700 && second.Busy;i++)Pause();
+                        if(second.Failure!=null)throw second.Failure;
+                        Check(!second.Busy,"Second generation finished");Pump(next);Pause();
+                        var history=reopened.DecorModel.WorldHistory;
+                        Check(history?.Count==2 && history[0].GetProperty("Settings").GetProperty("Seed").GetInt32()==42173 &&
+                            history[1].GetProperty("Settings").GetProperty("Seed").GetInt32()==81624,"Keep both worlds in order");
+                        Pump(reopened.UndoStep(true));Pause();
+                        Check(reopened.DecorModel.WorldHistory.Count==1,"Undo removes only the newest generation");
+                    }
+                    finally{MainWindow.GameFolderOverride=oldFolder;}
+                }
                 reopened.Close();
             }
             if(Environment.GetCommandLineArgs().Contains("--sapling-world"))
