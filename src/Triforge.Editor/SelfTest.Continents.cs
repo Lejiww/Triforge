@@ -318,6 +318,50 @@ internal static partial class SelfTest
                 }
                 reopened.Close();
             }
+            if(Environment.GetCommandLineArgs().Contains("--finish-brushes"))
+            {
+                string key=$"{MainWindow.FieldBase+w.OpenNode.Id}/0/32/32";
+                foreach(string style in new[]{"Shuffle vegetation","Blend terrain"})
+                {
+                    var marks=w.DecorModel.Depth[key];
+                    var before=w.DecorModel.ToJson();
+                    var lower=(int[,])w.OpenTiles.Clone();var upper=(int[,])w.OpenUpper.Clone();
+                    Click(w.PaintMode);Pause();
+                    var tool=w.Shapes;
+                    tool.PickBrush(style);Pause();Pump(tool.SamplesReady);
+                    bool shuffle=style=="Shuffle vegetation";
+                    tool._instant.IsChecked=false;tool.Shape.SelectedIndex=1;
+                    Check(tool.Samples.ContainsKey(style) && tool._quick[style].IsVisible,style+" shows a sample");
+                    w.MapGrid.TestPress(new(1,1),false);w.MapGrid.TestDrag(new(30,30));Pump(tool.Pending);Pause();
+                    Check(tool.Drawing && tool.Output.Count>0 && w.DecorModel.ToJson()==before,style+" live draft without commit");
+                    w.MapGrid.TestRelease(new(30,30));Pump(tool.Pending);Pause();
+                    if(shuffle)
+                    {
+                        var first=tool.Output.ToDictionary(k=>k.Key,k=>tool.GroundPixels(k.Value.Detail>=0?k.Value.Detail:k.Value.Crown));
+                        Check(tool.Output.Values.Any(m=>m.Terrain=="wild:tree"),"Shuffle whole trees");
+                        Check(tool.Output.Values.Any(m=>m.Terrain=="wild:plant"),"Shuffle biome ground cover");
+                        Check(tool.RerollDraft.IsEffectivelyVisible,"Reroll visible above map");
+                        Click(tool.RerollDraft);Pump(tool.Pending);Pause();
+                        Check(tool.Output.Any(k=>k.Value.Detail>=0 && first.TryGetValue(k.Key,out var pixels) &&
+                            !pixels.SequenceEqual(tool.GroundPixels(k.Value.Detail))),"Reroll changes plant artwork");
+                    }
+                    foreach(var (p,m) in tool.Output)
+                    {
+                        var old=marks.GetValueOrDefault((p.Y<<16)|p.X);
+                        if(old?.Design!=null || old?.Crossing!=null || old?.Piece!=null || old?.Cascade!=null ||
+                            m.Surface!=(old?.Surface??-1) || m.Rise!=(old?.Rise??0) || m.Biome!=(old?.Biome??0) ||
+                            shuffle && (m.Tile!=old?.Tile || m.Stamp!=old?.Stamp))throw new Exception("Unsafe finish at "+p);
+                    }
+                    Check(tool.ApplyButton.IsEnabled,style+" preserves features, biome and collision");
+                    Snap(w,Path.Combine(folder,shuffle?"shuffle.png":"blend.png"));
+                    Click(tool.ApplyButton);Pump(w.PaintCommit);Pause();
+                    Check(w.DecorModel.ToJson()!=before,style+" commits");
+                    if(w.Shapes!=null){w.TestKey(Avalonia.Input.Key.Escape);Pause();}
+                    Pump(w.UndoStep(true));Pause();
+                    Check(w.OpenTiles.Cast<int>().SequenceEqual(lower.Cast<int>()) && w.OpenUpper.Cast<int>().SequenceEqual(upper.Cast<int>()) &&
+                        w.DecorModel.ToJson()==before,style+" undo restores both layers");
+                }
+            }
             if(Environment.GetCommandLineArgs().Contains("--cleanup"))
             {
                 string key=$"{MainWindow.FieldBase+w.OpenNode.Id}/0/32/32";

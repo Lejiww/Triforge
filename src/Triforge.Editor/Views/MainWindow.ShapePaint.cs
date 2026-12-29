@@ -180,7 +180,7 @@ public sealed partial class MainWindow
                 CanvasMap.Scale=2.25;
             CanvasMap.Bitmap=Bitmaps.From(_original);
             if (_room) RoomStyles(); else { if (w.UpperPainting) _=w.Painted; AreaStyles(); }
-            if(!_room && CustomField)_styles.InsertRange(Math.Min(2,_styles.Count),["Hills & ramps","Waterfalls","Bridges & tunnels","Structures","Wilderness","Biome brush","Blend biomes","Erase vegetation","Reset ground"]);
+            if(!_room && CustomField)_styles.InsertRange(Math.Min(2,_styles.Count),["Hills & ramps","Waterfalls","Bridges & tunnels","Structures","Wilderness","Biome brush","Blend biomes","Erase vegetation","Reset ground","Blend terrain","Shuffle vegetation"]);
             if(inline)
             {
                 AreaGenerator=generator!=null;
@@ -275,10 +275,10 @@ public sealed partial class MainWindow
         private void Settings()
         {
             ResetFloor.IsVisible=Style=="Reset ground";
-            EraseKind.IsVisible=Style=="Erase vegetation";
+            EraseKind.IsVisible=Style is "Erase vegetation" or "Shuffle vegetation";
             DarkCollection.IsVisible=UsingBiome || BlendingRegions;
             Thin.IsVisible=Strays.IsVisible=Polishing;
-            _protect.IsVisible=!_room && !_w.UpperPainting && !Polishing && !Cleaning;
+            _protect.IsVisible=!_room && !_w.UpperPainting && !Polishing && !Cleaning && !Finishing;
             Blends.IsVisible=(AutoTerrain || Style=="Grove") && CustomField;
             BankStyle.IsVisible=Style=="Lake" && CustomField && Blends.IsChecked==true;
             Refine.IsVisible=AutoTerrain && _w._decor.Depth.TryGetValue(_w.DepthKey,out var saved) &&
@@ -290,11 +290,15 @@ public sealed partial class MainWindow
             _dimensions.IsVisible=_size.IsVisible=!Polishing && Shape.SelectedIndex==0;
             _dimensions.Text=$"Stroke width  ·  {(int)_size.Value}";
             _amount.Text=$"Detail density  ·  {(int)_density.Value}%";
-            _amount.IsVisible=_density.IsVisible=!Polishing && !Cleaning && Style is not ("Walled chamber" or "Pillared hall" or "3 × 3 terrain" or "Tile pattern") && !Style.StartsWith("Floor ·");
-            _shuffle.IsEnabled=_amount.IsVisible;
+            _amount.IsVisible=_density.IsVisible=!Polishing && !Cleaning && !Finishing && Style is not ("Walled chamber" or "Pillared hall" or "3 × 3 terrain" or "Tile pattern") && !Style.StartsWith("Floor ·");
+            _shuffle.IsEnabled=_amount.IsVisible || Shuffling;
+            if(Shuffling)_shuffle.Content="Reroll";
+            else _shuffle.Content="Shuffle";
             _help.Text=frame?"Drag to replace the preview. Apply adds the frame over the current room. Doors stay separate.":"Drag to add. Right-drag to subtract. Each stroke updates the preview.";
             if(Polishing)_help.Text="Preview the whole field. Apply once, or Cancel to keep your map unchanged.";
             _note.Text=Style switch {
+                "Blend terrain"=>"Soften rough ground edges, round path bends and touch up banks. Keeps the layout and collision.",
+                "Shuffle vegetation"=>"Reroll plants for this biome. Roots stay put. Turn off Apply each stroke to reroll a draft.",
                 "Erase vegetation"=>"Brush over leaves or roots to remove the whole tree. Keeps terrain and rocks.",
                 "Reset ground"=>"Return to flat, walkable ground. Clears scenery and water. Buildings, events and crossings stay.",
                 "Polish field"=>"Refresh banks, cliff faces and path edges together. Keep the shore styles you painted.",
@@ -452,7 +456,16 @@ public sealed partial class MainWindow
                         if(gen!=_generation)return;
                     }
                     bool passage=PlanCrossing();
-                    if(Cleaning)
+                    if(Finishing)
+                    {
+                        if(_mask.Count>0)
+                        {
+                            _regionTiles??=await LoadRegionTiles();
+                            if(gen!=_generation)return;
+                            PlanFinish();
+                        }
+                    }
+                    else if(Cleaning)
                     {
                         if(Style=="Reset ground" && _mask.Count>0)
                         {
@@ -539,6 +552,7 @@ public sealed partial class MainWindow
                     if(!Studio && Generating && RouteSummary.Length>0)_count.Text+="\n"+RouteSummary;
                     if(BlendingRegions && _regionDraft.Count>0)
                         _count.Text=Output.Count==0?"No open ground changed.":$"{Output.Count} cells  ·  one undo step";
+                    if(Finishing && _mask.Count>0 && Output.Count==0)_count.Text=Shuffling?"No matching plants to reroll here.":"No rough edges or open ground here.";
                     if(Cleaning && _mask.Count>0 && Output.Count==0)_count.Text=Style=="Erase vegetation"?"No removable vegetation here.":"Already clear or protected.";
                     if(passage)_count.Text=_crossStatus;
                     if(Waterfalls)_count.Text=_fallStatus;

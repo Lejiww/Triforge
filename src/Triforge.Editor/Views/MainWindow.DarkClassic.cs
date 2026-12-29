@@ -236,7 +236,7 @@ public sealed partial class MainWindow
                     Output[q]=m with {Terrain=stamp!=null?"wild:tree":"wild:plant",Stamp=stamp,
                         Foot=stamp==null?0:p.Y+height,Under=m.Tile,Tile=solid?Variant(ArtFor(m.Tile),1):m.Tile,
                         Crown=stamp==null?-1:id,Detail=stamp==null?id:-1,
-                        Plant=tree?23:boulder?0:brush switch{25=>Flint,21=>5,22=>6,_=>Bramble}};
+                        ClassicDark=true,Plant=tree?23:boulder?0:brush switch{25=>Flint,21=>5,22=>6,_=>Bramble}};
                     if(solid)spacing.TreeBase(q);
                 }
             }

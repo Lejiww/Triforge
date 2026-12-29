@@ -121,7 +121,20 @@ public sealed partial class MainWindow
                 var p=new PixelPoint(x,y);
                 var px=Tile(_base);
                 uint[] over=null;
-                if(name is "Erase vegetation" or "Reset ground")
+                if(name=="Blend terrain")
+                {
+                    int[] ids=new int[9];
+                    var ink=new uint[9][];
+                    for(int i=0;i<9;i++)
+                    {
+                        bool path=x+i%3+y+i/3<6;
+                        ids[i]=path?Stone:Glade;
+                        ink[i]=Tile(path?198:Fallback);
+                    }
+                    px=RegionEdge(p,ids,ink,new bool[9]);
+                }
+                else if(name=="Shuffle vegetation")over=Flora((x+2*y)%3==0?5:6,(x+y)%6);
+                else if(name is "Erase vegetation" or "Reset ground")
                 {
                     px=Tile(Fallback);
                     if(x+y<3)px=Tile(name=="Erase vegetation"?54:198);

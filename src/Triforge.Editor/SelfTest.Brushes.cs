@@ -109,6 +109,15 @@ internal static partial class SelfTest
                     legacyMarks[key]=mark with{Tile=tile};
                 }
             }
+            if(Environment.GetCommandLineArgs().Contains("--finish-check"))
+            {
+                var task=w.ShapePaint("Blend terrain");Pause();
+                var brush=w.Shapes;brush.Shape.SelectedIndex=1;
+                Drag(brush.CanvasMap,0,0,29,29);Pump(brush.Pending);Pause();
+                Check(brush.Output.Values.Any(m=>m.Terrain=="auto:path" && m.Tile!=198),"Blend brush rounds old square paths");
+                Check(brush.Output.Values.Any(m=>m.Terrain=="auto:lake"),"Blend brush refreshes rough banks");
+                brush.Close();Pump(task);Pause();
+            }
             foreach(string style in new[]{"Lake","Dirt path"})
             {
                 var originalMap=(int[,])w.OpenTiles.Clone();

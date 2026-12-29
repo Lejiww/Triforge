@@ -95,7 +95,8 @@ public sealed partial class MainWindow
             {
                 var p=new PixelPoint(x,y);
                 var m=_known.GetValueOrDefault(p);
-                if(m?.Biome>0 || m!=null && (m.RefineBase<=0 || m.Terrain!="wild:soil") ||
+                if((Finishing?m!=null && m.Terrain!="wild:soil":
+                    m?.Biome>0 || m!=null && (m.RefineBase<=0 || m.Terrain!="wild:soil")) ||
                     safe.Contains(p) || upper[y,x]>=0)continue;
                 int src=Original(p,m);
                 if(OpenSoil(src))material[y,x]=SoilKind(src);
@@ -126,8 +127,8 @@ public sealed partial class MainWindow
                 }
                 return mixed?RegionEdge(p,kinds,ink,fixedEdge):floor;
             }
-            int level=Level(3),salt=1361+_soilPass*73+Climate.SelectedIndex*193;
-            double scale=2+Level(4)*.09;
+            int level=Finishing?60:Level(3),salt=1361+_soilPass*73+Climate.SelectedIndex*193;
+            double scale=Finishing?6:2+Level(4)*.09;
             var tileset=_w._project.Tilesets?.FirstOrDefault(t=>t.Id==_w._project.Map(_w._open.Id).Tileset);
             int used=Existing?.Count??tileset?.Types?.Length??0;
             // Leave space for new stamps. Blend real contacts before spending
@@ -163,6 +164,7 @@ public sealed partial class MainWindow
                 int id=src;
                 if(art!=floor && !art.AsSpan().SequenceEqual(floor) &&
                     (Existing?.Count??used)+Extra.Count<16352)id=Variant(art,SoilBehavior(src));
+                if(Finishing && id==src && mark.RefineBase>0)continue;
                 if(id!=mark.Tile)Output[p]=mark with {Tile=id,RefineBase=src+1};
                 if(id!=src || level==0 || mark.Biome==13)continue;
                 double patch=Region(x/scale+1.4,y/scale-.8,salt);

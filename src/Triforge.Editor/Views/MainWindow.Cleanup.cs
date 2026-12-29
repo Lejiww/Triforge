@@ -134,10 +134,10 @@ public sealed partial class MainWindow
             }
         }
 
-        private void RefreshCutBanks(HashSet<PixelPoint> blocked)
+        private void RefreshCutBanks(HashSet<PixelPoint> blocked,HashSet<PixelPoint> brush=null)
         {
-            var zone=new HashSet<PixelPoint>();
-            foreach(var p in Output.Keys)
+            var zone=brush??new HashSet<PixelPoint>();
+            if(brush==null)foreach(var p in Output.Keys)
             {
                 if(!Wet(_known.GetValueOrDefault(p)) || Wet(Output[p]))continue;
                 for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++)
