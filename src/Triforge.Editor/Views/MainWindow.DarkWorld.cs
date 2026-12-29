@@ -318,7 +318,7 @@ public sealed partial class MainWindow
         private void PopulateTwilight(Continent a,int n,int density)
         {
             if(density<=0)return;
-            var free=a.Cells(n).Where(p=>Output[p].Terrain=="wild:soil" && !a.Reserve.Contains(p) && !_sparseWorld.Contains(p) && !_poolMargin.Contains(p)).ToHashSet();
+            var free=a.Cells(n).Where(p=>WorldPlantSite(p) && !a.Reserve.Contains(p) && !_sparseWorld.Contains(p) && !_poolMargin.Contains(p)).ToHashSet();
             var roots=new HashSet<PixelPoint>();
             var buffer=new HashSet<PixelPoint>();
             double detail=a.Geography.Detail/100d;
@@ -333,8 +333,9 @@ public sealed partial class MainWindow
             {
                 if(!free.Contains(p))continue;
                 int kind=Output[p].Biome;
-                bool tree=kind==10 || kind==12 && Noise(p.X,p.Y,849)<2600;
-                bool cap=!ClassicDark && kind==14 && Noise(p.X,p.Y,3096)<5200;
+                bool tree=kind==10 || kind==12 && Noise(p.X,p.Y,849)<2600 ||
+                    Output[p].Rise>0 && (a.Forest.Contains(p) || kind is 11 or 14 && Noise(p.X,p.Y,849)<3000);
+                bool cap=!tree && !ClassicDark && kind==14 && Noise(p.X,p.Y,3096)<5200;
                 if((tree || cap) && Clearing(a,p,scale))continue;
                 bool young=(tree || cap) && YoungTree(a,p);
                 int w=cap?(young?2:3):young?3:tree?4:2,h=cap || young?3:tree?5:2;
@@ -348,7 +349,8 @@ public sealed partial class MainWindow
                 if(Nearby(foot) || !young && !cap && Nearby(new(foot.X+1,foot.Y)))continue;
                 bool fits=true;
                 for(int j=0;j<h && fits;j++)for(int i=0;i<w;i++)
-                    if((tree || cap) && buffer.Contains(new(p.X+i,p.Y+j)) || !free.Contains(new(p.X+i,p.Y+j))){fits=false;break;}
+                    if((tree || cap) && buffer.Contains(new(p.X+i,p.Y+j)) || !free.Contains(new(p.X+i,p.Y+j)) ||
+                        Output[new(p.X+i,p.Y+j)].Rise!=Output[p].Rise){fits=false;break;}
                 if(!fits)continue;
                 if(tree && WorldStand(a,p,kind==12?10:8,young,free,buffer,Nearby,Claim))continue;
                 if(tree || cap)SpaceTrees(buffer,p,w,h,a.Geography.TreeGap);
@@ -374,9 +376,6 @@ public sealed partial class MainWindow
                         Tile=solid?Variant(GroundPixels(m.Tile),1):m.Tile,Crown=Variant(piece)};
                 }
             }
-            if(detail>0)foreach(var p in a.Cells(n))
-                if(Output[p] is {Terrain:"auto:hill",Surface:0,Ramp:false,Detail:<0,Crown:<0,Cascade:null} &&
-                    !a.Reserve.Contains(p) && !_sparseWorld.Contains(p) && !_poolMargin.Contains(p))free.Add(p);
             foreach(var p in free)
             {
                 var m=Output[p];
@@ -386,7 +385,7 @@ public sealed partial class MainWindow
                 int plant=solid?(m.Biome is 10 or 12?Bramble:Flint):21+v%2;
                 int power=plant==Flint?a.Geography.Rocks:a.Geography.Plants;
                 double bed=Region(p.X/4.3,p.Y/4.3,1852);
-                double pattern=m.Rise>0?detail:1+a.Geography.Clumping/100d*(Math.Clamp((bed-.28)*6,0,3)-1);
+                double pattern=m.Rise>0?1:1+a.Geography.Clumping/100d*(Math.Clamp((bed-.28)*6,0,3)-1);
                 pattern*=HabitatRate(a,p,plant);
                 if(Noise(p.X,p.Y,853)>=pattern*chance*density*(power/100d)*(.16+Region(p.X/5.5,p.Y/5.5,854)))continue;
                 var art=solid?RegionalProp(m.Biome==10?8:m.Biome==12?10:9,plant,v):SpectralFlower(plant,v);

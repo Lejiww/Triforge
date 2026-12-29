@@ -166,7 +166,7 @@ public sealed partial class MainWindow
             height.Children.Add(FinePrint("Wider spacing gives fewer high peaks. Each terrace needs a safe ramp. Required passes stay in place."));
             void EnableHeight()
             {
-                _maxTier.IsEnabled=_hillSize.IsEnabled=_rampCount.IsEnabled=_minHill.IsEnabled=_hills.Value>0;
+                _maxTier.IsEnabled=_hillSize.IsEnabled=_minHill.IsEnabled=_hills.Value>0;
                 _tierSpacing.IsEnabled=_hills.Value>0 && _maxTier.Value>1;
             }
             _hills.ValueChanged+=(_,_)=>EnableHeight();

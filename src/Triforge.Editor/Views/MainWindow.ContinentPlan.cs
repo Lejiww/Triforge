@@ -412,6 +412,20 @@ public sealed partial class MainWindow
                 if(a.Rise[y-1,x]<level && a.Rise[y+1,x]<level || a.Rise[y,x-1]<level && a.Rise[y,x+1]<level)
                     a.Rise[y,x]=level-1;
             }
+            // Isolated outcrops need the same access pass as natural terraces.
+            var outcrops=new HashSet<PixelPoint>();
+            if(style.Cliffs>0)
+            {
+                var open=new HashSet<PixelPoint>();
+                for(int y=2;y<h-2;y++)for(int x=2;x<w-2;x++)
+                {
+                    var p=new PixelPoint(x,y);
+                    if(!a.Reserve.Contains(p) && !a.Water.Contains(p) && a.Rise[y,x]==0 &&
+                        Steps.All(d=>a.Rise[y+d.Y,x+d.X]==0 && !a.Reserve.Contains(Move(p,d))))open.Add(p);
+                }
+                foreach(var q in Patches(open,style.Cliffs*.0034,851,(4+style.Patches*.17)*.67,style.Weathering*.004,8,style.Cleanup))
+                    {a.Rise[q.Y,q.X]=1;outcrops.Add(q);}
+            }
             var free=new HashSet<PixelPoint>();
             for(int level=1;level<=style.MaxTier;level++)
             {
@@ -428,10 +442,12 @@ public sealed partial class MainWindow
                     var exits=part.Where(p=>a.RoomForRamp(p) &&
                         a.Rise[p.Y,p.X]==level && a.Rise[p.Y+1,p.X]==level-1 &&
                         a.Rise[p.Y,p.X+1]==level && a.Rise[p.Y+1,p.X+1]==level-1 &&
-                        a.Rise[p.Y-1,p.X]>=level && a.Rise[p.Y-1,p.X+1]>=level &&
+                        a.Rise[p.Y-1,p.X]==level && a.Rise[p.Y-1,p.X+1]==level &&
                         !a.Water.Contains(new(p.X,p.Y+1)) && !a.Water.Contains(new(p.X+1,p.Y+1)))
-                        .OrderByDescending(p=>Noise(p.X,p.Y,773)).ToArray();
-                    if(part.Count<style.MinHill || exits.Length==0)
+                        .OrderByDescending(p=>a.Rise[p.Y-2,p.X]==level && a.Rise[p.Y-2,p.X+1]==level)
+                        .ThenByDescending(p=>Noise(p.X,p.Y,773)).ToArray();
+                    if(outcrops.Contains(part[0]) && exits.Length==0)continue; // Decorative spires without room for a landing.
+                    if(exits.Length==0 || part.Count<style.MinHill && !outcrops.Contains(part[0]))
                     {
                         foreach(var p in part)a.Rise[p.Y,p.X]=level-1;
                         continue;
@@ -441,7 +457,7 @@ public sealed partial class MainWindow
                     {
                         if(chosen.Any(q=>Math.Abs(q.X-exit.X)+Math.Abs(q.Y-exit.Y)<8))continue;
                         chosen.Add(exit);
-                        for(int i=0;i<=1;i++)for(int j=-1;j<=1;j++)
+                        for(int i=0;i<=1;i++)for(int j=-2;j<=1;j++)
                         {
                             var p=new PixelPoint(exit.X+i,exit.Y+j);
                             if(j==0)a.Ramps.Add(p);
@@ -450,18 +466,6 @@ public sealed partial class MainWindow
                         if(chosen.Count>=style.RampCount)break;
                     }
                 }
-            }
-            if(style.Cliffs>0)
-            {
-                var open=new HashSet<PixelPoint>();
-                for(int y=2;y<h-2;y++)for(int x=2;x<w-2;x++)
-                {
-                    var p=new PixelPoint(x,y);
-                    if(!a.Reserve.Contains(p) && !a.Water.Contains(p) && a.Rise[y,x]==0 &&
-                        Steps.All(d=>a.Rise[y+d.Y,x+d.X]==0 && !a.Reserve.Contains(Move(p,d))))open.Add(p);
-                }
-                foreach(var q in Patches(open,style.Cliffs*.0034,851,(4+style.Patches*.17)*.67,style.Weathering*.004,8,style.Cleanup))
-                    a.Rise[q.Y,q.X]=1;
             }
             return a;
         }

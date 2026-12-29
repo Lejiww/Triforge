@@ -100,6 +100,18 @@ internal static partial class SelfTest
                 try
                 {
                     Pump(draw.DrawContinent(land,65,_=>{}));
+                    var tops=draw.Output.Values.Where(m=>m.Rise>0).ToArray();
+                    var doors=land.Ramps.Where(p=>draw.Output[p].Ramp).ToArray();
+                    int clear=doors.Count(p=>draw.Output[new(p.X,p.Y-1)].Surface==0);
+                    int woods=tops.Count(m=>m.Terrain=="wild:tree");
+                    log($"HEIGHT {name} raised {tops.Length} planned {land.Ramps.Count} rendered {doors.Length} clear {clear} trees {woods}");
+                    Check(clear==land.Ramps.Count && doors.All(p=>draw.Output[p].Surface==0),
+                        "Planned ramps open through the whole front lip");
+                    if(name=="wide")Check(clear>0,"Isolated cliffs with room for ramps have access");
+                    Check(tops.Where(m=>m.Terrain=="wild:tree").All(m=>m.Surface==0 && !m.Ramp && m.HillBase>0),
+                        "Raised stamps preserve terrain and avoid walls");
+                    if(name=="high")Check(tops.Any(m=>m.Terrain=="wild:tree" && m.Tile!=m.Under && (!night || m.Plant==23)),
+                        "Tree trunks grow on raised ground");
                     if(night)
                     {
                         Check(draw.Output.All(k=>land.Water.Contains(k.Key)==(k.Value.Terrain=="auto:lake")),"Water covers exactly the planned channels");

@@ -112,6 +112,15 @@ public sealed partial class MainWindow
                 }
             }
             await Stage("Cutting passes and mountain trails…");
+            // The front lip extends into the row above the planned opening.
+            // Open that row too, without cutting the next tier or a road.
+            foreach(var foot in plan.Ramps)
+            {
+                var top=new PixelPoint(foot.X,foot.Y-1);
+                if(levels.TryGetValue(foot,out var slope) && levels.TryGetValue(top,out var upper) &&
+                    upper.Level==slope.Level)
+                    levels[top]=upper with {Ramp=true};
+            }
             PaintHills(levels,detached:true);
             if(plan.Dark)BiomePools(plan);
             var road=new Contour((x,y)=>plan.Road.Contains(new(x,y)),true);
@@ -161,6 +170,13 @@ public sealed partial class MainWindow
             _seed=plan.Seed;
         }
 
+        private bool WorldPlantSite(PixelPoint p)
+        {
+            var m=Output[p];
+            return m.Terrain=="wild:soil" || m.Terrain=="auto:hill" && Plateau(m) &&
+                m.Detail<0 && m.Crown<0 && m.Cascade==null && m.Crossing==null && m.Stamp==null;
+        }
+
         // Keep crowns apart without reserving the gaps against flowers or ground cover.
         private static void SpaceTrees(HashSet<PixelPoint> buffer,PixelPoint p,int width,int height,int gap)
         {
@@ -186,7 +202,7 @@ public sealed partial class MainWindow
         {
             if(density<=0)return;
             var origin=a.Origin(n);
-            var free=a.Cells(n).Where(p=>Output[p].Terrain=="wild:soil" && !a.Reserve.Contains(p) && !_sparseWorld.Contains(p)).ToHashSet();
+            var free=a.Cells(n).Where(p=>WorldPlantSite(p) && !a.Reserve.Contains(p) && !_sparseWorld.Contains(p)).ToHashSet();
             var buffer=new HashSet<PixelPoint>();
             double detail=a.Geography.Detail/100d;
             double scale=6.5*(a.Geography.Clusters/100d);
@@ -197,6 +213,8 @@ public sealed partial class MainWindow
                 if(!free.Contains(p))continue;
                 int kind=Output[p].Biome;
                 int chance=kind switch{Woods=>98,Glade=>14,Marsh or Reeds=>20,Upland=>9,_=>0};
+                // Most raised land is stone or upland. Allow sparse highland trees there too.
+                if(Output[p].Rise>0 && kind is Stone or Upland)chance=kind==Stone?24:42;
                 if(a.Forest.Contains(p))chance=220;
                 double grove=Region(p.X/scale,p.Y/scale,820);
                 double cluster=a.Forest.Contains(p)?1:1+detail*(a.Geography.Clumping/65d)*(Math.Clamp((grove-.32)*5,0,2.3)-1);
@@ -208,7 +226,8 @@ public sealed partial class MainWindow
                 if(p.X+width>origin.X+a.Wide(n) || p.Y+height>origin.Y+a.Tall(n))continue;
                 bool fits=true;
                 for(int j=0;j<height && fits;j++)for(int i=0;i<width;i++)
-                    if(buffer.Contains(new(p.X+i,p.Y+j)) || !free.Contains(new(p.X+i,p.Y+j))){fits=false;break;}
+                    if(buffer.Contains(new(p.X+i,p.Y+j)) || !free.Contains(new(p.X+i,p.Y+j)) ||
+                        Output[new(p.X+i,p.Y+j)].Rise!=Output[p].Rise){fits=false;break;}
                 if(!fits)continue;
                 SpaceTrees(buffer,p,width,height,a.Geography.TreeGap);
                 int variant=Noise(p.X,p.Y,823)%4;
@@ -238,11 +257,6 @@ public sealed partial class MainWindow
                     if(rocks.Contains(new(p.X+i,p.Y+j)))return true;
                 return false;
             }
-            // Flat terrace interiors can carry nonblocking accents. Keep the
-            // original height, collision and terrain metadata on the ground.
-            if(detail>0)foreach(var p in a.Cells(n))
-                if(Output[p] is {Terrain:"auto:hill",Surface:0,Ramp:false,Detail:<0,Crown:<0,Cascade:null} &&
-                    !a.Reserve.Contains(p) && !_sparseWorld.Contains(p))free.Add(p);
             foreach(var p in free)
             {
                 var m=Output[p];int kind=m.Biome;
