@@ -79,8 +79,22 @@ public sealed partial class DatabaseWindow
     {
         _spr = s;
         ShowNumbers();
-        _frames = await _sprites.Frames(s.Id);
-        if (_spr != s) return;
+        if (StoryPair)
+        {
+            var pair = await GameEngine.Run(() => (StoryFrames(true), StoryFrames(false)));
+            if (_spr != s) return;
+            (_house, _sanctuary) = pair;
+            foreach (var frame in _house.Concat(_sanctuary))
+                frame.Draw(SheetNow).CopyTo(frame.Pixels, 0);
+            if (_house.Count == 0 || _sanctuary.Count == 0) _uncle = _house.Count > 0;
+            _frames = _uncle ? _house : _sanctuary;
+        }
+        else
+        {
+            var frames = await _sprites.Frames(s.Id);
+            if (_spr != s) return;
+            _frames = frames;
+        }
         _frame = _frames.FirstOrDefault();
     }
 

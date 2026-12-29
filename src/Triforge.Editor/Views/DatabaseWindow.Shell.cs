@@ -415,16 +415,16 @@ public sealed partial class DatabaseWindow
         _cardPreview = new PixelCanvas { Zoom = 3, ShowGrid = false, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         _previewFrame = 0;
         // the game's animation of it (each frame's picture as the game played it), else its pictures one by one
-        _previewTimeline = _spr.Variant > 0 ? Array.Empty<int>() : _sprites.Timeline(_spr.Id).Where(i => i < _frames.Count).ToArray();
+        _previewTimeline = StoryPair || _spr.Variant > 0 ? Array.Empty<int>() : _sprites.Timeline(_spr.Id).Where(i => i < _frames.Count).ToArray();
         if (_previewTimeline.Distinct().Count(i => i >= 0) < 2) _previewTimeline = null;
         _previewTimer.Interval = TimeSpan.FromMilliseconds(_previewTimeline != null ? 2000.0 / 60 : 8000.0 / 60);
         PreviewTick();
         if (_frames.Count > 1) _previewTimer.Start(); else _previewTimer.Stop();
         var box = new Border { Width = 150, Height = 130, CornerRadius = new CornerRadius(12), Background = Ui.MapBack, ClipToBounds = true, Child = _cardPreview };
-        var paint = new Button { Content = Ui.WithText(Ui.Pencil, "Paint it", 15), Classes = { "gold" } };
+        var paint = new Button { Name = "PaintSprite", IsEnabled = _frames.Count > 0, Content = Ui.WithText(Ui.Pencil, StoryPair ? "Paint " + StoryName : "Paint it", 15), Classes = { "gold" } };
         ToolTip.SetTip(paint, "Its pictures in the Pixel Studio");
         paint.Click += (_, _) => { if (_frames.Count > 0) OpenStudio(new FramesDoc(this)); };
-        var back = new Button { Content = "Put the game's back" };
+        var back = new Button { Content = StoryPair ? "Reset shared stats" : "Put the game's back" };
         ToolTip.SetTip(back, "Its numbers as in the game (its pictures: Undo)");
         back.Click += (_, _) => { NumbersBefore(); _spr.Health = _spr.OriginalHealth; _spr.Damage = _spr.OriginalDamage; _spr.Prize = _spr.OriginalPrize; _spr.Speed = _spr.Size = 100; SprMark(); ShowNumbers(); MarkCards(); BuildDetail(); };
         // Duplicate: a sprite of the game data's own, made from this one (its behavior and pictures; its own numbers)
@@ -447,7 +447,7 @@ public sealed partial class DatabaseWindow
             Children =
             {
                 name,
-                new TextBlock { Text = $"{KindWord(s.Kind)} · {HealthWords(s, false)}", Foreground = Ui.Muted, FontSize = 14 },
+                StoryPair ? StoryPicker() : new TextBlock { Text = $"{KindWord(s.Kind)} · {HealthWords(s, false)}", Foreground = Ui.Muted, FontSize = 14 },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0), Children = { paint, back, dup, remove } },
             },
         });
@@ -473,6 +473,18 @@ public sealed partial class DatabaseWindow
                 page.Children.Add(DetailCard("Made from", null, new TextBlock { Text = $"{_sprites.All.First(x => x.Id == s.Id).Name}: its behavior, and its pictures unless it has its own look (below). To put it on a map: the Place panel, under its kind, as \"{s.Name}\".", TextWrapping = TextWrapping.Wrap }));
                 page.Children.Add(DetailCard("Its colours", "colours of its own, wherever it is put (its palette's: the others keep theirs)", OwnColours(s)));
                 page.Children.Add(DetailCard("Its own look", "pictures and animations of its own, in free colours (none: its type's)", new StackPanel { Spacing = 10, Children = { Detach(_anCenter), Detach(_anRight) } }));
+            }
+            else if (StoryPair)
+            {
+                page.Children.Add(DetailCard(StoryName + " pictures", "Choose a pose to paint. Shared equipment and shadows are protected.", FramesGallery()));
+                page.Children.Add(new Expander {
+                    Header = s.Look != null ? "Shared look active · overrides both characters" : "Shared colours and animations · affects both characters",
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    Content = new StackPanel { Spacing = 10, Children = {
+                        DetailCard("Shared colours", "Changes apply to Uncle and the Priest.", OwnColours(s)),
+                        DetailCard("Shared look", "Custom animations override both characters.", new StackPanel { Spacing = 10, Children = { Detach(_anCenter), Detach(_anRight) } })
+                    } }
+                });
             }
             else
             {
@@ -508,7 +520,7 @@ public sealed partial class DatabaseWindow
     private Control FramesGallery()
     {
         var wrap = new WrapPanel();
-        if (_frames.Count == 0) return new TextBlock { Text = "The game has no picture of it alone (another sprite draws it, or it is never placed in the world).", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap };
+        if (_frames.Count == 0) return new TextBlock { Text = StoryPair ? $"Could not verify {StoryName} artwork in these room graphics. Painting is disabled to protect other sprites." : "The game has no picture of it alone (another sprite draws it, or it is never placed in the world).", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap };
         for (int i = 0; i < _frames.Count; i++)
         {
             var f = _frames[i];
@@ -524,7 +536,7 @@ public sealed partial class DatabaseWindow
             box.PointerPressed += (_, e) => { e.Handled = true; OpenStudio(new FramesDoc(this), k); };
             wrap.Children.Add(box);
         }
-        return new StackPanel { Spacing = 6, Children = { wrap, new TextBlock { Text = "A change goes into the game's sheet tiles: every sprite that shows the same tiles changes with it.", Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap } } };
+        return new StackPanel { Spacing = 6, Children = { wrap, new TextBlock { Text = StoryPair ? $"Only {StoryName} is selected. Poses that reuse the same tiles change together." : "A change goes into the game's sheet tiles: every sprite that shows the same tiles changes with it.", Foreground = Ui.Muted, FontSize = 12, TextWrapping = TextWrapping.Wrap } } };
     }
 
     // ---- the preview: its pictures in turn

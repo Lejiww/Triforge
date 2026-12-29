@@ -71,7 +71,7 @@ public sealed partial class DatabaseWindow
                 if (!w._before.ContainsKey(pic)) w._before[pic] = (pic.Raw.ToArray(), pic.Changed);
             }
         }
-        public override string Name => _w._spr?.Name ?? "";
+        public override string Name => _w.StoryPair ? _w.StoryName : _w._spr?.Name ?? "";
         public override string Note => "its pictures as the game draws them · changes go into the game's sheets for you";
         public override int Count => _f.Count;
         public override int Width(int i) => _f[i].Width;
