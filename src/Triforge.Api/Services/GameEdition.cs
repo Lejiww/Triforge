@@ -30,7 +30,7 @@ public sealed class GameEdition
 
     private GameEdition() { }
 
-    /// <summary>Its short name, as the game's data carries it: us, jp10, jp11, jp12, eu, fr, de, fc.</summary>
+    /// <summary>Its short name, as the game's data carries it: us, jp10, jp11, jp12, eu, fr, de, fc; pw, pr: Parallel Worlds, Parallel Remodel.</summary>
     public string Code => GameCode.Revision.Name;
 
     /// <summary>Its name for the player: "USA", "Japan 1.0", "France"...</summary>
@@ -50,8 +50,9 @@ public sealed class GameEdition
     /// <summary>The revision within its region: 0 for 1.0, 1 for 1.1, 2 for 1.2 (only Japan has more than one).</summary>
     public int Revision => GameCode.Revision.Name switch { "jp11" => 1, "jp12" => 2, _ => 0 };
 
-    /// <summary>The language of its texts, as its data names it (us, fr, de, jp...).</summary>
-    public string Language => DialogueAlphabets.Language ?? "us";
+    /// <summary>The language of its texts, as its data names it (us, fr, de, jp...). "pw" for Parallel Worlds and for Parallel Remodel, its easier
+    /// form (<see cref="Code"/> tells them apart: pw, pr).</summary>
+    public string Language => DialogueAlphabets.Language switch { null => "us", "pr" => "pw", var language => language };
 
     /// <summary>Its texts are in Japanese (a narrower text box: <see cref="TextRegistry.LineLength"/>).</summary>
     public bool IsJapanese => JapaneseMessages.InUse;

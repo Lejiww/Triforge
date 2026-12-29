@@ -815,7 +815,7 @@ public static partial class Misc
                 sound_effect_1 = (byte)(0x15 | Link_CalculateSfxPan());
             }
         }
-        else if (j == 0x29) { if (link_item_mushroom != 2 || ParallelWorlds.On) { g_ram[memLoc] = 1; Hud.Hud_RefreshIcon(); } }
+        else if (j == 0x29) { if (link_item_mushroom != 2 || ParallelWorlds.Of123) { g_ram[memLoc] = 1; Hud.Hud_RefreshIcon(); } }
         else if (j == 0x24 || (item_receipt_method != 2 && (j == 0x27 || j == 0x28 || j == 0x31)))
         {
             t = j == 0x24 ? (byte)1 : j == 0x28 ? (byte)3 : j == 0x31 ? (byte)10 : (byte)1; g_ram[memLoc] += t; if (g_ram[memLoc] > 99) g_ram[memLoc] = 99; Hud.Hud_RefreshIcon();

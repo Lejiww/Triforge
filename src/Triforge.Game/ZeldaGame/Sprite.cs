@@ -965,7 +965,7 @@ public static partial class Sprite
         SpritePrep_ResetProperties(k);
         int j = sprite_type[k];
         sprite_flags2[k] = kSpriteInit_Flags2[j];
-        sprite_health[k] = (GameHost.Enemies.SpriteHealth ?? kSpriteInit_Health)[j];   // port: Api.Enemies
+        sprite_health[k] = ParallelWorlds.Health(j, (GameHost.Enemies.SpriteHealth ?? kSpriteInit_Health)[j]);   // port: Api.Enemies
         sprite_flags4[k] = kSpriteInit_Flags4[j];
         if (Array.IndexOf(kTraps, (byte)j) >= 0 && GameFaults.Corrected(GameFaults.TrapsHoldRooms))
             sprite_flags4[k] |= 0x40;   // port: not counted among the enemies a room waits for (mods)
@@ -1492,7 +1492,7 @@ public static partial class Sprite
         {
             sprite_state[k] = 0;
             flag_is_link_immobilized = 0;
-            if (player_near_pit_state != 2 && (Sprite_CheckIfBossScreenIsClear(k) || ParallelWorlds.On && (byte)dungeon_room_index == 0xa4))   // (09:EE2B)
+            if (player_near_pit_state != 2 && (Sprite_CheckIfBossScreenIsClear(k) || ParallelWorlds.Of123 && (byte)dungeon_room_index == 0xa4))   // (09:EE2B)
             {
                 if (sprite_type[k] >= 0xd6) music_control = 0x13;
                 else if (sprite_type[k] == 0x7a) PrepareDungeonExitFromBossFight();
@@ -2159,7 +2159,7 @@ public static partial class Sprite
         {
             SpriteHitBox hitbox = default;
             Link_SetupHitBox(ref hitbox);
-            if (sprite_type[k] >= 0xd8 && sprite_type[k] <= 0xe6 && ((Features.enhanced_features0 & Features.kFeatures0_CollectItemsWithSword) != 0 || ParallelWorlds.On))   // (21:FD20)
+            if (sprite_type[k] >= 0xd8 && sprite_type[k] <= 0xe6 && ((Features.enhanced_features0 & Features.kFeatures0_CollectItemsWithSword) != 0 || ParallelWorlds.Of123))   // (21:FD20)
                 Link_UpdateHitBoxWithSword(ref hitbox);
             Sprite_SetupHitBox(k, ref hitbox);
             carry = CheckIfHitBoxesOverlap(ref hitbox);
@@ -3099,7 +3099,7 @@ public static partial class Sprite
                     if (sprite_hit_timer[k] == 0)
                         Ancilla_CheckDamageToSprite_preset(k, 6);
                 } else {
-                    if (!ParallelWorlds.On || sprite_type[k] != 0x88) Ancilla_CheckDamageToSprite_preset(k, 4);
+                    if (!ParallelWorlds.Of123 || sprite_type[k] != 0x88) Ancilla_CheckDamageToSprite_preset(k, 4);
                     else if (sprite_hit_timer[k] == 0) Ancilla_CheckDamageToSprite_preset(k, 6);   // 21:FC20
                 }
                 if (sprite_hit_timer[k] != 0) { sprite_hit_timer[k] = 153; sprite_F[k] = 0; }
@@ -3333,7 +3333,7 @@ public static partial class Sprite
         if (link_is_on_lower_level != sprite_floor[k] || (link_incapacitated_timer | link_auxiliary_state) != 0 || Sign8(sprite_hit_timer[k])) return;
         SpriteHitBox hb = default;
         Sprite_DoHitBoxesFast(k, ref hb);
-        if ((link_position_mode & 0x10) != 0 && !ParallelWorlds.On || player_oam_y_offset == 0x80) { Sprite_AttemptDamageToLinkWithCollisionCheck(k); return; }
+        if ((link_position_mode & 0x10) != 0 && !ParallelWorlds.Of123 || player_oam_y_offset == 0x80) { Sprite_AttemptDamageToLinkWithCollisionCheck(k); return; }
         Player_SetupActionHitBox(ref hb);
         if (Sign8(button_b_frames) || GameHost.Enemies.IsUnguarded(k) || !CheckIfHitBoxesOverlap(ref hb))   // port: IsUnguarded, no shield to parry with
         {
@@ -3718,12 +3718,12 @@ public static partial class Sprite
         sprite_unk1[k] = link_is_running;
         byte a = (byte)(link_sword_type - 1);
         if (a == 3 && sprite_type[k] == 0x88 && GameFaults.Corrected(GameFaults.MothulaFearsGoldenSword)) a = 2;   // port: as the tempered sword (mods)
-        if (ParallelWorlds.On && link_sword_type is 0 or 0xff) a = 0x20;   // 21:FDA0: nothing, past the table
+        if (ParallelWorlds.Of123 && link_sword_type is 0 or 0xff) a = 0x20;   // 21:FDA0: nothing, past the table
         else if (link_is_running == 0) a |= (byte)(Sign8(button_b_frames) ? 4 : Sign8((byte)(button_b_frames - 9)) ? 0 : 8);
         // port: with no sword (0, or 0xFF given to the smiths) a is past the table: the C reads the bytes after it;
         // only reached with no sword (the hammer, which sets its own class just below, a dash): 0 there, no crash
         damage_type_determiner = a < kSprite_Func14_Damage.Length ? kSprite_Func14_Damage[a] : (byte)0;
-        if (ParallelWorlds.On && link_position_mode == 0x10) damage_type_determiner = netClass;   // 21:FD90: the net's hit, by how far up or down Link stands
+        if (ParallelWorlds.Of123 && link_position_mode == 0x10) damage_type_determiner = netClass;   // 21:FD90: the net's hit, by how far up or down Link stands
         if ((link_item_in_hand & 10) != 0) damage_type_determiner = 3;
         link_sword_delay_timer = 4; set_when_damaging_enemies = 16;
         ByHand = true;
@@ -3748,7 +3748,7 @@ public static partial class Sprite
         // port: a mod's sprite type may be hurt as another (Game.Sprites[..].HurtLike), or its own way (.WeaponRows)
         int hurt = GameHost.Enemies.HurtLike(sprite_type[k]);
         int di = damage_type_determiner * 8 | GameHost.Enemies.WeaponRow(hurt, damage_type_determiner, ParallelWorlds.DamageColumn(sprite_type[k]) ?? Get_enemy_damage_data(hurt * 16 | damage_type_determiner));
-        byte dmg = GameHost.Items.WeaponDamage(di, ParallelWorlds.On && di == 0x4a ? ParallelWorlds.SilverArrowDamage() : di < kEnemyDamages.Length ? kEnemyDamages[di] : ParallelWorlds.On ? VersionTables.Bytes("kPw_DamagesPast", kEnemyDamages)[di & 0x7f] : (byte)0);   // port: the game data's own damages (the editor's database)
+        byte dmg = GameHost.Items.WeaponDamage(di, ParallelWorlds.Of123 && di == 0x4a ? ParallelWorlds.SilverArrowDamage() : di < kEnemyDamages.Length ? kEnemyDamages[di] : ParallelWorlds.On ? VersionTables.Bytes("kPw_DamagesPast", kEnemyDamages)[di & 0x7f] : (byte)0);   // port: the game data's own damages (the editor's database)
         // port: Game.ItemFunctions: a stun (251 and up) by the boomerang (class 0) or the hookshot (7) taken away does nothing
         if (dmg >= 251 && (damage_type_determiner == 0 && (GameHost.Items.Stuns & 1) == 0 || damage_type_determiner == 7 && (GameHost.Items.Stuns & 2) == 0))
             dmg = 0;

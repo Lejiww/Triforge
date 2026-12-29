@@ -668,7 +668,7 @@ public static partial class Overworld
     {
         link_player_handler_state = kPlayerState_Ground;
         link_timer_tempbunny = 0;
-        if (ParallelWorlds.On)
+        if (ParallelWorlds.Of123)
             link_is_running = 0;   // (07:FF50)
         link_need_for_poof_for_transform = 0;
         link_is_bunny = 0;
@@ -1282,6 +1282,12 @@ public static partial class Overworld
             {
                 byte sc = (byte)overworld_screen_index;
                 Overworld_LoadPalettes(KOverworldBgPalettes(sc), Get_overworld_sprite_palettes(sc));
+                if (OpenWorld.PlainFade)   // port: the open world: it fades where the C scrolls, which sets this color too (Module09_LoadNewSprites)
+                {
+                    ushort p = Backdrop((ushort)LookScreen);
+                    Set_aux_palette_buffer(0, p);
+                    Set_aux_palette_buffer(32, p);
+                }
                 OverworldMosaicTransition_LoadSpriteGraphicsAndSetMosaic();
                 OpenWorld.SetCameraAtLoad();   // port: the open world: the view put where it may be while the screen is still dark
                 break;
@@ -2203,7 +2209,7 @@ public static partial class Overworld
         if (step < 3)
         {
             y = 0x80;
-            if (ParallelWorlds.On ? GearStory.Sword != 4 : GearStory.Sword < 2)
+            if (ParallelWorlds.Of123 ? GearStory.Sword != 4 : GearStory.Sword < 2)
             {
                 r0 = 5;
                 y = 0x40;
@@ -2220,7 +2226,7 @@ public static partial class Overworld
         for (int i = 0; i < 96; i++)
             Set_overworld_music(64 + i, src2Data[src2Off + i]);
         Set_overworld_music(128, r0);
-        if (ParallelWorlds.On) ParallelWorlds.OtherSongs();
+        if (ParallelWorlds.Of123) ParallelWorlds.OtherSongs();
     }
 
     public static void SetSongList() { Overworld_SetSongList(); }
@@ -2267,18 +2273,16 @@ public static partial class Overworld
         return rv;
     }
 
-    public static void Overworld_SetFixedColAndScroll()
+    /// <summary>The first part of Overworld_SetFixedColAndScroll: the color behind an area's ground.</summary>
+    private static ushort Backdrop(ushort si)
     {
-        TS_copy = 0;
         // (the backdrop's colours: a version's own, VersionTables)
         ushort light = VersionTables.Word("kSetFixedCol_Light", 0x2669), dark = VersionTables.Word("kSetFixedCol_Dark", 0x2A32);
         ushort p = VersionTables.Word("kSetFixedCol_Special", 0x19C6);
-        ushort si = (ushort)LookScreen;   // port: a mod's world
         if (si == 0x80)
         {
             if (dungeon_room_index == 0x181)
             {
-                TS_copy = 1;
                 p = (si & 0x40) != 0 ? dark : light;
             }
         }
@@ -2288,8 +2292,16 @@ public static partial class Overworld
             if (si != 0x5b && (si & 0xbf) != 3 && (si & 0xbf) != 5 && (si & 0xbf) != 7)
                 p = (si & 0x40) != 0 ? dark : light;
         }
-        if (p != 0)
-            p = GameHost.World.GroundColor(p);   // port: the host's own colour
+        return p != 0 ? GameHost.World.GroundColor(p) : p;   // port: the host's own colour
+    }
+
+    public static void Overworld_SetFixedColAndScroll()
+    {
+        TS_copy = 0;
+        ushort si = (ushort)LookScreen;   // port: a mod's world
+        if (si == 0x80 && dungeon_room_index == 0x181)
+            TS_copy = 1;
+        ushort p = Backdrop(si);
         Set_main_palette_buffer(0, p);
         Set_aux_palette_buffer(0, p);
         Set_main_palette_buffer(32, p);
@@ -2479,7 +2491,7 @@ public static partial class Overworld
                     attr == 0xf8 || attr == 0x10e) {  // shovelable
                     if (link_position_mode != 1)
                         return OwnTileNumber(attr);
-                    if (overworld_screen_index == 0x2a && pos == 0x492 && !(ParallelWorlds.On && g_ram[0xF34C] is 2 or 3))   // (1B:BE55)
+                    if (overworld_screen_index == 0x2a && pos == 0x492 && !(ParallelWorlds.Of123 && g_ram[0xF34C] is 2 or 3))   // (1B:BE55)
                         word_7E04B2 = pos;
                     yv = 0xdc9;
                     goto check_secret;
@@ -3332,8 +3344,8 @@ public static partial class Overworld
         BG2HOFS_copy2 = BG2HOFS_copy = BG1HOFS_copy2 = BG1HOFS_copy = BG2HOFS_copy2_exit;
         link_x_coord = link_x_coord_exit;
         link_y_coord = link_y_coord_exit;
-        if (dungeon_room_index < (ParallelWorlds.On ? 0x127 : 0x124))   // (02:E60D)
-            link_y_coord -= (ushort)(ParallelWorlds.On ? 8 : 0x10);
+        if (dungeon_room_index < (ParallelWorlds.Of123 ? 0x127 : 0x124))   // (02:E60D)
+            link_y_coord -= (ushort)(ParallelWorlds.Of123 ? 8 : 0x10);
         BitConverter.TryWriteBytes(g_ram.AsSpan(0x2F), (ushort)2);
         if (ow_entrance_value == 0xffff)
         {

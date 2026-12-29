@@ -63,6 +63,12 @@ public static class RomVersions
             Sha1 = "2937534D2095436274FAF2BBAE1812CB4FC9B76E", Language = "pw", Name = "The Legend of Zelda: Parallel Worlds (v1.23)",
             Label = "Parallel Worlds 1.23", Layout = RomLayout.ParallelWorlds, Hack = "Parallel Worlds", OwnSaves = "parallel-worlds",
         },
+        // the same hack made easier (PuzzleDude, 2012): other rooms, keys and texts, so saves of its own
+        new RomVersion
+        {
+            Sha1 = "D048D25DB9AB28960648FE300C4BE6CFDF402DCB", Language = "pr", Name = "The Legend of Zelda: Parallel Remodel (v1.1)",
+            Label = "Parallel Remodel 1.1", Layout = RomLayout.ParallelRemodel, Hack = "Parallel Remodel", OwnSaves = "parallel-remodel",
+        },
     };
 
     private static RomVersion V(string sha1, string lang, string name, string label, RomLayout layout = null) =>

@@ -343,10 +343,17 @@ public enum CodeDifference
     WideStatusDisplay,
 
     /// <summary>The item menu is one page of 24 places, 6 a row, each bottle its own (0D:DDAC-EE8A), with the
-    /// medallions' numbers, the equipment, the dungeon's things and a clock around them. The bottle in use is in 7F:5020
-    /// and on Y when 7F:5021 is 1; 7E:F34F is another item, the shovel, on the 16th place.</summary>
+    /// medallions' numbers, the equipment, the dungeon's things and a clock around them.</summary>
     ItemMenuOf24,
+
+    /// <summary>In the menu of 24 (0D:EAF9): 7E:F34F is another item, the shovel, on the 16th place, beside the flute. The bottle in use is in
+    /// 7F:5020 and on Y when 7F:5021 is 1. Without it the shovel is the flute's first step and the 16th item is the bottle on Y.</summary>
+    ShovelHasItsPlace,
 
     /// <summary>Its small rules: the story's, the places', the clock's, each at its address in ParallelWorlds.cs.</summary>
     ParallelWorldsRules,
+
+    /// <summary>What Parallel Remodel, the easier Parallel Worlds, does otherwise than it (with ParallelWorldsRules): the songs' list, the
+    /// way through the maze of graves, the guards' speed, the hour a file begins at; and it lacks what 1.23 added (ParallelWorlds.Of123).</summary>
+    ParallelRemodelRules,
 }

@@ -52,6 +52,9 @@ public sealed partial class RomLayout
     public TravelTables OwTravel;
 
     // the dungeons
+    /// <summary>Rooms whose header names sprite graphics that lack the pictures of who lives there, and the set that has them (a hack's own faults).</summary>
+    public IReadOnlyDictionary<int, int> RoomSpriteSets = new Dictionary<int, int>();
+
     public int RoomData, RoomHeaderBank, RoomHeaderOffs, RoomHeaderNone, RoomHeaderZeros, RoomSprites, RoomTeleMsg, RoomSecrets;
     public int Chests, PitsHurtPlayer, OverlayRooms, DefaultRooms, StartingPointEntrance;
     public int DungAttrsForTileOffs, DungAttrsForTile, MovableBlockDataInit, TorchDataInit, TorchDataJunk;
@@ -417,6 +420,23 @@ public sealed partial class RomLayout
             "kEnding_Credits_Offs" => new Raw(m.Name, true, 0xA8B93D, 805),
             _ => m,
         }).ToArray();
+        return L;
+    }
+
+    /// <summary>
+    /// Parallel Remodel 1.1, PuzzleDude's easier Parallel Worlds, made from its version 1.1: the same places in the ROM; another
+    /// staff roll; a few tables its code has otherwise. What its code does otherwise: the game's CodeRevision "pr".
+    /// </summary>
+    public static readonly RomLayout ParallelRemodel = MakeParallelRemodel();
+
+    private static RomLayout MakeParallelRemodel()
+    {
+        var L = (RomLayout)ParallelWorlds.MemberwiseClone();
+        L.CodeRevision = "pr";
+        L.RoomSpriteSets = new Dictionary<int, int> { [0x4b] = 0x16 };   // (Vitreous drawn with the pieces of other sprites)
+        L.CodeTables = ParallelWorlds.CodeTables.Where(t => t.Name != "kPw_OwMusicSets2")   // (rooms are there: its songs by the USA's list)
+            .ToArray();
+        L.Misc = ParallelWorlds.Misc.Select(m => m.Name == "kEnding_Credits_Text" ? new Raw(m.Name, false, m.Addr, 5178) : m).ToArray();
         return L;
     }
 

@@ -214,7 +214,7 @@ public static partial class Player
                     link_player_handler_state == kPlayerState_Ether ||
                     link_player_handler_state == kPlayerState_Quake))
                     goto getout_clear_vel;
-                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) || ParallelWorlds.On) { Link_HandleSwordCooldown();   // (07:81CD)
+                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) || ParallelWorlds.Of123) { Link_HandleSwordCooldown();   // (07:81CD)
                     if (link_player_handler_state == 3) goto getout_clear_vel; }
             }
         }
@@ -1283,7 +1283,7 @@ public static partial class Player
         if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0)) { button_mask_b_y |= 0x80; button_b_frames = 9; }
         link_incapacitated_timer = 0;
         bool want_stop = false;
-        if (ParallelWorlds.On && (enhanced_features0 & Features.kFeatures0_TurnWhileDashing) == 0)
+        if (ParallelWorlds.Of123 && (enhanced_features0 & Features.kFeatures0_TurnWhileDashing) == 0)
             want_stop = ParallelWorlds.DashStops();
         else if ((Features.enhanced_features0 & Features.kFeatures0_TurnWhileDashing) != 0)
         {
@@ -2014,10 +2014,10 @@ public static partial class Player
             case 4: LinkItem_Hammer(); break;
             case 5: case 6: LinkItem_Rod(); break;
             case 7: LinkItem_Net(); break;
-            case 8: if (GameCode.Has(CodeDifference.ItemMenuOf24)) LinkItem_BottleShovelOrFlute(slot); else LinkItem_ShovelAndFlute(); break;
+            case 8: if (GameCode.Has(CodeDifference.ShovelHasItsPlace)) LinkItem_BottleShovelOrFlute(slot); else LinkItem_ShovelAndFlute(); break;
             case 9: LinkItem_Lamp(); break;
             case 10: LinkItem_Powder(); break;
-            case 11: if (GameCode.Has(CodeDifference.ItemMenuOf24)) LinkItem_BottleShovelOrFlute(slot); else LinkItem_Bottle(); break;
+            case 11: if (GameCode.Has(CodeDifference.ShovelHasItsPlace)) LinkItem_BottleShovelOrFlute(slot); else LinkItem_Bottle(); break;
             case 12: LinkItem_Book(); break;
             case 13: LinkItem_CaneOfByrna(); break;
             case 14: LinkItem_Hookshot(); break;
@@ -2375,7 +2375,7 @@ public static partial class Player
         link_item_in_hand = 0; player_handler_timer = 0; button_mask_b_y &= 0xBF;
     }
 
-    /// <summary>CodeDifference.ItemMenuOf24 (0D:EAF9): the bottle in use when it is on Y, else what the flute's place
+    /// <summary>CodeDifference.ShovelHasItsPlace (0D:EAF9): the bottle in use when it is on Y, else what the flute's place
     /// holds, or the 16th (7E:F34F: 1 the shovel, more a flute).</summary>
     private static void LinkItem_BottleShovelOrFlute(byte slot)
     {
@@ -2418,7 +2418,7 @@ public static partial class Player
             {
                 AncillaAdd_ShovelDirt(23, 0); // shovel dirt
                 GameHost.Events.OnGroundDug(link_x_coord + 8, link_y_coord + 20);   // port: mods
-                if (is_archer_or_shovel_game != 0 || ParallelWorlds.On)   // (07:A3B2)
+                if (is_archer_or_shovel_game != 0 || ParallelWorlds.Of123)   // (07:A3B2)
                     DiggingGameGuy_AttemptPrizeSpawn();
                 Misc.Ancilla_Sfx2_Near(18);
             }
@@ -3297,7 +3297,7 @@ public static partial class Player
             }
             else if ((Features.enhanced_features0 & Features.kFeatures0_TurnWhileDashing) != 0)
                 Link_CancelDash();
-            if (ParallelWorlds.On && link_player_handler_state == 0x11) link_player_handler_state = link_is_running = 0;   // (07:FF40) stairs end the dash
+            if (ParallelWorlds.Of123 && link_player_handler_state == 0x11) link_player_handler_state = link_is_running = 0;   // (07:FF40) stairs end the dash
             if ((link_last_direction_moved_towards & 2) == 0) { link_speed_setting = 2; link_speed_modifier = 1; return; }
         }
         if (link_speed_setting == 2) link_speed_setting = (byte)(link_is_running != 0 ? 16 : 0);
@@ -5219,7 +5219,7 @@ public static partial class Player
         ReadOnlySpan<sbyte> kDiggingGameGuy_X = [0, 19];
 
         beamos_x_hi[1]++;
-        if (link_y_coord >= 0xb18 && !ParallelWorlds.On)
+        if (link_y_coord >= 0xb18 && !ParallelWorlds.Of123)
             return;
         int last = GameHost.World.DigsForPrize;   // port: Game.Rules.World
         bool sure = last >= 0 && beamos_x_hi[1] >= last && beamos_x_hi[0] == 0;
@@ -5231,7 +5231,7 @@ public static partial class Player
                 item_to_spawn = (GameHost.Items.DigPrizes ?? VersionTables.Bytes("kDiggingGameGuy_Items", kDiggingGameGuy_Items))[j];   // port: the game data's own
                 break;
             case 4:
-                if (ParallelWorlds.On || last >= 0 ? !sure : beamos_x_hi[1] < 25 || beamos_x_hi[0] != 0 || (Misc.GetRandomNumber() & 3) != 0)
+                if (ParallelWorlds.Of123 || last >= 0 ? !sure : beamos_x_hi[1] < 25 || beamos_x_hi[0] != 0 || (Misc.GetRandomNumber() & 3) != 0)
                     return;
                 item_to_spawn = beamos_x_hi[0] = 0xeb;
                 if (last >= 0)

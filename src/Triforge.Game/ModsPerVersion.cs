@@ -24,6 +24,7 @@ internal static class ModsPerVersion
     private static readonly Dictionary<(string Version, string Mod, string Option), object> s_defaults = new()
     {
         [("pw", "LivingWorld", "DarkWorldNight")] = false,   // its Dark World is a second full world of its own
+        [("pr", "LivingWorld", "DarkWorldNight")] = false,
     };
 
     /// <summary>The mod is for the original game only: what it says itself, else the list.</summary>

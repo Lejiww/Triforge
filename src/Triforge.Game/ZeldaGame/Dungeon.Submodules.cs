@@ -48,7 +48,7 @@ public static partial class Dungeon
             }
             else if ((joypad1H_last & 0x20) != 0)
             {  // select
-                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) || ParallelWorlds.On)   // (02:8925)
+                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) || ParallelWorlds.Of123)   // (02:8925)
                 {
                     overworld_map_state = 0;
                     Messaging.DisplaySelectMenu();

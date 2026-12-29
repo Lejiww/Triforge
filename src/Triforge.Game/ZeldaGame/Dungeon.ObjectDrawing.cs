@@ -622,7 +622,7 @@ public static partial class Dungeon
     public static void Dungeon_ResetTorchBackgroundAndPlayerInner()
     {
         Ancilla.Ancilla_TerminateSelectInteractives(0);
-        if (link_is_running != 0 && (enhanced_features0 & Features.kFeatures0_TurnWhileDashing) == 0 && !ParallelWorlds.On)   // (02:8B10)
+        if (link_is_running != 0 && (enhanced_features0 & Features.kFeatures0_TurnWhileDashing) == 0 && !ParallelWorlds.Of123)   // (02:8B10)
         {
             link_auxiliary_state = 0;
             link_incapacitated_timer = 0;

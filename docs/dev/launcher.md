@@ -262,9 +262,9 @@ name, author, owner, description, license, website, tags and picture addresses f
 
 ## A hack given as a patch
 
-Parallel Worlds is added like a ROM: its `.ips` or `.ups`, or the `.zip` it is downloaded in, put on the USA ROM the player added
+Parallel Worlds and Parallel Remodel are added like a ROM: its `.ips` or `.ups`, or the `.zip` it is downloaded in, put on the USA ROM the player added
 before (`GameData`), or its ROM already patched. The result is known by its SHA-1, any other is refused with what to do.
-A profile can play both games: `Profile` counts the saves of the game it plays, the copies (`Backups`) hold them all.
+A profile can play them all: `Profile` counts the saves of the game it plays, the copies (`Backups`) hold them all.
 
 ## The controller
 

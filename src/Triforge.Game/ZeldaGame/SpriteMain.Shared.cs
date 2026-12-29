@@ -1977,7 +1977,7 @@ public static partial class SpriteMain
     // C: sprite_main.c:6730
     public static void MagicShopAssistant_SpawnPowder(int k)  // 85f539
     {
-        if ((flag_overworld_area_did_change == 0 && !GameHost.World.PowderAnyTime) || (ParallelWorlds.On ? (sbyte)(link_item_mushroom - 1) >= 0 : link_item_mushroom == 2))   // port: PowderAnyTime
+        if ((flag_overworld_area_did_change == 0 && !GameHost.World.PowderAnyTime) || (ParallelWorlds.Of123 ? (sbyte)(link_item_mushroom - 1) >= 0 : link_item_mushroom == 2))   // port: PowderAnyTime
             return;
         if ((Get_save_dung_info(0x109) & 0x80) != 0) {
             int j = Sprite_SpawnDynamically(k, 0xe9, out SpriteSpawnInfo info);

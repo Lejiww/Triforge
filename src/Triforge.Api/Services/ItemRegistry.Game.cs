@@ -35,7 +35,7 @@ public sealed partial class ItemRegistry
     // the Y items in the menu's order
     internal static readonly ItemId[] kYItems = Array.ConvertAll((ItemId[])Enum.GetValues(typeof(ItemId)), x => x).AsSpan(1).ToArray();
 
-    // The shovel that is no flute (CodeDifference.ItemMenuOf24): no ItemId of the game's; the menu's place 16, which has no bottle then.
+    // The shovel that is no flute (CodeDifference.ShovelHasItsPlace): no ItemId of the game's; the menu's place 16, which has no bottle then.
     internal const ItemId kShovel = (ItemId)21;
     private static int PlaceOf(ItemId item) => (int)(item == kShovel ? ItemId.Bottle : item);
 

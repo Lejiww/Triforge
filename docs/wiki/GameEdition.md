@@ -15,10 +15,10 @@ The version of the game the player's data was made from (Game.Edition): its regi
 
 | Member | What it does |
 |---|---|
-| `string Code { get; }` | Its short name, as the game's data carries it: us, jp10, jp11, jp12, eu, fr, de, fc. |
+| `string Code { get; }` | Its short name, as the game's data carries it: us, jp10, jp11, jp12, eu, fr, de, fc; pw, pr: Parallel Worlds, Parallel Remodel. |
 | `bool IsJapanese { get; }` | Its texts are in Japanese (a narrower text box: [TextRegistry.LineLength](TextRegistry)). |
 | `bool IsPal { get; }` | A PAL version (Europe, France, Germany): 50 images a second on the console, some speeds of its own. |
-| `string Language { get; }` | The language of its texts, as its data names it (us, fr, de, jp...). |
+| `string Language { get; }` | The language of its texts, as its data names it (us, fr, de, jp...). "pw" for Parallel Worlds and for Parallel Remodel, its easier form ([GameEdition.Code](GameEdition) tells them apart: pw, pr). |
 | `string Name { get; }` | Its name for the player: "USA", "Japan 1.0", "France"... |
 | `GameRegion Region { get; }` | The region it was sold in. |
 | `int Revision { get; }` | The revision within its region: 0 for 1.0, 1 for 1.1, 2 for 1.2 (only Japan has more than one). |

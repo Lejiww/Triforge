@@ -848,7 +848,7 @@ public static partial class SpriteMain
             return;
         switch (sprite_ai_state[k]) {
         case 0:  // main
-            byte mushroom = ParallelWorlds.On && g_ram[0xF349] != 0 ? (byte)0 : link_item_mushroom;   // (05:E462)
+            byte mushroom = ParallelWorlds.Of123 && g_ram[0xF349] != 0 ? (byte)0 : link_item_mushroom;   // (05:E462)
             if (mushroom == 0) {
                 if ((Get_save_dung_info(0x109) & 0x80) != 0)
                     Sprite.Sprite_ShowSolicitedMessage(k, 0x4b);
@@ -4313,7 +4313,7 @@ public static partial class SpriteMain
             if (s_shopWaresPw == null)
             {
                 var own = (DrawMultipleData[])kShopKeeper_ItemWithPrice_Dmd.Clone();
-                own[13] = new(0, 0, 0x0acc, 2);
+                own[13] = new(0, 0, (ushort)(ParallelWorlds.Remodel ? 0x04cc : 0x0acc), 2);
                 s_shopWaresPw = own;
             }
             return s_shopWaresPw;

@@ -260,7 +260,7 @@ public sealed partial class ItemRegistry : IEnumerable<Item>
     /// The shovel where it has a place of its own, beside the flute's (Parallel Worlds); null in the game, whose shovel is
     /// level 1 of <see cref="ItemId.Flute"/>.
     /// </summary>
-    public Item Shovel => ZeldaGame.ParallelWorlds.On ? _y[kShovel] : null;
+    public Item Shovel => ZeldaGame.GameCode.Has(ZeldaGame.CodeDifference.ShovelHasItsPlace) ? _y[kShovel] : null;
 
     /// <summary>By the kind's name ("Hookshot", "Sword", any case).</summary>
     public Item this[string name] =>

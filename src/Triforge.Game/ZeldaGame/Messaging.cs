@@ -298,7 +298,7 @@ public static partial class Messaging
     };
 
     /// <summary>The health Link comes back with (port: no more than he may have, GameFaults.ThreeHeartsAtLeast).</summary>
-    internal static byte HealthAfterDeath() => ParallelWorlds.On ? link_health_capacity : link_health_capacity < 0x18 && GameFaults.Corrected(GameFaults.ThreeHeartsAtLeast)
+    internal static byte HealthAfterDeath() => ParallelWorlds.Of123 ? link_health_capacity : link_health_capacity < 0x18 && GameFaults.Corrected(GameFaults.ThreeHeartsAtLeast)
         ? (byte)(link_health_capacity < 0x10 ? 8 : 0x10) : kHealthAfterDeath[link_health_capacity >> 3];
 
     private static readonly byte[] kLocationMenuStartPos = { 0, 1, 6 };
@@ -875,7 +875,7 @@ public static partial class Messaging
         else if (i != 0xff)
             Set_link_keys_earned_per_dungeon(((i == 2 ? 0 : i)) >> 1, link_num_keys);
         Sprite.Sprite_ResetAll();
-        if (death_var2 == 0xffff && !(ParallelWorlds.On && subsubmodule_index == 2) && (((enhanced_features0 & Features.kFeatures0_MiscBugFixes) == 0) || count_as_death))
+        if (death_var2 == 0xffff && !(ParallelWorlds.Of123 && subsubmodule_index == 2) && (((enhanced_features0 & Features.kFeatures0_MiscBugFixes) == 0) || count_as_death))
             death_save_counter++;
         death_var5++;
         if (subsubmodule_index != 1)
@@ -902,7 +902,7 @@ public static partial class Messaging
                 if (savegame_is_darkworld != 0)
                     dungeon_room_index = 32;
             }
-            if (GameHost.StoryAnswer(GameHost.kStorySaveOnDeath, sram_progress_indicator != 0 || ParallelWorlds.On))   // (09:F5D8)
+            if (GameHost.StoryAnswer(GameHost.kStorySaveOnDeath, sram_progress_indicator != 0 || ParallelWorlds.Of123))   // (09:F5D8)
             {
                 if (subsubmodule_index == 0)
                     SaveGameFile();
@@ -921,7 +921,7 @@ public static partial class Messaging
         }
         else
         {
-            if (GameHost.StoryAnswer(GameHost.kStorySaveOnDeath, sram_progress_indicator != 0 || ParallelWorlds.On))
+            if (GameHost.StoryAnswer(GameHost.kStorySaveOnDeath, sram_progress_indicator != 0 || ParallelWorlds.Of123))
                 SaveGameFile();
             TM_copy = 16;
             player_is_indoors = 0;
@@ -1232,7 +1232,7 @@ public static partial class Messaging
             {
                 if ((enhanced_features0 & Features.kFeatures0_CancelBirdTravel) != 0)
                     some_menu_ctr = joypad1L_last;
-                if (ParallelWorlds.On && joypad1H_last == 0x80)
+                if (ParallelWorlds.Of123 && joypad1H_last == 0x80)
                     some_menu_ctr = 0x40;   // (21:FBA0: B alone leaves the map, Link stays)
                 overworld_map_state++;
                 return;
@@ -1245,7 +1245,7 @@ public static partial class Messaging
         if ((filtered_joypad_H & 10) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) - 1)); sound_effect_2 = 32; }
         if ((filtered_joypad_H & 5) != 0) { Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) + 1)); sound_effect_2 = 32; }
         Set_birdtravel_var1(0, (byte)(Get_birdtravel_var1(0) & 7));
-        if ((ParallelWorlds.On || (frame_counter & 0x10) != 0) && WorldMap_CalculateOamCoordinates(out pt))
+        if ((ParallelWorlds.Of123 || (frame_counter & 0x10) != 0) && WorldMap_CalculateOamCoordinates(out pt))
         {
             if ((frame_counter & 0x10) != 0)
                 WorldMap_AddSprite(16, 2, 0x3e, 0, (ushort)(pt.x - 4), (ushort)(pt.y - 4));

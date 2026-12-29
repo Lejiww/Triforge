@@ -129,6 +129,10 @@ its patch. Nothing of it is in Triforge: what its code says is written as rules,
   menu asks `Hud.MenuIsHigh`. The pictures a mod asks for (equipment, pendants, counters) are its own.
 - What the normal map's facts are used for has its own answer here: `PwMapNames`, `PwBorders`, `ParallelWorlds.Rains`, the
   achievements left out (`GameAchievements.HoldsInParallelWorlds`), the options it always has (greyed, `OptionsAlwaysSo`).
-- A mod knows it by `Game.Edition.Language == "pw"`. One for the original game stays off here (`Mod.OriginalGameOnly`; older packages:
+- **Parallel Remodel** (`RomLayout.ParallelRemodel`, `CodeRevision.ParallelRemodel`, language `pr`) is the same hack made easier: the
+  rules of Parallel Worlds hold (`ParallelWorlds.On`), but it was made from version 1.1: what 1.23 added is asked with
+  `ParallelWorlds.Of123`, and what only Parallel Remodel has with `ParallelWorlds.Remodel`. Its own faults in
+  its ROM are put right where they are read (`RomLayout.RoomSpriteSets`).
+- A mod knows it by `Game.Edition.Language == "pw"` (both; `Game.Edition.Code` tells them apart: `pw`, `pr`). One for the original game stays off here (`Mod.OriginalGameOnly`; older packages:
   the list in `ModsPerVersion`, which also holds the few options of mods that start with another value here, never over a choice made).
 

@@ -174,7 +174,7 @@ public static partial class Tagalong
         tagalong_var3 = 0;
         tagalong_var4 = 0;
         link_speed_setting = 0;
-        if (ParallelWorlds.On)
+        if (ParallelWorlds.Of123)
             link_player_handler_state = link_is_running = 0;   // (09:9F32, 07:FFCA)
 
         if ((enhanced_features0 & Features.kFeatures0_TurnWhileDashing) != 0)

@@ -623,8 +623,9 @@ internal static class GameSettings
             s.Applies = () => keys.All(On);
             s.Needs = () => EngineTexts.OptionsNeedsLine.Format(EngineTexts.Label(Line(keys[^1])));
         }
-        // (what Parallel Worlds does by itself, whatever the line says)
-        if (ParallelWorlds.On && s.Key is "CollectItemsWithSword" or "BreakPotsWithSword" or "BreakPotsWithFirstSword" or "CarryMoreRupees")
+        // (what Parallel Worlds does by itself, whatever the line says; Parallel Remodel only the last)
+        if (ParallelWorlds.Of123 && s.Key is "CollectItemsWithSword" or "BreakPotsWithSword" or "BreakPotsWithFirstSword"
+            || ParallelWorlds.On && s.Key == "CarryMoreRupees")
         {
             s.Applies = () => false;
             s.Needs = () => EngineTexts.OptionsAlwaysSo.Text;

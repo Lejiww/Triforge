@@ -4266,7 +4266,7 @@ public static partial class SpriteMain
         if (--sprite_head_dir[k] != 0)
             return;
         sprite_head_dir[k] = 0x40;
-        if (GameHost.Enemies.MothulaHasNoSpikes() || ParallelWorlds.On && (byte)dungeon_room_index != 0x29)   // (1E:C094)   // port: a mod's arena without the spikes
+        if (GameHost.Enemies.MothulaHasNoSpikes() || ParallelWorlds.Of123 && (byte)dungeon_room_index != 0x29)   // (1E:C094)   // port: a mod's arena without the spikes
             return;
         int j = Sprite.Sprite_SpawnDynamically(k, 0x8a, out SpriteSpawnInfo info);
         if (j < 0)

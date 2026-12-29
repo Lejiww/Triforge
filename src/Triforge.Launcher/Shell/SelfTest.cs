@@ -346,7 +346,7 @@ internal static class SelfTest
         }
         string told = Bring("sram.dat", "game");
         check("the game's files brought back: the hack's stay: " + told, told == "game, hack");
-        told = Bring("parallel-worlds/sram.dat", "hack 2");
+        told = Bring(e.Hack.OwnSaves + "/sram.dat", "hack 2");
         check("the hack's brought back: the game's stay: " + told, told == "game, hack 2");
         told = Bring("saves/sram.dat", "lost");
         check("a whole folder in a .zip: refused, nothing lost", told == "refused" && File.ReadAllText(Path.Combine(game, "sram.dat")) == "game" && File.ReadAllText(Path.Combine(hack, "sram.dat")) == "hack 2");

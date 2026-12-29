@@ -9,11 +9,14 @@ internal static partial class TextLanguages
         // 386) use a code past the USA's alphabet, its font's own picture there
         var words = (string[])LangUS.Dictionary.Clone();
         words[8] = "ide";
-        All["pw"] = new TextLanguage
-        {
-            Alphabet = [.. LangUS.Alphabet, "[5F]", "[60]", "[61]", "[62]"], Dictionary = words, CommandLengths = LangUS.CommandLengths, CommandNames = LangUS.CommandNames,
-            RomAddrs = LangUS.RomAddrs, CommandStart = LangUS.CommandStart, SwitchBank = LangUS.SwitchBank, Finish = LangUS.Finish,
-            DictBaseEnc = LangUS.DictBaseEnc, DictBaseDec = LangUS.DictBaseDec, EscapeCharacter = LangUS.EscapeCharacter, NewEncoder = LangUS.NewEncoder,
-        };
+        All["pw"] = OfHack(words);
+        All["pr"] = OfHack(LangUS.Dictionary);   // (Parallel Remodel: the USA's word again)
     }
+
+    private static TextLanguage OfHack(string[] words) => new()
+    {
+        Alphabet = [.. LangUS.Alphabet, "[5F]", "[60]", "[61]", "[62]"], Dictionary = words, CommandLengths = LangUS.CommandLengths, CommandNames = LangUS.CommandNames,
+        RomAddrs = LangUS.RomAddrs, CommandStart = LangUS.CommandStart, SwitchBank = LangUS.SwitchBank, Finish = LangUS.Finish,
+        DictBaseEnc = LangUS.DictBaseEnc, DictBaseDec = LangUS.DictBaseDec, EscapeCharacter = LangUS.EscapeCharacter, NewEncoder = LangUS.NewEncoder,
+    };
 }

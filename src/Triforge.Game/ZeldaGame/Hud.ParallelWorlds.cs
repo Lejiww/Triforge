@@ -58,8 +58,18 @@ public static partial class Hud
 
     // 7F:5021: the bottle of link_item_bottle_index is on Y (its place 16 holds the shovel otherwise)
     private const int kPwBottleEquipped = 0x15021;
-    internal static void NoBottleOnY() => g_ram[0x15020] = g_ram[kPwBottleEquipped] = 0;
-    internal static bool BottleOnY => g_ram[kPwBottleEquipped] == 1;
+    internal static void NoBottleOnY()
+    {
+        if (ShovelHasItsPlace)
+            g_ram[0x15020] = g_ram[kPwBottleEquipped] = 0;
+    }
+    internal static bool BottleOnY => ShovelHasItsPlace ? g_ram[kPwBottleEquipped] == 1 : hud_cur_item == kHudItem_BottleOld;
+    private static void SetBottleOnY(bool isOnY)
+    {
+        if (ShovelHasItsPlace)
+            g_ram[kPwBottleEquipped] = (byte)(isOnY ? 1 : 0);
+    }
+    private static bool ShovelHasItsPlace => GameCode.Has(CodeDifference.ShovelHasItsPlace);
     // 7E:CD00: the status display stays as it is in the video memory (a message is open there)
     internal const int kPwStatusHeld = 0xCD00;
     // 7E:E000 / E001: its clock, hours and minutes
@@ -102,8 +112,10 @@ public static partial class Hud
     {
         if (i >= kHudItem_Bottle1)
             return PwIcon(kPwIconBottles, get_link_bottle_info(i - kHudItem_Bottle1));
-        if (i == kHudItem_BottleOld && g_ram[kPwBottleEquipped] == 1)
+        if (i == kHudItem_BottleOld && BottleOnY)
             return PwIcon(kPwIconBottles, link_item_bottle_index != 0 ? get_link_bottle_info(link_item_bottle_index - 1) : 0);
+        if (i == kHudItem_BottleOld && !ShovelHasItsPlace)
+            return PwIcon(kPwIconBottles, 0);   // (its place in the menu stays empty)
         int value = get_link_item(i - 1);
         return PwIconOfItem(i, i == kHudItem_Bombs && value != 0 ? 1 : value);
     }
@@ -172,7 +184,7 @@ public static partial class Hud
         }
         if (hud_cur_item >= kHudItem_Bottle1)   // 0D:FADE, EA78: a bottle's place is the 16th once it is on Y
         {
-            g_ram[kPwBottleEquipped] = 1;
+            SetBottleOnY(true);
             hud_cur_item = kHudItem_BottleOld;
         }
         if (hud_cur_item != 0)
@@ -321,9 +333,9 @@ public static partial class Hud
     /// <summary>0D:E5D4: a bottle on Y is found again at its own place when the menu opens.</summary>
     private static void PwMenu_FindBottle()
     {
-        if (hud_cur_item != kHudItem_BottleOld || g_ram[kPwBottleEquipped] != 1)
+        if (hud_cur_item != kHudItem_BottleOld || !BottleOnY)
             return;
-        g_ram[kPwBottleEquipped] = 0;
+        SetBottleOnY(false);
         hud_cur_item = (byte)(link_item_bottle_index + kHudItem_Bottle1 - 1);
     }
 
@@ -502,7 +514,7 @@ public static partial class Hud
             uvram_write(kClock + 32 + x, box[30 + x]);
             uvram_write(kClock + 64 + x, box[20 + x]);
         }
-        if (sram_progress_indicator < 2)   // 0D:EA48: the clock starts with the morning
+        if (sram_progress_indicator < 2 && !ParallelWorlds.Remodel)   // 0D:EA48: the clock starts with the morning
             return;
         byte[] d = new byte[4];
         Hud_IntToDecimal(g_ram[kPwHours], d);
@@ -558,7 +570,7 @@ public static partial class Hud
     {
         if (PwMenu)
         {
-            g_ram[kPwBottleEquipped] = 0;
+            SetBottleOnY(false);
             if (item >= kHudItem_Bottle1)
                 link_item_bottle_index = (byte)(item - kHudItem_Bottle1 + 1);
         }

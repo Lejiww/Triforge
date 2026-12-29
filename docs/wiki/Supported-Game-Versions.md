@@ -44,12 +44,13 @@ the Chinese one (simplified, a ROM of 2 MB) from Japan 1.0:
 
 ### Parallel Worlds
 
-A whole new adventure made by fans from the USA version, played from your USA ROM and its authors' patch, version 1.23. How to add
-it, its saves and its mods: [Parallel Worlds](Parallel-Worlds).
+A whole new adventure made by fans from the USA version, played from your USA ROM and its authors' patch, version 1.23,
+or its easier form, Parallel Remodel 1.1. How to add it, its saves and its mods: [Parallel Worlds](Parallel-Worlds).
 
 | Version | Language | Shown as | SHA-1 of the ROM once patched |
 |---|---|---|---|
 | Parallel Worlds 1.23 | English | English | `2937534D2095436274FAF2BBAE1812CB4FC9B76E` |
+| Parallel Remodel 1.1 | English | English | `D048D25DB9AB28960648FE300C4BE6CFDF402DCB` |
 
 ## Recognised, not playable
 

@@ -137,7 +137,7 @@ public static partial class Hud
         if (hudItem == kHudItem_BottleOld && kNewStyleInventory == 0 && bottle >= 1)
             link_item_bottle_index = (byte)bottle;
         if (PwMenu)
-            g_ram[kPwBottleEquipped] = (byte)(hudItem == kHudItem_BottleOld && bottle >= 1 ? 1 : 0);
+            SetBottleOnY(hudItem == kHudItem_BottleOld && bottle >= 1);
         Hud_UpdateEquippedItem();
         if (current_item_y != 5 && current_item_y != 6)
         {

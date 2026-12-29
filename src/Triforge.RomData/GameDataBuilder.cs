@@ -25,7 +25,7 @@ public static partial class GameDataBuilder
 
     /// <summary>The way that version's data is made: Parallel Worlds has a number the Triforge before it does not take (it
     /// would play its data as the USA's, in the game's own saves: a folder shared by two computers).</summary>
-    public static int VersionOf(string language) => language == "pw" ? 22 : Version;
+    public static int VersionOf(string language) => language is "pw" or "pr" ? 22 : Version;
 
     /// <summary>
     /// The game's data made from that ROM; <paramref name="dialogueRoms"/>: other versions whose dialogue (and its

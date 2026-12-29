@@ -194,9 +194,9 @@ public static partial class SpriteMain
 
             music_control = 10;
             link_disable_sprite_damage = 1;
-            MasterSword_SpawnPendantProp(k, (byte)(ParallelWorlds.On ? 13 : 9));   // (05:8933)
+            MasterSword_SpawnPendantProp(k, (byte)(ParallelWorlds.Of123 ? 13 : 9));   // (05:8933)
             MasterSword_SpawnPendantProp(k, 11);
-            MasterSword_SpawnPendantProp(k, (byte)(ParallelWorlds.On ? 9 : 15));
+            MasterSword_SpawnPendantProp(k, (byte)(ParallelWorlds.Of123 ? 9 : 15));
             MasterSword_SpawnLightWell(k);
             sprite_ai_state[k] = 1;
             sprite_delay_main[k] = 240;

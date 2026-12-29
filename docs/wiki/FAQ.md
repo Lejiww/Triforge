@@ -19,7 +19,7 @@ Japan 1.2. The list, with each ROM's SHA-1, is in [Supported game versions](Supp
 
 ### Can I play a ROM hack?
 
-One: [Parallel Worlds](Parallel-Worlds), version 1.23, from your own USA ROM and its authors' patch. Triforge does not play others: a
+One: [Parallel Worlds](Parallel-Worlds), version 1.23, or its easier form, Parallel Remodel 1.1, from your own USA ROM and its authors' patch. Triforge does not play others: a
 hack changes the game's own program, so each one has to be brought to Triforge by hand.
 
 ### Is Triforge an emulator?

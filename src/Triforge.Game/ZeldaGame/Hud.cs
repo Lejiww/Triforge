@@ -891,6 +891,9 @@ public static partial class Hud
         if (item >= kHudItem_Bottle1)
             return get_link_bottle_info(item - kHudItem_Bottle1) != 0 && PwMenu_BottleFound(item);
 
+        if (item == kHudItem_BottleOld && PwMenu && !ShovelHasItsPlace)
+            return false;   // (0D:E583: only a bottle on Y has that number)
+
         return get_link_item(item - 1) != 0;
     }
 

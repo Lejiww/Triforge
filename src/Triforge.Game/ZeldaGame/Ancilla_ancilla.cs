@@ -1718,7 +1718,7 @@ public static partial class Ancilla
         link_auxiliary_state = 1;
         countdown_for_blink = 58;
         if ((dung_savegame_state_bits & 0x8000) == 0)
-            link_give_damage = ParallelWorlds.On ? (byte)0 : kBomb_Dmg_ToLink[link_armor];   // (08:990C) a bomb only throws Link
+            link_give_damage = ParallelWorlds.Of123 ? (byte)0 : kBomb_Dmg_ToLink[link_armor];   // (08:990C) a bomb only throws Link
     }
 
     private static readonly byte[] kAncilla_Liftable_Delay = { 16, 8, 9 };

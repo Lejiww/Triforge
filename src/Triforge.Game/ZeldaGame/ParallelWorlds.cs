@@ -20,6 +20,12 @@ internal static class ParallelWorlds
     /// <summary>The game's data is that hack's.</summary>
     public static bool On => GameCode.Has(CodeDifference.ParallelWorldsRules);
 
+    /// <summary>It is Parallel Remodel, the easier one: the same rules but those asked with this, and without <see cref="Of123"/>'s.</summary>
+    public static bool Remodel => GameCode.Has(CodeDifference.ParallelRemodelRules);
+
+    /// <summary>A rule only 1.23 has. Parallel Remodel was made from version 1.1: at that place its ROM has the USA's code.</summary>
+    public static bool Of123 => On && !Remodel;
+
     // ---------------------------------------------------------------- messages
 
     // 0E:FB64, FB72: with that crystal, the next message in the place of this one
@@ -121,14 +127,14 @@ internal static class ParallelWorlds
     {
         if (hud_cur_item is 0x14 or 0x0f)
             return;
-        g_ram[Hud.kPwHours] = (byte)(sram_progress_indicator >= 2 ? 12 : 0);
+        g_ram[Hud.kPwHours] = (byte)(sram_progress_indicator >= 2 ? Remodel ? 10 : 12 : 0);
         g_ram[Hud.kPwMinutes] = g_ram[0xE002] = 0;
     }
 
     /// <summary>05:EDE7 (24:83D0): it is half past four as Zelda speaks.</summary>
     public static void ZeldaTellsTheHour()
     {
-        if (!On)
+        if (!Of123)
             return;
         g_ram[Hud.kPwHours] = 4;
         g_ram[Hud.kPwMinutes] = 30;
@@ -137,7 +143,8 @@ internal static class ParallelWorlds
     // ---------------------------------------------------------------- areas
 
     // the two mazes: their area, the way out of it that is always free, the areas walked towards in turn
-    private static readonly byte[] kMazeOfGraves = { 0x3f, 0x2f, 0x38, 0x3f }, kMazeOfWoods = { 0x10, 0x19, 0x17, 0x10 };
+    private static readonly byte[] kMazeOfGraves = { 0x3f, 0x2f, 0x38, 0x3f }, kMazeOfWoods = { 0x10, 0x19, 0x17, 0x10 },
+        kRemodelsMazeOfGraves = { 0x38, 0x3f, 0x2f, 0x3f };
 
     /// <summary>07:F999 and 07:FC80, from HandleOverworldTransitions: the area entered from the cell walked into; in a
     /// maze its own area again, Link and the camera put a screen back, until the right way was walked.</summary>
@@ -146,7 +153,7 @@ internal static class ParallelWorlds
         ref byte steps1 = ref g_ram[0x1cf4];
         ref byte steps2 = ref g_ram[0x1cf5];
         if (from == 0x37 && cell != 0x36)
-            return Walk(ref steps1, kMazeOfGraves, from, cell);
+            return Walk(ref steps1, Remodel ? kRemodelsMazeOfGraves : kMazeOfGraves, from, cell);
         steps1 = 0;
         if (from == 0x18 && cell != 0x20)
             return Walk(ref steps2, kMazeOfWoods, from, cell);
@@ -216,9 +223,9 @@ internal static class ParallelWorlds
     {
         byte song = (byte)(Ram.Get_overworld_music(area) & 0xf);
         if (area is 3 or 5 or 7)
-            return (song, 0x58);
+            return (Remodel ? (byte)2 : song, 0x58);
         if (area is 0x43 or 0x45 or 0x47)
-            return ((byte)(savegame_is_darkworld == 0 ? 9 : GameHost.StoryAnswer(GameHost.kStoryMoonPearl, link_item_moon_pearl != 0) ? 13 : 4), 0x58);
+            return ((byte)(savegame_is_darkworld == 0 || Remodel ? 9 : GameHost.StoryAnswer(GameHost.kStoryMoonPearl, link_item_moon_pearl != 0) ? 13 : 4), 0x58);
         return ((byte)(queued_music_control == 0xf2 ? 0xf3 : song), 0x5a);
     }
 
@@ -332,14 +339,14 @@ internal static class ParallelWorlds
     public static bool MirrorRefusedIndoors() => (cur_palace_index_x2 & 0xff) == 0xff || (byte)which_entrance is 0x41 or 0x5f or 0x61 or 0x4e or 0x68;
 
     /// <summary>07:FAE0: before the story's third step a sword hurts the armos knights as class 6. Null: the data's own.</summary>
-    public static int? DamageColumn(byte type) => On && type == 0x53 && damage_type_determiner < 3 && sram_progress_indicator < 3 ? 6 : null;
+    public static int? DamageColumn(byte type) => Of123 && type == 0x53 && damage_type_determiner < 3 && sram_progress_indicator < 3 ? 6 : null;
 
     /// <summary>05:FA14, 07:FA7F: the guards (types 41-45) are faster: on every fourth frame the whole pixels of their first way (across, or
-    /// up and down when they do not go across) are those of twice the speed.</summary>
+    /// up and down when they do not go across) are those of twice the speed; in Parallel Remodel (07:FA80) on every second frame.</summary>
     public static void GuardMoves(int k)
     {
         Sprite.Sprite_MoveXY(k);
-        if (!On || (frame_counter & 3) != 0 || sprite_type[k] is < 0x41 or > 0x45)
+        if (!On || (Remodel ? (frame_counter & 1) == 0 : (frame_counter & 3) != 0) || sprite_type[k] is < 0x41 or > 0x45)
             return;
         static int More(byte v) => (sbyte)(v >> 3 | (v >= 0x80 ? 0xf0 : 0)) - ((sbyte)v >> 4);
         if (sprite_x_vel[k] != 0)
@@ -367,6 +374,9 @@ internal static class ParallelWorlds
         g_ram[0xF3C6] &= 0xfb;
         return 0x6a;
     }
+
+    /// <summary>0D:B249: Parallel Remodel's Ganon has less health than the game's; a value a mod gave him stays.</summary>
+    public static byte Health(int type, byte health) => Remodel && type == 0xd6 && health == 0xff ? (byte)0x90 : health;
 
     /// <summary>1D:9527: what Ganon does after a warp, by the health he has left (state, frames).</summary>
     public static (byte State, byte Delay) GanonAfterWarp(byte health) => health switch

@@ -127,7 +127,7 @@ public sealed class NewGameFile
         // the bottles ($7EF35C-F) and the one on Y ($7EF34F: 1-4, the first held)
         for (int i = 0; i < 4; i++)
             if (_bottles[i] != BottleContent.None) s[o + 0x35c + i] = (byte)_bottles[i];
-        if (s[o + 0x34f] == 0 && !ZeldaGame.ParallelWorlds.On)   // (Parallel Worlds has its shovel there)
+        if (s[o + 0x34f] == 0 && !ZeldaGame.GameCode.Has(ZeldaGame.CodeDifference.ShovelHasItsPlace))   // (Parallel Worlds has its shovel there)
             for (int i = 0; i < 4; i++)
                 if (s[o + 0x35c + i] != 0) { s[o + 0x34f] = (byte)(i + 1); break; }
         // the story's step ($7EF3C5) and the marks made by then ($7EF3C6)

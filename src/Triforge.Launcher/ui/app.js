@@ -673,7 +673,7 @@ function toolData(tool) {
 }
 
 // ---- the Game data page: every game data made from the player's ROMs
-const LANGS = { us: 'English', pw: 'English', en: 'English (Europe)', ja: 'Japanese', fr: 'French', 'fr-c': 'French (Canada)', de: 'German', es: 'Spanish', it: 'Italian', nl: 'Dutch', sv: 'Swedish', ru: 'Russian', zh: 'Chinese', pt: 'Portuguese', pl: 'Polish' };
+const LANGS = { us: 'English', pw: 'English', pr: 'English', en: 'English (Europe)', ja: 'Japanese', fr: 'French', 'fr-c': 'French (Canada)', de: 'German', es: 'Spanish', it: 'Italian', nl: 'Dutch', sv: 'Swedish', ru: 'Russian', zh: 'Chinese', pt: 'Portuguese', pl: 'Polish' };
 const langName = code => LANGS[String(code || '').toLowerCase()] || (code ? String(code).toUpperCase() : '—');
 function dataPage() {
   const roms = S.data.roms;
@@ -1092,6 +1092,7 @@ const FLAGS = {
 };
 // a hack's: the two worlds, one over the other
 FLAGS.pw = '<rect width="30" height="20" fill="#2b4ea8"/><path d="M30 0v20H0z" fill="#dfeaf7"/><path d="M15 3.5 22 15.5H8z" fill="#8f7ad6"/>';
+FLAGS.pr = '<rect width="30" height="20" fill="#2f7a55"/><path d="M30 0v20H0z" fill="#dff5e8"/><path d="M15 3.5 22 15.5H8z" fill="#8f7ad6"/>';   // (Parallel Remodel: the easier form of it)
 const flag = lang => `<svg class="flag" viewBox="0 0 30 20" aria-hidden="true">${FLAGS[lang] || FLAGS.us}</svg>`;
 
 // the game data a profile plays: its own, the last one chosen; a list to change it

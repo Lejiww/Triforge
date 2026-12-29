@@ -1926,7 +1926,7 @@ public static partial class LoadGfx
         {
             if (m != 0xf2)
                 m = 0xf1;
-            else if (music_unk1 == 12 && !ParallelWorlds.On)   // (02:9A00)
+            else if (music_unk1 == 12 && !ParallelWorlds.Of123)   // (02:9A00)
                 m = 7;
             music_control = m;
         }

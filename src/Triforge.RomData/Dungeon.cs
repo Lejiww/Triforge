@@ -249,7 +249,7 @@ internal static class Dungeon
                 Bg2 = Names.Bg2[flags >> 5],
                 Collision = NameOrFirst(Names.CollisionNames, flags >> 2 & 7),
                 LightsOut = flags & 1,
-                Palette = rom.GetByte(p + 1), Blockset = rom.GetByte(p + 2), Enemyblk = rom.GetByte(p + 3),
+                Palette = rom.GetByte(p + 1), Blockset = rom.GetByte(p + 2), Enemyblk = L.RoomSpriteSets.TryGetValue(roomIndex, out int set) ? set : rom.GetByte(p + 3),
                 Effect = NameOrFirst(Names.EffectNames, rom.GetByte(p + 4)),
                 Tag0 = NameOrFirst(Names.TagNames, rom.GetByte(p + 5)), Tag1 = NameOrFirst(Names.TagNames, rom.GetByte(p + 6)),
                 Hole0Dest = (rom.GetByte(p + 9), p7 & 3),

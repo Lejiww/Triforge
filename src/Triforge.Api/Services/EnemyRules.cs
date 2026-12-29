@@ -52,7 +52,7 @@ public sealed partial class EnemyRules
     }
 
     // the types' tables (SpriteType's numbers): the game's own of a type
-    internal static int OriginalHealth(int type) => Triforge.ZeldaGame.Sprite.kSpriteInit_Health[type];
+    internal static int OriginalHealth(int type) => Triforge.ZeldaGame.ParallelWorlds.Health(type, Triforge.ZeldaGame.Sprite.kSpriteInit_Health[type]);
     internal static int OriginalBump(int type) => Triforge.ZeldaGame.Sprite.kSpriteInit_BumpDamage[type];
     internal static byte[] Health { get => ModHost.Enemies.SpriteHealth; set => ModHost.Enemies.SpriteHealth = value; }
     internal static byte[] Bump { get => ModHost.Enemies.SpriteBumpDamage; set => ModHost.Enemies.SpriteBumpDamage = value; }
