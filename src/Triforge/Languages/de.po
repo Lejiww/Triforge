@@ -194,11 +194,11 @@ msgstr "Drücke Play, um zu wählen, was zu tun ist, oder schalte sie aus."
 
 #. the launcher
 msgid "{0} needs a newer Triforge"
-msgstr ""
+msgstr "{0} benötigt ein neueres Triforge"
 
 #. the launcher
 msgid "How to get it"
-msgstr ""
+msgstr "So bekommst du es"
 
 #. the launcher
 msgid "Install {0}…"
@@ -206,7 +206,7 @@ msgstr "{0} installieren…"
 
 #. the launcher
 msgid "Install in another profile…"
-msgstr ""
+msgstr "In einem anderen Profil installieren…"
 
 #. the launcher
 msgid "Install…"
@@ -926,7 +926,7 @@ msgstr "Button."
 
 #. the launcher
 msgid "“{0}” was there already."
-msgstr ""
+msgstr "„{0}“ war schon da."
 
 #. the launcher
 msgid "“{0}” has been added."
@@ -1150,7 +1150,7 @@ msgstr "Trotzdem spielen"
 
 #. the launcher
 msgid "Your phone may ask whether Triforge can install apps: allow it, then come back here."
-msgstr ""
+msgstr "Dein Handy fragt möglicherweise, ob Triforge Apps installieren darf: Erlaube es und komm dann hierher zurück."
 
 #. the launcher
 msgid "✓ Triforge {0} is installed"
@@ -1262,7 +1262,7 @@ msgstr "Deine Profile"
 
 #. the launcher
 msgid "Profile: {0}"
-msgstr ""
+msgstr "Profil: {0}"
 
 #. the launcher
 msgid "Play {0}"
@@ -1358,7 +1358,7 @@ msgstr "Wählen…"
 
 #. the launcher
 msgid "Edit"
-msgstr ""
+msgstr "Bearbeiten"
 
 #. the launcher
 msgid "Last played"
@@ -1366,7 +1366,7 @@ msgstr "Zuletzt gespielt"
 
 #. the launcher
 msgid "Edit file {0}"
-msgstr ""
+msgstr "Datei {0} bearbeiten"
 
 #. the launcher
 msgid "No mod: the original game, as it was."
@@ -1402,7 +1402,7 @@ msgstr "Spielstände"
 
 #. the launcher
 msgid "From an emulator…"
-msgstr ""
+msgstr "Aus einem Emulator…"
 
 #. the launcher
 msgid "✓ Saved"
@@ -1638,11 +1638,11 @@ msgstr "Spielstände importieren…"
 
 #. the launcher
 msgid "Import from an emulator…"
-msgstr ""
+msgstr "Aus einem Emulator importieren…"
 
 #. the launcher
 msgid "Export for an emulator…"
-msgstr ""
+msgstr "Für einen Emulator exportieren…"
 
 #. the launcher
 msgid "Play it from Steam…"
@@ -2282,7 +2282,7 @@ msgstr "Klassisch"
 
 #. the launcher
 msgid "Light"
-msgstr ""
+msgstr "Hell"
 
 #. the launcher; the options, tab VIDEO, "Menu letters"
 msgid "Triforge"
@@ -2418,11 +2418,11 @@ msgstr "Hinter der Startseite und in den Karten. Aus ist leichter für einen sch
 
 #. the launcher; the options, tab VIDEO, "Additional effects in cards"
 msgid "Additional effects in cards"
-msgstr ""
+msgstr "Zusätzliche Effekte in Karten"
 
 #. the launcher
 msgid "Twinkling stars, distant lightning or fireflies, each with its style."
-msgstr ""
+msgstr "Funkelnde Sterne, fernes Gewitter oder Glühwürmchen, jeweils mit ihrem Stil."
 
 #. the launcher
 msgid "Letters"
@@ -2566,7 +2566,7 @@ msgstr "Nicht angezeigt"
 
 #. the launcher
 msgid "You have Triforge {0}."
-msgstr ""
+msgstr "Du hast Triforge {0}."
 
 #. the launcher
 msgid "Its author wrote nothing about it."
@@ -3174,35 +3174,35 @@ msgstr "Mache die Bilder bereit…"
 
 #. the launcher
 msgid "{0} change"
-msgstr ""
+msgstr "{0} Änderung"
 
 #. the launcher
 msgid "{0} changes"
-msgstr ""
+msgstr "{0} Änderungen"
 
 #. the launcher
 msgid "{0} rupee"
-msgstr ""
+msgstr "{0} Rubin"
 
 #. the launcher
 msgid "{0} rupees"
-msgstr ""
+msgstr "{0} Rubine"
 
 #. the launcher
 msgid "{0} pendant"
-msgstr ""
+msgstr "{0} Anhänger"
 
 #. the launcher
 msgid "{0} pendants"
-msgstr ""
+msgstr "{0} Anhänger"
 
 #. the launcher
 msgid "{0} crystal"
-msgstr ""
+msgstr "{0} Kristall"
 
 #. the launcher
 msgid "{0} crystals"
-msgstr ""
+msgstr "{0} Kristalle"
 
 #. the launcher; the game; the screen where the player draws on a shield: a button
 msgid "Undo"
@@ -3210,67 +3210,67 @@ msgstr "Rückgängig"
 
 #. the launcher
 msgid "What is in this file"
-msgstr ""
+msgstr "Was in dieser Datei ist"
 
 #. the launcher
 msgid "A copy of the game files is made before each save."
-msgstr ""
+msgstr "Vor jedem Speichern wird eine Kopie der Spielstände erstellt."
 
 #. the launcher
 msgid "{0}: less"
-msgstr ""
+msgstr "{0}: weniger"
 
 #. the launcher
 msgid "{0}: more"
-msgstr ""
+msgstr "{0}: mehr"
 
 #. the launcher
 msgid "The game begins from the file select next time: its autosave was from before."
-msgstr ""
+msgstr "Das Spiel beginnt beim nächsten Mal mit der Dateiauswahl: Der Autosave stammte von vorher."
 
 #. the launcher
 msgid "Save your changes?"
-msgstr ""
+msgstr "Änderungen speichern?"
 
 #. the launcher
 msgid "Throw them away"
-msgstr ""
+msgstr "Verwerfen"
 
 #. the launcher
 msgid "As it was being played"
-msgstr ""
+msgstr "Wie es gespielt wurde"
 
 #. the launcher
 msgid "File {0} of the emulator"
-msgstr ""
+msgstr "Datei {0} des Emulators"
 
 #. the launcher
 msgid "As it was last saved"
-msgstr ""
+msgstr "Wie zuletzt gespeichert"
 
 #. the launcher
 msgid "Where it goes"
-msgstr ""
+msgstr "Wohin es geht"
 
 #. the launcher
 msgid "Leave it"
-msgstr ""
+msgstr "Belassen"
 
 #. the launcher
 msgid "is replaced. A copy of it stays in Backups."
-msgstr ""
+msgstr "wird ersetzt. Eine Kopie bleibt in den Backups."
 
 #. the launcher
 msgid "Import from an emulator"
-msgstr ""
+msgstr "Aus einem Emulator importieren"
 
 #. the launcher
 msgid "Imported"
-msgstr ""
+msgstr "Importiert"
 
 #. the launcher
 msgid "Give it the same name as your ROM, and put it where your emulator keeps its saves: most keep them beside the ROM, or in a folder named saves. Close the game in the emulator first."
-msgstr ""
+msgstr "Gib ihm denselben Namen wie deinem ROM und leg es dorthin, wo dein Emulator die Speicherstände aufbewahrt: die meisten legen sie neben das ROM oder in einen Ordner namens saves. Schließe das Spiel im Emulator zuerst."
 
 #. the launcher; the keys' help; the pause menu's question; a game file saved with other mods
 msgid "Back"
@@ -3366,15 +3366,15 @@ msgstr "Sie nehmen den Platz dieser ein"
 
 #. the launcher
 msgid "Emulators"
-msgstr ""
+msgstr "Emulatoren"
 
 #. the launcher
 msgid "Its .srm file, or most save states"
-msgstr ""
+msgstr "Seine .srm-Datei oder die meisten Save-States"
 
 #. the launcher
 msgid "These game files as an .srm"
-msgstr ""
+msgstr "Diese Spielstände als .srm"
 
 #. the launcher
 msgid "Back up now"
@@ -3594,7 +3594,7 @@ msgstr "In den Karten. Aus ist leichter für ein schwaches Gerät"
 
 #. the launcher
 msgid "Stars, lightning or fireflies, each with its style"
-msgstr ""
+msgstr "Sterne, Gewitter oder Glühwürmchen, jeweils mit ihrem Stil"
 
 #. the launcher
 msgid "Another folder…"
@@ -3758,11 +3758,11 @@ msgstr "{0} wird mit dieser Version von Triforge nicht geladen. Drücke Play, um
 
 #. the launcher
 msgid "This is a ROM, not a save. The save is a file beside it, often with the same name and .srm at its end."
-msgstr ""
+msgstr "Das ist ein ROM, kein Spielstand. Der Spielstand ist eine Datei daneben, oft mit demselben Namen und .srm am Ende."
 
 #. the launcher
 msgid "No saved game of A Link to the Past was found in this file. It reads the Super Nintendo game's saves (.srm, .sav) and most save states; the Game Boy Advance version's are of another kind."
-msgstr ""
+msgstr "In dieser Datei wurde kein Spielstand von A Link to the Past gefunden. Es liest die Speicherstände des Super-Nintendo-Spiels (.srm, .sav) und die meisten Save-States; die der Game-Boy-Advance-Version sind anderer Art."
 
 #. the launcher
 msgid "These patches cannot be on together."
@@ -3858,7 +3858,7 @@ msgstr "Die Daten des Spiels konnten nicht aus diesem ROM erstellt werden:"
 
 #. the launcher
 msgid "The game files of this profile cannot be read."
-msgstr ""
+msgstr "Die Spielstände dieses Profils können nicht gelesen werden."
 
 #. the launcher
 msgid "The game's files are missing. Install Triforge again."
@@ -3930,15 +3930,15 @@ msgstr "{0} ist zu groß"
 
 #. the launcher
 msgid "This mod is turned off."
-msgstr ""
+msgstr "Dieser Mod ist ausgeschaltet."
 
 #. the launcher
 msgid "This mod is not in this profile. What it kept is used again if it comes back."
-msgstr ""
+msgstr "Dieser Mod ist nicht in diesem Profil. Was er gespeichert hat, wird wieder verwendet, wenn er zurückkommt."
 
 #. the launcher
 msgid "{0}: this value cannot be changed."
-msgstr ""
+msgstr "{0}: Dieser Wert kann nicht geändert werden."
 
 #. the launcher
 msgid "This address cannot be read (only https addresses are)."
@@ -4086,39 +4086,39 @@ msgstr "RetroAchievements hat dieses Konto abgelehnt."
 
 #. the launcher
 msgid "There is no game in this file."
-msgstr ""
+msgstr "In dieser Datei ist kein Spiel."
 
 #. the launcher
 msgid "The name can have letters, digits and ! ? - . , only."
-msgstr ""
+msgstr "Der Name darf nur Buchstaben, Ziffern und ! ? - . , enthalten."
 
 #. the launcher
 msgid "This game file changed since you opened it. Open it again."
-msgstr ""
+msgstr "Dieser Spielstand hat sich seit dem Öffnen geändert. Öffne ihn erneut."
 
 #. the launcher
 msgid "This value is no longer there. Open the file again."
-msgstr ""
+msgstr "Dieser Wert ist nicht mehr vorhanden. Öffne die Datei erneut."
 
 #. the launcher
 msgid "These games are Parallel Worlds', and this profile plays {0}. Cancel, choose Parallel Worlds in its game data, then import them again."
-msgstr ""
+msgstr "Diese Spiele sind von Parallel Worlds, und dieses Profil spielt {0}. Abbrechen, Parallel Worlds in den Spieldaten wählen und sie dann erneut importieren."
 
 #. the launcher
 msgid "These games do not look like Parallel Worlds', which this profile plays ({0}). In them Link would be in the wrong places."
-msgstr ""
+msgstr "Diese Spiele sehen nicht nach Parallel Worlds aus, das dieses Profil spielt ({0}). In ihnen wäre Link an den falschen Stellen."
 
 #. the launcher
 msgid "This looks like a randomizer's save. Only what Link has comes over: the seed does not, and the places go back to the original game's."
-msgstr ""
+msgstr "Das sieht nach einem Randomizer-Spielstand aus. Nur das, was Link hat, wird übernommen: der Seed nicht, und die Orte gehen zurück auf die des Originalspiels."
 
 #. the launcher
 msgid "Choose a different file for each game."
-msgstr ""
+msgstr "Wähle für jedes Spiel eine andere Datei."
 
 #. the launcher
 msgid "The game files of {0} cannot be made for an emulator."
-msgstr ""
+msgstr "Die Spielstände von {0} können nicht für einen Emulator erstellt werden."
 
 #. the launcher
 msgid "This profile has no game file yet."
@@ -4126,27 +4126,27 @@ msgstr "Dieses Profil hat noch keinen Spielstand."
 
 #. the launcher
 msgid "{0}: this value cannot be used."
-msgstr ""
+msgstr "{0}: Dieser Wert kann nicht verwendet werden."
 
 #. the launcher
 msgid "Changing only the name keeps the achievements clean."
-msgstr ""
+msgstr "Nur den Namen zu ändern lässt die Erfolge sauber."
 
 #. the launcher
 msgid "More than 999 with the option for a larger purse."
-msgstr ""
+msgstr "Mehr als 999 mit der Option für einen größeren Beutel."
 
 #. the launcher
 msgid "These only say how far the story is. The doors opened, the chests emptied and the bosses beaten stay as they are: a step forward may leave something closed."
-msgstr ""
+msgstr "Diese sagen nur, wie weit die Geschichte ist. Die geöffneten Türen, geleerten Truhen und besiegten Bosse bleiben wie sie sind: ein Schritt vorwärts kann etwas geschlossen lassen."
 
 #. the launcher
 msgid "As in the original game: others may be something else here."
-msgstr ""
+msgstr "Wie im Originalspiel: andere können hier etwas anderes sein."
 
 #. the launcher
 msgid "The number the file select shows beside a game that was won."
-msgstr ""
+msgstr "Die Zahl, die die Dateiauswahl neben einem gewonnenen Spiel anzeigt."
 
 #. the launcher
 msgid "Your A Link to the Past ROM"
@@ -4386,27 +4386,27 @@ msgstr "Eine Datei, die in diesen Ordner gelegt wird, würde verloren gehen: wä
 
 #. the launcher
 msgid "A save of an emulator"
-msgstr ""
+msgstr "Ein Spielstand eines Emulators"
 
 #. the launcher
 msgid "Saves of an emulator"
-msgstr ""
+msgstr "Spielstände eines Emulators"
 
 #. the launcher
 msgid "Export for an emulator"
-msgstr ""
+msgstr "Für einen Emulator exportieren"
 
 #. the launcher
 msgid "Save of an emulator"
-msgstr ""
+msgstr "Spielstand eines Emulators"
 
 #. the launcher
 msgid "Choose the file again."
-msgstr ""
+msgstr "Wähle die Datei erneut."
 
 #. the launcher
 msgid "This file is too big to be a save."
-msgstr ""
+msgstr "Diese Datei ist zu groß, um ein Spielstand zu sein."
 
 #. the launcher
 msgid "This is not the code your TV shows."
@@ -4966,23 +4966,23 @@ msgstr "Die Daten deines Spiels sind nicht dieselben wie auf {0}."
 
 #. the game
 msgid "Turn off the patch {0}, or turn it on on {1} too: both need the same patches."
-msgstr ""
+msgstr "Schalte den Patch {0} aus oder schalte ihn auch auf {1} ein: beide brauchen dieselben Patches."
 
 #. the game
 msgid "The patch {0} is on on {1}: turn it on here too, or off there."
-msgstr ""
+msgstr "Der Patch {0} ist auf {1} an: schalte ihn hier auch an oder dort aus."
 
 #. the game
 msgid "The file {0} is only here."
-msgstr ""
+msgstr "Die Datei {0} ist nur hier."
 
 #. the game
 msgid "The file {0} is only on {1}."
-msgstr ""
+msgstr "Die Datei {0} ist nur auf {1}."
 
 #. the game
 msgid "The file {0} is not the same."
-msgstr ""
+msgstr "Die Datei {0} ist nicht dieselbe."
 
 #. the game
 msgid "You need the mod {0} {1}."
@@ -5182,11 +5182,11 @@ msgstr "Seite / X Y"
 
 #. the keys' help
 msgid "PgUp / Y"
-msgstr ""
+msgstr "Bild auf / Y"
 
 #. the keys' help
 msgid "PgDn / X"
-msgstr ""
+msgstr "Bild ab / X"
 
 #. the keys' help
 msgid "Scroll"
@@ -5322,179 +5322,179 @@ msgstr "Herzfarbe"
 
 #. Link's look, the page of his colors: the title; the options, tab VIDEO, "Link's look"
 msgid "Link's look"
-msgstr ""
+msgstr "Links Aussehen"
 
 #. Link's look, the page of his colors: a tab
 msgid "Clothes"
-msgstr ""
+msgstr "Kleidung"
 
 #. Link's look, the page of his colors: a tab
 msgid "Swords"
-msgstr ""
+msgstr "Schwerter"
 
 #. Link's look, the page of his colors: a tab
 msgid "Shields"
-msgstr ""
+msgstr "Schilde"
 
 #. Link's look, the page of his colors
 msgid "Choose a color to change it. The tunics Link is given in the game have it too."
-msgstr ""
+msgstr "Wähle eine Farbe, um es zu ändern. Die Tuniken, die Link im Spiel bekommt, haben sie auch."
 
 #. Link's look, the page of his colors
 msgid "Choose a color to change it. The sword Link is given and the item menu have it too."
-msgstr ""
+msgstr "Wähle eine Farbe, um es zu ändern. Das Schwert, das Link bekommt, und das Gegenstandmenü haben sie auch."
 
 #. Link's look, the page of his colors
 msgid "Choose a color to change it. Each shield can also have a picture of yours."
-msgstr ""
+msgstr "Wähle eine Farbe, um es zu ändern. Jeder Schild kann auch ein Bild von dir haben."
 
 #. Link's look, the page of his colors
 msgid "The graphics in use have their own colors: they are kept."
-msgstr ""
+msgstr "Die verwendeten Grafiken haben ihre eigenen Farben: sie werden behalten."
 
 #. Link's look, the page of his colors: the first sword
 msgid "Fighter's Sword"
-msgstr ""
+msgstr "Kämpferschwert"
 
 #. Link's look, the page of his colors: the second sword
 msgid "Master Sword"
-msgstr ""
+msgstr "Master-Schwert"
 
 #. Link's look, the page of his colors: the third sword
 msgid "Tempered Sword"
-msgstr ""
+msgstr "Gehärtetes Schwert"
 
 #. Link's look, the page of his colors: the fourth sword
 msgid "Golden Sword"
-msgstr ""
+msgstr "Goldenes Schwert"
 
 #. Link's look, the page of his colors: the first shield
 msgid "Fighter's Shield"
-msgstr ""
+msgstr "Kämpferschild"
 
 #. Link's look, the page of his colors: the second shield
 msgid "Red Shield"
-msgstr ""
+msgstr "Roter Schild"
 
 #. Link's look, the page of his colors: the third shield
 msgid "Mirror Shield"
-msgstr ""
+msgstr "Spiegelschild"
 
 #. Link's look, the page of his colors: a part of a sword
 msgid "Blade"
-msgstr ""
+msgstr "Klinge"
 
 #. Link's look, the page of his colors: the light on a blade
 msgid "Shine"
-msgstr ""
+msgstr "Glanz"
 
 #. Link's look, the page of his colors: a part of a sword
 msgid "Hilt"
-msgstr ""
+msgstr "Griff"
 
 #. Link's look, the page of his colors: a part of a shield
 msgid "Edge"
-msgstr ""
+msgstr "Schneide"
 
 #. Link's look, the page of his colors: the middle of a shield
 msgid "Face"
-msgstr ""
+msgstr "Gesicht"
 
 #. Link's look, the page of his colors: what is drawn on a shield
 msgid "Pattern"
-msgstr ""
+msgstr "Muster"
 
 #. Link's look, the page of his colors: a button under a shield, to draw on it or to put a picture on it
 msgid "Draw or import"
-msgstr ""
+msgstr "Zeichnen oder importieren"
 
 #. Link's look, the page of his colors: a button under a shield that has the player's picture
 msgid "Change it"
-msgstr ""
+msgstr "Ändern"
 
 #. Link's look, the page of his colors: a button, draws all the page's colors at random
 msgid "All random"
-msgstr ""
+msgstr "Alles zufällig"
 
 #. Link's look, the page of his colors: the button "All original" once pressed, gives the colors taken away back
 msgid "Put mine back"
-msgstr ""
+msgstr "Meins zurücksetzen"
 
 #. the screen where the player draws on a shield: the title, {0} the shield's name
 msgid "{0}: your picture"
-msgstr ""
+msgstr "{0}: dein Bild"
 
 #. the screen where the player draws on a shield
 msgid "Draw on the shield, or import a picture. The eraser gives the shield back."
-msgstr ""
+msgstr "Zeichne auf den Schild oder importiere ein Bild. Der Radierer gibt den Schild zurück."
 
 #. the screen where the player draws on a shield: a tool
 msgid "Pencil"
-msgstr ""
+msgstr "Stift"
 
 #. the screen where the player draws on a shield: a tool
 msgid "Fill"
-msgstr ""
+msgstr "Füllen"
 
 #. the screen where the player draws on a shield: a tool
 msgid "Eraser"
-msgstr ""
+msgstr "Radierer"
 
 #. the screen where the player draws on a shield: a button
 msgid "More colors"
-msgstr ""
+msgstr "Mehr Farben"
 
 #. the screen where the player draws on a shield: the title of the color picker
 msgid "A color to draw with"
-msgstr ""
+msgstr "Eine Farbe zum Zeichnen"
 
 #. the screen where the player draws on a shield: a button, and the title of the choice of a file
 msgid "Import a picture"
-msgstr ""
+msgstr "Ein Bild importieren"
 
 #. the screen where the player draws on a shield: a button, draws something at random; the colors of Link's clothes: a button under each tunic, gives it, its cap and its sleeves colors drawn at random
 msgid "Random"
-msgstr ""
+msgstr "Zufällig"
 
 #. the screen where the player draws on a shield: a button
 msgid "Save as a PNG"
-msgstr ""
+msgstr "Als PNG speichern"
 
 #. the screen where the player draws on a shield: a button, takes the whole drawing away
 msgid "Start again"
-msgstr ""
+msgstr "Neu beginnen"
 
 #. the screen where the player draws on a shield
 msgid "This file cannot be read as a picture."
-msgstr ""
+msgstr "Diese Datei kann nicht als Bild gelesen werden."
 
 #. the screen where the player draws on a shield: {0} the name of the file
 msgid "Saved as {0}."
-msgstr ""
+msgstr "Gespeichert als {0}."
 
 #. the screen where the player draws on a shield: a picture was imported, the two ways to lay it are shown
 msgid "Where should it go?"
-msgstr ""
+msgstr "Wohin soll es?"
 
 #. the screen where the player draws on a shield: a way to lay a picture
 msgid "Inside the frame"
-msgstr ""
+msgstr "Innerhalb des Rahmens"
 
 #. the screen where the player draws on a shield: a way to lay a picture
 msgid "On the whole shield"
-msgstr ""
+msgstr "Auf dem ganzen Schild"
 
 #. the keys' help, the screen where the player draws on a shield
 msgid "Draw"
-msgstr ""
+msgstr "Zeichnen"
 
 #. the keys' help, the screen where the player draws on a shield
 msgid "Color"
-msgstr ""
+msgstr "Farbe"
 
 #. the keys' help, the screen where the player draws on a shield
 msgid "Take this color"
-msgstr ""
+msgstr "Diese Farbe nehmen"
 
 #. the colors of Link's clothes: his first tunic
 msgid "Green mail"
@@ -5650,7 +5650,7 @@ msgstr "Spieler {0} tritt dem Spiel bei"
 
 #. said over the game: the player who had the keyboard plays with this controller now
 msgid "This controller is player {0}'s"
-msgstr ""
+msgstr "Dieser Controller gehört Spieler {0}"
 
 #. in the empty quarter of the screen, with three players
 msgid "Press a button on your controller to join"
@@ -6274,27 +6274,27 @@ msgstr "Geschwindigkeitstest"
 
 #. the speed test, before it starts
 msgid "The game plays by itself in full screen for about two minutes, to see how well this device runs it. Your own game waits and comes back as it was. Leave it in front, and the device plugged in if you can. Nothing is sent anywhere."
-msgstr ""
+msgstr "Das Spiel spielt sich für etwa zwei Minuten im Vollbild selbst, um zu sehen, wie gut dieses Gerät damit zurechtkommt. Dein eigenes Spiel wartet und kommt zurück, wie es war. Lass es im Vordergrund und das Gerät angeschlossen, wenn möglich. Es wird nichts irgendwohin gesendet."
 
 #. the speed test: a button; a benchmark: a button
 msgid "Start"
-msgstr ""
+msgstr "Start"
 
 #. the speed test, while a place is loaded; a benchmark, while it is loaded
 msgid "Getting ready..."
-msgstr ""
+msgstr "Bereite vor..."
 
 #. the speed test ({0}: which part, {1}: of how many, {2}: the options tried)
 msgid "Speed test {0}/{1}: {2}"
-msgstr ""
+msgstr "Geschwindigkeitstest {0}/{1}: {2}"
 
 #. the speed test
 msgid "The speed test could not run"
-msgstr ""
+msgstr "Der Geschwindigkeitstest konnte nicht laufen"
 
 #. the speed test
 msgid "Your game is as it was. The reason is in zelda_debug.log."
-msgstr ""
+msgstr "Dein Spiel ist wie es war. Der Grund steht in zelda_debug.log."
 
 #. the speed test and the benchmark, on Android
 msgid "Your game is as it was. The reason is in the game's log: \"Save the game's log\", in the launcher's Settings."
@@ -6302,39 +6302,39 @@ msgstr ""
 
 #. the speed test: the picture quality tried; the options, tab VIDEO, "Picture quality"
 msgid "Fast"
-msgstr ""
+msgstr "Schnell"
 
 #. the speed test: the picture quality tried; the options, tab VIDEO, "Picture quality"
 msgid "Balanced"
-msgstr ""
+msgstr "Ausgewogen"
 
 #. the speed test: the picture quality tried; the options, tab VIDEO, "Picture quality"
 msgid "Beautiful"
-msgstr ""
+msgstr "Schön"
 
 #. the speed test: the picture quality tried
 msgid "Beautiful, 21:9"
-msgstr ""
+msgstr "Schön, 21:9"
 
 #. the speed test: a result
 msgid "Full speed"
-msgstr ""
+msgstr "Volle Geschwindigkeit"
 
 #. the speed test: a result
 msgid "Playable, with slowdowns"
-msgstr ""
+msgstr "Spielbar, mit Rucklern"
 
 #. the speed test: a result
 msgid "Too slow"
-msgstr ""
+msgstr "Zu langsam"
 
 #. the speed test: a result ({0}: in a word, {1}: pictures a second, {2}: how many long pauses)
 msgid "{0}: {1} of 60 pictures a second at worst, {2} long pauses"
-msgstr ""
+msgstr "{0}: {1} von 60 Bildern pro Sekunde im schlechtesten Fall, {2} lange Pausen"
 
 #. the speed test: a result with one long pause ({0}: in a word, {1}: pictures a second)
 msgid "{0}: {1} of 60 pictures a second at worst, 1 long pause"
-msgstr ""
+msgstr "{0}: {1} von 60 Bildern pro Sekunde im schlechtesten Fall, 1 lange Pause"
 
 #. the speed test: a result, a picture quality that was not tried ({0}: the lighter one that was too slow)
 msgid "Too slow, as {0} is already"
@@ -8082,11 +8082,11 @@ msgstr "Mit Gegenstände auf L und R an, die Gegenstände, die du auf L, R und X
 
 #. the options, tab GAME FILE, "A Y beside the first item"
 msgid "A Y beside the first item"
-msgstr ""
+msgstr "Ein Y neben dem ersten Gegenstand"
 
 #. the options, tab GAME FILE, "A Y beside the first item"
 msgid "With Show the items on L and R turned on, the item on Y has its letter too, like the others. It shows while another button has an item."
-msgstr ""
+msgstr "Wenn „Gegenstände auf L und R anzeigen“ an ist, hat der Gegenstand auf Y auch seinen Buchstaben, wie die anderen. Er wird angezeigt, solange ein anderer Knopf einen Gegenstand hat."
 
 #. the options, tab GAME FILE, "Turn while dashing"
 msgid "Turn while dashing"
@@ -8810,7 +8810,7 @@ msgstr "Die Farbe von Links Haar, gewählt unter den Farben, die das Super Ninte
 
 #. the options, tab VIDEO, "Link's look"
 msgid "Link in your colors: his clothes, his four swords and his three shields, each with its own. You can also draw on his shields, or put pictures of yours on them. What he receives and the item menu follow. Graphics of a mod keep their own colors."
-msgstr ""
+msgstr "Link in deinen Farben: seine Kleidung, seine vier Schwerter und seine drei Schilde, jeweils mit eigenen. Du kannst auch auf seine Schilde zeichnen oder eigene Bilder darauf legen. Was er bekommt und das Gegenstandmenü folgen. Grafiken eines Mods behalten ihre eigenen Farben."
 
 #. the options, tab VIDEO, "Show FPS"
 msgid "Show FPS"
@@ -8850,7 +8850,7 @@ msgstr "Was hinter den Menüs liegt, driftet langsam: Wolken, oder das Licht zwi
 
 #. the options, tab VIDEO, "Additional effects in cards"
 msgid "What lives in the moving backgrounds of the menus: twinkling stars in Night sky, distant lightning in Dark World, fireflies in Forest. It needs Moving backgrounds."
-msgstr ""
+msgstr "Was in den bewegten Hintergründen der Menüs lebt: funkelnde Sterne im Nachthimmel, fernes Gewitter in der Dunklen Welt, Glühwürmchen im Wald. Es braucht bewegte Hintergründe."
 
 #. the options, tab VIDEO, "Menu letters"
 msgid "Menu letters"
@@ -9026,11 +9026,11 @@ msgstr "Mit HD-Lichtern, wie stark das Leuchten der Flammen ist und wie viel sie
 
 #. the options, tab HD EFFECTS, "Lamp's reach"
 msgid "Lamp's reach"
-msgstr ""
+msgstr "Reichweite der Lampe"
 
 #. the options, tab HD EFFECTS, "Lamp's reach"
 msgid "With HD lights, how far Link's lamp lights in front of him: in the dark rooms, in the storm and in a mod's nights. 100% is as it has always been."
-msgstr ""
+msgstr "Mit HD-Licht, wie weit Links Lampe vor ihm leuchtet: in den dunklen Räumen, im Sturm und in den Nächten eines Mods. 100 % ist wie immer."
 
 #. the options, tab HD EFFECTS, "Room ambience"
 msgid "Room ambience"
@@ -9042,19 +9042,19 @@ msgstr "Verbesserung. Mit HD-Lichtern sind die beleuchteten Räume in einem ged�
 
 #. the options, tab HD EFFECTS, "Light of the windows"
 msgid "Light of the windows"
-msgstr ""
+msgstr "Licht der Fenster"
 
 #. the options, tab HD EFFECTS, "Light of the windows"
 msgid "With the room ambience, the daylight comes into the houses by their windows. The door's side: only by those of the wall the door is on, as if the sun were on that side."
-msgstr ""
+msgstr "Mit dem Raum-Ambiente kommt das Tageslicht durch die Fenster in die Häuser. Die Türseite: nur durch die der Wand, an der die Tür ist, als ob die Sonne auf dieser Seite wäre."
 
 #. the options, tab HD EFFECTS, "Light of the windows"
 msgid "Every window"
-msgstr ""
+msgstr "Jedes Fenster"
 
 #. the options, tab HD EFFECTS, "Light of the windows"
 msgid "The door's side"
-msgstr ""
+msgstr "Die Türseite"
 
 #. the options, tab HD EFFECTS, "Soft glow"
 msgid "Enhancement. What is bright spreads a soft light around it: flames, magic, the sun on the water, a pale wall in full day. The pixels stay sharp."
@@ -9098,11 +9098,11 @@ msgstr "Verbesserung. Nebel schwebt in den Verlorenen Wäldern. Feiner Regen fä
 
 #. the options, tab HD EFFECTS, "Lamp in the storm"
 msgid "Lamp in the storm"
-msgstr ""
+msgstr "Lampe im Sturm"
 
 #. the options, tab HD EFFECTS, "Lamp in the storm"
 msgid "Link's lamp lights the way in front of him outdoors, in the storm at the start of the story. Off: the night is still there, without this light. The dark rooms keep theirs."
-msgstr ""
+msgstr "Links Lampe leuchtet ihm im Freien den Weg, im Sturm am Anfang der Geschichte. Aus: die Nacht ist noch da, ohne dieses Licht. Die dunklen Räume behalten ihres."
 
 #. the options, tab HD EFFECTS, "Soft shadows"
 msgid "Soft shadows"
@@ -9158,11 +9158,11 @@ msgstr "Wie laut der ganze Sound spielt, Musik und Soundeffekte zusammen."
 
 #. the options, tab AUDIO, "Music volume"
 msgid "Music volume"
-msgstr ""
+msgstr "Musiklautstärke"
 
 #. the options, tab AUDIO, "Music volume"
 msgid "How loud the game's own music plays, beside its sound effects. A music pack has its own volume, below."
-msgstr ""
+msgstr "Wie laut die eigene Musik des Spiels spielt, neben den Soundeffekten. Ein Musik-Pack hat seine eigene Lautstärke darunter."
 
 #. the options, tab AUDIO, "Music pack volume"
 msgid "Music pack volume"
@@ -9274,11 +9274,11 @@ msgstr "Der Controller vibriert, wenn ein Mod es verlangt, wie ein Fisch, der be
 
 #. the options, tab CONTROLS, "GameSir's extra buttons"
 msgid "GameSir's extra buttons"
-msgstr ""
+msgstr "Zusätzliche Tasten von GameSir"
 
 #. the options, tab CONTROLS, "GameSir's extra buttons"
 msgid "For a GameSir G7 Pro 8K or Tarantula 8K, by cable or with its dongle: Share and the buttons under it can then be chosen in Change buttons. Other controllers' extra buttons need nothing."
-msgstr ""
+msgstr "Für einen GameSir G7 Pro 8K oder Tarantula 8K, per Kabel oder mit seinem Dongle: Share und die Tasten darunter können dann unter „Tasten ändern“ gewählt werden. Zusätzliche Tasten anderer Controller brauchen nichts."
 
 #. the options, tab SYSTEM, "Autosave"
 msgid "Autosave"
@@ -10202,15 +10202,15 @@ msgstr "Lass den Schlosser die lila Truhe öffnen."
 
 #. a place's name
 msgid "Hyrule Castle"
-msgstr "Hyrule Castle"
+msgstr "Schloss Hyrule"
 
 #. a place's name
 msgid "Eastern Palace"
-msgstr "Eastern Palace"
+msgstr "Ostpalast"
 
 #. a place's name
 msgid "Desert Palace"
-msgstr "Desert Palace"
+msgstr "Wüstenpalast"
 
 #. a place's name
 msgid "Agahnim's Tower"
@@ -10218,7 +10218,7 @@ msgstr "Agahnims Turm"
 
 #. a place's name
 msgid "Swamp Palace"
-msgstr "Swamp Palace"
+msgstr "Sumpfpalast"
 
 #. a place's name
 msgid "Palace of Darkness"
@@ -10230,23 +10230,23 @@ msgstr "Misery Mire"
 
 #. a place's name
 msgid "Skull Woods"
-msgstr "Skull Woods"
+msgstr "Skelettwälder"
 
 #. a place's name
 msgid "Ice Palace"
-msgstr "Ice Palace"
+msgstr "Eispalast"
 
 #. a place's name
 msgid "Tower of Hera"
-msgstr "Tower of Hera"
+msgstr "Heras Turm"
 
 #. a place's name
 msgid "Thieves' Town"
-msgstr "Thieves' Town"
+msgstr "Dorf der Verbannten"
 
 #. a place's name
 msgid "Turtle Rock"
-msgstr "Turtle Rock"
+msgstr "Schildkrötenfelsen"
 
 #. a place's name
 msgid "Ganon's Tower"
@@ -10262,7 +10262,7 @@ msgstr "Todesberg"
 
 #. a place's name
 msgid "Kakariko Village"
-msgstr "Kakariko Village"
+msgstr "Dorf Kakariko"
 
 #. a place's name
 msgid "Zora's River"
@@ -10282,7 +10282,7 @@ msgstr "Großer Sumpf"
 
 #. a place's name
 msgid "Lake Hylia"
-msgstr "Lake Hylia"
+msgstr "Hylia See"
 
 #. a place's name
 msgid "Haunted Grove"
@@ -10294,7 +10294,7 @@ msgstr "Dunkler Todesberg"
 
 #. a place's name
 msgid "Village of Outcasts"
-msgstr "Dorf der Ausgestoßenen"
+msgstr "Dorf der Verbannten"
 
 #. a place's name
 msgid "Dark Chapel"
