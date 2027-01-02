@@ -138,7 +138,8 @@ public sealed partial class SpritePictures
     /// the ground, without its shadow (<see cref="GraphicsRegistry.DrawShadow"/>). <paramref name="behavior"/>: the part of
     /// its behavior it is in (the game's <c>sprite_ai_state</c>), for a sprite that draws only in some (a bee flies in 1;
     /// -1: as the game sets it up). A graphics or direction of -1 keeps that value from native setup.
-    /// Null when the game draws nothing for it (the log says why).
+    /// Null when the game draws nothing for it, or has no such frame or direction (the log says why): so for a soldier's lookout, which is
+    /// never seen (<see cref="Sprite.IsLookout"/>).
     /// </summary>
     public SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)
     {
@@ -508,6 +509,8 @@ public sealed partial class SpritePictures
 
     // ---- the frame, drawn by the game in a copy of its own state put back after
 
+    private bool _toldNone;   // (said once: whoever asks each frame has his answer)
+
     private SpriteFrame Make(int graphics, int direction, int behavior)
     {
         var ram = (byte[])g_ram.Clone();
@@ -520,6 +523,14 @@ public sealed partial class SpritePictures
             {
                 if (Draw(graphics, direction, behavior, pass) is { } frame)
                     return frame;
+            }
+            catch (IndexOutOfRangeException)
+            {
+                // (the game's own tables end there: a soldier's lookout has up to 64 directions, and is never drawn)
+                if (!_toldNone)
+                    Triforge.Modding.ModLog.Write("pictures", $"{Id}: the game has no picture of it with graphics {graphics}, direction {direction}");
+                _toldNone = true;
+                return null;
             }
             catch (Exception ex)
             {

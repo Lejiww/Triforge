@@ -15,8 +15,9 @@ With several players in one file, one of them is about to stand among the others
 
 | Member | What it does |
 |---|---|
-| `int Health { get; set; }` | The health they stand with, in eighths of a heart: three hearts for one who fell, those of the first player (three at least) for one who comes in. |
-| `bool IsNew { get; }` | They have just come into the game; false: they lost their last heart, five seconds ago or less. |
+| `bool FellBelow { get; }` | They come back from a fall a mod kept to themselves ([FallingBelowArgs.StaysHere](FallingBelowArgs)), and not from their last heart. |
+| `int Health { get; set; }` | The health they stand with, in eighths of a heart: three hearts for one who lost their last ([FallingBelowArgs.Health](FallingBelowArgs) after a fall), those of the first player (three at least) for one who comes in. |
+| `bool IsNew { get; }` | They have just come into the game; false: they lost their last heart, five seconds ago or less (or [GettingUpArgs.FellBelow](GettingUpArgs)). |
 | `LinkPlayer Player { get; }` | The one it is about: `Game.Link` is them meanwhile. |
 | `bool StaysOut { get; set; }` | True: they do not stand, they watch the others from now on ([LinkPlayer.IsSpectator](LinkPlayer)). |
 

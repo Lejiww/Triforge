@@ -12,7 +12,8 @@ namespace Triforge.Presentation.Ui;
 /// Who's playing? Four places: whoever presses a button of their controller, or a key, comes in, with a Link of their color; L and R change
 /// it, B leaves. Under them: play, one picture for all or a part for each, how two views are laid out, two players on one keyboard, and whether they can hurt each other. Nothing
 /// changes in the game before Play; the first player's B goes back. The game may be opened to the other devices of the network (<see cref="NetParty"/>): their
-/// players come in by themselves; or one of the network's is joined. In another device's game: who plays there.
+/// players come in by themselves; or one of the network's is joined. In another device's game: who plays there. The players a mod has the computer play
+/// have their places here, too, and nothing to change on them.
 /// </summary>
 internal sealed class PlayersScreen : UiScreen
 {
@@ -89,10 +90,10 @@ internal sealed class PlayersScreen : UiScreen
             var r = new List<Row> { Row.Play };
             if (Others.Any()) r.AddRange(new[] { Row.GoTo, Row.Map });
             if (NetParty.Now != null) r.Add(Row.Network);
-            if (NetParty.Now is { State: NetState.Off or NetState.Refused } && _seats.TrueForAll(s => s.IsHere)) r.Add(Row.Join);
+            if (NetParty.Now is { State: NetState.Off or NetState.Refused } && !_seats.Exists(s => s.IsFar)) r.Add(Row.Join);
             if (NetParty.IsOpen) r.Add(Row.Name);   // (the one who joins has it on the next screen)
             int here = _seats.Count(s => s.IsHere);
-            bool far = here < _seats.Count;
+            bool far = _seats.Exists(s => s.IsFar);
             if (far && here == 1)
             {
                 r.Add(Row.Hurt);   // (each has a whole screen)
@@ -259,6 +260,9 @@ internal sealed class PlayersScreen : UiScreen
         if (_chosen == Row.Leave)
             NetParty.Now.Leave();
     }
+
+    // What a player plays with, or who plays them elsewhere.
+    private static string WithWhat(Party.Seat s) => s.IsHere ? NameOf(s.Device) : s.IsComputer && string.IsNullOrEmpty(s.Name) ? EngineTexts.PlayersComputer.Text : EngineTexts.PlayersOwnDevice.Format(s.Name);
 
     private static int Bit(SnesButton b) => 1 << InputBindings.BitOf(b);
 
@@ -535,7 +539,7 @@ internal sealed class PlayersScreen : UiScreen
             p.Pixels(size.X, size.Y, px, new Rectangle(r.X, (int)y, r.Width, (int)portrait));
         }
         y = bottom - under;
-        p.TextCentered(p.Ellipsis(s.IsHere ? NameOf(s.Device) : EngineTexts.PlayersOwnDevice.Format(s.Name), r.Width - 12 * S, UiTextSize.Small), r.Center.X, y + 4 * S, UiTheme.HelpText, UiTextSize.Small);
+        p.TextCentered(p.Ellipsis(WithWhat(s), r.Width - 12 * S, UiTextSize.Small), r.Center.X, y + 4 * S, UiTheme.HelpText, UiTextSize.Small);
         y += line;
         // the color, between the buttons that change it
         string name = PlayerColors.NameOf(s.Color);
@@ -546,6 +550,8 @@ internal sealed class PlayersScreen : UiScreen
             p.TextCentered(name, r.Center.X, cy - small / 2, PlayerColors.Text(s.Color), UiTextSize.Small);
             if (s.Weak)
                 p.TextCentered(p.Ellipsis(EngineTexts.NetWeak.Format(s.Name), r.Width - 12 * S, UiTextSize.Small), r.Center.X, y + line, UiTheme.Dim, UiTextSize.Small);
+            else if (s.IsComputer && !string.IsNullOrEmpty(s.Name))
+                p.TextCentered(p.Ellipsis(EngineTexts.PlayersComputer, r.Width - 12 * S, UiTextSize.Small), r.Center.X, y + line, UiTheme.Dim, UiTextSize.Small);
             return;
         }
         float lw = Button(p, s.Device, SnesButton.L, 0, 0, false), rw = Button(p, s.Device, SnesButton.R, 0, 0, false);
@@ -589,7 +595,7 @@ internal sealed class PlayersScreen : UiScreen
         string who = EngineTexts.PlayersPlayer.Format(i + 1);
         float whoW = p.Measure(who, UiTextSize.Normal).X + 12 * S;
         p.Text(who, x, y, UiTheme.Text);
-        p.TextRight(p.Ellipsis(s.IsHere ? NameOf(s.Device) : EngineTexts.PlayersOwnDevice.Format(s.Name), right - x - whoW, UiTextSize.Small), right, y + normal - small - 2 * S, UiTheme.HelpText, UiTextSize.Small);
+        p.TextRight(p.Ellipsis(WithWhat(s), right - x - whoW, UiTextSize.Small), right, y + normal - small - 2 * S, UiTheme.HelpText, UiTextSize.Small);
         y += normal + 6 * S;
         string name = PlayerColors.NameOf(s.Color);
         (_colors[i], _leave[i]) = (Rectangle.Empty, Rectangle.Empty);

@@ -30,7 +30,7 @@ public static class AudioMix
     public static int EffectPan(byte side)
     {
         int away = !GameHost.PortAdditions ? 6 : Config.Instance.EffectSides switch { 1 => 2, 2 => 0, _ => 6 };
-        if (Partners.On && !Partners.OneScreen)
+        if (Partners.Persons > 1 && !Partners.OneScreen && !Partners.SharesPicture)
             away = 0;   // (each looks at a part of the world of his own: a side of the screen is not the same for all)
         if (MirrorWorld.World)
             away = -away;   // (what is on the left is heard there)

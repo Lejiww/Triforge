@@ -96,6 +96,7 @@ The game's things have names, never bare numbers: each enum is a list of them. [
 | [PlaceKind](PlaceKind) | 2 | What kind of place Link can be in. |
 | [PlaceReach](PlaceReach) | 4 | Whether Link can get to a place with what he has ([ItemPlace.Reach](ItemPlace)). |
 | [PlayerColor](PlayerColor) | 8 | A player's color in a game played together: their Link's tunic and name on the others' screens. |
+| [PlayerDevice](PlayerDevice) | 8 | What a player of the file plays with ([LinkPlayer.Device](LinkPlayer)). |
 | [PlayerReach](PlayerReach) | 4 | Whether a player can go to another one now, or why not ([GamePlayers.CanGoTo](GamePlayers)). |
 | [Precipitation](Precipitation) | 3 | What falls from the sky ([Sky.Fall](Sky)). |
 | [PrizeKind](PrizeKind) | 2 | What a dungeon gives once its boss is beaten. |

@@ -18,6 +18,10 @@ public static class LocalPlayers
     /// <summary>In a player's word, on several devices: they play on the first player's device, and go wherever one of the two goes (one device plays one place).</summary>
     public const ulong WithFirst = 1ul << 20;
 
+    /// <summary>In a player's word: the computer plays them (<see cref="ComputerPlayers"/>), and the two bits after it say which one.</summary>
+    public const ulong Computer = 1ul << 21;
+    public const int ComputerAt = 22;
+
     /// <summary>The game is played with other devices of the network, or is another's: it goes back to no moment, and no speed but its own.</summary>
     public static bool OnNetwork { get; set; }
 
@@ -59,7 +63,7 @@ public static class LocalPlayers
             if (before == null ? l >= wanted : !here.Contains(before[l]))
                 Partners.Leave(l);
         while (Partners.Count < wanted && Partners.CanCome)
-            Partners.Play(Partners.Count + 1);
+            Partners.Play(Partners.Count + 1, SlotOf(here[Partners.Count]));
         Hold(others, here);
     }
 
@@ -91,10 +95,19 @@ public static class LocalPlayers
         for (int link = 1; link < here.Length && link < Partners.Count; link++)
             if (others[here[link] + 1] is var word)
             {
-                Partners.Hold(link, (int)(word & FourthItem.All));
+                Partners.Hold(link, (int)(word & FourthItem.All), SlotOf(here[link]));
                 (Partners.HurtEachOther, Partners.OneScreen) = ((word & Strikes) != 0, (word & OneScreen) != 0);
             }
     }
+
+    /// <summary>Which of the computer's players that one is (0: the first player), by this frame's word; -1: a person.</summary>
+    public static int SlotOf(int player) => player > 0 && Is(s_others, player + 1) && s_others[player + 1] is var word && (word & Computer) != 0 ? (int)(word >> ComputerAt & 3) : -1;
+
+    /// <summary>The one the computer plays at that place among all the players; null: a person, or nobody.</summary>
+    public static ComputerPlayers.One ComputerOf(int player) => ComputerPlayers.InSlot(SlotOf(player));
+
+    /// <summary>How many people play, wherever they are.</summary>
+    public static int Persons => Playing().Count(p => SlotOf(p) < 0);
 
     private static bool Is(OtherPlayers others, int player) => others != null && (others[player] & Plays) != 0;
 

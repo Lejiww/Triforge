@@ -14,16 +14,16 @@ public sealed partial class MainWindow
 {
     internal sealed partial class OverviewPanel
     {
-        internal readonly ToggleButton StampTiles = new() { Content = Ui.WithText(Ui.Pencil,"Stamp (B)"), Name = "OverviewStampTiles" };
+        internal readonly ToggleButton StampTiles = new() { Content = Ui.WithText(Ui.Pencil,"Pencil (B)"), Name = "OverviewStampTiles" };
         internal readonly ToggleButton EraseWorldTiles = new() { Content = Ui.WithText(Ui.Eraser,"Erase (E)"),Name="OverviewEraseTiles" };
-        internal readonly ToggleButton SampleWorldTiles = new() { Content = "Sample (I)",Name="OverviewSampleTiles" };
+        internal readonly ToggleButton SampleWorldTiles = new() { Content = Ui.WithText(s_pickIcon,"Pick (I)"),Name="OverviewSampleTiles" };
         internal readonly ToggleButton SelectWorldTiles = new() { Content = Ui.WithText(Ui.Marquee,"Select (V)"),Name="OverviewSelectTiles",IsChecked=true };
         internal readonly ComboBox TileScope = new() { ItemsSource = new[] { "Selected map", "All visible maps" }, SelectedIndex = 0, Width = 152 };
         private readonly Slider _eraseWidth = new(){Minimum=1,Maximum=11,Value=1,TickFrequency=2,IsSnapToTickEnabled=true,Width=92};
         private readonly TextBlock _eraseSize=Note("1 tile");
         private StackPanel _eraseOptions;
         private readonly Image _brushImage=new(){Width=48,Height=36,Stretch=Stretch.Uniform};
-        private readonly TextBlock _brushText=Note("Choose a tile or sample a map");
+        private readonly TextBlock _brushText=Note("Choose tiles, or pick them from a map (I)");
         private int[,] _overviewBrush;
         private int _brushLook,_brushSet,_brushVersion;
         internal Task BrushPreview=Task.CompletedTask;
@@ -48,14 +48,14 @@ public sealed partial class MainWindow
 
         private void AddTilePainting(Panel bar)
         {
-            var choose=ActionButton("Choose tile / stamp…",()=>BrushPreview=ChooseWorldBrush());choose.Name="OverviewChooseTile";
-            var useMap=ActionButton("Map brush",ImportMapBrush);useMap.Name="OverviewImportBrush";
+            var choose=ActionButton("Choose tiles…",()=>BrushPreview=ChooseWorldBrush());choose.Name="OverviewChooseTile";
+            var useMap=ActionButton("Tiles from the Map page",ImportMapBrush);useMap.Name="OverviewImportBrush";
             var undo=Ui.IconButton(Ui.Undo,"Undo","Undo the whole last edit (Ctrl+Z)",()=>WorldHistory=History(true));undo.Name="OverviewUndo";
             var redo=Ui.IconButton(Ui.Redo,"Redo","Redo the whole last edit (Ctrl+Y)",()=>WorldHistory=History(false));redo.Name="OverviewRedo";
-            ToolTip.SetTip(StampTiles,"Stamp the selected tiles directly onto the overview. A drag is one undo step, across as many maps as the scope allows.");
-            ToolTip.SetTip(SampleWorldTiles,"Drag a rectangular tile sample on any map, then stamp it without leaving World Overview.");
-            ToolTip.SetTip(EraseWorldTiles,"Restore the destination map's usual ground. This edits the lower layer only.");
-            ToolTip.SetTip(TileScope,"Selected map clips at its border; all visible maps may be stamped across their boundaries.");
+            ToolTip.SetTip(StampTiles,"Draw the chosen tiles on any map of the world. One drag is one step for Undo, even over several maps.");
+            ToolTip.SetTip(SampleWorldTiles,"Drag over any map to pick its tiles, then draw with them.");
+            ToolTip.SetTip(EraseWorldTiles,"Puts each map's usual ground back. Only the ground layer changes.");
+            ToolTip.SetTip(TileScope,"Selected map: nothing outside it changes. All visible maps: you can draw over the borders.");
             ToolTip.SetTip(_eraseWidth,"Eraser diameter; [ or ] adjusts size.");
             var sizeRow=_eraseOptions=new StackPanel{Orientation=Orientation.Horizontal,Spacing=4,VerticalAlignment=VerticalAlignment.Center,Children={_eraseSize,_eraseWidth},IsVisible=false};
             _eraseWidth.ValueChanged+=(_,_)=>{_eraseSize.Text=$"{_eraseWidth.Value:0} tiles";View.InvalidateVisual();};
@@ -81,9 +81,9 @@ public sealed partial class MainWindow
             if (_owner.OpenPaints && _owner._open!=null)
             {
                 int look=_owner.LookArea&127,set=_owner._open.Kind==MapKind.Field?_owner._project.Map(_owner._open.Id)?.Tileset??0:0;
-                SetOverviewBrush(_owner._brush,look,set,"Map brush");
+                SetOverviewBrush(_owner._brush,look,set,"From the Map page");
             }
-            else _status.Text="Choose tiles or sample an outdoor map here.";
+            else _status.Text="Choose tiles, or pick them from an outside map here (I).";
         }
         private async Task ChooseWorldBrush()
         {
@@ -134,7 +134,7 @@ public sealed partial class MainWindow
                     MoveMaps.IsChecked=false;View.BeginStroke=BeginWorldTiles;View.DragStroke=PaintWorldTiles;View.EndStroke=FinishWorldTiles;
                 }
                 else{View.BeginStroke=null;View.DragStroke=null;View.EndStroke=null;}
-                _status.Text=mode switch {1=>"Stamp directly on the world. Pick original tiles or sample a map. Choose All visible maps to cross borders.",2=>"Erase to each map's ordinary ground. Drag a stroke, Ctrl+Z restores it.",3=>"Drag to sample a rectangle from one map; release to use it as your stamp.",_=>"Select a map or right-click for map actions. Middle-drag pans; wheel zooms."};
+                _status.Text=mode switch {1=>"Draw on the maps. Choose tiles or pick some from a map. All visible maps lets you draw over borders.",2=>"Erase to each map's ordinary ground. Drag a stroke, Ctrl+Z restores it.",3=>"Drag over the tiles you want. Then draw with them.",_=>"Select a map or right-click for map actions. Middle-drag pans; wheel zooms."};
                 View.InvalidateVisual();
             }
             finally{_choosingWorldMode=false;}
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
                 _sampleSheet=SheetAt(p.X,p.Y);if(_sampleSheet==null)return false;
                 _sampling=true;_sampleStart=_sampleEnd=p;View.Select(_sampleSheet,false);View.InvalidateVisual();return true;
             }
-            if(DirectMode==1&&_overviewBrush==null){_status.Text="Choose a tile or sample a map first.";return true;}
+            if(DirectMode==1&&_overviewBrush==null){_status.Text="Choose tiles first, or pick them from a map (I).";return true;}
             _tileScope = TileScope.SelectedIndex == 0 ? View.Selected ?? SheetAt(p.X, p.Y) : null;
             if (TileScope.SelectedIndex == 0 && _tileScope == null)
             { _status.Text = "Select a map before painting with Selected map scope."; return true; }
@@ -220,7 +220,7 @@ public sealed partial class MainWindow
             int x=(int)Math.Min(a.X,b.X)-(int)s.Box.X,y=(int)Math.Min(a.Y,b.Y)-(int)s.Box.Y;
             var stamp=new int[Math.Abs(a.Y-b.Y)+1,Math.Abs(a.X-b.X)+1];
             for(int j=0;j<stamp.GetLength(0);j++)for(int i=0;i<stamp.GetLength(1);i++)stamp[j,i]=tiles[y+j,x+i];
-            var source=SourceOf(s);SetOverviewBrush(stamp,source.look,source.set,"Sample from "+s.Title);SetWorldMode(1);
+            var source=SourceOf(s);SetOverviewBrush(stamp,source.look,source.set,"Picked from "+s.Title);SetWorldMode(1);
         }
         internal void FinishWorldTiles()
         {
@@ -291,11 +291,11 @@ public sealed partial class MainWindow
             var menu=new ContextMenu();
             MenuItem Item(string title,Action action){var item=new MenuItem{Header=title};item.Click+=(_,_)=>action();return item;}
             menu.Items.Add(Item("Edit this map",()=>Edit(sheet)));
-            menu.Items.Add(Item("Sample this tile",()=>{SetWorldMode(3);if(BeginWorldTiles(point,false))FinishWorldTiles();}));
+            menu.Items.Add(Item("Pick this tile",()=>{SetWorldMode(3);if(BeginWorldTiles(point,false))FinishWorldTiles();}));
             void Once(int mode){int was=DirectMode;SetWorldMode(mode);if(BeginWorldTiles(point,false))FinishWorldTiles();SetWorldMode(was);}   // (one tile: the next click is the mode's again)
-            menu.Items.Add(Item("Stamp here",()=>Once(1)));
+            menu.Items.Add(Item("Draw here",()=>Once(1)));
             menu.Items.Add(Item("Erase here",()=>Once(2)));
-            menu.Items.Add(Item("Choose tile / stamp…",()=>BrushPreview=ChooseWorldBrush()));
+            menu.Items.Add(Item("Choose tiles…",()=>BrushPreview=ChooseWorldBrush()));
             menu.Open(View);
             var local=new PixelPoint(point.X-(int)sheet.Box.X,point.Y-(int)sheet.Box.Y);
             try{foreach(var item in await _owner.NeighborInteriorContext(KeyOf(sheet),local))menu.Items.Add(item);}catch(Exception e){_status.Text="Map actions ready; interior links could not be read: "+e.Message;}

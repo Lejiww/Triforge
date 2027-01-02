@@ -149,6 +149,12 @@ public interface IPlayerHost
     /// he is out, and watches the others.
     /// </summary>
     int GetsUp(int player, bool comes, int hearts);
+    /// <summary>
+    /// Several players: Link <paramref name="player"/>, whose turn it is, fell in a hole, and <paramref name="room"/> is below, while another one stands. 0: as
+    /// the game has it, everybody goes there with him. Else he alone is gone for so many frames, then he stands beside the others with <paramref name="hearts"/> (in
+    /// eighths; his own, given) through <see cref="GetsUp"/>.
+    /// </summary>
+    int FallsBelow(int player, int room, ref int hearts);
     /// <summary>Several players: one who watches looks around, at (x, y) of the world, or shows that place to the others (<paramref name="points"/>: for
     /// how many frames still, 0: he does not).</summary>
     void DrawSpectator(int player, int x, int y, int points);

@@ -16,13 +16,13 @@ public sealed partial class MainWindow
 
         private static string SmartHint(RegionalPart r)
         {
-            if(r.Mode=="cloud")return "Paint a cloud bank with connected edges. The sky is a fall hazard; erase to restore the original ground.";
-            if(r.Mode=="pit")return "Paint open sky or abyss. Link falls here; right-drag restores the original ground.";
+            if(r.Mode=="cloud")return "Draw clouds; their edges join. Link falls where there is sky. Erase to get the ground back.";
+            if(r.Mode=="pit")return "Draw open sky or a chasm. Link falls here. Right-drag brings the ground back.";
             var spec=r.Smart;
-            if(spec.X && spec.Y)return "Drag a rectangle to resize the native section in both directions. Right-drag removes panels.";
-            if(spec.X)return "Drag horizontally to resize the original construction. End caps and the doorway stay intact; right-drag removes panels.";
-            if(spec.Y)return "Drag vertically to extend or shorten the native section. Its end caps stay intact.";
-            return "Click to place the original native section. Right-drag erases its panels. Add a linked entrance separately.";
+            if(spec.X && spec.Y)return "Drag a rectangle: the piece grows in both directions. Right-drag takes parts away.";
+            if(spec.X)return "Drag sideways to make it longer. Its ends and its doorway stay whole. Right-drag takes parts away.";
+            if(spec.Y)return "Drag up or down to make it longer or shorter. Its ends stay whole.";
+            return "Click to put it down. Right-drag takes parts away. Add the door that leads inside as an event.";
         }
 
         private static int AxisSize(int drawn,int original,bool grow,int start,int end,int center)

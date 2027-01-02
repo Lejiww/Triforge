@@ -6,7 +6,11 @@ namespace Triforge.Editor.Engine;
 public sealed record MapObject(int[,] Stamp, string Kind, int Count);
 
 /// <summary>A heading of the tile palette and its tiles, in the game's order of its tiles.</summary>
-public sealed record TileSection(string Name, List<int> Tiles);
+public sealed record TileSection(string Name, List<int> Tiles)
+{
+    /// <summary>The project's tileset it shows (0: the game's tiles).</summary>
+    public int Set { get; init; }
+}
 
 /// <summary>
 /// The palette of an overworld area, sorted for a person: the objects of the game's maps drawn with the same graphics

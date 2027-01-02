@@ -312,6 +312,38 @@ public sealed partial class GraphicsRegistry
         }));
     }
 
+    /// <summary>
+    /// All the pictures <paramref name="draw"/> draws are for one player: they show in that player's own picture, their part of a split screen or their own device's,
+    /// and not in another one's. For <see cref="DrawHud"/>, <see cref="DrawBesideHud"/> and every drawing in the world or on the screen of these here, not for the backdrop and the
+    /// tiles. In one picture for everybody (<see cref="GamePlayers.InOnePicture"/>, <see cref="GamePlayers.ShareOnePicture"/>, a map) all see them: leave out there what is not for all.
+    /// What a mod draws at the window's size asks <see cref="GamePlayers.Viewer"/>.
+    /// <code>
+    /// var sign = ModImage.Load("sign.png");
+    /// Game.Events.Frame.Ended.Subscribe(_ =&gt;
+    /// {
+    ///     foreach (var player in Game.Players.Links)
+    ///         if (player.IsSpectator)
+    ///             Game.Graphics.DrawFor(player, () =&gt; Game.Graphics.DrawHud(sign, 0, 128 - sign.Width / 2, 190));   // who watches has it, the others not
+    /// });
+    /// </code>
+    /// </summary>
+    public void DrawFor(LinkPlayer player, Action draw)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(draw);
+        int from = s_queue.Count;
+        try { draw(); }
+        finally
+        {
+            for (int i = from; i < s_queue.Count; i++)
+                if (s_queue[i] is var (depth, seq, o) && o.Viewer == 0)   // (one inside another: the inner one's)
+                {
+                    o.Viewer = (byte)(player.Index + 1);
+                    s_queue[i] = (depth, seq, o);
+                }
+        }
+    }
+
     /// <summary>The pixels the picture has on each side of the HUD's 256 (0: the console's own picture).</summary>
     public int HudSide => Ppu.extraLeftRight;
 

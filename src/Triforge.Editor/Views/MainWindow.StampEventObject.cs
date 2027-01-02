@@ -13,7 +13,7 @@ public sealed partial class MainWindow
     // The scratch brush can also be kept without painting it anywhere on the map.
     private Control StampEventObjectButton()
     {
-        var button = Ui.IconButton(Ui.Marquee, "Make event object", "Keep the selected ground tiles (or current brush) as a reusable object. Event commands can stamp it over ground.", () => _ = KeepStampForEvent());
+        var button = Ui.IconButton(Ui.Marquee, "Keep for events", "Keep the chosen ground tiles so that an event can put them on the map later: an opened gate, a bridge, a dried-up lake.", () => _ = KeepStampForEvent());
         button.Name = "StampEventObject";
         return button;
     }
@@ -21,14 +21,14 @@ public sealed partial class MainWindow
     private async Task KeepStampForEvent()
     {
         if (!CanPaint || !OpenPaints || EventsOn || UpperPainting || _after || _openPicture == null || _painting || Shapes != null)
-        { _state.Text = "Open an outdoor map's lower layer to make an event object."; return; }
+        { _state.Text = "Open an outside map on its ground layer to keep tiles for events."; return; }
         var map = _open;
         int look = _openPicture.Look;
         int[,] stamp = _selTiles is { } r ? BrushWindow.Crop(Painted, r) : (int[,])_brush.Clone();
         var item = new EventTileStamp("", look, DecorBook.Item.Rows(stamp));
         if (!item.Valid(_tiles.GameCount))
-        { _state.Text = "Event objects need 1–16 native ground tiles per side (no custom art or borrowed looks)."; return; }
-        string name = await Dialogs.AskText(this, "Make event object", "Name this group of ground tiles. In Events choose “Change map area with object” to use it.", $"Map object {_decor.Objects.Count + 1}", "Keep");
+        { _state.Text = "An object for events needs 1 to 16 of this area's own ground tiles per side (no tiles of your own or of other areas)."; return; }
+        string name = await Dialogs.AskText(this, "Keep for events", "Name this group of ground tiles. In Events choose “Change map area with object” to use it.", $"Map object {_decor.Objects.Count + 1}", "Keep");
         if (string.IsNullOrWhiteSpace(name) || _open != map) return;
         KeepEventObject(item with { Name = name.Trim() });
     }
@@ -36,8 +36,8 @@ public sealed partial class MainWindow
     internal bool KeepEventObject(EventTileStamp stamp)
     {
         if (stamp?.Valid(_tiles.GameCount) != true || string.IsNullOrWhiteSpace(stamp.Name)) return false;
-        DecorStep("Keep event object", () => _decor.Objects.Insert(0, new DecorBook.Item { Name = stamp.Name, Look = stamp.Look, Tiles = stamp.Tiles.Select(r => r.ToArray()).ToArray() }));
-        _state.Text = $"{stamp.Name} saved in My objects. Add Change map area with object to an event.";
+        DecorStep("Keep tiles for events", () => _decor.Objects.Insert(0, new DecorBook.Item { Name = stamp.Name, Look = stamp.Look, Tiles = stamp.Tiles.Select(r => r.ToArray()).ToArray() }));
+        _state.Text = $"{stamp.Name} is in My objects. In an event, add the command Change map area with object.";
         return true;
     }
 
@@ -53,14 +53,14 @@ public sealed partial class MainWindow
     private string StampProblem(string map, EventTileStamp stamp, int x, int y)
     {
         if (StampDestination(map) is not { } destination) return "Choose an outdoor map at most 64 × 64 tiles.";
-        if (stamp?.Valid(_tiles.GameCount) != true) return "Choose a native tile object first.";
-        if (stamp.Look != destination.look) return "The object and destination must share the same native tileset.";
+        if (stamp?.Valid(_tiles.GameCount) != true) return "Choose an object made of game tiles first.";
+        if (stamp.Look != destination.look) return "The object and the place must use the same area's tiles.";
         if (x < 0 || y < 0 || x + stamp.Width > destination.width || y + stamp.Height > destination.height) return "The entire object must fit inside the map.";
         var ground = _work.TryGetValue(destination.key,out var work) ? work : LoadTiles(destination.key);
         var upper = UpperOf(destination.key);
         for (int j = 0; j < stamp.Height; j++) for (int i = 0; i < stamp.Width; i++)
             if (stamp.Tiles[j][i] >= 0 && (ground[y+j,x+i] < 0 || ground[y+j,x+i] >= _tiles.GameCount || upper[y+j,x+i] >= 0))
-                return "The object overlaps custom art, a borrowed look or an upper-layer tile. Choose clear native ground.";
+                return "There are tiles of your own, of another area or of the upper layer there. Choose plain ground.";
         return null;
     }
 
@@ -79,22 +79,22 @@ public sealed partial class MainWindow
         {
             text.Value = combo.SelectedIndex > 0 ? options[combo.SelectedIndex - 1].Encode() : "";
         };
-        panel.Children.Add(EventWindow.Head("Object to stamp"));
+        panel.Children.Add(EventWindow.Head("Object to put down"));
         panel.Children.Add(combo);
-        panel.Children.Add(EventWindow.Note("Choose a native ground object from My objects. The event keeps its exact tiles, even if the original object is renamed or deleted."));
+        panel.Children.Add(EventWindow.Note("Choose an object from My objects. The event keeps its tiles, even if the object is renamed or deleted later."));
         int maxX = Math.Max(0,(destination?.width ?? 1)-1), maxY = Math.Max(0,(destination?.height ?? 1)-1);
         panel.Children.Add(EventWindow.Head("Destination top-left"));
         var choose = EventWindow.Action("Choose on the map…", async () =>
         {
             var pic = await MapPictureOf(map);
             if (pic == null) return;
-            var pick = new PlacePickWindow("Stamp object top-left",pic,16,new PixelPoint(n[0],n[1]));
+            var pick = new PlacePickWindow("Top left corner of the object",pic,16,new PixelPoint(n[0],n[1]));
             if (TestPlacePick != null) TestPlacePick(pick); else await pick.ShowDialog(w);
             if (pick.Chosen is { } point) { n[0] = Math.Clamp(point.X,0,maxX); n[1] = Math.Clamp(point.Y,0,maxY); w.Rebuild(); }
         }, "Click the top-left tile of the new object's footprint.");
         panel.Children.Add(EventWindow.Row("X",w.Number(n[0],0,maxX,v=>n[0]=v),null,choose));
         panel.Children.Add(EventWindow.Row("Y",w.Number(n[1],0,maxY,v=>n[1]=v)));
-        panel.Children.Add(EventWindow.Note("Changes native ground appearance and collision. Transparent cells leave the map untouched. The change persists in the player's save. Add another stamp with different tiles to restore or replace it later. Outdoor lower layers only."));
+        panel.Children.Add(EventWindow.Note("Changes how the ground looks and where Link can walk. Empty places leave the map as it is. The player's save keeps the change. Put down another object later to change it back. Only the ground layer of outside maps."));
         w.OkCheck = () => StampProblem(map,EventTileStamp.Decode(text.Value),n[0],n[1]);
     }
 

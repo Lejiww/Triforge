@@ -114,7 +114,7 @@ internal sealed class Cast : Part
             Add(who, new Piece(x + camX, (y >= 0xf0 ? y - 256 : y) + camY, Size(ppu, high >> 1 & 1), entry >> 16, own ? ppu.extOamColors[i] : null, banks ? ppu.extOamBank[i] : null, null, false));
         }
         foreach (var o in ppu.extObjs)
-            if (!o.Screen && !o.Top && !o.Shadow && !o.Window && o.Style == null && o.Width <= 128 && o.Height <= 128)
+            if (Ppu.Shows(o) && !o.Screen && !o.Top && !o.Shadow && !o.Window && o.Style == null && o.Width <= 128 && o.Height <= 128)
                 Add(loose++, new Piece(o.X + camX, o.Y + camY, 0, 0, null, null, o, false));
         foreach (var (who, pieces) in _groups)
             if (pieces.Count != 0)

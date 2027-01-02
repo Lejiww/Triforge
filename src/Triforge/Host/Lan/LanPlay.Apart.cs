@@ -65,7 +65,7 @@ internal sealed partial class LanPlay
     private bool IsApart => LocalPlayers.Apart;
     private bool Leads => State == NetState.Open || State == NetState.Joined && IsApart;
 
-    private byte IdOf(Party.Seat s) => !s.IsHere ? (byte)(s.Device - Party.Network) : State == NetState.Open ? (byte)0 : _me;
+    private byte IdOf(Party.Seat s) => s.IsFar ? (byte)(s.Device - Party.Network) : State == NetState.Open ? (byte)0 : _me;
 
     // Before a frame: those who are away, by their place among the players now.
     private void WhoIsAway()
@@ -361,9 +361,10 @@ internal sealed partial class LanPlay
         {
             byte id = IdOf(Party.Seats[i]);
             bool away = _away.Contains(id);
-            int held = id == _me ? own & FourthItem.All : away ? 0 : HeldBy(id);
-            words[i] = all | (away ? LocalPlayers.Elsewhere : 0) | (uint)held;
-            if (!away && first < 0)
+            var computer = LocalPlayers.ComputerOf(i);   // (here the mods of this device say what he holds)
+            int held = id == _me ? own & FourthItem.All : away ? 0 : computer != null ? computer.Held & FourthItem.All : HeldBy(id);
+            words[i] = all | (computer != null ? LocalPlayers.Computer | (ulong)computer.Slot << LocalPlayers.ComputerAt : 0) | (away ? LocalPlayers.Elsewhere : 0) | (uint)held;
+            if (!away && first < 0 && computer == null)
                 (first, inputs) = (i, held);
         }
         return new OtherPlayers(words[1], words[2], words[3]);

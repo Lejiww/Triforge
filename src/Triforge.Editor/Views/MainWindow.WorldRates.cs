@@ -65,7 +65,7 @@ public sealed partial class MainWindow
             }
             var bandLabel=Note("Enemies per roaming band · 3");
             edit.Children.Add(bandLabel);edit.Children.Add(WorldBandSize);
-            edit.Children.Add(Note("Native enemy groups match the region’s habitat. Bands use clear ground and avoid gateways."));
+            edit.Children.Add(Note("The game's own enemies, as they fit the land. They stand on free ground, away from the ways in and out."));
             WorldBandSize.ValueChanged+=(_,_)=>{bandLabel.Text=$"Enemies per roaming band · {(int)WorldBandSize.Value}";update();};
             edit.Children.Add(Residents);
             var all=new Button{Content="Copy to all",Name="AllWorldRates"};

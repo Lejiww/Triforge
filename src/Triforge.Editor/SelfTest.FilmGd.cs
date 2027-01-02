@@ -201,7 +201,7 @@ internal static partial class SelfTest
         var chips = Chips(w);
         h.MoveAt(chips[0], new Point(60, 90), 1.2);           // the chipset
         h.MoveAt(chips[0], new Point(180, 300), 2.0);
-        h.Move(h.Find<TextBlock>(w, t => t.Text == "MAPS")); h.Hold(1.0);
+        h.Move(h.Find<TextBlock>(w, t => t.Text == "Maps" && t.IsEffectivelyVisible)); h.Hold(1.0);
         h.Move(h.Find<TextBlock>(w, t => t.Text == "Field")); h.Hold(2.0);   // the map tree
         h.MoveAt(map, Cell2(map, 8, 6), 1.8);                 // the map
         h.MoveAt(map, Cell2(map, 22, 14), 2.2);
@@ -209,7 +209,7 @@ internal static partial class SelfTest
         h.Move(TipOf(h, w, "Pencil")); h.Hold(0.6);
         h.Move(TipOf(h, w, "Fill (G)")); h.Hold(0.6);
         h.Move(TipOf(h, w, "Eraser")); h.Hold(1.0);
-        h.Move(TipOf(h, w, "The lower layer")); h.Hold(1.6);   // the three layers
+        h.Move(TipOf(h, w, "The ground layer")); h.Hold(1.6);   // the three layers
         h.Move(TipOf(h, w, "The upper layer")); h.Hold(1.6);
         h.Move(TipOf(h, w, "The events (F7)")); h.Hold(2.0);
 
@@ -253,7 +253,7 @@ internal static partial class SelfTest
         var pass = h.Find<Button>(w, b => Txt(b).Contains("Passage"));
         h.Move(pass); h.Hold(4.0);
         h.MoveAt(map, Cell2(map, 16, 8), 2.0);
-        h.Click(TipOf(h, w, "The lower layer"), "lower again", 1.5);
+        h.Click(TipOf(h, w, "The ground layer"), "lower again", 1.5);
         h.Click(TipOf(h, w, "The upper layer"), "upper again", 1.2);
 
         // ---------------------------------------------------------------- 8. a first event
@@ -367,7 +367,7 @@ internal static partial class SelfTest
         // ---------------------------------------------------------------- 16. check my game
         h.Mark("b16");
         h.Click(h.Find<MenuItem>(w, m => (m.Header as string) == "_Tools"), "tools menu 2", 0.6);
-        h.Click(Hand_FindInPopups(h, w, m => (m.Header as string) == "Check my game..."), "check", 1.5);
+        h.Click(Hand_FindInPopups(h, w, m => (m.Header as string) == "Check my game for problems..."), "check", 1.5);
         var check = w.OwnedWindows.LastOrDefault(o => o.IsVisible);
         if (check != null) { h.Settle(1500); h.Shot(3.0); Dump(check, "check my game", Log); h.MoveAt(check, new Point(300, 200), 4.0);
             if (check.GetVisualDescendants().OfType<Button>().FirstOrDefault(b => Txt(b) == "Look again") is { } again) h.Click(again, "look again", 4.0); check.Close(); h.Settle(300); }

@@ -320,7 +320,7 @@ public sealed partial class MainWindow
     public async Task MoveSelection(int dx, int dy, string label = null)
     {
         if (!HasSelection || _open == null || dx == 0 && dy == 0) return;
-        if(_selTiles is {} kitRegion && KitIntersect(kitRegion)){_state.Text="Resize using handles, or detach construction before moving tiles.";return;}
+        if(_selTiles is {} kitRegion && KitIntersect(kitRegion)){_state.Text="A stretchable piece is in there: drag its handles, or turn it into plain tiles first.";return;}
         await _gate.WaitAsync();
         try
         {
@@ -401,7 +401,7 @@ public sealed partial class MainWindow
     {
         if (!HasSelection || _open == null) return;
         if(KitSelected()!=null){RemoveKit(false);return;}
-        if(_selTiles is {} kitRegion && KitIntersect(kitRegion)){_state.Text="Select each construction piece to remove it, or detach it before deleting raw tiles.";return;}
+        if(_selTiles is {} kitRegion && KitIntersect(kitRegion)){_state.Text="A stretchable piece is in there: click it to delete it, or turn it into plain tiles first.";return;}
         await _gate.WaitAsync();
         try
         {
@@ -521,8 +521,18 @@ public sealed partial class MainWindow
             if (packet != null) ValidateClipboardTarget(packet, clip, at, ours);
             bool room = InRoomObjects, area = _open.Kind == MapKind.Area;
             var parts = ChoiceParts().Select(p => UpperPainting && p == $"tiles:{OpenKey}" ? AuthoredUpperPart : p);
-            if (packet?.Sources.Any(s => s.Recipe != null) == true) parts = parts.Append("world");
+            // (tiles of a tileset this map has not yet: it gets it)
+            var target = _open.Kind == MapKind.Field && clip.Tiles != null && CanMoveTiles ? _project.Map(_open.Id) : null;
+            var sources = packet?.Sources.Select(s => s.Tile).ToHashSet() ?? new();
+            var needed = target == null ? new() : TilesetsMissing(target, clip.Tiles.Cast<int>().Where(t => !sources.Contains(t)), clip.Tileset).Where(IsPicked).ToList();
+            if (packet?.Sources.Any(s => s.Recipe != null) == true || needed.Count > 0) parts = parts.Append("world");
             step = Begin(label + (clip.From == _open.Name ? "" : "from " + clip.From), parts);
+            foreach (var set in needed) _project.AddTileset(target, set.Id);
+            if (needed.Count > 0 && OwnOf(target.Id) is { } drawn)
+            {
+                for (int i = 0; i < drawn.Pictures.Count; i++) if (drawn.Pictures[i] != null) _openPicture.TilePictures.TryAdd(BookMap.OwnBase + i, drawn.Pictures[i]);
+                OverworldTiles.OwnTypes = _project.TypesOf(target);
+            }
             var skipped = new List<string>();
             _selEvents.Clear(); _selItems.Clear(); _selTiles = null; _chosenItem = null; _chosenEvent = null;
             // the tiles: an area's only
@@ -613,9 +623,11 @@ public sealed partial class MainWindow
             SyncChosen();
             _state.Text = (HasSelection ? $"Pasted: {SelectionName()}" : "Nothing could be pasted here")
                 + (skipped.Count > 0 ? $" (not here: {string.Join(", ", skipped.Distinct())})" : "") + "."
-                + (packet?.Doors.Count > 0 ? " Doors keep their original wall positions." : "");
+                + (packet?.Doors.Count > 0 ? " Doors keep their original wall positions." : "")
+                + (needed.Count > 0 ? $" This map has the tileset {string.Join(", ", needed.Select(s => s.Name))} now." : "");
             End(step);
             step = null;
+            if (needed.Count > 0) PaletteTilesets();
         }
         catch when (packet != null && step != null)
         {

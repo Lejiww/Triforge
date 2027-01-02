@@ -23,7 +23,7 @@ public sealed partial class MainWindow
         internal readonly Button PaintWorld=new(){Content="Paint world"};
         internal async Task OpenSketch()
         {
-            if (_owner.VanillaOnly) { _status.Text = "Biome world painting uses expanded artwork. Use Stamp tiles here, or Preview native field in Map."; return; }
+            if (_owner.VanillaOnly) { _status.Text = "Drawing biomes needs mixed tiles: set Allowed to All tiles on the Map page. Tiles can be drawn here in any case."; return; }
             if(_owner.SketchDialog!=null || View.World==null)return;
             if(_owner.Shapes!=null || _owner._worldBroken || _owner._bookBroken || _owner._painting || _owner._committingPaint)
             {_status.Text="Finish the current edit and check the project data first.";return;}
@@ -104,7 +104,7 @@ public sealed partial class MainWindow
         internal SketchWindow(Landscape land,Sketch prior,Sheet selected)
         {
             Land=land;
-            Title="GD Editor  ·  World Overview  /  Paint world";
+            Title="GD Editor  ·  World Overview  /  Draw the world";
             Width=1280;Height=820;MinWidth=900;MinHeight=580;
             ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.CenterOwner;
             Current=prior?.Copy()??new(new(),new(land.Guards),land.Base.Seed);
@@ -133,10 +133,10 @@ public sealed partial class MainWindow
                 _tip.Text=Brush switch {
                     Ink.Pan=>"Drag to pan. Click a region to select it.",
                     Ink.Protect=>land.Live?"Apply and save the project to keep protection. Use Unprotect to release it.":"Protect this terrain in the plan. Save a draft to keep the mask.",
-                    Ink.Release=>"Remove your mask. Entrances, hand-stamped tiles and structures stay protected.",
+                    Ink.Release=>"Takes your drawing away. Entrances, tiles drawn by hand and buildings stay.",
                     Ink.Height or Ink.Ridge=>"Use a broad stroke for terraces. Sheer sides keeps the height to the edge. Ramps open where both lanes fit.",
                     Ink.River=>"Drag from spring to mouth. Width sets the broadest part. Split delta forks at the end of your stroke.",
-                    Ink.Forest=>"Paint woodland soil and increase trees. Leave room for complete crowns.",
+                    Ink.Forest=>"Draw forest ground with more trees. Leave room for whole treetops.",
                     Ink.Road=>"Trace a path on dry land. Existing region transfers stay in place.",
                     _=>"Drag across maps. Right-drag restores the original. Middle-drag pans."};
             };

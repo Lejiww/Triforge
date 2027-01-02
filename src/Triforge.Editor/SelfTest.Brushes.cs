@@ -336,7 +336,7 @@ internal static partial class SelfTest
                 }
                 OpenChapter("Inspect before editing");
                 var search=FindPart<TextBox>(w.GuideWindow,"GuideSearch");
-                search.Text="resize divider";Pause();
+                search.Text="edge of a panel";Pause();
                 Check(FindPart<TextBlock>(w.GuideWindow,"GuideTitle")?.Text=="Arrange your workspace","Full text guide search");
                 search.Text="xyzdoesnotexist";Pause();
                 Check(FindPart<TextBlock>(w.GuideWindow,"GuideTitle")==null,"Empty search result clears the old chapter");
@@ -352,11 +352,11 @@ internal static partial class SelfTest
                 string step=FindPart<TextBlock>(w,"FirstEditHint")?.Text;
                 Check(step?.Contains("Inspected!")==true,"Stamp practice responds to inspecting a tile. "+step);
                 EndLesson();
-                w.ResizeInspector(394);ClickMode(w.MoveTools);
+                w.ResizeInspector(394);w.SwapDockSides();
                 var inspector=FindPart<Border>(w,"MapInspector");
                 Check(inspector.IsEffectivelyVisible && inspector.Bounds.Width>=393 && inspector.TranslatePoint(default,w)?.X<10,"Inspector stretches and follows the opposite side");
                 Snap(w,Path.Combine(folder,"two-docks.png"));
-                ClickMode(w.MoveTools);w.ResizeInspector(0);
+                w.SwapDockSides();w.ResizeInspector(0);
                 w.TestKey(Avalonia.Input.Key.F4);Pause();
                 Check(w.Tool==PaintTool.Select,"Hiding inspector leaves Inspect selected");
                 w.TestKey(Avalonia.Input.Key.B);
@@ -370,7 +370,7 @@ internal static partial class SelfTest
                 Snap(w.GuideWindow,Path.Combine(folder,"guide.png"));
                 ClickMode(FindPart<Button>(w.GuideWindow,"PracticeLesson"));
                 Pump(Task.Delay(260));
-                Check(FindPart<TextBlock>(w,"FirstEditHint")?.Text.Contains("Wilderness")==true,"Guided practice follows the open gallery");
+                Check(FindPart<TextBlock>(w,"FirstEditHint")?.Text.Contains("Part of the map")==true,"Guided practice follows the open gallery");
                 EndLesson();
                 Snap(w,Path.Combine(folder,"library-gen.png"));
                 ClickMode(w.CanvasLayout);
@@ -462,14 +462,14 @@ internal static partial class SelfTest
                 var live=dialog.Output.Keys.ToHashSet();
                 map.TestRelease(new(21,12)); Pump(dialog.Pending);
                 OpenChapter("Paint a path");w.GuideWindow.Close();
-                ClickMode(w.MoveTools);w.ResizeTools(395);Pause();
+                w.SwapDockSides();w.ResizeTools(395);Pause();
                 Check(w.ToolsOnRight && FindPart<DockPanel>(w,"WorkspaceDock").Bounds.Width>=394 && w.Shapes==dialog && live.SetEquals(dialog.Output.Keys),"Dock right and stretch with live preview");
                 Snap(w,Path.Combine(folder,"dock-right.png"));
                 w.TestSwitchChoice=canApply=>canApply?2:-1;
                 ClickMode(w.BuildMode);Pump(w.WorkspaceSwitch);
                 Check(w.Shapes==dialog && w.PaintMode.IsChecked==true && live.SetEquals(dialog.Output.Keys),"Keep editing when switching tabs preserves draft");
                 w.TestSwitchChoice=null;
-                ClickMode(w.MoveTools);w.ResizeTools(312);
+                w.SwapDockSides();w.ResizeTools(312);
                 int prompts=0;
                 MainWindow.TestDiscardChoice=()=>{prompts++;return Task.FromResult(false);};
                 try

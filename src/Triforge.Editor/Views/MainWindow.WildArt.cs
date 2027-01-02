@@ -14,7 +14,7 @@ public sealed partial class MainWindow
             if(_w._openPicture.TilePictures.TryGetValue(id,out var available))return available;
             if(_fieldTiles.TryGetValue(id,out var cached))return cached;
             var px=new uint[256];
-            if(id>=_w._tiles.Count)throw new InvalidOperationException("This field lacks a source tile for this brush.");
+            if(id>=_w._tiles.Count)throw new InvalidOperationException("A tile this brush needs is missing on this map.");
             for(int q=0;q<4;q++)
             {
                 int word=_w._tiles.Square(id,q);

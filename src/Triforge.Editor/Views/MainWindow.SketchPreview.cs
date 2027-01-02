@@ -30,7 +30,7 @@ public sealed partial class MainWindow
                 controls.Children.Add(new DockPanel{Children={Docked(roll,Dock.Right),box}});
             }
             controls.Children.Add(Btn("Reroll unlocked layers",()=>Roll(null)));
-            controls.Children.Add(new TextBlock{Text="Structures, existing routes, arrivals and custom stamps stay protected.",TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted});
+            controls.Children.Add(new TextBlock{Text="Buildings, paths, arrival points and tiles drawn by hand stay.",TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted});
         }
         internal void Roll(string layer,int? variation=null)
         {

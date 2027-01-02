@@ -125,7 +125,9 @@ public sealed partial class MainWindow
             string source=BlendTemp();
             Png.Write(source,pixels,cols*16,rows*16);
             var set=new BookTileset { Id=id,Name=extend?current.Name:"Terrain blends · "+map.Name,
-                Picture=BookTileset.BlendOf(map.Id,id), Types=types };
+                Picture=BookTileset.BlendOf(map.Id,id), Types=types,
+                // (its first tiles are the tileset's the map had: the palette goes on showing that one apart)
+                From=IsPicked(current)?current.Id:current?.From, FromCount=IsPicked(current)?existing.Count:current?.FromCount };
             after=new(map.Id,id,id,set,source);
         }
         return new(before,after,null);
@@ -153,16 +155,16 @@ public sealed partial class MainWindow
         internal readonly Dictionary<int,int> _extraTypes=new();
         private int Variant(uint[] px,int type=0)
         {
-            if (_w.VanillaOnly) throw new InvalidOperationException("Expanded artwork is disabled. Choose a native brush or switch to Expanded.");
+            if (_w.VanillaOnly) throw new InvalidOperationException("This needs mixed tiles. Set Allowed to All tiles at the top, or choose another brush.");
             if(Existing==null)
             {
                 var map=_w._project.Map(_w._open.Id);
                 var set=_w._project.Tilesets?.FirstOrDefault(t=>t.Id==map.Tileset);
                 _existingTypes=set?.Types;
                 // Surfaces made by the Blend surfaces tool have no picture: drawn here from their recipes.
-                Existing=_w.OwnOf(map.Id)?.Pictures.ToList()??new();
+                Existing=_w.MainOf(map.Id)?.Pictures.ToList()??new();
                 if(map.Tileset!=0 && (Existing.Count==0 || (set?.Types?.Length??0)>Existing.Count))
-                    throw new InvalidOperationException("This field's tileset is missing or incomplete. Restore it before blending.");
+                    throw new InvalidOperationException("This map's tileset is missing or damaged. Choose its picture again in Database > Tilesets first.");
             }
             if(_variants.Count==0)
             {

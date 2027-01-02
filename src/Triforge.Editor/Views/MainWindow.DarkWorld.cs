@@ -122,7 +122,7 @@ public sealed partial class MainWindow
     {
         if(_painting || _picking || WorldDialog!=null || Shapes!=null || ids.Length==0)return;
         if(!fresh && await Dialogs.Ask(this,"Generate Dark World",
-            $"Create a twisted outdoor counterpart for each of {ids.Length} unpaired field(s)? Adds portals. Existing rooms and story events stay in place. Undo removes the new maps together.",
+            $"Make a Dark World map for each of the {ids.Length} outside map(s) that have none yet? Portals join them. Rooms and events stay as they are. One Undo takes all the new maps away.",
             "Generate","Cancel")!=0)return;
         var status=new TextBlock{Text="Looking for clearings...",TextWrapping=TextWrapping.Wrap,Margin=new Thickness(20)};
         var progress=new Window{Title="GD Editor  ·  Dark World",ShowInTaskbar=false,Width=480,Height=142,
@@ -216,7 +216,7 @@ public sealed partial class MainWindow
     internal async Task<int> MakeDarkFields(int[] ids,Action<string> progress=null,bool fresh=false)
     {
         if(_worldBroken || _bookBroken || _open?.Kind!=MapKind.Field || _openPicture==null)
-            throw new InvalidOperationException("Open a project field with readable maps and events first.");
+            throw new InvalidOperationException("Open an outside map of your own first.");
         var pending=ids.Distinct().Where(id=>OppositeField(id)==0 && _project.Map(id)!=null).ToArray();
         if(pending.Length==0)return 0;
         var world=WorldBook.FromJson(WorldJson());
@@ -271,7 +271,7 @@ public sealed partial class MainWindow
         _treeOpen.Add("own:"+open.Folder);
         FieldsInTree();
         if(Find(Maps,MapKind.Field,open.Id) is {} node){await Open(node);ShowInTree(node);}
-        _state.Text=$"{made.Count} Dark World map(s) created. "+results+"Right-click a field to open its pair."+
+        _state.Text=$"{made.Count} Dark World map(s) created. "+results+"Right-click a map to open its other world."+
             (missing.Count==0?"":"  No room for a portal on "+string.Join(", ",missing)+".");
         return made.Count;
     }

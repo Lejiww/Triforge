@@ -280,8 +280,8 @@ public sealed class TestRun
         var held = _keys.Where(k => frame >= k.From && frame <= k.To).SelectMany(k => k.Keys).Distinct().ToArray();
         // (letters, figures and the space are typed too, as the system would say it)
         foreach (var key in held.Except(before))
-            if (key is >= Microsoft.Xna.Framework.Input.Keys.A and <= Microsoft.Xna.Framework.Input.Keys.Z or >= Microsoft.Xna.Framework.Input.Keys.D0 and <= Microsoft.Xna.Framework.Input.Keys.D9 or Microsoft.Xna.Framework.Input.Keys.Space)
-                Presentation.Ui.UiScreens.Typed(char.ToLowerInvariant((char)key));
+            if (key is >= Microsoft.Xna.Framework.Input.Keys.A and <= Microsoft.Xna.Framework.Input.Keys.Z or >= Microsoft.Xna.Framework.Input.Keys.D0 and <= Microsoft.Xna.Framework.Input.Keys.D9 or Microsoft.Xna.Framework.Input.Keys.Space or Microsoft.Xna.Framework.Input.Keys.Back)
+                TriforgeEngine.Typed(char.ToLowerInvariant((char)key));
         Presentation.Input.PlayerKeys.Scripted = held;
         return true;
     }

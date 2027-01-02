@@ -333,6 +333,7 @@ internal static class HdScene
                               bool water, bool lights, bool shadows, bool reflections, bool ice)
     {
         int e = ppu.extraLeftRight;
+        s_seen = s_waters[System.Math.Max(Partners.Viewing, 0)] ??= new();
         Width = 256 + 2 * e;
         Height = height;
         DarkRoom = InDarkRoom();
@@ -695,27 +696,27 @@ internal static class HdScene
         HasWater = total != 0;
         WaterPixels = total;
         int min = System.Math.Max(16, total / 1000);
-        if (OtherLook(ppu) || Indoors != s_seenIndoors || Frame < s_seenFrame)
+        if (OtherLook(ppu) || Indoors != s_seen.Indoors || Frame < s_seen.Frame)
         {
-            s_seenColors.Clear();
-            s_seenRaw.Clear();
-            System.Array.Clear(s_seenAs);
+            s_seen.Colors.Clear();
+            s_seen.Raw.Clear();
+            System.Array.Clear(s_seen.As);
         }
-        s_seenIndoors = Indoors;
-        s_seenFrame = Frame;
+        s_seen.Indoors = Indoors;
+        s_seen.Frame = Frame;
         for (int i = 1; i < 256; i++)   // (0: a neighbour area's own colors, not the console's)
             if (s_indexCount[i] >= min)
             {
-                s_seenRaw[ppu.cgram[i] & 0x7fff] = Frame;
-                s_seenAs[i] = (ushort)(ppu.cgram[i] | 0x8000);
+                s_seen.Raw[ppu.cgram[i] & 0x7fff] = Frame;
+                s_seen.As[i] = (ushort)(ppu.cgram[i] | 0x8000);
             }
         foreach (var (c, n) in s_colorCount)
             if (n >= min)
-                s_seenColors[c] = Frame;
-        Forget(s_seenColors);
-        Forget(s_seenRaw);
+                s_seen.Colors[c] = Frame;
+        Forget(s_seen.Colors);
+        Forget(s_seen.Raw);
         s_colorList.Clear();
-        foreach (int c in s_seenColors.Keys)
+        foreach (int c in s_seen.Colors.Keys)
             s_colorList.Add((c, s_colorCount.TryGetValue(c, out int n) ? n : 0));
         if (s_colorList.Count > kMaxWaterColors)
         {
@@ -729,16 +730,35 @@ internal static class HdScene
         }
     }
 
-    // The water's colors seen often, and the last frame each was: as the picture shows them, and as the console holds them
-    // (before any color math). Kept a while once rare, far longer than the waves take to come round.
-    private static readonly Dictionary<int, int> s_seenColors = new(), s_seenRaw = new();
-    private static bool s_seenIndoors;
-    private static int s_seenFrame;
+    /// <summary>
+    /// What is known of the water from one picture to the next. Each player's view on a split screen has its own: what another one shows (far more
+    /// of the world, when it stands back) changes nothing in it.
+    /// </summary>
+    private sealed class WaterSeen
+    {
+        // The water's colors seen often, and the last frame each was: as the picture shows them, and as the console holds them
+        // (before any color math). Kept a while once rare, far longer than the waves take to come round.
+        public readonly Dictionary<int, int> Colors = new(), Raw = new();
+        public bool Indoors;
+        public int Frame;
+        // the console's colors the water was seen in (0: not water), and how they were mixed
+        public readonly ushort[] As = new ushort[256];
+        public int Mix;
+        // the shores past the picture's edges, and of which picture
+        public float[] Shores = new float[0];
+        public int ShoreFrame, ShorePlace = -1;
+        public (int, int, int, int, bool) ShoreView;
+        public float[] ShoreRows = new float[0];
+        // the tiles past the picture's edges: a bit a pixel, water; how deep a water tile is (2, 1 shallow; 0: another tile)
+        public readonly Dictionary<long, (ulong Water, int Depth)> Pixels = new();
+        public long LastTile;
+        public (ulong Water, int Depth) Last;
+    }
+
+    private static readonly WaterSeen[] s_waters = new WaterSeen[Partners.Most];
+    private static WaterSeen s_seen = s_waters[0] = new();
     private const int kColorFrames = 600;
     private static readonly List<int> s_forgotten = new();
-    // the console's colors the water was seen in (0: not water), and how they were mixed
-    private static readonly ushort[] s_seenAs = new ushort[256];
-    private static int s_seenMix;
 
     // The colors kept are those of one look. Once it changes (each step of a fade between two rooms, another area's colors),
     // they show something else: a step's dark blues and its black are the rim's of the pool come to, and the water covered it.
@@ -746,10 +766,10 @@ internal static class HdScene
     {
         int mix = ppu.brightness | ppu.fixedColorR << 4 | ppu.fixedColorG << 9 | ppu.fixedColorB << 14
             | (ppu.addSubscreen ? 1 << 19 : 0) | (ppu.subtractColor ? 1 << 20 : 0) | (ppu.halfColor ? 1 << 21 : 0) | (ppu.mathEnabled & 0x3f) << 22;
-        bool other = mix != s_seenMix;
-        s_seenMix = mix;
+        bool other = mix != s_seen.Mix;
+        s_seen.Mix = mix;
         for (int i = 1; i < 256 && !other; i++)
-            other = s_seenAs[i] != 0 && s_seenAs[i] != (ushort)(ppu.cgram[i] | 0x8000);
+            other = s_seen.As[i] != 0 && s_seen.As[i] != (ushort)(ppu.cgram[i] | 0x8000);
         return other;
     }
 
@@ -772,7 +792,7 @@ internal static class HdScene
     /// Then 4 more a place: how far straight out the water's tiles begin where the water goes on to them (0: it does
     /// not), <see cref="kShallowBeyond"/> more when shallow: the shore's water in sight is still water when they are not.
     /// </summary>
-    public static float[] ShoreBeyond = new float[0];
+    public static float[] ShoreBeyond { get => s_seen.Shores; private set => s_seen.Shores = value; }
     /// <summary>How far from a shore its light water goes (HdPrep.fx's DEEP).</summary>
     public const int kShoreReach = 48;
     /// <summary>How far from the water's tiles the shore's own pixels are looked for (HdPrep's ShoreSteps).</summary>
@@ -780,13 +800,6 @@ internal static class HdScene
     public const int kShallowBeyond = 64;
 
     private const int kShoreFrames = 8;
-    private static int s_shoreFrame, s_shorePlace = -1;
-    private static (int, int, int, int, bool) s_shoreView;
-    private static float[] s_shoreRows = new float[0];
-    // the tiles past the picture's edges: a bit a pixel, water; how deep a water tile is (2, 1 shallow; 0: another tile)
-    private static readonly Dictionary<long, (ulong Water, int Depth)> s_waterPixels = new();
-    private static long s_lastTile;
-    private static (ulong Water, int Depth) s_last;
     private static readonly int[] s_indexCount = new int[256];
     private static readonly ushort[] s_tileColors = new ushort[64];
     private static float[] s_shore = new float[0];
@@ -796,25 +809,25 @@ internal static class HdScene
         // the tiles read a few frames ago still stand (their waves move by a pixel or two), and all of it when the view
         // has not moved
         int n = System.Math.Max(Width, Height);
-        bool fresh = Place != s_shorePlace || Frame < s_shoreFrame || Frame - s_shoreFrame >= kShoreFrames;
+        bool fresh = Place != s_seen.ShorePlace || Frame < s_seen.ShoreFrame || Frame - s_seen.ShoreFrame >= kShoreFrames;
         var view = (Width, Height, DrawnFrom, DrawnTo, WaterOnBg1);
-        if (!fresh && view == s_shoreView && ShoreBeyond.Length == n * 8 && System.MemoryExtensions.SequenceEqual<float>(Rows, s_shoreRows))
+        if (!fresh && view == s_seen.ShoreView && ShoreBeyond.Length == n * 8 && System.MemoryExtensions.SequenceEqual<float>(Rows, s_seen.ShoreRows))
             return;
         if (fresh)
         {
-            s_waterPixels.Clear();
-            s_shorePlace = Place;
-            s_shoreFrame = Frame;
+            s_seen.Pixels.Clear();
+            s_seen.ShorePlace = Place;
+            s_seen.ShoreFrame = Frame;
         }
-        s_shoreView = view;
-        if (s_shoreRows.Length != Rows.Length)
-            s_shoreRows = new float[Rows.Length];
-        Rows.CopyTo(s_shoreRows, 0);
+        s_seen.ShoreView = view;
+        if (s_seen.ShoreRows.Length != Rows.Length)
+            s_seen.ShoreRows = new float[Rows.Length];
+        Rows.CopyTo(s_seen.ShoreRows, 0);
         if (ShoreBeyond.Length != n * 8)
             ShoreBeyond = new float[n * 8];
         System.Array.Fill(ShoreBeyond, kShoreReach + 1, 0, n * 4);
         System.Array.Clear(ShoreBeyond, n * 4, n * 4);
-        s_lastTile = long.MinValue;
+        s_seen.LastTile = long.MinValue;
         const int r = kShoreReach;
         // above and below, the corners with them; left and right (where the picture goes to its edge: black columns are no water)
         int from = DrawnFrom == 0 ? -r : DrawnFrom, to = DrawnTo == Width ? Width + r : DrawnTo;
@@ -892,15 +905,15 @@ internal static class HdScene
     private static (ulong Water, int Depth) WaterTile(Ppu ppu, int wx, int wy)
     {
         long key = (long)(wy >> 3) << 32 | (uint)(wx >> 3);
-        if (key == s_lastTile)
-            return s_last;   // (the pixels of a tile are asked for one after the other)
-        if (!s_waterPixels.TryGetValue(key, out var tile))
+        if (key == s_seen.LastTile)
+            return s_seen.Last;   // (the pixels of a tile are asked for one after the other)
+        if (!s_seen.Pixels.TryGetValue(key, out var tile))
         {
             int shown = !Indoors ? OwExtTilemap.WaterShown(wx, wy) : InThisRoom(wx, wy) ? RoomWater(ppu, wx, wy) : -1;
-            s_waterPixels[key] = tile = (WaterPixels8x8(ppu, wx, wy, shown), shown is 1 or 2 ? shown : 0);
+            s_seen.Pixels[key] = tile = (WaterPixels8x8(ppu, wx, wy, shown), shown is 1 or 2 ? shown : 0);
         }
-        s_lastTile = key;
-        s_last = tile;
+        s_seen.LastTile = key;
+        s_seen.Last = tile;
         return tile;
     }
 
@@ -939,8 +952,8 @@ internal static class HdScene
     }
 
     private static bool WaterColor(Ppu ppu, int color) =>
-        s_seenRaw.ContainsKey(color)
-        || s_seenColors.ContainsKey(ppu.brightnessMult[color & 31] | ppu.brightnessMult[color >> 5 & 31] << 8 | ppu.brightnessMult[color >> 10 & 31] << 16);
+        s_seen.Raw.ContainsKey(color)
+        || s_seen.Colors.ContainsKey(ppu.brightnessMult[color & 31] | ppu.brightnessMult[color >> 5 & 31] << 8 | ppu.brightnessMult[color >> 10 & 31] << 16);
 
     // Link, the follower and the sprites in play, each mirrored under its feet (the lowest row its box shows a sprite
     // pixel on), unless swimming (feet in deep water: in the water, not above it).
@@ -1080,7 +1093,7 @@ internal static class HdScene
         FaceX = face == 2 ? -1 : face == 3 ? 1 : 0;
         FaceY = face == 0 ? -1 : face == 1 ? 1 : 0;
         OtherLamps.Clear();
-        for (int i = 0; lamp && Partners.ShowsAll && Partners.Apart && i < Partners.Count; i++)   // (several players in the picture: each one's)
+        for (int i = 0; lamp && Partners.LampsOfAll && i < Partners.Count; i++)   // (several players in the picture: each one's)
             if (i != Partners.Here && !Partners.IsDown(i))
                 OtherLamps.Add((LightX + Partners.X(i) - link.X, LightY + Partners.Y(i) - link.Y, Partners.Of(i, 0x2F) >> 1 & 3));
         // Link's light is his lamp's cone only: none without the lamp (LightR2 its length), and only where it is dark
@@ -1396,7 +1409,8 @@ internal static class HdScene
     private static bool HasPicture(Ppu ppu, int relX, int relY)
     {
         foreach (var o in ppu.extObjs)
-            if (o.Style is { } s)   // (nothing of a see-through one stands there)
+            if (!Ppu.Shows(o)) { }
+            else if (o.Style is { } s)   // (nothing of a see-through one stands there)
             {
                 if (!s.IsMixed && o.X + s.Left < relX + 16 && o.X + s.Right > relX && o.Y + s.Top < relY + 16 && o.Y + s.Bottom > relY)
                     return true;
@@ -1424,7 +1438,7 @@ internal static class HdScene
             if ((entry >> 16 & 0x1ff) is 0x6c or 0x38 && (entry >> 24 & 0x0e) == 0x08)
                 s_gameShadows.Add(((int)(entry & 0xff) + (high & 1) * 256, (int)(entry >> 8 & 0xff)));
         foreach (var o in ppu.extObjs)   // (and those drawn as pictures, under an item shown as another)
-            if (o.Shadow)
+            if (o.Shadow && Ppu.Shows(o))
                 s_gameShadows.Add((o.X, o.Y));
     }
 

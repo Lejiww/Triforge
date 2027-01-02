@@ -31,7 +31,7 @@ internal static class ModStates
                                 Dictionary<string, int[]> Watches = null,
                                 LootRunner.Kept[] Loot = null, WeaponRunner.Kept Weapons = null, CompanionRunner.KeptAll Companions = null, SpotRunner.Kept Spots = null, PuzzleRunner.Kept Puzzles = null, TileRegistry.LooseKept Loose = null,
                                 List<FloorRunner.Kept> Floors = null, List<int[]> Ways = null, Dictionary<string, byte[]> Own = null,
-                                int[] HeartsDue = null);
+                                int[] HeartsDue = null, Engine.Play.ComputerPlayers.One[] Computers = null, int[] Waits = null);
 
     private static string PathOf(string statePath) => statePath + ".mods";
 
@@ -103,7 +103,19 @@ internal static class ModStates
                               PicturesFrom: ZeldaGame.RoomPictures.Save(), Scores: ScoreRunner.Keep(),
                               MostHealth: HealthRunner.Keep(), Bought: ShopRunner.Keep(), Perks: PerkRunner.Keep(),
                               Loot: LootRunner.Keep(), Weapons: WeaponRunner.Keep(), Companions: CompanionRunner.Keep(), Spots: SpotRunner.Keep(), Puzzles: PuzzleRunner.Keep(), Loose: TileRegistry.Instance.KeepLoose(), Floors: FloorRunner.Keep(), Ways: ZeldaGame.ExtWalk.Keep());
-        return state with { Own = ModContext.KeptStates(), HeartsDue = HealthWatch.Keep() };
+        return state with { Own = ModContext.KeptStates(), HeartsDue = HealthWatch.Keep(), Computers = Engine.Play.ComputerPlayers.Keep(), Waits = Waiting() };
+    }
+
+    // What waits for the room Link goes into, between two rooms: whose sprites are put there, whose tiles' behaviors; and that the sprites are
+    // there already (a state loaded a moment before).
+    private static int[] Waiting() => RoomRegistry.Instance.SpritesPending < 0 && TileRegistry.Instance.PendingRoom < 0 && !ModHooks.SpritesAreBack ? null
+        : new[] { RoomRegistry.Instance.SpritesPending, TileRegistry.Instance.PendingRoom, ModHooks.SpritesAreBack ? 1 : 0 };
+
+    /// <summary>The state's own, or nothing waits: never what waited in the game left (the next room's sprites came into the one loaded).</summary>
+    internal static void PutBackWaiting(int[] waits)
+    {
+        (RoomRegistry.Instance.SpritesPending, TileRegistry.Instance.PendingRoom) = waits is { Length: >= 3 } ? (waits[0], waits[1]) : (-1, -1);
+        ModHooks.SpritesAreBack = waits is { Length: >= 3 } && waits[2] != 0;
     }
 
     // by room, its number in hexadecimal in the file
@@ -203,11 +215,13 @@ internal static class ModStates
         FloorRunner.PutBack(state.Floors);
         CompanionRunner.PutBack(state.Companions);
         TileRegistry.Instance.PutBackLoose(state.Loose);
+        PutBackWaiting(state.Waits);
         if (!exact || state.Ways != null)   // (an older state's are the port's own, put back already)
             ZeldaGame.ExtWalk.PutBack(state.Ways);
         ZeldaGame.RoomPictures.Restore(state.PicturesFrom);
         if (!exact)
             ZeldaGame.OpenWorld.AfterStateLoad(state.OpenWorldSprites);   // the open world: the whole world's map built again for the place loaded
+        Engine.Play.ComputerPlayers.PutBack(state.Computers, owner => owner == "" || ModLoader.Contexts.Any(c => c.Mod.Id == owner));
         ModContext.PutBackStates(state.Own);   // (last: a mod may look at the game it is in)
         return true;
     }

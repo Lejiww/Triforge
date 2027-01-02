@@ -47,7 +47,7 @@ public sealed partial class MainWindow
                 AutoTerrace=>"A broad stroke steps inward and opens a ramp. Try 24 × 24 for three levels or 28 × 28 for seven.",
                 RaiseHill=>"Raise selected terrain by one level without equalizing its heights.",
                 LowerHill=>"Lower selected terrain one level. Level zero restores the original ground.",
-                ContinueHillEdge=>"Paint raised tiles at the map boundary to extend the hill past the border.",
+                ContinueHillEdge=>"Draw high ground up to the map's edge and the hill goes on past it.",
                 CloseHillEdge=>"Restore the closed contour at the selected map boundary.",
                 _=>"Draw one level for a sheer face. Nest smaller strokes to shape each terrace. Drag Open ramp from the foot to the top."};
             _help.Text=ShowSlopes.IsChecked==true?"Red marks solid ledges. Gold marks open ramps. Scenery can still block movement.":

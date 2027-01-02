@@ -167,7 +167,7 @@ internal static partial class HudPlaces
                 again = true;
             }
             for (int i = 1; OneScreen && i < Partners.Count; i++)   // (several players in one picture: the others' too)
-                foreach (var piece in new[] { HudPiece.ItemBox, HudPiece.Magic, HudPiece.Life })
+                foreach (var piece in Partners.IsComputer(i) ? Array.Empty<HudPiece>() : new[] { HudPiece.ItemBox, HudPiece.Magic, HudPiece.Life })
                     if (On(SpotOf(i, piece), BoxOf(piece)) is var at && at.Intersects(box with { Y = box.Y + down }))
                         (down, again) = (at.Bottom + 2 - box.Y, true);
         }

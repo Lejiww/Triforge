@@ -1723,7 +1723,8 @@ public static partial class Dungeon
             if (flag_which_music_type != 0)
                 return;
             flag_which_music_type = 1;
-            LoadDungeonSongs();
+            if (!Audio.KeepsSongs)   // port: a mod's track plays
+                LoadDungeonSongs();
         }
     }
 
@@ -1732,6 +1733,7 @@ public static partial class Dungeon
         if (flag_which_music_type == 0)
             return;
         flag_which_music_type = 0;
-        LoadOverworldSongs();
+        if (!Audio.KeepsSongs)   // port
+            LoadOverworldSongs();
     }
 }

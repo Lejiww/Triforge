@@ -17,13 +17,19 @@ internal static class SideWindows
     private static readonly Queue<(uint Window, byte What, int X, int Y)> s_events = new();
     private static EventFilter s_filter;
 
+    private static IntPtr s_game;   // the game's own window
+
     /// <summary>Where the system has windows.</summary>
-    public static void Install()
+    public static void Install(IntPtr game)
     {
         if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
             return;
-        ModWindows.Maker = (title, place, onTop) => Window.Open(title, place, onTop);
+        s_game = game;
+        ModWindows.Maker = Window.Open;
+        ModWindows.Game = () => (Window.PlaceOf(game), (SDL_GetWindowFlags(game) & kDesktopSize) == kFullScreen);
     }
+
+    private const uint kShown = 0x4, kHidden = 0x8, kResizable = 0x20, kOnTop = 0x8000, kFullScreen = 0x1, kDesktopSize = 0x1001;
 
     /// <summary>Once an update: what the player did with them.</summary>
     public static void Update()
@@ -38,7 +44,7 @@ internal static class SideWindows
             w.Close();
     }
 
-    private const byte kClicked = 100, kRightClicked = 101, kExposed = 3, kSizeChanged = 6, kClose = 14;
+    private const byte kClicked = 100, kRightClicked = 101, kLetGo = 102, kExposed = 3, kSizeChanged = 6, kActive = 12, kClose = 14;
 
     // What the system says of our windows is for us; the mouse over them is not the game's.
     private static int Filter(IntPtr data, IntPtr e)
@@ -59,6 +65,8 @@ internal static class SideWindows
         }
         if (kind == 0x401 && Marshal.ReadByte(e, 16) is 1 or 3)
             s_events.Enqueue((window, Marshal.ReadByte(e, 16) == 3 ? kRightClicked : kClicked, Marshal.ReadInt32(e, 20), Marshal.ReadInt32(e, 24)));
+        if (kind == 0x402)
+            s_events.Enqueue((window, kLetGo, 0, 0));
         return 0;
     }
 
@@ -68,6 +76,8 @@ internal static class SideWindows
         private uint[] _pixels;
         private int _width, _height;
         private bool _stretched;
+        private bool _quiet;        // it leaves the keyboard to the game
+        private long _opened;
 
         public uint Id { get; private set; }
         public bool IsOpen => _window != IntPtr.Zero;
@@ -75,7 +85,7 @@ internal static class SideWindows
         public Action<int, int, bool> Clicked { get; set; }
         public Action Closed { get; set; }
 
-        public static Window Open(string title, Rectangle place, bool onTop)
+        public static Window Open(string title, Rectangle place, bool onTop, bool quiet)
         {
             if (s_filter == null)
                 SDL_SetEventFilter(s_filter = Filter, IntPtr.Zero);
@@ -85,17 +95,45 @@ internal static class SideWindows
             bool there = place.X != int.MinValue && OnScreen(place);
             return Keeping(() =>
             {
-                var made = SDL_CreateWindow(title, there ? place.X : kSystemChooses, there ? place.Y : kSystemChooses, place.Width, place.Height, 0x4 | 0x20 | (onTop ? 0x8000u : 0));
+                var made = SDL_CreateWindow(title, there ? place.X : kSystemChooses, there ? place.Y : kSystemChooses, place.Width, place.Height, (quiet ? kHidden : kShown) | kResizable | (onTop ? kOnTop : 0));
                 if (made == IntPtr.Zero)
                 {
                     GameLog.LogOnce("sidewindow", "no window of its own for a mod: " + Marshal.PtrToStringUTF8(SDL_GetError()));
                     return null;
                 }
                 SDL_SetWindowMinimumSize(made, 64, 48);
-                var window = new Window { _window = made, Id = SDL_GetWindowID(made) };
+                var window = new Window { _window = made, Id = SDL_GetWindowID(made), _quiet = quiet, _opened = Environment.TickCount64 };
                 s_open.Add(window);
+                if (quiet)
+                {
+                    if (OperatingSystem.IsWindows())
+                        NeverActive(made);
+                    SDL_SetHint("SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN", "1");   // (a system whose SDL does not know it: kActive below)
+                    SDL_ShowWindow(made);
+                    SDL_SetHint("SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN", "0");
+                }
                 return window;
             });
+        }
+
+        // Windows has windows a click does not make the active one (their button in the taskbar is asked for then).
+        private static void NeverActive(IntPtr window)
+        {
+            var info = new WindowInfo { Rest = new long[10] };
+            SDL_GetVersion(out info.Version);
+            if (SDL_GetWindowWMInfo(window, ref info) == 0 || info.Kind != 1 || info.Handle == IntPtr.Zero)
+                return;
+            const int kExStyle = -20, kNoActivate = 0x08000000, kAppWindow = 0x00040000;
+            SetWindowLongW(info.Handle, kExStyle, GetWindowLongW(info.Handle, kExStyle) | kNoActivate | kAppWindow);
+        }
+
+        // The keyboard is this window's: the game has it again.
+        private void BackToGame()
+        {
+            if (!IsOpen || SDL_GetKeyboardFocus() != _window)
+                return;
+            if (SDL_SetWindowInputFocus(s_game) != 0)
+                SDL_RaiseWindow(s_game);
         }
 
         // A place the player left on a screen that is not there any more would be a window nobody finds.
@@ -119,15 +157,18 @@ internal static class SideWindows
             }
         }
 
+        public static Rectangle PlaceOf(IntPtr window)
+        {
+            SDL_GetWindowPosition(window, out int x, out int y);
+            SDL_GetWindowSize(window, out int w, out int h);
+            return new Rectangle(x, y, w, h);
+        }
+
         public Rectangle Place
         {
             get
             {
-                if (!IsOpen)
-                    return Rectangle.Empty;
-                SDL_GetWindowPosition(_window, out int x, out int y);
-                SDL_GetWindowSize(_window, out int w, out int h);
-                return new Rectangle(x, y, w, h);
+                return IsOpen ? PlaceOf(_window) : Rectangle.Empty;
             }
             set
             {
@@ -181,6 +222,8 @@ internal static class SideWindows
             {
                 case kClicked: Clicked?.Invoke(x, y, false); break;
                 case kRightClicked: Clicked?.Invoke(x, y, true); break;
+                case kLetGo when _quiet: BackToGame(); break;
+                case kActive when _quiet && Environment.TickCount64 - _opened < 2000: BackToGame(); break;
                 case kClose: Close(); break;
                 case kSizeChanged:
                     _stretched = true;
@@ -222,6 +265,18 @@ internal static class SideWindows
         public IntPtr Pixels;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct WindowInfo
+    {
+        public SdlVersion Version;
+        public int Kind;        // (1: Windows)
+        public IntPtr Handle;
+        [MarshalAs(UnmanagedType.ByValArray, SizeConst = 10)] public long[] Rest;   // (more than any system's)
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SdlVersion { public byte Major, Minor, Patch; }
+
     private const string Sdl = "SDL2";
     private const CallingConvention C = CallingConvention.Cdecl;
 
@@ -229,6 +284,15 @@ internal static class SideWindows
     [DllImport(Sdl, CallingConvention = C)] private static extern int SDL_SetHint([MarshalAs(UnmanagedType.LPUTF8Str)] string name, [MarshalAs(UnmanagedType.LPUTF8Str)] string value);
     [DllImport(Sdl, CallingConvention = C)] private static extern IntPtr SDL_CreateWindow([MarshalAs(UnmanagedType.LPUTF8Str)] string title, int x, int y, int w, int h, uint flags);
     [DllImport(Sdl, CallingConvention = C)] private static extern IntPtr SDL_GetError();
+    [DllImport(Sdl, CallingConvention = C)] private static extern void SDL_ShowWindow(IntPtr window);
+    [DllImport(Sdl, CallingConvention = C)] private static extern void SDL_RaiseWindow(IntPtr window);
+    [DllImport(Sdl, CallingConvention = C)] private static extern int SDL_SetWindowInputFocus(IntPtr window);
+    [DllImport(Sdl, CallingConvention = C)] private static extern IntPtr SDL_GetKeyboardFocus();
+    [DllImport(Sdl, CallingConvention = C)] private static extern uint SDL_GetWindowFlags(IntPtr window);
+    [DllImport(Sdl, CallingConvention = C)] private static extern void SDL_GetVersion(out SdlVersion version);
+    [DllImport(Sdl, CallingConvention = C)] private static extern int SDL_GetWindowWMInfo(IntPtr window, ref WindowInfo info);
+    [DllImport("user32")] private static extern int GetWindowLongW(IntPtr window, int index);
+    [DllImport("user32")] private static extern int SetWindowLongW(IntPtr window, int index, int value);
     [DllImport(Sdl, CallingConvention = C)] private static extern uint SDL_GetWindowID(IntPtr window);
     [DllImport(Sdl, CallingConvention = C)] private static extern void SDL_SetWindowMinimumSize(IntPtr window, int w, int h);
     [DllImport(Sdl, CallingConvention = C)] private static extern void SDL_GetWindowPosition(IntPtr window, out int x, out int y);

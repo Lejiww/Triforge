@@ -31,6 +31,10 @@ Game.Events.Frame.Ended.Subscribe(_ =>
 | `Nearest(x, y)` | The closest one standing: who an enemy of yours should go for. |
 | `StayTogether` | On several devices, the players go everywhere together, as around one screen. For a rule whose figures must be the same for all. |
 | `HaveViews` | Each player of this device has a view of their own (a split screen). |
+| `ShareOnePicture` | All see one picture for now, what the game's own camera shows ([a scene for everybody](#a-scene-for-everybody)). |
+| `InOnePicture` | They chose one picture for all: each one's hearts have a corner of it ([whose corner is it](#whose-corner-is-it)). |
+| `SpectatorControls` | Those who are out have the game's buttons for it; false: they are the mod's. |
+| `AddComputer(color, name)`, `Computers` | [A player the computer plays](#a-player-the-computer-plays), and those there are. |
 
 What each one has of their own: their place, hearts, magic, item in hand, color. What belongs to all: the items found, rupees, bombs, arrows,
 keys, the hearts' number, the story. A player with no heart left lies there five seconds, then comes back beside another one.
@@ -55,6 +59,149 @@ Game.Events.Player.GettingUp.Subscribe(e =>
 Who is out becomes a spectator: no Link of theirs in the world, nothing they can touch. They follow one of those who stand (L and R: another one), look
 around the whole room or area with the cross, and show a place to everybody with Y. Triforge tells them their buttons. `IsSpectator` says it, `Watch()` puts
 somebody out at once, and `GetUp(health)` brings them back. When nobody stands any more, the game ends as usual.
+
+Your mod can give them something else to do. With `SpectatorControls` false the game leaves their buttons alone, and they come as ever through `Input.ReadOther`
+(those of the first player through `Input.Read`). `Device`, `ButtonName` and `DrawButton` say what that player has in hand:
+
+```csharp
+using Triforge.Presentation.Ui;
+
+Game.Events.Game.FileStarted.Subscribe(_ => Game.Players.SpectatorControls = false);   // until the title
+Game.Events.Input.ReadOther.Subscribe(e =>
+{
+    if (e.Player.IsSpectator && (e.Pressed & Buttons.A) != 0)
+        Game.Link.Heal(8);                                     // a heart from the one who is out
+});
+Game.Ui.Hud.AddFixed(p =>
+{
+    foreach (var player in Game.Players.Links)
+        if (player.IsSpectator && !player.IsComputer)
+        {
+            float x = 20 * p.S, y = p.Height - 30 * p.S * player.Number;
+            x += player.DrawButton(p, Buttons.A, x, y) + 6 * p.S;
+            p.Text("Give a heart", x, y - 10 * p.S, UiTheme.Text);
+        }
+});
+```
+
+### One falls, the others stay
+
+A hole with a room below takes everybody along, as a door does. `Player.FallingBelow` comes as one of them falls, and your mod can keep the others where they are:
+
+```csharp
+Game.Events.Player.FallingBelow.Subscribe(e =>
+{
+    e.StaysHere = true;                                        // e.Player alone is gone...
+    e.Frames = 180;                                            // ...for three seconds,
+    e.Health -= 8;                                             // and comes back with a heart less (one eighth at least)
+});
+```
+
+Meanwhile `FellBelow` is true for them: out of sight, and nothing can touch them. Then `GettingUp` comes for them, with its own `FellBelow`, and they stand beside the nearest of the
+others. `GetUp(health)` ends the waiting, `FallOn()` lets everybody fall after all. The last one who stands always falls, and everybody with them; a player alone never hears of it.
+
+### A player the computer plays
+
+Your mod can bring in a Link of its own among the players, and say which buttons he holds. He walks, fights and is hurt as any other:
+
+```csharp
+ComputerPlayer guest = null;
+Game.Events.World.RoomEntered.Subscribe(_ => guest ??= Game.Players.AddComputer(PlayerColor.Purple, "Hortensia"));   // null: four play already
+Game.Events.Game.Reset.Subscribe(_ => guest = null);           // (everybody leaves at the title)
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    if (guest?.Link is not { IsDown: false } him)
+        return;
+    var you = Game.Players.Links[0];                           // he walks up to the first player, and strikes now and then
+    var held = Buttons.None;
+    if (you.X - him.X > 24) held |= Buttons.Right;
+    if (him.X - you.X > 24) held |= Buttons.Left;
+    if (you.Y - him.Y > 24) held |= Buttons.Down;
+    if (him.Y - you.Y > 24) held |= Buttons.Up;
+    if (Game.World.FrameCounter % 64 < 2) held |= Buttons.B;
+    guest.Held = held;
+});
+```
+
+- `Link` is null until he is in the game: a frame after `AddComputer`, or as soon as the first player stands free. He leaves with `Leave()`.
+- The picture, the HUD and the menus are those of the people who play: no view for him, no camera that stands back. He may walk out of the picture; keep him near.
+- He takes one of the four places. Somebody who comes later takes a free one; with four, nobody can come.
+- He is one of `Game.Players.Links`, with `IsComputer`. Your `GettingUp` and `FallingBelow` come for him too.
+- His buttons go the way the others' do: a replay has them, and the other devices of the network get them from the one that has the game. There, what your mod says is not heard.
+- A state has him: one loaded from before he came says `IsThere` false. `Game.Players.Computers` has those who are there now.
+
+`Disguise` gives any Link another color for a while, a player alone too: `Game.Players.Links[0].Disguise = PlayerColor.Gold;`, and null is his own again.
+
+### A scene for everybody
+
+Each player has a view of their own, or one that stands back to have all in it. A scene your mod leads is for all of them at once:
+
+```csharp
+new Cutscene()
+    .Do(() => Game.Players.ShareOnePicture = true)             // one picture, as near as with one player
+    .CameraTo(Game.Link.X, Game.Link.Y - 160, speed: 2)
+    .Wait(90)
+    .CameraBack()
+    .Do(() => Game.Players.ShareOnePicture = false)            // each has the view they had
+    .Start();
+```
+
+Where the players chose one picture for all, it comes nearer by itself as the scene starts, and stands back again after it. Without a cutscene they go on playing meanwhile. `Game.Camera.ZoomTo(0.5)` stands back as far as it goes: nearly a whole room of 512 x 512 pixels. `Picture()` is each one's Link as the game drew him this frame, for a mod that draws them somewhere else.
+
+### Whose corner is it
+
+Where the players chose one picture for all of them (`InOnePicture`), each one's hearts, magic and item are in a corner of it: players 1 and 2 at the top left and right, 3 and 4 at the bottom left and right. What your mod
+puts in a corner looks first whether it is free:
+
+```csharp
+var sign = context.LoadImage("sign.png");                      // 24 x 8
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    bool isTaken = Game.Players.InOnePicture && Game.Players.Links.Any(player => player.Number == 3 && !player.IsComputer);
+    if (!isTaken)
+        Game.Graphics.DrawScreen(sign, 0, 8, 208);             // the bottom left
+});
+```
+
+On a split screen it is false: each view has the HUD of the one it follows, at its usual places.
+
+### A view from farther away
+
+On a split screen, `ViewZoom` lets one player's own picture stand back, down to 0.5, twice as much of the world each way. One who watches sees the whole room that way, and the others' views stay as they are:
+
+```csharp
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    foreach (var player in Game.Players.Links)
+        player.ViewZoom = player.IsSpectator ? 0.5f : 1;
+});
+```
+
+It goes there in half a second, and no farther than the place shows. All that shows is awake, so set it by what happens in the game, never by the window or the clock. In one picture for everybody it does nothing.
+
+### In one player's view only
+
+What a mod draws shows in every view of a split screen. For one player alone, `Game.Graphics.DrawFor` takes the pictures in the game's own pixels, and `Game.Players.Viewer` says whose view
+a drawing at the window's size is made for:
+
+```csharp
+using Triforge.Presentation.Ui;
+
+var sign = ModImage.Load("sign.png");
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    foreach (var player in Game.Players.Links)
+        if (player.IsSpectator)
+            Game.Graphics.DrawFor(player, () => Game.Graphics.DrawHud(sign, 0, 128 - sign.Width / 2, 190));
+});
+Game.Ui.Hud.AddFixed(p =>
+{
+    if (Game.Players.Viewer is { IsSpectator: true })
+        p.Text("You are the tower now", 20 * p.S, p.Height - 40 * p.S, UiTheme.Text);
+});
+```
+
+With each on their own device it is the same: the one it is for sees it, the others do not. In one picture for everybody `Viewer` is null, and what `DrawFor` draws is there for all to see.
 
 Nobody has to give a name: around one screen `Name` is empty, and the color says who is who. On several devices it is the name the player wrote, else
 their device's. Two players may have the same one, and it may change at any time: for what you show, never for what the game does.

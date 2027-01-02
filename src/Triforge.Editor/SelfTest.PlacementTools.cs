@@ -68,8 +68,8 @@ internal static partial class SelfTest
         Check(before == w.BookModel.ToJson(), "one Undo removes the travel event");
         w.SetLayer(EditLayer.Lower); w.SetTool(PaintTool.Select); Settle();
         Right(tile);
-        Check(w.LastMenu.Contains("Travel event here…") && w.LastMenu.Any(x => x.StartsWith("Play from here")), "Inspect exposes travel and play from the clicked tile");
-        w.TestMenuClick("Travel event here"); Pump(w.CampaignAction); Settle();
+        Check(w.LastMenu.Contains("Door to another map here…") && w.LastMenu.Any(x => x.StartsWith("Play from here")), "Inspect exposes travel and play from the clicked tile");
+        w.TestMenuClick("Door to another map here"); Pump(w.CampaignAction); Settle();
         Check(w.BookModel.Events.Any(e => e.X == tile.X && e.Y == tile.Y && e.Pages[0].Commands.Any(c => c.Op == "transfer")),
             "the contextual Travel command creates the same editable event");
         w.TestEventWindow = null;

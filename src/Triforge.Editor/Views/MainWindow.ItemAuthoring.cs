@@ -71,7 +71,7 @@ public sealed partial class MainWindow
         var switches = _book.Switches.ToList();
         var variables = _book.Variables.ToList();
         string instructions = draft.Id > 0
-            ? "These commands run when Link uses this item and wherever this shared event is called."
+            ? "These commands run when Link uses this item and wherever this common event is called."
             : "These commands run in order when Link uses this item. Choose Use commands to assign them to the item.";
         Action<string> DraftForTest()
         {

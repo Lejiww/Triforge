@@ -47,6 +47,12 @@ public static partial class Audio
         return Has(0x01) ? 0 : Has(0x10) ? 1 : 2;
     }
 
+    /// <summary>
+    /// The track asked for last is a mod's: the set the game would load now (a door) waits for the next track the game asks for
+    /// (<see cref="LoadSongsOf"/>). Loading one, even the same again, ends the song, and nobody would start it again.
+    /// </summary>
+    internal static bool KeepsSongs => ModsTrack is > 0 and <= kLastTrack;
+
     // Before a track goes to the chip (ZeldaPlayMsuAudioTrack; a music pack's needs no song).
     private static void LoadSongsOf(byte track)
     {

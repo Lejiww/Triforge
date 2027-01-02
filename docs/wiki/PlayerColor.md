@@ -9,7 +9,7 @@ public enum PlayerColor
 
 A player's color in a game played together: their Link's tunic and name on the others' screens.
 
-**Reached with** `Game.Players.Current.Color`, `Game.Players.Joined[...].Color`
+**Reached with** `Game.Mouse.Over.Color`, `Game.Players.Joined[...].Color`
 
 | Value | Number | What it is |
 |---|---|---|

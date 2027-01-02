@@ -50,6 +50,9 @@ public sealed partial class MainWindow
         public string TilesetPicture { get; set; }
         /// <summary>The same for a map painted with Paint, Build or Generate: its tiles as <see cref="BlendArt"/> keeps them (base 64), without the game's.</summary>
         public string TilesetBlend { get; set; }
+        /// <summary>The tilesets it has beside that one (each with the number its tiles begin at), and their pictures (PNG, base 64).</summary>
+        public List<BookTileset> MoreTilesets { get; set; }
+        public List<string> MoreTilesetPictures { get; set; }
         /// <summary>What Paint, Build and Generate know of its tiles, on its two layers (<see cref="DecorBook.Depth"/>).</summary>
         public Dictionary<int, DecorBook.Mark>[] Marks { get; set; }
         /// <summary>The project's own maps its events' doors lead to: their names, by their numbers.</summary>
@@ -129,6 +132,12 @@ public sealed partial class MainWindow
         m.Map.Folder = 0;
         m.UpperSolid = SolidOf(mine.Upper);
         if (HasMarks(mine)) m.Marks = new[] { CopyMarks(MarksOf(mine, 0)) ?? new(), CopyMarks(MarksOf(mine, 1)) ?? new() };
+        foreach (var (set, first) in _project.TilesetsOf(mine).Where(s => s.First > 0))
+            if (TilesetFile(set) is { } file && File.Exists(file))
+            {
+                (m.MoreTilesets ??= new()).Add(JsonSerializer.Deserialize<BookTileset>(JsonSerializer.Serialize(set)));
+                (m.MoreTilesetPictures ??= new()).Add(Convert.ToBase64String(File.ReadAllBytes(file)));
+            }
         if (_project.Tilesets?.FirstOrDefault(t => t.Id == mine.Tileset) is not { } ts) return m;
         string picture = ts.Surfaces == null ? TilesetFile(ts) : null;
         if (ts.Surfaces == null && (picture == null || !File.Exists(picture))) return m;   // (its picture lost: its tiles are not shown here either)
@@ -193,6 +202,7 @@ public sealed partial class MainWindow
             if (m.Marks != null)
                 m.Marks = m.Kind != "map" ? null : m.Marks.Take(2).Select(l => (l ?? new()).Where(k => k.Value != null && k.Key >= 0 && (k.Key & 65535) < m.Map.Width && k.Key >> 16 < m.Map.Height)
                     .ToDictionary(k => k.Key, k => k.Value)).ToArray();
+            if (m.MoreTilesets != null && (m.MoreTilesetPictures?.Count != m.MoreTilesets.Count || m.MoreTilesets.Any(t => t?.First is not > 0 || t.Types == null))) return null;
             if (m.Tileset?.Surfaces is { } s && (s.Count is < 1 or > SurfaceRecipe.MaxTiles || s.Any(r => r is not { Valid: true }))) return null;
             m.Events?.RemoveAll(e => e?.Pages == null || e.Pages.Any(p => p?.Commands == null || p.Commands.Any(c => c?.N == null)));
             return m;
@@ -257,9 +267,9 @@ public sealed partial class MainWindow
         if (m.Kind is "area" or "map")
         {
             int side = m.Kind == "map" ? m.Map.Width : m.Tiles.Length;
-            var flat = Known(m.Kind == "map" ? m.Map.GetTiles().Select(BookMap.GameTile).ToArray() : m.Tiles.SelectMany(r => r).ToArray(), 0, AreaGround(id), out lost);
+            var flat = Known(m.Kind == "map" ? m.Map.GetTiles().Select(BookMap.GameTile).ToArray() : m.Tiles.SelectMany(r => r).ToArray(), null, AreaGround(id), out lost);
             await Put($"tiles:{id}", Square(flat, side, side));
-            if (upper) { await Put($"upper:{id}", Square(Known(BookUpper.Decode(m.Map?.Upper ?? m.Upper, side * side), 0, -1, out _), side, side)); TakeSolid(m.UpperSolid); }
+            if (upper) { await Put($"upper:{id}", Square(Known(BookUpper.Decode(m.Map?.Upper ?? m.Upper, side * side), null, -1, out _), side, side)); TakeSolid(m.UpperSolid); }
             if (m.Kind == "area") await Put($"ow:{id}", new OwPart(m.Sprites ?? new[] { new List<OverworldSprite>(), new(), new() }, id < 0x80 ? m.Secrets ?? new() : new()));
         }
         else if (m.Kind == "room")
@@ -288,14 +298,20 @@ public sealed partial class MainWindow
         return t;
     }
 
-    // tiles this game data has (its map16 tiles, the first `own` of the tileset's), the others made `ground` and counted
-    private int[] Known(int[] tiles, int own, int ground, out int lost)
+    // tiles this game data has (its map16 tiles; those of the map's tilesets as `own` numbers them here, -1: none), the others made `ground` and counted
+    private int[] Known(int[] tiles, Func<int, int> own, int ground, out int lost)
     {
         int count = _tiles.Count, n = 0;
-        var t = tiles.Select(x => x == -1 && ground == -1 || x >= 0 && x < count || x >= BookMap.OwnBase && x - BookMap.OwnBase < own || x >= BookMap.KeptBase && BookMap.GameTile(x) < count ? x : Else()).ToArray();
+        var t = tiles.Select(x => x == -1 && ground == -1 || x >= 0 && x < count || x >= BookMap.KeptBase && BookMap.GameTile(x) < count ? x : Own(x)).ToArray();
         lost = n;
         return t;
-        int Else() { n++; return ground; }
+        int Own(int x)
+        {
+            int here = IsOwnClipboardTile(x) && own != null ? own(x) : -1;
+            if (here >= 0) return here;
+            n++;
+            return ground;
+        }
     }
 
     private void TakeSolid(List<int> solid)
@@ -359,13 +375,29 @@ public sealed partial class MainWindow
         mine.Width = from.Width; mine.Height = from.Height; mine.Look = from.Look & 0x7f;
         mine.Music = from.Music; mine.Weather = from.Weather;
         mine.Secrets = SecretsOfMine(from.Secrets, from.Width, from.Height);
+        mine.MoreTilesets = null;
         mine.Tileset = TakeTileset(m, mine, out int own);
         DropLostSurfaces();
-        mine.SetTiles(Known(from.GetTiles(), own, AreaGround(mine.Look), out int lost));
-        mine.Upper = BookUpper.Encode(Known(BookUpper.Decode(from.Upper, from.Width * from.Height), own, -1, out _));
-        TakeSolid(m.UpperSolid);
+        // the tilesets beside it: theirs are the numbers this project gives them
+        var added = new List<(int From, int Count, int Here)>();
+        for (int i = 0; i < (m.MoreTilesets?.Count ?? 0); i++)
+        {
+            var ts = m.MoreTilesets[i];
+            int id = TakePicture(ts, m.MoreTilesetPictures[i], mine.Name, out int count);
+            if (id > 0 && _project.AddTileset(mine, id) && _project.TilesetsOf(mine).FirstOrDefault(s => s.Set.Id == id) is { Set: not null } here) added.Add((ts.First.Value, count, here.First));
+        }
+        int Own(int tile)
+        {
+            int n = tile - BookMap.OwnBase;
+            if (n < own) return tile;
+            foreach (var (first, count, to) in added) if (n >= first && n - first < count) return BookMap.OwnBase + to + n - first;
+            return -1;
+        }
+        mine.SetTiles(Known(from.GetTiles(), Own, AreaGround(mine.Look), out int lost));
+        mine.Upper = BookUpper.Encode(Known(BookUpper.Decode(from.Upper, from.Width * from.Height), Own, -1, out _));
+        TakeSolid(m.UpperSolid?.Select(t => IsOwnClipboardTile(t) ? Own(t) : t).Where(t => t >= 0).ToList());
         for (int l = 0; l < 2; l++)
-            if (m.Marks?.ElementAtOrDefault(l) is { Count: > 0 } marks) _decor.Depth[MarksKey(mine.Id, l, mine.Width, mine.Height)] = CopyMarks(marks);
+            if (m.Marks?.ElementAtOrDefault(l) is { Count: > 0 } marks) _decor.Depth[MarksKey(mine.Id, l, mine.Width, mine.Height)] = marks.ToDictionary(k => k.Key, k => Numbered(Copied(k.Value), t => IsOwnClipboardTile(t) ? Own(t) : t));
         _work.Remove(key); _upper.Remove(key);
         _drawn.Remove((MapKind.Field, mine.Id)); _thumbs.Remove((MapKind.Field, mine.Id));
         if (_project.Start is { Room: null } st && st.Map == mine.Id) { st.X = Math.Min(st.X, mine.Width - 1); st.Y = Math.Min(st.Y, mine.Height - 1); }
@@ -408,9 +440,16 @@ public sealed partial class MainWindow
             _project.Tilesets.Add(new BookTileset { Id = id, Name = "Surface blends - " + map, Surfaces = ts.Surfaces.ToList(), Types = types });
             return id;
         }
-        if (string.IsNullOrEmpty(m.TilesetPicture)) return 0;
+        return TakePicture(ts, m.TilesetPicture, map, out count);
+    }
+
+    // a tileset of a PNG: the same one already in the project, or a new one
+    private int TakePicture(BookTileset ts, string picture, string map, out int count)
+    {
+        count = 0;
+        if (string.IsNullOrEmpty(picture)) return 0;
         byte[] png;
-        try { png = Convert.FromBase64String(m.TilesetPicture); } catch (FormatException) { return 0; }
+        try { png = Convert.FromBase64String(picture); } catch (FormatException) { return 0; }
         foreach (var t in _project.Tilesets ?? new())
             if (t.Surfaces == null && (t.Types ?? Array.Empty<int>()).SequenceEqual(ts.Types ?? Array.Empty<int>()) && TilesetFile(t) is { } f && File.Exists(f) && File.ReadAllBytes(f).AsSpan().SequenceEqual(png))
             { count = t.Types?.Length ?? 0; return t.Id; }

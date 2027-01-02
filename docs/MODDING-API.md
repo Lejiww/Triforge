@@ -293,7 +293,8 @@ A throwing handler is logged once and skipped.
 | `Game.Events.Player.ShieldChecking` | `ShieldArgs` (`Shield`, `Blocks` settable) | 3.3: at once, when a sprite checks what Link's shield stops (fireballs: 2 and up, magic beams: 3): `Blocks` = the level it stops as (the look and the shops keep the real one). mods/ExtendedPlus: shield stars 3 and 4 |
 | `Game.Events.Player.Damaged` / `Healed` | `HealthArgs(int Amount, int Health, int MaxHealth)` | Link's health went down / up |
 | `Game.Events.Player.HealthChanging` | `HealthChangingArgs` (`Health`, `Change` settable, `Cancel`, `IsHealing`, `IsByMod`, `FillsAll`, `NewHearts`, `IsWaitedFor`) | 14.45: at once, before Link's health changes, up or down, whoever changes it (the game or a mod, by any way): change or cancel it. Hearts are told once, as they are given. After `Damaging` and `FallHurting` |
-| `Game.Events.Player.GettingUp` | `GettingUpArgs` (`Player`, `IsNew`, `Health` settable, `StaysOut` settable) | 14.45: several players in one file: one of them is about to stand among the others, after their last heart or as they come into the game. `StaysOut`: they watch the others until the end. Never for a player alone |
+| `Game.Events.Player.GettingUp` | `GettingUpArgs` (`Player`, `IsNew`, `Health` settable, `StaysOut` settable) | 14.45: several players in one file: one of them is about to stand among the others, after their last heart or as they come into the game. `StaysOut`: they watch the others until the end. Never for a player alone. 14.51: `FellBelow`, back from a fall kept to them alone |
+| `Game.Events.Player.FallingBelow` | `FallingBelowArgs` (`Player`, `Room`, `StaysHere` settable, `Frames` settable, `Health` settable) | 14.51: several players in one file: one of them fell into a hole with a room below, and another one stands. `StaysHere`: they alone are gone for `Frames`, then stand beside the others. Without it: everybody goes there, as ever. Never for a player alone |
 | `Game.Events.Player.Died` | `FrameArgs` | game over starts |
 | `Game.Events.Player.ItemReceived` | `ItemArgs(ReceiptId Item)` (`Source`: an `ItemSource`, 8.8) | an item received (chests, gifts, held up items) and where from |
 | `Game.Events.Player.ItemGiving` | `ItemGivingArgs` (`Item` settable, `Original`, `Source`, `Picture`...) | at once, when the game is about to give an item (a `ReceiptId`): give another one. `ItemSource(Kind, ChestIndex, SpriteType, Sprite, Room, Area, Dungeon)`: `Kind` Chest (the room's `ChestIndex`-th chest, 0 = first in the game's chest data), GameChest (the chest-opening game), Sprite (a person, a heart piece, a boss's heart...), Other (a prize falling after a boss, a tablet's medallion, the dug flute, the 4th piece's heart, `Game.Link.Receive`); `Room` / `Area` / `Dungeon` objects, null when not in one |
@@ -718,6 +719,25 @@ nothing: their view goes with one of those who stand (L, R: another one) or wher
 back), and Y or X shows a place to everybody. Their buttons do nothing else, and the game never follows them. `LinkPlayer.IsSpectator`, `Watched` (whom
 they follow; null while they look around), `Watch()` and `GetUp(health)`. Nobody stands any more: the game's own end.
 `Game.Players.StayTogether = true` as a file starts keeps the players of several devices together (the same doors, the same place) until the title.
+
+14.51:
+- `Game.Players.SpectatorControls = false`, said as a file starts, until the title: the game leaves the buttons of those who are out alone, and its box stays away; they come through `Input.ReadOther` (the first player's through `Input.Read`).
+- `LinkPlayer.Device` (`PlayerDevice`), `ButtonName(button)`, `DrawButton(painter, button, x, middleY, draws)`: what somebody plays with, and a button as their own device has it.
+- `Player.FallingBelow` with `StaysHere`: one falls, the others stay. `LinkPlayer.FellBelow` meanwhile (`IsDown` too), `FallOn()`: everybody falls after all, `GetUp(health)`: back at once. A state has who is gone, and for how long.
+
+### Players the computer plays - ModApi 14.51
+
+`ComputerPlayer Game.Players.AddComputer(PlayerColor color, string name = "")`: one more Link in the game file, and the mod holds his buttons (`Held`, from the next frame on). Null when four play already or no file is played.
+`Link` (null until he is in, a frame later or as soon as the first player stands free), `IsPlaying`, `IsThere`, `Leave()`; `Game.Players.Computers`; `LinkPlayer.IsComputer`. He has no view, no part of the HUD and no controller, and
+the camera does not stand back for him. His buttons are in the frame's `OtherPlayers` as anybody's: a replay and the other devices of the network have them from there, and there `Held` is not heard. All leave at the title and as the
+mods are unloaded. Within the engine: `Engine.Play.ComputerPlayers` (who there is), `Partners.Computers.cs` (which Links), `Input.Party` (their seats, `Party.Computer`).
+
+`LinkPlayer.Disguise`: another color for a while, a player alone too; over at the title, kept in a state.
+
+`Game.Players.ShareOnePicture`: one picture for all from the game's own camera, as near as ever, for a scene a mod leads (`Game.Camera`, or the camera's own memory); false at the title. Where the players chose one picture, it glides there and back
+(`Partners.Far`, `s_sharedFar`). `Game.Players.InOnePicture`: that choice, with two people at least; not on a split screen. `LinkPlayer.ViewZoom` (0.5 to 1): how far one player's own view stands back on a split screen
+(`Partners.ViewZoom.cs`; every view that stands back is drawn as large as the farthest one and shows its part of it, one that does not at its own size: `SplitScreen`, `Ppu.ShowOwn`). `LinkPlayer.Picture()`: each one's Link as the
+game drew him this frame, in his color, whoever's turn it is, and where a mod hides Link itself (`Game.Link.IsHidden`).
 
 ### Network: sessions, messages, shared actors (src/Triforge.Api/Net) - ModApi 4.6
 
@@ -1573,8 +1593,10 @@ Example: mods/LinkSpriteSwap/SpriteScreen.cs (a list of hundreds of sprites, a l
 **3. A retro screen** in the game's pixels and letters (`ModScreen`), drawn over the dimmed game picture:
 ```csharp
 abstract class ModScreen { bool IsClosed; void Close(); abstract void Update(ScreenInput); abstract void Draw(Canvas);
-                           virtual void OnClose(); }
-sealed class ScreenInput { Buttons Held, Pressed; int Frame; bool IsPressed(Buttons); bool IsRepeated(Buttons); }
+                           virtual void OnClose();
+                           virtual bool ShowsPointer; virtual bool TakesKeyboard; /*14.51*/ }
+sealed class ScreenInput { Buttons Held, Pressed; int Frame; bool IsPressed(Buttons); bool IsRepeated(Buttons);
+                           float PointerX, PointerY; bool PointerIsOver, PointerMoved; GameMouseButton Left, Right, Middle; int Wheel; string Text; /*14.51*/ }
 sealed class Canvas
 {
     int Width /*game picture width, 256 or wider*/, Height /*224 or 240*/;
@@ -1589,6 +1611,9 @@ Game.Ui.Screens { ModScreen Current; bool IsOpen; void Open(ModScreen); void Ope
 Text: A-Z, 0-9 and `. > < ^ : - ! ? , ' / ( ) +`; lower case is shown upper case. `Color` is
 `Microsoft.Xna.Framework.Color`. The engine's own map screens (dungeons, worlds) are retro screens.
 
+14.51: `PointerX`, `PointerY` are the canvas' own pixels; a button of the mouse that was down as the screen opened counts once it was let go. `Text` is what was typed, `'\b'` for Backspace. While `TakesKeyboard` is true the keys
+that write are no buttons, whatever they are bound to. `ShowsPointer` is `Game.Mouse.ShowsPointer` unless the screen says otherwise.
+
 The game pauses while any screen is open; Escape closes a retro screen, and is Back on the HD ones. When a
 screen closes, the buttons still held are not presses for the game.
 
@@ -1599,9 +1624,11 @@ Three places for what goes beside the game, all under `Game.Ui`. mods/Randomizer
 - **The game's own window: `Game.Ui.Stage`.** `Show(PictureScene)`, one scene at a time. `GamePlace(width, height)` gives the place of the game's picture in the window, in pixels, asked at each picture;
   `Draw(UiPainter)` draws the scene over the game's picture and under the HUD's drawings of the mods and the menus, the game paused too. `TakesShape` (true): the game sees more or less of the world at its
   left and right to fill its place, never beyond what the widest screens show, and never in a game played together. Under 96 pixels, or outside the window: the whole window. A scene that throws is written
-  in `mods.log` and goes away. `Hide()`, or `Hide(scene)` for that one only.
+  in `mods.log` and goes away. `Hide()`, or `Hide(scene)` for that one only. 14.51: `Turn(width, height)` hangs the picture crooked, by 45 degrees at most, its HUD with it; `GamePoint` and `Game.Mouse` follow.
 - **A window of its own: `Game.Ui.Windows`**, on a computer (`AreSupported`; `Open` gives null elsewhere). `Show(pixels, width, height, part)` shows pixels (0xAABBGGRR), only the part that changed when it is
   given. `Resized`, `Clicked` and `Closed` come on the game's thread. `Place` is where it is, to be kept in the mod's settings and given back to `Open`.
+  14.51: `OpenQuietly(...)` takes the same and leaves the keyboard with the game, as does a click in it (on Windows the window is never the active one; on Linux and Mac the game is made active again at once). `GameWindow`: the place of
+  the game's own; `IsGameExclusive`: an exclusive full screen, where nothing else shows.
 - **Pages: `Game.Ui.LocalPages`**, for a streaming program's browser source or a second screen. `Open(port)` takes that number or one of the next four, and gives a `LocalPage`: `Put(path, kind, what)` is what
   is found at an address, `Say(what, text)` reaches every page that listens at `ws://.../live?what=NAME` (a page that comes later gets the last words first; a name line, then the text), `IsHeard(what)` tells
   whether anybody listens, so as to do no work for nobody. Open to this computer only; `toTheHome` is for when the player asked for it. What a page sends is never read.

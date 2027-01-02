@@ -43,6 +43,7 @@ public partial class Ppu
 
     public void Grow(int side, int rows)
     {
+        ShowOwn(false);
         if (!_isGrown)
             _ownLeftRight = extraLeftRight;
         _isGrown = true;
@@ -54,12 +55,85 @@ public partial class Ppu
     /// <summary>The player's own picture again.</summary>
     public void Shrink()
     {
+        ShowOwn(false);
+        _otherRoom = null;
         if (!_isGrown)
             return;
         _isGrown = false;
         extraLeftRight = _ownLeftRight;
         moreRows = blankTop = 0;
         MakeRoom(Math.Max(extraLeftRight, kPpuExtraLeftRight), 240);
+    }
+
+    // ---- One picture of the player's own size among larger ones ----
+
+    private (int Side, int Rows)? _larger;   // how large the others are, while that one is drawn
+    private Room _otherRoom;                 // the buffers of the size not in use
+
+    /// <summary>
+    /// The next picture is of the player's own size, as if none were larger: of several views, one that stands as near as ever while another
+    /// one's stands back. False: as large as the others again.
+    /// </summary>
+    public void ShowOwn(bool own)
+    {
+        if (own == _larger.HasValue || own && !_isGrown)
+            return;
+        if (own)
+        {
+            _larger = (extraLeftRight, moreRows);
+            (_isGrown, extraLeftRight, moreRows, blankTop) = (false, _ownLeftRight, 0, 0);
+        }
+        else
+        {
+            (_isGrown, extraLeftRight, moreRows) = (true, _larger.Value.Side, _larger.Value.Rows);
+            _larger = null;
+        }
+        var (now, side, lines) = (new Room(this), Math.Max(extraLeftRight, kPpuExtraLeftRight), 240 + moreRows);
+        if (_otherRoom is { } other && other.Side == side && other.Lines == lines)
+            other.PutInto(this);
+        else
+            MakeRoom(side, lines);
+        _otherRoom = now;
+    }
+
+    // Everything MakeRoom makes.
+    private sealed class Room
+    {
+        public readonly int Side, Lines;
+        private readonly byte[] _mosaic;
+        private readonly byte _mosaicOf;
+        private readonly ushort[] _bg0, _bg1, _color0, _color1, _hud0, _hud1, _obj, _objColor, _top, _back, _line, _bg2H, _bg2V, _apart;
+        private readonly bool[] _fire, _over;
+        private readonly AreaBank[] _bank;
+        private readonly int[] _blend;
+        private readonly uint[] _info, _seen, _laid, _hudApart;
+        private readonly bool _mixed;
+        private readonly Vector4[][] _mixes;
+        private readonly (int, int, int) _mixAt;
+
+        public Room(Ppu p)
+        {
+            (Side, Lines, _mosaic, _mosaicOf) = (p.roomSide, p.roomLines, p.mosaicModulo, p.lastMosaicModulo);
+            (_bg0, _bg1, _color0, _color1, _hud0, _hud1) = (p.bgBuffers[0], p.bgBuffers[1], p.extBgColor[0], p.extBgColor[1], p.hudColor[0], p.hudColor[1]);
+            (_obj, _fire, _over, _objColor, _top, _back) = (p.objBuffer, p.objFire, p.objOver, p.extObjColor, p.extTopColor, p.extBackColor);
+            (_line, _bank, _blend) = (p.extLine, p.extBankLine, p.extBankBlendLine);
+            (_info, _seen, _bg2H, _bg2V) = (p.enhInfo, p.enhObj, p.enhBg2H, p.enhBg2V);
+            (_laid, _mixed, _mixes, _mixAt) = (p.extMix, p.extMixed, (Vector4[][])p._mix.Clone(), (p._mixUsed, p._mixFrom, p._mixTo));
+            (_hudApart, _apart) = (p.hudApartPixels, p._apartLine);
+        }
+
+        public void PutInto(Ppu p)
+        {
+            (p.roomSide, p.roomWidth, p.roomLines, p.mosaicModulo, p.lastMosaicModulo) = (Side, 256 + 2 * Side, Lines, _mosaic, _mosaicOf);
+            (p.bgBuffers[0], p.bgBuffers[1], p.extBgColor[0], p.extBgColor[1], p.hudColor[0], p.hudColor[1]) = (_bg0, _bg1, _color0, _color1, _hud0, _hud1);
+            (p.objBuffer, p.objFire, p.objOver, p.extObjColor, p.extTopColor, p.extBackColor) = (_obj, _fire, _over, _objColor, _top, _back);
+            (p.extLineLen, p.extLine, p.extBankLine, p.extBankBlendLine) = (_line.Length, _line, _bank, _blend);
+            (p.enhInfo, p.enhObj, p.enhBg2H, p.enhBg2V) = (_info, _seen, _bg2H, _bg2V);
+            (p.extMix, p.extMixed) = (_laid, _mixed);
+            _mixes.CopyTo(p._mix, 0);
+            (p._mixUsed, p._mixFrom, p._mixTo) = _mixAt;
+            (p.hudApartPixels, p._apartLine) = (_hudApart, _apart);
+        }
     }
 
     /// <summary>The columns the player's own picture has on each side of the console's 256.</summary>
@@ -89,7 +163,7 @@ public partial class Ppu
         }
         objBuffer = new ushort[roomWidth];
         objFire = new bool[roomWidth];
-        objAmong = new bool[roomWidth];
+        objOver = new bool[roomWidth];
         extObjColor = new ushort[roomWidth];
         extTopColor = new ushort[roomWidth];
         extBackColor = new ushort[roomWidth];

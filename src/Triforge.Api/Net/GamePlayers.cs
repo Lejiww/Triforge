@@ -97,6 +97,21 @@ public sealed class GamePlayers
 
     internal LinkPlayer LinkOf(int index) => _links[index];
 
+    /// <summary>
+    /// Brings in a player the computer plays, with a Link of his own beside the first player's, and the buttons the mod says: a visitor, a rival, a friend who helps.
+    /// He takes one of the four places; a person who comes later takes a free one. Everybody leaves at the title, and he with them; he is in the states
+    /// saved meanwhile, and in the seconds the player can go back (<see cref="Computers"/> has those who are there then).
+    /// </summary>
+    /// <param name="color">his Link's color</param>
+    /// <param name="name">what he is called where players have a name; empty: none</param>
+    /// <returns>Null: four play already, or no game file is played.</returns>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    public ComputerPlayer AddComputer(PlayerColor color, string name = "") =>
+        Engine.Play.ComputerPlayers.Add(Math.Clamp((int)color, 0, (int)PlayerColor.White), name ?? "", ModLoader.OwnerOf(System.Reflection.Assembly.GetCallingAssembly())?.Id ?? "") is { } one ? new(one) : null;
+
+    /// <summary>The players the computer plays (<see cref="AddComputer"/>), in the order they came: in the game, or about to come in.</summary>
+    public IReadOnlyList<ComputerPlayer> Computers => Engine.Play.ComputerPlayers.All.Select(one => new ComputerPlayer(one)).ToArray();
+
     /// <summary>The one <c>Game.Link</c> is now: the one an event is about, and the one the game follows the rest of the time.</summary>
     public LinkPlayer Current => _links[Partners.Here];
 
@@ -110,12 +125,75 @@ public sealed class GamePlayers
     public bool HaveViews => Presentation.Ui.UiScreens.Views is { Length: > 1 };
 
     /// <summary>
+    /// Whose own picture is being drawn: for a drawing at the window's size, called for each view of a split screen (<see cref="HudDrawings.AddFixed"/>,
+    /// <see cref="HudDrawings.AddUnder"/>), to draw in one player's only. Where the picture is one player's alone, as with each on their own device: that one. Null: one picture for everybody
+    /// (<see cref="InOnePicture"/>, <see cref="ShareOnePicture"/>, a map), and on a split screen outside of such a drawing. The pictures in the game's own pixels: <see cref="GraphicsRegistry.DrawFor"/>.
+    /// <code>
+    /// using Triforge.Presentation.Ui;
+    ///
+    /// Game.Ui.Hud.AddFixed(p =&gt;
+    /// {
+    ///     if (Game.Players.Viewer is { IsSpectator: true })   // who watches reads it, the others do not
+    ///         p.Text("You are the tower now", 20 * p.S, p.Height - 40 * p.S, UiTheme.Text);
+    /// });
+    /// </code>
+    /// </summary>
+    public LinkPlayer Viewer => Partners.ViewOf is >= 0 and var player && player < Partners.Count ? _links[player] : null;
+
+    /// <summary>
     /// On several devices each player goes where they like, in a game of their own until they meet again, and what a mod counts there is counted
     /// on that device alone. True: a rule of the game played keeps them together, whoever takes a door takes everybody along, as around one
     /// screen; so the whole team's figures are the same everywhere. Set it as the file starts, by what is the same on every device; it is false
     /// again once the game is back to the title.
     /// </summary>
     public bool StayTogether { get => Engine.Play.Worlds.KeepTogether; set => Engine.Play.Worlds.KeepTogether = value; }
+
+    /// <summary>
+    /// All players see one picture now, what the game's own camera shows, as near as with one player: no split screen, and no camera that
+    /// stands back to have everybody in it (where they chose one picture for all, it goes there and back by itself, in less than half a
+    /// second). For a scene a mod leads the camera in (<see cref="GameCamera.PanTo"/>, <see cref="GameCamera.Play"/>,
+    /// <see cref="GameCamera.ZoomTo"/>) or puts it somewhere itself; the players go on playing unless the mod holds them. Set back to false,
+    /// each has the view they had. It is false again at the title, and once the mods are unloaded.
+    /// <code>
+    /// Game.Players.ShareOnePicture = true;
+    /// Game.Camera.PanTo(Game.Link.X, Game.Link.Y - 160);   // everybody sees it
+    /// </code>
+    /// </summary>
+    public bool ShareOnePicture { get => ZeldaGame.Partners.SharesPicture; set => ZeldaGame.Partners.SharesPicture = value; }
+
+    /// <summary>
+    /// The players chose one picture for all of them (the options' Multiplayer page), and more than one is there: the picture has a corner for each one's hearts, magic
+    /// and item, by their <see cref="LinkPlayer.Number"/>: 1 and 2 at the top left and right, 3 and 4 at the bottom left and right; the corner of one the computer plays
+    /// stays empty, and a spectator's whose controls a mod has (<see cref="SpectatorControls"/>). What a mod draws in a corner asks this first. False: on a split screen, while
+    /// <see cref="ShareOnePicture"/> shows one picture there too (its HUD is that of the one the game follows, at its usual places); with one player,
+    /// whoever the computer plays beside them; and for players on other devices, each of whom has a picture of their own.
+    /// <code>
+    /// bool isTaken = Game.Players.InOnePicture &amp;&amp; Game.Players.Links.Any(p =&gt; p.Number == 3 &amp;&amp; !p.IsComputer);   // the bottom left
+    /// </code>
+    /// </summary>
+    public bool InOnePicture => ZeldaGame.Partners.Together;
+
+    /// <summary>
+    /// The buttons of one who watches the others (<see cref="LinkPlayer.IsSpectator"/>) do what the game has for them: another one's view, a look around, a place
+    /// shown to all; and a box says so. False: nothing of it, and no box, for a mod that gives them something else to do (a pointer to move, say). Their view stays with the one
+    /// they watch, whose hearts and item it shows; in one picture for all (<see cref="InOnePicture"/>) their corner of it is empty, free for the mod. Their buttons come as ever through <see cref="EventHub.InputEvents.ReadOther"/> (the first player's through
+    /// <see cref="EventHub.InputEvents.Read"/>). True again at the title, and once the mods are unloaded:
+    /// say it as a file starts.
+    /// <code>
+    /// int x = 128, y = 112;                                     // a pointer in the picture, for the one who watches
+    /// Game.Events.Game.FileStarted.Subscribe(_ =&gt; Game.Players.SpectatorControls = false);
+    /// Game.Events.Input.ReadOther.Subscribe(input =&gt;
+    /// {
+    ///     if (!input.Player.IsSpectator)
+    ///         return;
+    ///     x += (input.Held &amp; Buttons.Right) != 0 ? 2 : (input.Held &amp; Buttons.Left) != 0 ? -2 : 0;
+    ///     y += (input.Held &amp; Buttons.Down) != 0 ? 2 : (input.Held &amp; Buttons.Up) != 0 ? -2 : 0;
+    ///     if ((input.Pressed &amp; Buttons.A) != 0)
+    ///         Game.Sound.PlayEffect(SoundEffect.Chime);         // (here: what it does at x, y)
+    /// });
+    /// </code>
+    /// </summary>
+    public bool SpectatorControls { get => !ZeldaGame.Partners.SpectatorsLeftAlone; set => ZeldaGame.Partners.SpectatorsLeftAlone = !value; }
 
     /// <summary>
     /// The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another

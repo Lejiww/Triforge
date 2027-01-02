@@ -40,9 +40,11 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 | `int LaunchOffset { get; set; }` | Launch distance ahead of the actor, in pixels (0 keeps the old center launch). |
 | `int LeadStrength { get; set; }` | Amount of predicted target motion used for LeadPlayer, percent. |
 | `int Life { get; set; }` | The time they live. |
+| `bool MailHelps { get; set; }` | Link's mail lessens its [EnemyAttackPhase.Damage](EnemyAttackPhase): half with the blue mail, a quarter with the red one, never under 1. False, as before: the same whatever he wears. For shots of the game's own ([EnemyAttackPhase.Shot](EnemyAttackPhase)) the game decides. |
 | `AttackManeuver Maneuver { get; set; }` | How the enemy moves meanwhile, for a phase that is a maneuver. |
 | `MeleePattern Melee { get; set; }` | How it strikes. |
 | `string Name { get; set; }` | Its name. |
+| `bool Off { get; set; }` | It is switched off: kept in the plan and passed over. |
 | `int OrbitRadius { get; set; }` | How far from the enemy its shots turn ([AttackFormation.Orbit](AttackFormation)). |
 | `int OrbitSpeed { get; set; }` | How fast they turn; the other way below 0. |
 | `int Radius { get; set; }` | Their size. |
@@ -63,8 +65,9 @@ A phase of an [EnemyAttackPlan](EnemyAttackPlan). Times are frames, angles degre
 
 | Member | What it does |
 |---|---|
-| `bool CanStartAt(double health)` | It may begin while the enemy has that much of its full health left (percent): [EnemyAttackPhase.HealthAtMost](EnemyAttackPhase), [EnemyAttackPhase.HealthAbove](EnemyAttackPhase). |
+| `bool CanStartAt(double health)` | It may begin while the enemy has that much of its full health left (percent): [EnemyAttackPhase.HealthAtMost](EnemyAttackPhase), [EnemyAttackPhase.HealthAbove](EnemyAttackPhase). Never when it is [EnemyAttackPhase.Off](EnemyAttackPhase). |
 | `EnemyAttackPhase Copy()` | Another one, the same. |
+| `int DamageIn(int mail)` | The damage it does to Link in that mail (0 green, 1 blue, 2 red). |
 | `string Problem()` | Why it cannot be used; null: it can. |
 
 **Types used here:** [AttackAim](AttackAim), [AttackArt](AttackArt), [AttackCue](AttackCue), [AttackFlight](AttackFlight), [AttackFormation](AttackFormation), [AttackManeuver](AttackManeuver), [AttackPhaseKind](AttackPhaseKind), [MeleePattern](MeleePattern)

@@ -113,6 +113,24 @@ public static class Worlds
     /// <summary>The number of a Link of the game in memory now, among all the players.</summary>
     public static int PlayerOf(int link) => Several && s_now != null && link < s_now.Who.Length ? s_now.Who[link] : Away != 0 ? Here().ElementAtOrDefault(link) : link;
 
+    /// <summary>Which Link of the game in memory is that player's; -1: none of them.</summary>
+    public static int LinkOf(int player)
+    {
+        if (!Several && Away == 0)
+            return player < Partners.Count ? player : -1;
+        for (int l = 0; l < Partners.Count; l++)
+            if (PlayerOf(l) == player)
+                return l;
+        return -1;
+    }
+
+    // Links came in or changed places between two frames: which of them the computer plays.
+    private static void Mark()
+    {
+        for (int l = 1; l < Partners.Count; l++)
+            Partners.Mark(l, LocalPlayers.SlotOf(PlayerOf(l)));
+    }
+
     /// <summary>The player, among all of them, whose Link the game's memory holds now (0 with one player).</summary>
     public static int PlayerHere => Partners.On || Several || Away != 0 ? Math.Clamp(PlayerOf(Partners.Here), 0, Partners.Most - 1) : 0;
 
@@ -229,7 +247,7 @@ public static class Worlds
     private static void Frame(World w, ushort[] held, Action<int> run)
     {
         for (int i = 1; i < w.Who.Length; i++)
-            Partners.Hold(i, held[w.Who[i]]);
+            Partners.Hold(i, held[w.Who[i]], LocalPlayers.SlotOf(w.Who[i]));
         Draws?.Invoke();
         run(held[w.Who[0]]);
         Drew?.Invoke(ZeldaRtl.Env.ppu);
@@ -316,6 +334,7 @@ public static class Worlds
                 if (!who.SequenceEqual(who.Order()))   // (the Links are always in the players' order)
                     Partners.KeepOnly(Enumerable.Range(0, who.Length).OrderBy(i => who[i]).ToArray());
                 stays.Who = who.Order().ToArray();
+                Mark();
                 s_all.Remove(comes);
                 Log?.Invoke($"{s_frame}: {string.Join(",", comes.Who.Select(p => p + 1))} meet {string.Join(",", stays.Who.Except(comes.Who).Select(p => p + 1))} at {stays.Place:x}");
                 i = -1;
@@ -397,6 +416,7 @@ public static class Worlds
             var who = there.Who.Append(player).ToArray();
             Partners.KeepOnly(Enumerable.Range(0, who.Length).OrderBy(i => who[i]).ToArray());
             there.Who = who.Order().ToArray();
+            Mark();
         }
         if (ready)
             Partners.Beside(Array.IndexOf(there.Who, player), Array.IndexOf(there.Who, to));

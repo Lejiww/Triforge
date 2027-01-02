@@ -392,6 +392,8 @@ internal static class ModLoader
             try { e.Mod.Unload(); }
             catch (Exception ex) { ModLog.Error(e.Mod, "Unload", ex); }
         }
+        Engine.Play.ComputerPlayers.Clear();
+        (GamePlayers.Instance.ShareOnePicture, GamePlayers.Instance.SpectatorControls) = (false, true);
         ModLog.Close();
     }
 

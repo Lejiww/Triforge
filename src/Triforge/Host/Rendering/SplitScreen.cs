@@ -23,6 +23,8 @@ internal sealed class SplitScreen
         public ShaderPipeline Shaders;
         public RenderTarget2D Target;
         public (int X, int Y) Shift;   // its camera, from the game's
+        public (Vector4?, float) Lens;   // what shows of its picture
+        public bool IsOwn;   // it is of its own size, though another one stands back
     }
 
     private const int kGap = 2;   // the line between two views, for 720 lines
@@ -47,7 +49,7 @@ internal sealed class SplitScreen
     // Three players: the fourth part says how to come in.
     private static void EmptyPart(Presentation.Ui.UiPainter p)
     {
-        if (Worlds.Several || !Partners.On || Partners.Count != 3 || !Shown || !Presentation.Input.Party.On || Presentation.Input.Party.Far)
+        if (Worlds.Several || !Partners.On || Partners.Count != 3 || Partners.Persons != 3 || !Shown || !Presentation.Input.Party.On || Presentation.Input.Party.Far)
             return;
         var r = Parts(p.GameView.Width > 0 ? p.GameView : new Rectangle(0, 0, p.Width, p.Height), 4)[3];
         float S = p.S, line = p.LineHeight(Presentation.Ui.UiTextSize.Normal);
@@ -72,7 +74,7 @@ internal sealed class SplitScreen
         if (Presentation.Input.Party.Far)
             s_mine = (here, Partners.Count);
         else if (s_mine.Links != Partners.Count || s_mine.Seen.Length != here.Length)   // (they left while the game waits: their Link goes with its next frame)
-            return Enumerable.Range(0, Partners.Count).ToArray();
+            return Enumerable.Range(0, Partners.Count).Where(l => !Partners.IsComputer(l)).ToArray();
         return s_mine.Seen;
     }
 
@@ -162,13 +164,27 @@ internal sealed class SplitScreen
                     Partners.Viewing = Partners.On ? link : -1;
                     if (ZeldaRtl.Env.ppu.ownLeftRight != _sides && _sides >= 0)
                         ZeldaRtl.Env.ppu.SetOwnSides(_sides);
-                    // (what the HD effects keep of a picture is the last one's drawn: each view's is made again)
-                    v.Renderer.Invalidate();
-                    v.Renderer.Render(width, height, renderFlags, frame, smooth ? gameFrames : 1);
-                    v.Shift = (ZeldaRtl.Env.ppu.viewShiftX, ZeldaRtl.Env.ppu.viewShiftY);
-                    v.Shaders.Output = v.Target;
-                    v.Shaders.Draw(v.Renderer.Picture, Fit(size, width, height), frame, width, height, v.Renderer.Hud);
-                    Partners.Viewing = -1;
+                    v.IsOwn = Partners.Viewing >= 0 && ZeldaRtl.Env.ppu.Grown && Lens.Wanted && Partners.IsNear(link);
+                    if (v.IsOwn)
+                    {
+                        ZeldaRtl.MoveView();   // (for all the views: as large as they are)
+                        ZeldaRtl.Env.ppu.ShowOwn(true);
+                    }
+                    try
+                    {
+                        // (what the HD effects keep of a picture is the last one's drawn: each view's is made again)
+                        v.Renderer.Invalidate();
+                        v.Renderer.Render(width, height, renderFlags, frame, smooth ? gameFrames : 1);
+                        v.Shift = (ZeldaRtl.Env.ppu.viewShiftX, ZeldaRtl.Env.ppu.viewShiftY);
+                        v.Lens = Lens.Now;
+                        v.Shaders.Output = v.Target;
+                        v.Shaders.Draw(v.Renderer.Picture, Fit(size, width, height), frame, width, height, v.Renderer.Hud);
+                    }
+                    finally
+                    {
+                        ZeldaRtl.Env.ppu.ShowOwn(false);
+                        Partners.Viewing = -1;
+                    }
                 });
             }
         }
@@ -185,12 +201,14 @@ internal sealed class SplitScreen
         var seen = new Presentation.Ui.UiScreens.PlayerView[players];
         for (int i = 0; i < players; i++)
         {
-            var (player, shift) = (who[i], _views[i].Shift);
+            var (player, shift, lens, isOwn) = (who[i], _views[i].Shift, _views[i].Lens, _views[i].IsOwn);
             seen[i] = new(parts[i], Fit(parts[i].Size, width, height), width, height, () =>
             {
                 Partners.Viewing = Worlds.Several ? -1 : player;
                 (ZeldaRtl.Env.ppu.viewShiftX, ZeldaRtl.Env.ppu.viewShiftY) = shift;
-            });
+                Lens.Now = lens;
+                ZeldaRtl.Env.ppu.ShowOwn(isOwn);
+            }, Worlds.Several ? -1 : player);
         }
         Presentation.Ui.UiScreens.Views = seen;
         _gd.Clear(Color.Black);

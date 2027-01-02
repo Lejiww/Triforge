@@ -124,6 +124,15 @@ internal static partial class SelfTest
         w.FitMap(); Settle();
         Snap(w, Path.Combine(folder, "tilesfrom-3-water.png"));
         Check("saved again", w.Save());
+
+        // a game area takes them too, on a tab of its own
+        w.Select(village); Pump(w.Open(village)); Settle();
+        w.SetLayer(EditLayer.Lower);
+        w.AddArea(castle); Settle();
+        Check("a game area: the castle's tiles on a tab", w.TestTab == "area:27" && w.SourceReady && w.TestTabs.Contains("area:27"), string.Join(" ", w.TestTabs));
+        w.SetTool(PaintTool.Pencil); w.TestSetBrush(new[,] { { wall } });
+        w.MapGrid.TestPress(new(2, 40), false); w.MapGrid.TestRelease(new(2, 40)); Settle();
+        Check("painted there, and saved with its look", w.OpenTiles[40, 2] == wall && w.Save() && WorldBook.Beside(assets) is { } file && file.AreaLook(kakariko) != null && file.AreaPalettes?[kakariko].Contains(castle) == true);
         log($"tiles from: {passed} OK");
 
         bool Same(int[,] a, int[,] b) => a.Length == b.Length && a.Cast<int>().SequenceEqual(b.Cast<int>());

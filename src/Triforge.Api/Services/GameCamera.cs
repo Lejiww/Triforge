@@ -139,16 +139,21 @@ public sealed partial class GameCamera
 
     /// <summary>
     /// How far away the camera can go here (0.5 to 1, for <see cref="ZoomTo"/>). Outdoors it stops where the area fills the picture, with
-    /// the player's Open world option the whole land; in a room, once all of it shows.
+    /// the player's Open world option the whole land; in a room, once all of it shows. How much the picture can show then, in pixels of
+    /// the game (the shape of the player's screen counts):
+    /// <code>
+    /// double width = (256 + 2 * Game.Graphics.View.Current.Sides) / Game.Camera.FarthestZoom;      // 852 at 16:9 with 0.5, 1120 and more at 21:9
+    /// double height = (Game.Graphics.View.Current.Taller ? 240 : 224) / Game.Camera.FarthestZoom;
+    /// </code>
     /// </summary>
     public double FarthestZoom => ExtZoom.FarthestHere;
 
     /// <summary>
     /// Brings the camera nearer (above 1, to 8) or farther away (below 1, to 0.5: twice as much of the world each way), in
-    /// <paramref name="frames"/> game frames; 1: as the game has it. What the camera follows is kept in the middle, or the place of
-    /// <see cref="ZoomOn"/>. The HUD, the texts and the menus keep their size. Nearer, only the picture changes. Farther away, the
-    /// enemies of all that shows are awake, as in a wide picture, and it goes no farther than <see cref="FarthestZoom"/>. It lasts
-    /// until it is changed, or the game goes back to its title.
+    /// <paramref name="frames"/> game frames; 1: as the game has it. 0 frames: at once, also while a room loads or right after a saved
+    /// state. What the camera follows is kept in the middle, or the place of <see cref="ZoomOn"/>. The HUD, the texts and the menus keep
+    /// their size. Nearer, only the picture changes. Farther away, the enemies of all that shows are awake, as in a wide picture, and it
+    /// goes no farther than <see cref="FarthestZoom"/>. It lasts until it is changed, or the game goes back to its title.
     /// <code>
     /// Game.Camera.ZoomTo(2, frames: 45);   // nearer, in three quarters of a second
     /// Game.Camera.ZoomTo(0.6, frames: 60); // far away

@@ -1651,30 +1651,34 @@ public static partial class Player
         byte x = ++link_this_controls_sprite_oam;
         byte_7E005C = 9;
         if (follower_indicator != 13 && x == 1) tagalong_var5 = x;
-        if (x == 6)
+        if (x == 6 && !(Partners.On && Partners.FallsAlone()))   // port: several players, one falls and the others stay (a mod)
+            FallsThrough();
+    }
+
+    // The end of the fall's picture: on to what is below.
+    internal static void FallsThrough()
+    {
+        Link_CancelDash(); submodule_index = 7; link_this_controls_sprite_oam = 6;
+        player_near_pit_state = 3; link_visibility_status = 12; link_speed_modifier = 16;
+        ushort yOff = (ushort)((byte)(link_y_coord - BG2VOFS_copy2));
+        link_state_bits = 0; link_picking_throw_state = 0; link_grabbing_wall = 0; some_animation_timer = 0;
+        if (player_is_indoors != 0)
         {
-            Link_CancelDash(); submodule_index = 7; link_this_controls_sprite_oam = 6;
-            player_near_pit_state = 3; link_visibility_status = 12; link_speed_modifier = 16;
-            ushort yOff = (ushort)((byte)(link_y_coord - BG2VOFS_copy2));
-            link_state_bits = 0; link_picking_throw_state = 0; link_grabbing_wall = 0; some_animation_timer = 0;
-            if (player_is_indoors != 0)
-            {
-                Ram.g_ram[0xA2] = (byte)dungeon_room_index;
-                Dungeon.Dungeon_FlagRoomData_Quadrants();
-                if (Dungeon.Dungeon_IsPitThatHurtsPlayer()) { DungeonPitDoDamage(); return; }
-            }
             Ram.g_ram[0xA2] = (byte)dungeon_room_index;
-            Ram.g_ram[0xA0] = Ram.Get_dung_hdr_travel_destinations(0);
-            if (RoomStore.CurTravelHi[0] >= 0) Ram.g_ram[0xA1] = (byte)RoomStore.CurTravelHi[0];   // port: a mod's hole to another bank
-            Ram.Set_tiledetect_which_y_pos(0, link_y_coord);
-            link_y_coord = (ushort)(link_y_coord - yOff - 0x10);
-            if (player_is_indoors != 0) { HandleLayerOfDestination(); }
-            else
-            {
-                if ((byte)overworld_screen_index != (ParallelWorlds.On ? 0x35 : 5))   // (07:94DB)
-                { Overworld.Overworld_GetPitDestination(); main_module_index = 17; submodule_index = 0; subsubmodule_index = 0; }
-                else { Overworld.TakeDamageFromPit(); }
-            }
+            Dungeon.Dungeon_FlagRoomData_Quadrants();
+            if (Dungeon.Dungeon_IsPitThatHurtsPlayer()) { DungeonPitDoDamage(); return; }
+        }
+        Ram.g_ram[0xA2] = (byte)dungeon_room_index;
+        Ram.g_ram[0xA0] = Ram.Get_dung_hdr_travel_destinations(0);
+        if (RoomStore.CurTravelHi[0] >= 0) Ram.g_ram[0xA1] = (byte)RoomStore.CurTravelHi[0];   // port: a mod's hole to another bank
+        Ram.Set_tiledetect_which_y_pos(0, link_y_coord);
+        link_y_coord = (ushort)(link_y_coord - yOff - 0x10);
+        if (player_is_indoors != 0) { HandleLayerOfDestination(); }
+        else
+        {
+            if ((byte)overworld_screen_index != (ParallelWorlds.On ? 0x35 : 5))   // (07:94DB)
+            { Overworld.Overworld_GetPitDestination(); main_module_index = 17; submodule_index = 0; subsubmodule_index = 0; }
+            else { Overworld.TakeDamageFromPit(); }
         }
     }
     // C: player.c:1643 - uses kSwimmingTab1 defined at class level

@@ -39,7 +39,7 @@ internal static class ModControls
     {
         if (s_order.Length == 0)
             return 0;
-        var kb = UiScreens.TakesKeyboard ? default : PlayerKeys.State;
+        var kb = UiScreens.TakesKeyboard || Api.ModScreens.Instance.TakesKeyboard ? default : PlayerKeys.State;
         ulong bits = 0;
         for (int i = 0; i < s_order.Length; i++)
         {

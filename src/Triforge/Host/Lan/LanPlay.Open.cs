@@ -550,7 +550,7 @@ internal sealed partial class LanPlay
     {
         if (Party.Seats.Count == 0)
             return new() { new(0, Name, 0, false) };
-        return Party.Seats.Select(s => new LanPlayer(IdOf(s), s.Name ?? Name, (byte)s.Color, s.Weak)).ToList();
+        return Party.Seats.Select(s => new LanPlayer(IdOf(s), s.IsComputer && s.Name is null or "" ? EngineTexts.PlayersComputer.Text : s.Name ?? Name, (byte)s.Color, s.Weak)).ToList();
     }
 
     private (uint, int, bool, bool, bool) _shape;

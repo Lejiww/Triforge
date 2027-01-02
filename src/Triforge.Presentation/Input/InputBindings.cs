@@ -581,6 +581,28 @@ internal static class InputBindings
         return BitsOfKeys(kb, menus);
     }
 
+    /// <summary>
+    /// As the menus read them while something is written: the keys that write are no buttons, whatever the player put on them; the arrows are the
+    /// directions then, and Enter is Start.
+    /// </summary>
+    public static int BitsWhileWriting(KeyboardState kb)
+    {
+        if (!WindowActive)
+            return 0;
+        int bits = BitsOfKeys(WithoutLetters(kb), menus: true);
+        void Also(Keys key, SnesButton b) => bits |= kb.IsKeyDown(key) ? 1 << Bit[(int)b] : 0;
+        Also(Keys.Up, SnesButton.Up);
+        Also(Keys.Down, SnesButton.Down);
+        Also(Keys.Left, SnesButton.Left);
+        Also(Keys.Right, SnesButton.Right);
+        Also(Keys.Enter, SnesButton.Start);
+        return bits;
+    }
+
+    /// <summary>The keyboard without the keys that write something (Backspace is one of them, Enter and Tab are not).</summary>
+    public static KeyboardState WithoutLetters(KeyboardState kb) => new(Array.FindAll(kb.GetPressedKeys(), k => !(k is Keys.Space or Keys.Back or >= Keys.D0 and <= Keys.D9 or >= Keys.A and <= Keys.Z
+        or >= Keys.NumPad0 and <= Keys.Divide or >= Keys.OemSemicolon and <= Keys.OemTilde or >= Keys.OemOpenBrackets and <= Keys.Oem8 or Keys.OemBackslash)), kb.CapsLock, kb.NumLock);
+
     /// <summary>The same, whoever has the keyboard.</summary>
     internal static int BitsOfKeys(KeyboardState kb, bool menus = false)
     {

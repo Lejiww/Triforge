@@ -16,11 +16,11 @@ public sealed partial class MainWindow
     internal Task GeneratorCommit=Task.CompletedTask;
     internal void OpenGenerator(string regional=null)
     {
-        if(regional=="Castle"){_state.Text="Use Build → Prefabs or Parts to construct castles.";return;}
+        if(regional=="Castle"){_state.Text="Castles are made in Buildings.";return;}
         if (VanillaOnly) { StartNativeField(); return; }
         if(!TerrainTools || Shapes!=null || EventsOn || UpperPainting || _painting || _picking ||
             _open?.Kind!=MapKind.Field || _worldBroken || !CanPaint || !GeneratorCommit.IsCompleted)return;
-        if(_after || _typesView || _mirrorView){_state.Text="Return to the normal map view first.";return;}
+        if(_after || _typesView || _mirrorView){_state.Text="Go back to the normal view of the map first.";return;}
         var w=Shapes=new ShapeWindow(this,true);
         var host=(Panel)Content;
         _generatorView=w.GeneratorView();
@@ -75,7 +75,7 @@ public sealed partial class MainWindow
             ("Ground","Coverage",0,100,100,"Share of open ground included in the preview."),
             ("Ground","Region size",0,100,56,"Larger values join small patches into broad areas."),
             ("Ground","Bare ground",0,100,28,"Amount of exposed earth, gravel or dark veins."),
-            ("Elevation","Hill frequency",0,100,42,"Cover more of the open field in connected hills."),
+            ("Elevation","Hill frequency",0,100,42,"How much of the open ground is covered with hills."),
             ("Elevation","Height",1,MaxHill,2,"Maximum number of tiers. Narrow hills have fewer tiers."),
             ("Elevation","Steepness",0,100,57,"Move the next ledge closer to the edge."),
             ("Elevation","Mountain ridges",0,100,0,"Vary terrace spacing and elevation along ridges. Zero gives conventional hills."),
@@ -96,7 +96,7 @@ public sealed partial class MainWindow
             ("Geology","Crystals",0,100,0,"Grow single gems and larger crystal clusters."),
             ("Geology","Erosion",0,100,34,"Weather outcrop edges and scatter loose stone."),
             ("Paths","Width",1,6,2,"Width in tiles. Set Connections to zero to remove paths."),
-            ("Paths","Winding",0,100,39,"Bend trails as they cross the field."),
+            ("Paths","Winding",0,100,39,"How much the paths bend on their way."),
             ("Paths","Connections",0,4,1,"Number of linked trail branches. Zero removes the network."),
             ("Polish","Blending",0,100,68,"Soften soil boundaries and add small details along the shore."),
             ("Polish","Spacing",0,100,45,"Leave larger gaps between scenery and clear space beside trails."),
@@ -107,7 +107,7 @@ public sealed partial class MainWindow
             if(!busy)_studioDeadline=0;
             _live.Text=busy?"Updating…":Comparing?"Original map":"Live preview";
             _live.Foreground=busy?Ui.Gold:Ui.Ok;
-            GeneratorStatus.Text=busy?"Updating terrain…":Comparing?"Showing the original field.":_count.Text.Split('\n')[0];
+            GeneratorStatus.Text=busy?"Updating terrain…":Comparing?"This is the map as it was.":_count.Text.Split('\n')[0];
             _routeLegend.Text=!busy && !Comparing && ApplyButton.IsEnabled && RouteSummary.Length>0?
                 RouteSummary.Replace("\n","     /     "):
                 $"{_w._open.Name}  ·  {_width} × {_height}     /     Section locks keep placement. Padlocks keep slider values.";
@@ -269,10 +269,10 @@ public sealed partial class MainWindow
             var dock = new Button();
             void DockSettings()
             {
-                dock.Content = _w._dockRight ? "Dock left" : "Dock right";
-                DockPanel.SetDock(left,_w._dockRight ? Dock.Right : Dock.Left);
+                dock.Content = _w.ToolsOnRight ? "Dock left" : "Dock right";
+                DockPanel.SetDock(left,_w.ToolsOnRight ? Dock.Right : Dock.Left);
             }
-            dock.Click += (_,_) => { _w.SetToolSide(!_w._dockRight); DockSettings(); };
+            dock.Click += (_,_) => { _w.SetToolSide(!_w.ToolsOnRight); DockSettings(); };
             DockSettings();
             var bar=new DockPanel{Margin=new Thickness(12,9),Children={
                 Docked(Row(dock,Compare,ShowSlopes,grid,ActionButton("−",()=>{fit=false;CanvasMap.Scale/=1.25;}),

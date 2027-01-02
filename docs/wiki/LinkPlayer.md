@@ -9,27 +9,32 @@ public sealed class LinkPlayer
 
 One of the Links of the file being played ([GamePlayers.Links](GamePlayers)). Each has their own place, hearts, magic, item in hand and color; the items found, the rupees, the bombs, the arrows and the keys belong to all of them.
 
-**Reached with** `Game.Players.Current`, `Game.Players.Current.Watched`, `Game.Events.Input.Read[...].Player`
+**Reached with** `Game.Mouse.Over`, `Game.Players.Current`, `Game.Players.Viewer`
 
 **Properties**
 
 | Member | What it does |
 |---|---|
-| `PlayerColor Color { get; }` | The color they chose: their tunic, and their corner of the picture. |
+| `PlayerColor Color { get; }` | The color they chose: their tunic, and their corner of the picture. While they are in [LinkPlayer.Disguise](LinkPlayer): that one. |
+| `PlayerDevice Device { get; }` | What they play with. Alone on this computer: [PlayerDevice.Any](PlayerDevice), the keyboard and every controller. |
+| `PlayerColor? Disguise { get; set; }` | A color they wear for a while in place of their own, on their Link and wherever their color shows; null: their own. For a player alone too: a mod that walks his Link for somebody else dresses him so. It goes with their Link into the next place, a state has it, and it is over at the title. `Game.Players.Links[0].Disguise = PlayerColor.Gold; // (null: himself again)` |
 | `Facing Facing { get; }` | The way they face. |
+| `bool FellBelow { get; }` | They fell in a hole alone, and a mod keeps them out of it for a while ([PlayerEvents.FallingBelow](EventHub.PlayerEvents)): nothing of them is seen or touched until they stand beside the others again. [LinkPlayer.IsDown](LinkPlayer) is true as well; [LinkPlayer.X](LinkPlayer) and [LinkPlayer.Y](LinkPlayer) are the place where they fell. |
 | `int Floor { get; }` | The floor they are on in rooms with two levels: 0 the upper, 1 the lower. |
 | `ModImage Head { get; }` | Their head, 16 x 16, in their color: their mark on a map of the mod's own. The game's maps show every player by themselves. `int mapX = 40, mapY = 30; // where the map is on the screen: a pixel for 16 of the world foreach (var player in Game.Players.Links) Game.Graphics.DrawScreen(player.Head, 0, mapX + player.X / 16 - 8, mapY + player.Y / 16 - 8);` |
 | `int Health { get; }` | Their health in eighths of a heart (8: one heart), up to [PlayerCharacter.MaxHealth](PlayerCharacter), the same for all. |
 | `Buttons Held { get; }` | The buttons they hold, as the game has them this frame. To take a button before the game does: [InputEvents.Read](EventHub.InputEvents) and [InputEvents.ReadOther](EventHub.InputEvents). |
 | `Box HitBox { get; }` | Their body, 16 x 16 at their feet. |
+| `bool IsComputer { get; }` | The computer plays them ([GamePlayers.AddComputer](GamePlayers)), not a person. |
 | `bool IsCurrent { get; }` | `Game.Link` is this one now. |
 | `bool IsDown { get; }` | They lost their last heart: they lie there five seconds, then come back beside another one ([PlayerEvents.GettingUp](EventHub.PlayerEvents)), or they are out and watch ([LinkPlayer.IsSpectator](LinkPlayer)). The game is over when nobody stands any more. |
 | `bool IsPlaying { get; }` | They are in the game (a player may come and go at any time). |
 | `bool IsSpectator { get; }` | They are out until the end of the game, and watch the others: no Link of theirs in the world, nothing they can touch. Their view goes with one of those who stand ([LinkPlayer.Watched](LinkPlayer); L and R: another one) or where they look with the cross, and they can show a place to all (Y). [LinkPlayer.X](LinkPlayer) and [LinkPlayer.Y](LinkPlayer) are then the place they see. [LinkPlayer.IsDown](LinkPlayer) is true as well. |
 | `int Magic { get; }` | Their magic (a full meter: 128, or `Game.Link.Limits.MaxMagic`). |
-| `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. Empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](LinkPlayer). For what is shown, never for what the game does: a player may change it at any time. |
+| `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. One the computer plays: the name the mod gave him. Else empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](LinkPlayer). For what is shown, never for what the game does: a player may change it at any time. |
 | `int Number { get; }` | The player's number, from 1. |
 | `Room Room { get; }` | The room they are in: the place's, or in a big room of a mod's the part of it under their feet. Null: outdoors. |
+| `float ViewZoom { get; set; }` | How far their own picture stands back: 1 as near as ever, down to 0.5, twice as much of the world each way. It goes there by itself, in about half a second, and no farther than the place they are in shows (as [GameCamera.FarthestZoom](GameCamera) says for the game's camera); a spectator sees the whole room then, not only the part of it the one they watch can walk in. For a split screen, for one who plays alone on their device, and for a spectator among players of the computer's. In a picture for everybody ([GamePlayers.InOnePicture](GamePlayers), [GamePlayers.ShareOnePicture](GamePlayers), a map) it does nothing, and counts again after it. A mod's [GameCamera.ZoomTo](GameCamera) is for all of them: the farther one of the two shows. What shows is drawn and awake, as in a wide picture: so set it by what happens in the game, the same in a replay, never by the window or the clock. A state has it; 1 again at the title, and for one who comes in. A view that stands back is larger to draw, and costs time; those at 1 are drawn as ever, dot for dot. `Game.Events.Frame.Ended.Subscribe(_ => { foreach (var player in Game.Players.Links) player.ViewZoom = player.IsSpectator ? 0.5f : 1; // who watches sees the whole floor });` |
 | `LinkPlayer Watched { get; }` | The one a spectator's view goes with; null when they do not watch anybody: they play, or they look around by themselves. |
 | `int X { get; }` | Their place along x in world pixels: the left of their 16 x 16 body. |
 | `int Y { get; }` | Their place along y in world pixels: the top of their 16 x 16 body. |
@@ -38,10 +43,14 @@ One of the Links of the file being played ([GamePlayers.Links](GamePlayers)). Ea
 
 | Member | What it does |
 |---|---|
+| `string ButtonName(Buttons button)` | What they press for a button of the game, by its name on their own [LinkPlayer.Device](LinkPlayer): "Q", "RB", "Circle". Its picture, over the game: [LinkPlayer.DrawButton](LinkPlayer). For one on another device, and for the computer's: its name here. `button`: one button |
 | `double DistanceTo(int x, int y)` | How far they are from a place of the world, in pixels, from the middle of their body. |
 | `void Do(Action<PlayerCharacter> what)` | Does something to this one: `Game.Link` is them until `what` is over, with everything it can do (heal, hurt, push, move, what they hold...). Not for what takes everybody elsewhere: another room, a scene. `Game.Players.Nearest(1200, 640).Do(link => link.Heal(8));` |
-| `void GetUp(int health = 24)` | They stand again at once, spectator or not, beside the nearest of the others. Nothing happens to one who stands already. `health`: with so much health, in eighths of a heart |
+| `float DrawButton(UiPainter painter, Buttons button, float x, float middleY, bool draws = true)` | Draws what they press for a button of the game as their own [LinkPlayer.Device](LinkPlayer) shows it: a key, or the button of their controller. Several ways at once: the cross. `Game.Ui.Hud.AddFixed(p => { foreach (var player in Game.Players.Links) if (player.IsSpectator && !player.IsComputer) { float y = p.Height - 30 * p.S * player.Number, x = 20 * p.S; x += player.DrawButton(p, Buttons.A, x, y) + 6 * p.S; p.Text("Put it here", x, y - 10 * p.S, UiTheme.Text); } });` `painter`: of a HUD drawing or a screen `button`: one button; or several of the four ways `x`: its left `middleY`: its middle, from top to bottom `draws`: false: only how wide it is Returns its width |
+| `bool FallOn()` | One who [LinkPlayer.FellBelow](LinkPlayer) falls on after all, at the next frame, into the room below, and everybody with them, as it is without a mod. To end the waiting without that: [LinkPlayer.GetUp](LinkPlayer). Returns False: they did not fall, or the game does something else just now (a door, a menu): ask again. |
+| `void GetUp(int health = 24)` | They stand again at once, spectator or not, or back from a fall ([LinkPlayer.FellBelow](LinkPlayer)), beside the nearest of the others. Nothing happens to one who stands already. `health`: with so much health, in eighths of a heart |
+| `ActorPicture Picture()` | Their Link as the game drew him this frame (his body, his sword and shield), in their color, its top left from their place ([LinkPlayer.X](LinkPlayer), [LinkPlayer.Y](LinkPlayer)): to show him elsewhere. What [PlayerCharacter.Picture](PlayerCharacter) is for the Link the game follows, for each of them, whoever's turn it is; and where a mod draws Link itself ([PlayerCharacter.IsHidden](PlayerCharacter)), the picture he would have had. Null while he is not drawn (out of sight, on the way through a door), and on the first call. `Game.Events.Frame.Ended.Subscribe(_ => // everybody once more, a little higher: on a balcony, say { foreach (var p in Game.Players.Links) if (p.Picture() is { } picture) Game.Graphics.DrawWorld(picture.Image, 0, p.X + picture.OffsetX, p.Y + picture.OffsetY - 64, 3); });` |
 | `override string ToString()` | The player's number and color, for logs. |
 | `void Watch()` | They are out from now on, whatever hearts they have left: a spectator until the end of the game, or until [LinkPlayer.GetUp](LinkPlayer). Nothing happens when nobody else stands. |
 
-**Types used here:** [Box](Box), [Buttons](Buttons), [Facing](Facing), [ModImage](ModImage), [PlayerCharacter](PlayerCharacter), [PlayerColor](PlayerColor), [Room](Room)
+**Types used here:** [ActorPicture](ActorPicture), [Box](Box), [Buttons](Buttons), [Facing](Facing), [ModImage](ModImage), [PlayerCharacter](PlayerCharacter), [PlayerColor](PlayerColor), [PlayerDevice](PlayerDevice), [Room](Room), [UiPainter](UiPainter)

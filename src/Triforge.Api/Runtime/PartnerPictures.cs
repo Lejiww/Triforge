@@ -59,7 +59,9 @@ internal static class PartnerPictures
         uint now = LinkPictures.Tint(whole, color);
         return (ushort)((now >> 19 & 31) << 10 | (now >> 11 & 31) << 5 | now >> 3 & 31);
     }));
-    public static Func<ushort, ushort> TintOfFirst => !Partners.On && !Triforge.Engine.Play.Worlds.Several && Triforge.Engine.Play.Worlds.Away == 0 || ColorOf(Partners.Here) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(Partners.Here)];
+    public static Func<ushort, ushort> TintOfFirst => TintOf(Partners.Here);
+    private static Func<ushort, ushort> TintOf(int link) => !Partners.On && Partners.Disguise(0) < 0 && !Triforge.Engine.Play.Worlds.Several && Triforge.Engine.Play.Worlds.Away == 0
+        || ColorOf(link) == PlayerColor.Green && Ram.link_armor == 0 ? null : s_tints[(int)ColorOf(link)];
 
     // One who watches: his head where he looks, swaying a little. He points at a place: it hops there, and rings of his color go out from it.
     public static void DrawSpectator(int player, int x, int y, int points)
@@ -75,6 +77,26 @@ internal static class PartnerPictures
             return;
         }
         g.DrawWorld(Head(ColorOf(player)), 0, x, y + (time / 16 % 4 is var t && t < 3 ? t : 1) + 3, 3);
+    }
+
+    // ---------------------------------------------------------------- for the mods
+
+    private static readonly (long Frame, ActorPicture Picture)[] s_drawn = new (long, ActorPicture)[Partners.Most];
+    private static (ulong Key, ActorPicture Picture) s_followed;
+
+    /// <summary>That Link as he was drawn in this frame (before it is drawn: in the last one), from his place; null: he was not.</summary>
+    public static ActorPicture Of(int player)
+    {
+        Partners.KeepsPictures = true;
+        if (player != Partners.Followed)
+            return s_drawn[player] is var (frame, drawn) && drawn != null && ModHooks.Frame - frame is 0 or 1 ? drawn : null;
+        var picture = GraphicsRegistry.Instance.OwnedPicture(0, Partners.X(player) - Ram.BG2HOFS_copy2, Partners.Y(player) - Ram.BG2VOFS_copy2, hiddenToo: true);
+        if (picture == null || TintOf(player) is not { } tint)
+            return picture;
+        ulong key = LinkPictures.Hash(picture) * 31 + (ulong)ColorOf(player);
+        if (s_followed.Key != key || s_followed.Picture == null)
+            s_followed = (key, picture with { Image = picture.Image.Recolor(c => c >> 24 < 128 ? c : Colors.FromSnes(tint((ushort)((c >> 19 & 31) << 10 | (c >> 11 & 31) << 5 | c >> 3 & 31)))) });
+        return s_followed.Picture;
     }
 
     private const int kRing = 40, kRings = 4;
@@ -133,7 +155,10 @@ internal static class PartnerPictures
             pic = new ActorPicture(whole, x0, y0);
             s_pictures[key] = pic = pic with { Image = LinkPictures.Tinted(pic, ColorOf(player), key) };
         }
-        GraphicsRegistry.Instance.DrawWorld(pic.Image, 0, x + pic.OffsetX, y + pic.OffsetY, priority);
+        if (Partners.KeepsPictures)
+            s_drawn[player] = (ModHooks.Frame, pic with { OffsetX = x + pic.OffsetX - Partners.X(player), OffsetY = y + pic.OffsetY - Partners.Y(player) });
+        if (!Partners.OnlyKept)
+            GraphicsRegistry.Instance.DrawWorld(pic.Image, 0, x + pic.OffsetX, y + pic.OffsetY, priority);
     }
 
     // His own tiles where they are his, the video memory's for the others (a shadow, the grass at his feet).

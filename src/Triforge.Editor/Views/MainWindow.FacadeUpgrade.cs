@@ -109,11 +109,11 @@ public sealed partial class MainWindow
     private bool _checkingFronts;
     internal async Task UpgradeFacades(bool caves=false)
     {
-        string label=caves?"cave entrances":"dungeon facades";
+        string label=caves?"cave entrances":"dungeon entrances";
         if(_checkingFronts || _painting || _bookBroken || _worldBroken)return;
         if(_open is not {Kind:MapKind.Field} node)
         {
-            _state.Text=$"Open a custom outdoor field to build {label}.";return;
+            _state.Text=$"Open an outside map of your own to make its {label} bigger.";return;
         }
         _checkingFronts=true;
         try
@@ -126,7 +126,7 @@ public sealed partial class MainWindow
                 ignored=>GateSite(node,true,existingDoors:ignored,underlay:floor,cave:caves),caves);
             if(sites.Count==0)
             {
-                _state.Text=$"No generated {label} have room to expand on this field.";return;
+                _state.Text=$"No generated {label} on this map have room to grow.";return;
             }
             var parts=caves?null:await ShapeWindow.LoadMasonry();
             var small=!caves && sites.Any(s=>s.Width==4)?await StoneGate():null;
@@ -146,7 +146,7 @@ public sealed partial class MainWindow
             }
             if(_open!=node || Position!=position || _painting)return;
             using var bitmap=Bitmaps.From(pic);
-            var ok=new Button{Content=caves?"Build entrances":"Build facades"};ok.Classes.Add("accent");
+            var ok=new Button{Content="Build them"};ok.Classes.Add("accent");
             var cancel=new Button{Content="Cancel",IsCancel=true};
             var bar=new StackPanel{Orientation=Orientation.Horizontal,Spacing=12,Margin=new(0,10,0,0),
                 Children={cancel,ok,new TextBlock{Text=$"{sites.Count} entrances   ·   {fronts.Count(f=>f.Insets)} recessed   ·   One undo step",VerticalAlignment=VerticalAlignment.Center}}};

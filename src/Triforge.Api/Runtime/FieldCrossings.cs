@@ -116,14 +116,14 @@ internal sealed partial class FieldTerrain
     // Reject stale or partially overwritten groups as a unit. Only an
     // intact span may change the movement rules of its map.
     private HashSet<int> AttachCrossings(Dictionary<int,Mark> marks,BookMap map,int[] lower,int[] upper,
-        ModWorld world,ModImage sheet,List<int> solid)
+        ModWorld world,OwnTiles own,List<int> solid)
     {
         var owned=new HashSet<int>();
         foreach(var group in marks.Where(k=>k.Value?.Crossing!=null)
             .GroupBy(k=>(k.Value.Crossing.X,k.Value.Crossing.Y)))
         {
             var c=group.First().Value.Crossing;
-            if(sheet==null || c.X<0 || c.Y<0 || c.W<3 || c.H<3 || c.X>map.Width-c.W || c.Y>map.Height-c.H ||
+            if(c.X<0 || c.Y<0 || c.W<3 || c.H<3 || c.X>map.Width-c.W || c.Y>map.Height-c.H ||
                 (c.Vertical?c.W:c.H)!=3 || (c.Vertical?c.H:c.W)<5 || group.Count()!=c.W*c.H)continue;
             bool Valid(KeyValuePair<int,Mark> k)
             {
@@ -131,7 +131,7 @@ internal sealed partial class FieldTerrain
                 int x=k.Key&65535,y=k.Key>>16,i=y*map.Width+x;
                 return x>=c.X && x<c.X+c.W && y>=c.Y && y<c.Y+c.H && p.W==c.W && p.H==c.H &&
                     p.Vertical==c.Vertical && p.Tunnel==c.Tunnel && lower[i]==k.Value.Tile && upper[i]==p.Art &&
-                    (p.Art==-1 && c.Tunnel || p.Art>=BookMap.OwnBase && p.Art-BookMap.OwnBase<sheet.FrameCount &&
+                    (p.Art==-1 && c.Tunnel || p.Art>=BookMap.OwnBase && own.Has(p.Art) &&
                         solid?.Contains(p.Art)!=true);
             }
             if(!group.All(Valid))continue;
@@ -142,7 +142,7 @@ internal sealed partial class FieldTerrain
                 var p=mark.Crossing;
                 owned.Add(key);
                 upper[y*map.Width+x]=p.Previous;
-                if(p.Art>=0)Game.World.Tiles.SetPicture(world,x*16,y*16,sheet,p.Art-BookMap.OwnBase,TileLayer.Upper);
+                if(p.Art>=0 && own.Find(p.Art,out var sheet,out int frame,out _))Game.World.Tiles.SetPicture(world,x*16,y*16,sheet,frame,TileLayer.Upper);
             }
         }
         if(_routes.Count!=0)Game.Log.Write("Terrain",$"Field {map.Id}, {_routes.Count} two-level crossings");

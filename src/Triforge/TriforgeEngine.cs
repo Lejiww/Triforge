@@ -108,7 +108,7 @@ public sealed class TriforgeEngine : Game
         _display.UpdateTitle(_autoTest.Enabled);
         Window.AllowUserResizing = true;
 #if !ANDROID   // (a phone has no typed text for the game)
-        Window.TextInput += (_, e) => Presentation.Ui.UiScreens.Typed(e.Character);   // typed text for the HD screens (the inspector's search)
+        Window.TextInput += (_, e) => Typed(e.Character);   // typed text for the HD screens (the inspector's search), and for a mod's
         Window.FileDrop += (_, e) =>
         {
             if (!Presentation.Ui.ShieldPaintScreen.Dropped(e.Files))
@@ -150,7 +150,7 @@ public sealed class TriforgeEngine : Game
         _split = new SplitScreen(GraphicsDevice, Content, _spriteBatch);
         _overlays = new Overlays(GraphicsDevice, _spriteBatch, _pixel);
         _stage = new StageHost(ApplyLiveSettings);
-        SideWindows.Install();
+        SideWindows.Install(Window.Handle);
         Presentation.Ui.HdPicture.Send = TextureUpload.Send;
 
         _audio.Start(Config.Instance);
@@ -282,6 +282,13 @@ public sealed class TriforgeEngine : Game
         return true;
     }
 
+    /// <summary>A character was typed: for the screen that is open.</summary>
+    internal static void Typed(char c)
+    {
+        Presentation.Ui.UiScreens.Typed(c);
+        Api.ModScreens.Instance.Typed(c);
+    }
+
     private void ToggleAutoTest()
     {
         _autoTest.Toggle();
@@ -362,7 +369,7 @@ public sealed class TriforgeEngine : Game
             _speedAt = null;
             SpeedTestScreen.Run(NewSpeedTest());
         }
-        IsMouseVisible = Presentation.Ui.UiScreens.IsOpen || Api.GameMouse.Instance.ShowsPointer;
+        IsMouseVisible = Presentation.Ui.UiScreens.IsOpen || (Api.ModScreens.Instance.Current?.ShowsPointer ?? Api.GameMouse.Instance.ShowsPointer);
 
         bool paused = Presentation.Ui.UiScreens.IsOpen && !Presentation.Ui.UiScreens.RunsGame
                       || Api.ModScreens.Instance.IsOpen && !Api.ModScreens.Instance.RunsGame && !Presentation.Input.NetParty.Running || _input.Paused;
@@ -458,6 +465,7 @@ public sealed class TriforgeEngine : Game
     // The game's frames due by the clock, then whether a picture is due.
     // underScreen: a screen lets the game run under it (the inspector's Run): no button of the player's then
     private TestScreen _testScreen;   // (null: none)
+    private readonly CrookedPicture _crooked = new();
     private bool _rushed;   // the frames of the last time ran at once, not at their pace
 
     private void UpdateGame(bool underScreen = false)
@@ -618,7 +626,8 @@ public sealed class TriforgeEngine : Game
             var view = GraphicsDevice.Viewport;
             int reserved = Presentation.Ui.UiScreens.ReservedRight(view.Width, view.Height);
             var picture = _display.PictureRect(reserved > 0 ? new Viewport(0, 0, view.Width - reserved, view.Height) : view, out int scale);
-            Presentation.Ui.HudPlaces.Shown(picture, w, h);
+            float turn = StageHost.Turn(view);   // (a mod's scene hangs it crooked)
+            Presentation.Ui.HudPlaces.Shown(picture, w, h, turn);
             if (!split)
                 _shaders.PaintUnder(picture.Size, w, h);
             // (the mods begin to draw under the HUD: the picture made again, with where its HUD is)
@@ -626,19 +635,27 @@ public sealed class TriforgeEngine : Game
                 _renderer.Render(w, h, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames);
             // (the game's picture alone, before anything over it; none in the tests, the rushes, a menu or turbo)
             bool noPicture = _testRun.Active && !LaunchArgs.Has("TF_PREVIEWS") || Presentation.Ui.UiScreens.IsOpen || Api.ModScreens.Instance.IsOpen || _input.Paused || _clock.Speed != 1 || reserved > 0
-                             || _titleClip != null;
+                             || _titleClip != null || turn != 0;
             _previews.Look(_grab, noPicture);
             _moments.Look(_grab, _runner.FrameCount, noPicture);
             Presentation.Ui.UiScreens.Views = null;
-            var kept = _shaders.Output = _grab.Target(GraphicsDevice);
+            var kept = _shaders.Output = turn != 0 ? null : _grab.Target(GraphicsDevice);
+            var at = picture;
+            if (turn != 0)
+                (_shaders.Output, at) = _crooked.Begin(GraphicsDevice, picture.Size);
             try
             {
                 if (split)
-                    _split.Draw(picture, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames, h);
+                    _split.Draw(at, WorldMapArt.RenderFlags(_runner.RenderFlags), _runner.FrameCount, _clock.GameFrames, h);
                 else
-                    _shaders.Draw(_renderer.Picture, picture, _runner.FrameCount, w, h, _renderer.Hud);
+                    _shaders.Draw(_renderer.Picture, at, _runner.FrameCount, w, h, _renderer.Hud);
             }
             finally { _shaders.Output = null; }
+            if (turn != 0)
+            {
+                _crooked.Show(GraphicsDevice, _spriteBatch, picture, turn);
+                Presentation.Ui.UiScreens.MoveViews(picture.Location - at.Location);
+            }
             long pg = Profiler.Begin();   // (each step of it told on its own)
             if (kept != null)
                 _grab.Shown(GraphicsDevice, _spriteBatch, picture);

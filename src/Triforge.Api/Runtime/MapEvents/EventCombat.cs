@@ -67,7 +67,8 @@ internal static partial class EventCombat
         if (c.Op == "enemyplan")
         {
             if (!EnemyAttackPlan.Read(c.T, out var plan, out var error)) return error;
-            if (c.Arg(1) != 0 && plan.Loops == 0) return "Use a finite repeat count before waiting for the plan";
+            if (c.Arg(1) != 0 && plan.Loops == 0) return "To wait for the plan, say how many times it is played: one that goes on for ever never ends";
+            if (c.Arg(1) != 0 && plan.Phases.All(p => p.Off)) return "To wait for the plan, switch one of its attacks on";
         }
         return null;
     }
@@ -81,7 +82,7 @@ internal static partial class EventCombat
         string ShotName() => Shots.FirstOrDefault(s => s.Id == c.Arg(1, -1)).Name ?? $"projectile {c.Arg(1)}";
         return c.Op switch
         {
-            "enemyplan" => EnemyAttackPlan.Read(c.T, out var plan, out _) ? $"{Who()}: {plan.Name}, {plan.Phases.Count} phases" + (plan.Loops == 0 ? " (repeat)" : $" ({plan.Loops} cycles)") : $"{Who()}: invalid attack plan",
+            "enemyplan" => EnemyAttackPlan.Read(c.T, out var plan, out _) ? $"{Who()}: {plan.Name}, {plan.Phases.Count} attack{(plan.Phases.Count == 1 ? "" : "s")}" + (plan.Loops == 0 ? ", over and over" : plan.Loops == 1 ? ", once" : $", {plan.Loops} times") : $"{Who()}: an attack plan that cannot be read",
             "enemyplanstop" => $"{Who()}: stop attack plan and clear its projectiles",
             "enemyselect" => $"Select {(c.Arg(0, -1) == -1 ? "any enemy" : W(ParamKind.EnemyType, c.Arg(0)))} near {At()}, radius {c.Arg(3, 3)} tiles",
             "enemyspawn" => $"Spawn {W(ParamKind.EnemyTemplate, c.Arg(0))} at {At()} → selected enemy",

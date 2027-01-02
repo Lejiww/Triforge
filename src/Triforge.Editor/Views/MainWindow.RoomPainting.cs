@@ -41,7 +41,7 @@ public sealed partial class MainWindow
             {
                 if (previous.Matches(layer) && (previous.Frame==null ||
                     _paintLayer==0 && previous.Frame.Applied==_sourceRoom.LayoutByte)) _range=previous;
-                else _count.Text="Stamp edits changed the previous paint. Those pieces stay in place.";
+                else _count.Text="Pieces were changed by hand since. They stay where they are.";
             }
             _unpainted=_sourceRoom.Clone();
             _insertAt=_range?.Start??layer.Count;
@@ -402,7 +402,7 @@ public sealed partial class MainWindow
             {
                 if(_w.Shapes!=this || !_w.InRoomObjects || _w._open.Id!=_paintRoom || _w._layerHidden[_paintLayer] ||
                     _w._layerLocked[_paintLayer] || !_sourceRoom.SameAs(_w._ro.Get(_paintRoom)))
-                { _count.Text="Room or layer changed. Cancel and reopen Paint."; return false; }
+                { _count.Text="The room or the layer changed. Cancel and choose Walls & floors again."; return false; }
                 int start=_insertAt+(_compiledFrame?.Bytes.Length??0);
                 bool committed=false;
                 bool changePits=_plan.HasPits && _plan.PitsHurt!=_w._tables.PitsHurt(_paintRoom);
@@ -415,7 +415,7 @@ public sealed partial class MainWindow
                     if(_compiledFrame!=null)layer.InsertRange(0,_compiledFrame.Objects.Select(o=>new Ent{O=o}));
                     work.Shape.LayoutByte=_compiledFrame?.Applied??_unpainted.LayoutByte;
                     return true;
-                },"Paint dungeon room",alsoDo:()=>
+                },"Draw walls and floors",alsoDo:()=>
                 {
                     if(changePits)_w._tables.SetPitsHurt(_paintRoom,_plan.PitsHurt);
                     if(_compiled.Count==0)_w._decor.RoomPaints.Remove(_paintKey);

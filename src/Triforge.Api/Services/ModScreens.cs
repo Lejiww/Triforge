@@ -1,7 +1,10 @@
 using System;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
 
 using Triforge.Modding;
+using Triforge.Presentation.Input;
+using Triforge.Presentation.Ui;
 
 namespace Triforge.Api;
 
@@ -72,6 +75,58 @@ public sealed partial class ModScreens
         s_input.Seconds = 0;
         s_prev = (Buttons)~0;   // buttons already held (the one that opened it) do not count as pressed
         s_heldFor = 0;
+        _pointerWaits = 7;
+        _pointer = null;
+        lock (_typed) _typed.Clear();
+    }
+
+    // ---- the mouse, or a finger, and what is typed
+
+    private int _pointerWaits;   // the buttons still down since the screen opened
+    private (Vector2 At, int Wheel)? _pointer;   // as it was at the update before
+    private readonly System.Text.StringBuilder _typed = new();
+
+    /// <summary>The open screen has the keys that write (<see cref="ModScreen.TakesKeyboard"/>).</summary>
+    internal bool TakesKeyboard => Current?.TakesKeyboard == true;
+
+    /// <summary>The host: a character was typed.</summary>
+    internal void Typed(char c)
+    {
+        if (Current != null && (!char.IsControl(c) || c == '\b'))
+            lock (_typed)
+                if (_typed.Length < 256)
+                    _typed.Append(c);
+    }
+
+    private void ReadPointer()
+    {
+        bool active = InputBindings.WindowActive || InputDevice.ScriptedMouse != null;
+        var m = InputDevice.ScriptedMouse?.Invoke() ?? (active ? Presentation.WindowPicture.OnPicture(Mouse.GetState()) : default);
+        var finger = TouchPad.Exists ? TouchPad.Finger : default;
+        bool touches = finger.Down || finger.Released;
+        var before = _pointer;
+        var window = touches ? finger.At : active ? m.Position.ToVector2() : before?.At ?? new Vector2(-1);
+        var (view, width, height) = HudPlaces.View;
+        s_input.PointerX = (window.X - view.X) * width / Math.Max(1, view.Width);
+        s_input.PointerY = (window.Y - view.Y) * height / Math.Max(1, view.Height);
+        bool over = s_input.PointerIsOver = (touches || active) && view.Contains(window.ToPoint());
+        s_input.PointerMoved = before is { } b && b.At != window;
+        int down = (finger.Down || active && m.LeftButton == ButtonState.Pressed ? 1 : 0) | (active && m.RightButton == ButtonState.Pressed ? 2 : 0) | (active && m.MiddleButton == ButtonState.Pressed ? 4 : 0);
+        _pointerWaits &= down;
+        // (off the picture none is pressed anew, one that is held stays so: something dragged out of it)
+        int held = (s_input.Left.IsHeld ? 1 : 0) | (s_input.Right.IsHeld ? 2 : 0) | (s_input.Middle.IsHeld ? 4 : 0);
+        down &= ~_pointerWaits & (over ? 7 : held);
+        s_input.Left.Frame((down & 1) != 0);
+        s_input.Right.Frame((down & 2) != 0);
+        s_input.Middle.Frame((down & 4) != 0);
+        int wheelAt = active ? m.ScrollWheelValue : before?.Wheel ?? 0, steps = before is { } then && active ? (wheelAt - then.Wheel) / 120 : 0;
+        s_input.Wheel = over ? steps : 0;
+        _pointer = (window, before is { } w ? w.Wheel + steps * 120 : wheelAt);
+        lock (_typed)
+        {
+            s_input.Text = _typed.ToString();
+            _typed.Clear();
+        }
     }
 
     /// <summary>Opens an HD screen (over the options, the game paused).</summary>
@@ -124,6 +179,7 @@ public sealed partial class ModScreens
         const double delay = Presentation.Ui.UiScreens.RepeatDelay, every = Presentation.Ui.UiScreens.RepeatEvery;
         s_input.RepeatTick = s_heldFor >= delay && Math.Floor((s_heldFor - delay) / every) != Math.Floor((before - delay) / every);
         s_prev = held;
+        ReadPointer();
         s_input.Frame++;
         s_input.Seconds += seconds;
         try { screen.Update(s_input); }

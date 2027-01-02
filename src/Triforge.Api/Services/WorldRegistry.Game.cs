@@ -82,13 +82,21 @@ public sealed partial class WorldRegistry
         {
             if (EachSees && Partners.Seen is { } all)
                 return (all.Left - FarOffX, all.Top - FarOffY, all.Right - all.Left, all.Bottom - all.Top);
+            return Drawn;
+        }
+    }
+    // What the picture last drawn has of the world, or the view looked at now (Partners.Viewing).
+    private static (int X, int Y, int Width, int Height) Drawn
+    {
+        get
+        {
             var ppu = ZeldaRtl.Env.ppu;
             return (Triforge.ZeldaGame.FarObjects.ViewX + ppu.viewShiftX - ppu.extraLeftRight, Triforge.ZeldaGame.FarObjects.ViewY - ppu.viewShiftY,
                     256 + 2 * ppu.extraLeftRight, 224 + ppu.extraBottomMax);
         }
     }
     // The game runs and each player has a view of their own.
-    private static bool EachSees => Partners.On && !Partners.Together && Partners.Viewing < 0 && !Presentation.Hd.MotionSmoothing.Drawing && Partners.Seen != null;
+    private static bool EachSees => Partners.On && (Partners.Persons > 1 || Partners.Split) && !Partners.Together && Partners.Viewing < 0 && !Presentation.Hd.MotionSmoothing.Drawing && Partners.Seen != null;
     private static int FarOffX => (short)(BG2HOFS_copy2 - Triforge.ZeldaGame.FarObjects.ViewX);
     private static int FarOffY => (short)(BG2VOFS_copy2 - Triforge.ZeldaGame.FarObjects.ViewY);
     /// <summary>
@@ -130,6 +138,14 @@ public sealed partial class WorldRegistry
         return painter.PicturePoint(painter.Under ? at : Presentation.Hd.Lens.Through(at));
     }
 
+    /// <summary>The point of the world seen at a place of that picture (0 to 1 each way), its size as it shows in game pixels: <see cref="PointOn"/> the other way.</summary>
+    internal static Microsoft.Xna.Framework.Vector2 SeenAt(Microsoft.Xna.Framework.Vector2 at, int width, int height)
+    {
+        var (v, isLarger) = (Drawn, ZeldaRtl.Env.ppu.Grown);
+        at = Presentation.Hd.Lens.Behind(at);
+        return new(v.X + at.X * (isLarger ? v.Width : width), v.Y + at.Y * (isLarger ? v.Height : height));
+    }
+
     /// <summary>Whether a rectangle of the world (world pixels) shows on the screen now, even in part.</summary>
     public bool IsOnScreen(int x, int y, int width, int height)
     {
@@ -137,7 +153,7 @@ public sealed partial class WorldRegistry
         {
             (x, y) = (x + FarOffX, y + FarOffY);
             for (int i = 0; i < Partners.Count; i++)
-                if (Partners.Sees(i) is var one && x + width > one.Left && x < one.Right && y + height > one.Top && y < one.Bottom)
+                if (!Partners.IsComputer(i) && Partners.Sees(i) is var one && x + width > one.Left && x < one.Right && y + height > one.Top && y < one.Bottom)
                     return true;
             return false;
         }

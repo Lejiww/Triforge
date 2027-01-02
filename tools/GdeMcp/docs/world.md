@@ -9,6 +9,7 @@ What no tool names is still in reach: `editor_look` (a picture of any window, wi
    drawings (`sprite_create`, `look_set`) are kept in one. A project the person made in the launcher opens where it is, once its folder is in the config's `folders`.
 2. The ground: draw a sheet of 16 x 16 tiles (a `sprite_create` drawing, or a PNG) and `tileset_set` it, with what each tile does (`types`).
 3. `map_set` makes a map (its size, tileset, music, weather). Then lay it: `map_tiles` for a whole map from a JSON file, `tiles_paint` for a part.
+   A map can use several tilesets: `map_set` with `moreTilesets` adds them beside its own one, and `"2/3,4"` in `tiles_paint` is column 3, row 4 of tileset 2.
 4. `beside` in `map_set` joins maps (or `region`, all at once): same height side by side, same width one over the other, 32 x 32 at least. Link walks across with no
    cut wherever both sides are free. `start_set`: where he starts, and `with` what he has (nothing said: three hearts and no sword).
 5. People, doors, signs, shops, chests: `event_set`. Their looks: `sprite_import`/`sprite_draw`, then `look_set`.

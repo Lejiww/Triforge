@@ -119,7 +119,7 @@ public static class HudView
         ppu.hudKept = null;
         ppu.hudSheet = null;
         ppu.hudAlways = Sample = false;
-        int whose = Partners.Viewing >= 0 ? Partners.Watched(Partners.Viewing) : Partners.Together ? 0 : Partners.Here;
+        int whose = Partners.OfHud;
         if (whose != Partners.Here && HudIsThere(ppu))
         {
             // (several players: his own hearts and item in his view)
@@ -147,6 +147,9 @@ public static class HudView
         var spot = new HudSpot[kPieces];
         for (int i = 0; i < kPieces; i++)
             spot[i] = GameHost.Services.HudPlace((HudPiece)i);
+        if (Partners.Together && !Editing && !Partners.HasCorner(0))
+            foreach (var piece in s_ofEach)
+                spot[(int)piece] = HudSpot.None;   // (taken from the game's places all the same: the corner is empty)
         // The box of Y has no left side of its own: it is the magic meter's right one. Apart, each gets the whole.
         var magic = Moved(HudPiece.Magic);
         bool joined = !Hud.StatusIsHigh && magic == Moved(HudPiece.ItemBox) && !magic.Hidden;
@@ -178,6 +181,8 @@ public static class HudView
             MoreHearts(ppu, whose, spot[(int)HudPiece.Life]);
         for (int p = 1; there && Partners.Together && p < Partners.Count; p++)
         {
+            if (!Partners.HasCorner(p))
+                continue;
             if (GameHost.Services.HudPlaceOf(p, HudPiece.Life) is var life && life != HudSpot.None)
                 MoreHearts(ppu, p, life);
             var his = Partners.Bar(p);   // (several players in one picture: each one's own, in his corner)
@@ -370,6 +375,8 @@ public static class HudView
     // A piece or a mods' picture (its place the game's) at its spot: by the PPU, or at another size in the sheet.
     private static void Show(Ppu ppu, Ppu.ExtObj part, HudSpot spot, int corner = -1)
     {
+        if (spot == HudSpot.None)
+            return;
         var (x, y, w, h) = spot.Of(part.X, part.Y, part.Width, part.Height);
         if (!Editing && Covered(ppu, x, y, w, h))
             return;
@@ -426,6 +433,8 @@ public static class HudView
         var kept = new List<Ppu.ExtObj>(ppu.hudObjs.Count);
         foreach (var o in CollectionsMarshal.AsSpan(ppu.hudObjs))
         {
+            if (!Ppu.Shows(o))
+                continue;
             var spot = GameHost.Services.HudPicturePlace(o.X, o.Y, o.Width, o.Height, o.Of);
             if (spot == HudSpot.None)
                 continue;

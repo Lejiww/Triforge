@@ -200,9 +200,7 @@ internal readonly record struct LanFrame(FrameInput Input, uint Hash, bool Chang
         if (i.Controls != 0)
             w.Write(i.Controls);
         if (i.Pointer != default)
-        {
-            w.Write(i.Pointer.X); w.Write(i.Pointer.Y); w.Write(i.Pointer.Buttons); w.Write(i.Pointer.Wheel);
-        }
+            i.Pointer.Write(w);
         if (o != null)
         {
             w.Write((uint)o.Second); w.Write((uint)o.Third); w.Write((uint)o.Fourth);
@@ -215,7 +213,7 @@ internal readonly record struct LanFrame(FrameInput Input, uint Hash, bool Chang
         ushort buttons = r.ReadUInt16();
         uint hash = r.ReadUInt32();
         ulong controls = (has & 4) != 0 ? r.ReadUInt64() : 0;
-        var pointer = (has & 8) != 0 ? new PointerInput(r.ReadInt16(), r.ReadInt16(), r.ReadByte(), r.ReadSByte()) : default;
+        var pointer = (has & 8) != 0 ? PointerInput.Read(r) : default;
         var others = (has & 16) != 0 ? new OtherPlayers(r.ReadUInt32(), r.ReadUInt32(), r.ReadUInt32()) : null;
         return new(new(buttons, (has & 1) != 0, controls, pointer, others), hash, (has & 2) != 0);
     }

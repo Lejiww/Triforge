@@ -40,7 +40,7 @@ generate {"kind": "world", "options": {"World name": "Aldry", "Across": "3 wide"
 A world: 4 to 25 maps joined by roads (minutes, not seconds). `Villages`, `Caves`, `Dungeons` are chances for each map of the biome in `Biomes`; `"Copy to all": true` gives them to every biome. `Also create Dark World` makes a second one with portals.
 
 ```
-generate {"kind": "brush", "map": "Field", "brush": "Dirt path", "way": [[4,30],[20,30],[28,18]], "options": {"Stroke width": 3}}
+generate {"kind": "brush", "map": "Field", "brush": "Dirt path", "way": [[4,30],[20,30],[28,18]], "options": {"Width": 3}}
 generate {"kind": "brush", "map": "Field", "brush": "Lake", "area": [36,8,14,10], "options": {"Draw": "Ellipse", "Bank style": "Sandy shore"}}
 generate {"kind": "brush", "map": "Field", "brush": "Hills & ramps", "area": [6,6,16,12], "options": {"Hill tool": "Terraced hill"}}
 generate {"kind": "brush", "map": "Field", "brush": "Structures", "at": [30,24], "options": {"House tool": "Shop", "Interiors": true}}

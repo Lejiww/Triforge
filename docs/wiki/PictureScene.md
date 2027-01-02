@@ -34,5 +34,6 @@ class Column : PictureScene   // the game at the right, a column of 300 pixels a
 |---|---|
 | `abstract void Draw(UiPainter painter)` | Draws the scene, over the game's picture and under everything else (the mods' drawings of the HUD, the menus), once a picture, the game paused too. What is outside the game's place is black until it is drawn. What throws is written in the mods' log, and the scene goes away. |
 | `abstract Rectangle GamePlace(int width, int height)` | Where the game's picture goes in a window of that size, in pixels. Asked at each picture: a quick answer. Too small a place, or none: the whole window. |
+| `virtual float Turn(int width, int height)` | The game's picture hangs crooked: turned around its middle by that many degrees, as the hands of a clock go (below 0: the other way), 45 at most; 0, as at first: straight. Asked at each picture, so it can swing. Its HUD is turned with it; what is drawn over the picture (the mods' HD drawings, the menus) stays straight, [UiPainter.GamePoint](UiPainter) says where a point of the crooked picture shows, and [GameMouse](GameMouse) points at what is seen. `public override float Turn(int width, int height) => _struck ? 3.5f : 0;` |
 
 **Types used here:** [UiPainter](UiPainter)

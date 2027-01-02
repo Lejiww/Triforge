@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     private string _campaignSearch = "";
     internal bool CampaignShown => _campaignView != null;
     internal Task CampaignAction { get; private set; } = Task.CompletedTask;
-    private static readonly string[] CampaignSections = ["Progress flags", "Variables", "Shared events", "Event states"];
+    private static readonly string[] CampaignSections = ["Switches", "Variables", "Common events", "All events"];
 
     private void CloseCampaign()
     {
@@ -29,6 +29,8 @@ public sealed partial class MainWindow
         _tourTargets["menu"].IsEnabled = true;
     }
 
+    private const string EventsHint = "Double-click an event to edit it, or an empty place to make a new one.";
+
     internal async Task EnterMapEvents()
     {
         ShowEditor();
@@ -36,7 +38,7 @@ public sealed partial class MainWindow
         if (_openPicture == null || Shapes != null || _painting || _picking || _committingPaint) return;
         SetLayer(EditLayer.Events);
         OpenInspector(SideTab.Edit);
-        _state.Text = "Double-click an event to edit its pages and commands, or an empty tile to create one.";
+        _state.Text = EventsHint;
     }
 
     internal async Task EditCampaignEvent(int id)
@@ -60,7 +62,7 @@ public sealed partial class MainWindow
         while (number <= 5000 && (UsesOf(variable, number).Count != 0 ||
             _book.Gates?.Any(g => g.Kind == (variable ? GateKind.Variable : GateKind.Switch) && g.A == number) == true)) number++;
         if (number > 5000) return 0;
-        var before = Begin(variable ? "Add campaign variable" : "Add campaign progress flag", ["book"], MapNode.None);
+        var before = Begin(variable ? "Add a variable" : "Add a switch", ["book"], MapNode.None);
         while (names.Count < number - 1) names.Add("");
         names.Add(name);
         End(before);
@@ -84,7 +86,7 @@ public sealed partial class MainWindow
         if (_openPicture == null || _painting || _picking || _committingPaint || PaintingOnMap || Shapes != null)
         {
             _storyTab.IsChecked = _campaignView != null;
-            _state.Text = "Apply or cancel the current map preview before opening Campaign.";
+            _state.Text = "Apply or cancel the current map preview before you open Story.";
             return;
         }
         if (section is { } next && next != _campaignSection)
@@ -116,14 +118,14 @@ public sealed partial class MainWindow
             if (CampaignShown) ShowCampaign();
         }
         var header = new StackPanel { Spacing = 10, Margin = new Thickness(20, 16) };
-        var title = Text("Campaign", 24); title.FontWeight = FontWeight.Bold;
+        var title = Text("Story", 24); title.FontWeight = FontWeight.Bold;
         var actions = new WrapPanel { ItemSpacing = 6, Children = {
             Act("Undo", "CampaignUndo", () => Run(() => UndoStep(true))),
             Act("Redo", "CampaignRedo", () => Run(() => UndoStep(false))),
-            Act("Save", "CampaignSave", () => { if (Save()) _state.Text = "Campaign saved."; }),
+            Act("Save", "CampaignSave", () => { if (Save()) _state.Text = "Saved."; }),
             Act("Map events", "CampaignMapEvents", () => CampaignAction = EnterMapEvents()) } };
         header.Children.Add(new DockPanel { Children = { Docked(actions, Dock.Right), title } });
-        header.Children.Add(Text("Build events on your maps. Use progress flags and variables to connect what happens across the campaign."));
+        header.Children.Add(Text("What happens in your game is made of events on your maps. Switches (on or off) and variables (numbers) let one event know what another one did."));
         var tabs = new WrapPanel { ItemSpacing = 6, LineSpacing = 6 };
         for (int i = 0; i < CampaignSections.Length; i++)
         {
@@ -141,7 +143,7 @@ public sealed partial class MainWindow
         bool variable = _campaignSection == 1;
         if (_campaignSection < 2)
         {
-            var name = new TextBox { Name = "CampaignNewName", PlaceholderText = variable ? "New variable name…" : "New progress flag name…" };
+            var name = new TextBox { Name = "CampaignNewName", PlaceholderText = variable ? "Name of the new variable…" : "Name of the new switch…" };
             var add = Act("Add", "CampaignAddGlobal", () => {
                 int id = AddCampaignGlobal(variable, name.Text);
                 if (id > 0) { _campaignSearch = ""; ShowCampaign(selected: id); }
@@ -149,17 +151,17 @@ public sealed partial class MainWindow
             add.IsEnabled = !_bookBroken && !string.IsNullOrWhiteSpace(name.Text);
             name.TextChanged += (_, _) => add.IsEnabled = !_bookBroken && !string.IsNullOrWhiteSpace(name.Text);
             tools.Children.Add(new DockPanel { LastChildFill = true, Children = { Docked(add, Dock.Right), name } });
-            tools.Children.Add(Act("Manage names and numbers…", "CampaignManageGlobals", () => Run(() => EditNames(variable))));
+            tools.Children.Add(Act("Edit all names…", "CampaignManageGlobals", () => Run(() => EditNames(variable))));
         }
         else if (_campaignSection == 2)
-            tools.Children.Add(Act("Manage shared events…", "CampaignManageShared", () => Run(() => EditCommonEvents(this, _campaignSelection))));
+            tools.Children.Add(Act("Edit common events…", "CampaignManageShared", () => Run(() => EditCommonEvents(this, _campaignSelection))));
 
         IEnumerable<(int Id, string Title, string Note)> Entries() => _campaignSection switch {
-            0 => _book.Switches.Select((name, i) => (i + 1, string.IsNullOrWhiteSpace(name) ? "Unnamed switch" : name, "Campaign progress switch")),
-            1 => _book.Variables.Select((name, i) => (i + 1, string.IsNullOrWhiteSpace(name) ? "Unnamed variable" : name, "Campaign number")),
+            0 => _book.Switches.Select((name, i) => (i + 1, string.IsNullOrWhiteSpace(name) ? "Unnamed switch" : name, "On or off")),
+            1 => _book.Variables.Select((name, i) => (i + 1, string.IsNullOrWhiteSpace(name) ? "Unnamed variable" : name, "A number")),
             2 => _book.Common.Select(c => (c.Id, c.Name, $"{c.Trigger} · {c.Commands.Count} commands")),
             _ => _book.Events.OrderBy(e => StoryMap(e.Map)?.Path ?? e.Map).ThenBy(e => e.Id)
-                .Select(e => (e.Id, EventTitle(e), $"{StoryMap(e.Map)?.Path ?? e.Map} · {e.Pages.Count} pages"))
+                .Select(e => (e.Id, EventTitle(e), $"{StoryMap(e.Map)?.Path ?? e.Map} · {e.Pages.Count} {(e.Pages.Count == 1 ? "page" : "pages")}"))
         };
         void Read()
         {
@@ -167,10 +169,10 @@ public sealed partial class MainWindow
             if (list.SelectedItem is not ListBoxItem { Tag: int id })
             {
                 detail.Children.Add(Text(_campaignSection switch {
-                    0 => "Name a switch for each milestone, such as Met the guide. Events turn it on, and later pages can require it.",
+                    0 => "Make a switch for each thing that can be done or not done, such as Met the guide. An event turns it on; the pages of other events can wait for it.",
                     1 => "Use variables for numbers that change during play, such as reputation or collected relics.",
-                    2 => "Shared events hold reusable commands. Map events can call them from anywhere in the campaign.",
-                    _ => "Choose Map events and double-click an empty tile to create your first event. Its pages describe how it changes as the campaign progresses."
+                    2 => "A common event holds commands that any event of any map can call.",
+                    _ => "No event yet. Choose Map events and double-click an empty tile to make the first one."
                 }));
                 return;
             }
@@ -179,7 +181,7 @@ public sealed partial class MainWindow
             {
                 detail.Children.Add(Text($"{id:D4}: {(variable ? _book.VariableName(id) : _book.SwitchName(id))}", 20));
                 detail.Children.Add(Text(variable ? "Set or change this number with a Control variables command. Pages can require a minimum value."
-                    : "This switch records progress during play. Turn it on with Control switches, then use it as a page condition on any map."));
+                    : "Turn it on with the command Control switches, then use it as a condition of a page on any map."));
                 var uses = UsesOf(variable, id);
                 detail.Children.Add(Text($"Where used ({uses.Count})", 16));
                 if (uses.Count == 0) detail.Children.Add(Text("No event uses this yet."));
@@ -188,10 +190,10 @@ public sealed partial class MainWindow
             else if (_campaignSection == 2 && _book.Common.FirstOrDefault(c => c.Id == id) is { } common)
             {
                 detail.Children.Add(Text(common.Name, 20));
-                detail.Children.Add(Text($"Shared event {id:D3} · {common.Trigger} · {common.Commands.Count} commands"));
+                detail.Children.Add(Text($"Common event {id:D3} · {common.Trigger} · {common.Commands.Count} commands"));
                 if (common.Trigger is EventTrigger.Autorun or EventTrigger.Parallel)
                     detail.Children.Add(Text($"Runs while switch {common.Switch:D4}: {_book.SwitchName(common.Switch)} is on."));
-                detail.Children.Add(Act("Edit shared event", "CampaignEditShared", () => Run(() => EditCommonEvents(this, id))));
+                detail.Children.Add(Act("Edit common event", "CampaignEditShared", () => Run(() => EditCommonEvents(this, id))));
             }
             else if (_book.Events.FirstOrDefault(e => e.Id == id) is { } ev)
             {

@@ -127,7 +127,7 @@ public sealed partial class MainWindow
         _testRoom = testRoom;
         _testAt = at;
         _testFromStart = fromStart;
-        if (!fromStart && testRoom == null)
+        if (!fromStart && testRoom == null && _enemyTrial == null)
         {
             var (room, map, x, y) = TestTarget();
             if (WallAt(room, x, y) is { } why) { _state.Text = why; return false; }
@@ -142,7 +142,7 @@ public sealed partial class MainWindow
             if (tryItem.HasValue) TestArguments.Add("--TF_TESTITEM=" + tryItem.Value);
         }
         catch (Exception e) { _state.Text = "The test could not be made: " + e.Message; return false; }
-        finally { _testMaking = false; _testRoom = null; }
+        finally { _testMaking = false; _testRoom = null; _enemyTrial = null; }
         if (continueTest?.Invoke() == false) { _state.Text = "Test cancelled. Continue editing."; return false; }
         var psi = new ProcessStartInfo(exe) { WorkingDirectory = GameFolder, UseShellExecute = false, RedirectStandardError = true };
         foreach (var a in TestArguments) psi.ArgumentList.Add(a);
@@ -286,6 +286,11 @@ public sealed partial class MainWindow
         {
             TestArguments = new() { "--profile", profile, "--assets", data, "--TF_TESTHERE=start", "--TF_NOTOASTS=1" };
             return "start";
+        }
+        if (_enemyTrial is { } trial)
+        {
+            TestArguments = new() { "--profile", profile, "--assets", data, "--TF_TESTHERE=" + TrialPlaceOf(int.Parse(trial.Split(':')[0])), "--TF_TESTENEMY=" + trial, "--TF_TESTNAME=The fight", "--TF_NOTOASTS=1" };
+            return TrialPlaceOf(int.Parse(trial.Split(':')[0]));
         }
         var (room, map, x, y) = TestTarget();
         string at = $"{(room ? "r" : _open?.Kind == MapKind.Field ? "m" : "a")}:{map:X}:{x}:{y}:{Math.Clamp(_spriteStep, 0, 2)}{(room && MapCatalog.IsDarkWorldRoom(map) ? ":d" : "")}";

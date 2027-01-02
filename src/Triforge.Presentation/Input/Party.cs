@@ -22,6 +22,8 @@ internal static class Party
     private const int kDevices = 16;
     /// <summary>All there is here, for the one who plays alone on this device; and from there on, the other devices of the network.</summary>
     public const int Everything = 16, Network = 17;
+    /// <summary>No device at all: the computer plays (<see cref="ComputerPlayers"/>).</summary>
+    public const int Computer = -2;
 
     /// <summary>One player's place.</summary>
     internal sealed class Seat
@@ -34,7 +36,12 @@ internal static class Party
         public bool Weak;      // nothing is heard of it just now
         public bool Elsewhere; // in a game of their own, on their device
         public Seat(int device, int color) => (Device, Color, Since) = (device, color, Environment.TickCount64);
-        public bool IsHere => Device < Network;
+        public long Id;        // which of the computer's players
+        /// <summary>A person, with a device of this computer.</summary>
+        public bool IsHere => Device < Network && !IsComputer;
+        /// <summary>A person, or the computer's, on another device of the network.</summary>
+        public bool IsFar => Device >= Network;
+        public bool IsComputer => Device == Computer;
         public Seat Copy() => (Seat)MemberwiseClone();
     }
 
@@ -46,8 +53,9 @@ internal static class Party
     /// <summary>Several of them play on this computer: each has a device of their own.</summary>
     public static bool Several => s_here > 1;
     /// <summary>Some of them play on another device.</summary>
-    public static bool Far => s_here < s_seats.Count;
+    public static bool Far => s_far;
     private static int s_here;
+    private static bool s_far;
     /// <summary>The first player's device.</summary>
     public static int First => Several ? s_seats[0].Device : -1;
     /// <summary>Two players have a half of the keyboard each.</summary>
@@ -58,10 +66,15 @@ internal static class Party
         && (SharesKeyboard ? HalfKeys.Has((Keys)key.Code) : First != Keyboard && s_seats.Exists(s => s.Device == Keyboard) && Array.IndexOf(InputBindings.Keyboard, key) >= 0);
 
     /// <summary>The color of a player's Link (<see cref="Ui.PlayerColors"/>).</summary>
-    public static int ColorOf(int player) => player < s_seats.Count ? s_seats[player].Color : Ui.PlayerColors.InOrder[player];
+    public static int ColorOf(int player)
+    {
+        int link = Worlds.LinkOf(player);
+        return link >= 0 && Partners.Disguise(link) is >= 0 and var worn ? worn
+            : LocalPlayers.ComputerOf(player)?.Color ?? (player < s_seats.Count ? s_seats[player].Color : Ui.PlayerColors.InOrder[player]);
+    }
 
-    /// <summary>The name of a player, on several devices: what they wrote, or their device's; "" while everybody is on this one.</summary>
-    public static string NameOf(int player) => !Far || player >= s_seats.Count ? "" : s_seats[player].Name ?? NetParty.Now?.MyName ?? "";
+    /// <summary>The name of a player, on several devices: what they wrote, or their device's; "" while everybody is on this one. One the computer plays: his, always.</summary>
+    public static string NameOf(int player) => LocalPlayers.ComputerOf(player) is { } guest ? guest.Name : !Far || player >= s_seats.Count ? "" : s_seats[player].Name ?? NetParty.Now?.MyName ?? "";
 
     /// <summary>The player of this device who asks for something: the one who pressed a button last.</summary>
     public static int Asking => Several ? LastPlayer : Here.DefaultIfEmpty(0).First();
@@ -69,7 +82,7 @@ internal static class Party
     /// <summary>A player of this device could go to another one now, wherever they are.</summary>
     public static CanGo CanGoTo(int player, int to)
     {
-        if (!On || player == to || player < 0 || to < 0 || player >= s_seats.Count || to >= s_seats.Count || !s_seats[player].IsHere || Far && Several)
+        if (!On || player == to || player < 0 || to < 0 || player >= s_seats.Count || to >= s_seats.Count || !s_seats[player].IsHere || s_seats[to].IsComputer || LocalPlayers.ComputerOf(to) != null || Far && Several)
             return CanGo.NotPlaying;   // (two on this device and one on another: the network takes one a device elsewhere)
         if (Far)
             return NetParty.Now?.CanGoTo(to) ?? CanGo.NotPlaying;
@@ -95,21 +108,52 @@ internal static class Party
     /// <summary>Those play from now on; one or none: a single player again.</summary>
     public static void Set(IEnumerable<Seat> seats)
     {
+        Take(seats);
+        ScreenOpen();
+    }
+
+    private static void Take(IEnumerable<Seat> seats)
+    {
         s_seats = seats.Take(Most).ToList();
+        if (s_seats.FindIndex(s => !s.IsComputer) is > 0 and var person)   // (the first player is never the computer's)
+        {
+            var first = s_seats[person];
+            s_seats.RemoveAt(person);
+            s_seats.Insert(0, first);
+        }
         if (s_seats.Count < 2)
             s_seats.Clear();
-        s_here = s_seats.Count(s => s.IsHere);
-        ScreenOpen();
+        (s_here, s_far) = (s_seats.Count(s => s.IsHere), s_seats.Exists(s => s.IsFar));
+    }
+
+    // The computer's players have their places among the others, in the order all came: a person who comes later takes a free one.
+    private static void SeatComputers()
+    {
+        var all = ComputerPlayers.All;
+        if (all.Count == 0 && !s_seats.Exists(s => s.IsComputer))
+            return;
+        var seats = s_seats.Where(s => !s.IsComputer || all.Any(o => o.Id == s.Id)).ToList();
+        foreach (var o in all)
+            if (!seats.Exists(s => s.Id == o.Id))
+            {
+                if (seats.Count == 0)
+                    seats.Add(OnlyPlayer());
+                if (seats.Count < Most)
+                    seats.Add(new Seat(Computer, o.Color) { Id = o.Id, Name = o.Name });
+            }
+        if (!seats.SequenceEqual(s_seats))
+            Take(seats);
     }
 
     /// <summary>Another device of the network comes in, or goes.</summary>
     public static void Add(Seat far)
     {
         if (s_seats.Count == 0)
-            s_seats.Add(new Seat(Last is >= 0 and < Network ? Last : Everything, Ui.PlayerColors.InOrder[0]));
+            s_seats.Add(OnlyPlayer());
         if (s_seats.Count < Most)
             Set(s_seats.Append(far).ToArray());
     }
+    private static Seat OnlyPlayer() => new(Last is >= 0 and < Network ? Last : Everything, Ui.PlayerColors.InOrder[0]);
     public static void Remove(Seat far) => Set(s_seats.Where(s => s != far).ToArray());
 
     /// <summary>The players this screen is for, by their numbers in the game: those here.</summary>
@@ -122,13 +166,13 @@ internal static class Party
     private static long s_updates, s_readAt = -10;
 
     /// <summary>The buttons just pressed on a device, as the menus read them.</summary>
-    public static int Pressed(int device) => device < kDevices ? s_pressed[device] : 0;
+    public static int Pressed(int device) => device is >= 0 and < kDevices ? s_pressed[device] : 0;
     /// <summary>The buttons held on a device, as the menus read them.</summary>
-    public static int Held(int device) => device < kDevices ? s_held[device] : 0;
+    public static int Held(int device) => device is >= 0 and < kDevices ? s_held[device] : 0;
     /// <summary>The player of this computer who pressed something last, by their number in the game.</summary>
     public static int LastPlayer => Several && s_seats.FindIndex(s => s.IsHere && s.Device == Last) is >= 0 and var i ? i : Here.DefaultIfEmpty(0).First();
     /// <summary>Any of its buttons (or keys) was just pressed.</summary>
-    public static bool Touched(int device) => device < kDevices && s_touched[device];
+    public static bool Touched(int device) => device is >= 0 and < kDevices && s_touched[device];
     /// <summary>The device a button was pressed on last.</summary>
     public static int Last { get; private set; } = -1;
 
@@ -158,7 +202,7 @@ internal static class Party
         if (!Several || Ui.UiScreens.IsOpen)
             return;
         foreach (var s in s_seats)
-            s.Played |= s.Device < kDevices && (s_held[s.Device] & ~s.Waits) != 0;
+            s.Played |= s.Device is >= 0 and < kDevices && (s_held[s.Device] & ~s.Waits) != 0;
         // a controller nobody has: its player comes in; or it is the one of a player who was given the keyboard (the screen was opened with it)
         // and never touched it since
         for (int d = 0; d < Touch && s_seats.Count < Most; d++)
@@ -208,8 +252,8 @@ internal static class Party
             || gp.Triggers.Left > 0.5f || gp.Triggers.Right > 0.5f;
     }
 
-    /// <summary>That device is there (the keyboard and the screen always are).</summary>
-    public static bool IsThere(int device) => device >= Touch
+    /// <summary>That device is there (the keyboard and the screen always are, and the computer).</summary>
+    public static bool IsThere(int device) => device >= Touch || device == Computer
         || (device < InputBindings.kPads ? InputBindings.PadState(device).IsConnected : Joystick.GetState(device - InputBindings.kPads).IsConnected);
 
     /// <summary>A player whose controller is not there any more; -1: none.</summary>
@@ -241,18 +285,22 @@ internal static class Party
     /// <summary>What players 2 to 4 hold for a frame of the game; null: one player.</summary>
     public static OtherPlayers HeldByOthers()
     {
+        SeatComputers();
         if (s_seats.Count == 0 && s_known.Count == 0)
             return null;
         // One left: told alone, the others where they were; at the next frame each has the place after them.
         bool left = s_known.Exists(s => !s_seats.Contains(s));
         if (!left)
             s_known = s_seats.ToList();
-        ulong chosen = (SettingsStore.General.Controls.PlayersHurt ? LocalPlayers.Strikes : 0) | (SettingsStore.General.Display.PlayersOneScreen && !Far ? LocalPlayers.OneScreen : 0);
+        ulong chosen = (SettingsStore.General.Controls.PlayersHurt ? LocalPlayers.Strikes : 0) | (SettingsStore.General.Display.PlayersOneScreen && Several && !Far ? LocalPlayers.OneScreen : 0);
         ulong Of(int i)
         {
             if (i >= s_known.Count || !s_seats.Contains(s_known[i]))
                 return 0;
             var s = s_known[i];
+            if (s.IsComputer)
+                return ComputerPlayers.Of(s.Id) is not { } one ? 0 : LocalPlayers.Plays | LocalPlayers.Computer | (ulong)one.Slot << LocalPlayers.ComputerAt | chosen
+                    | (s.Elsewhere ? LocalPlayers.Elsewhere : 0) | (Far ? LocalPlayers.WithFirst : 0) | (uint)(one.Held & FourthItem.All);
             int held = GameBits(s.Device);
             s.Waits &= held;
             return LocalPlayers.Plays | chosen | (s.Elsewhere ? LocalPlayers.Elsewhere : 0) | (Far && s.IsHere ? LocalPlayers.WithFirst : 0) | (uint)(held & ~s.Waits);

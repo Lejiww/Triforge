@@ -40,7 +40,7 @@ public sealed partial class MainWindow
         int id=map.Id,key=FieldKey(id);
         var ground=_work.GetValueOrDefault(key)??LoadTiles(key);
         var top=UpperOf(key);
-        var types=_project.Tilesets.FirstOrDefault(t=>t.Id==map.Tileset)?.Types;
+        var types=_project.TypesOf(map);
         var marks=_decor.Depth.GetValueOrDefault($"{key}/0/{map.Width}/{map.Height}");
         var blocked=_book.Events.Where(e=>e.Map==EventBook.FieldKey(id)).Select(e=>new PixelPoint(e.X,e.Y)).ToHashSet();
         var seen=new HashSet<PixelPoint>();

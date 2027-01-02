@@ -25,37 +25,34 @@ public sealed partial class MainWindow
     private Control EditorPages(Control title,Control tools,Control editor)
     {
         _pages=new Panel{Children={editor,_planLayer}};
-        _storyTab.Content=LegacyStoryEnabled?"Story Overview":"Campaign";
+        _storyTab.Content=LegacyStoryEnabled?"Story Overview":"Story";
         _storyTab.Name=LegacyStoryEnabled?"StoryTab":"CampaignTab";
-        var events=new Button{Content="Events (F7)",Name="MapEventsButton"};
-        events.Bind(IsEnabledProperty,_editorTab.GetObservable(IsEnabledProperty));
-        events.Click+=(_,_)=>CampaignAction=EnterMapEvents();
         var tabs=new StackPanel{Orientation=Orientation.Horizontal,Spacing=5,Margin=new Thickness(10,4,6,4),
-            Children={_editorTab,events,OverviewTab,DungeonTab,_storyTab}};
+            Children={_editorTab,OverviewTab,DungeonTab,_storyTab}};
         ToolTip.SetTip(OverviewTab,"All the maps side by side, as they join each other");
         _storyTab.Click += (_, _) => EnterStory();
         _mapTools=tools;
         _editorTab.Click+=(_,_)=>ShowEditor();
         OverviewTab.Click+=(_,_)=>ShowOverview();
         DungeonTab.Click+=(_,_)=>DungeonOverviewAction=EnterDungeonOverview();
-        ToolTip.SetTip(DungeonTab,"Browse all floors and linked exterior maps.");
+        ToolTip.SetTip(DungeonTab,"All floors of a dungeon and its rooms, and the maps outside that lead to it");
         Closed+=(_,_)=>_overview?.Stop();
         var guide = Ui.IconButton(("M2 4 Q7 2 12 5 Q17 2 22 4 V20 Q17 18 12 21 Q7 18 2 20 Z M12 5V21",true),
-            "Learn", "Open illustrated guide, start real editor walkthroughs or search help (Ctrl+F1)", () => OpenGuide(home:true));
+            "Guide", "How everything works, with pictures and walkthroughs (Ctrl+F1)", () => OpenGuide(home:true));
         guide.Margin = new Thickness(0,4,8,4);
         guide.Padding = new Thickness(8,4);
         // One navigation/tool row. On a smaller window keep all page commands
         // in a compact picker rather than permanently stealing a second row.
         var pageFlyout=new Flyout();
         var picker=new Button{Name="CompactPagePicker",Content="Pages ▾",Flyout=pageFlyout,Margin=new Thickness(8,3,4,3),IsVisible=false};
-        ToolTip.SetTip(picker,"Map, Events, World Overview, Dungeon Overview and Campaign");
+        ToolTip.SetTip(picker,"Map, World Overview, Dungeon Overview and Story");
         var tabHost=new ContentControl{Content=tabs};
         var navigation=new StackPanel{Orientation=Orientation.Horizontal,Children={tabHost,picker}};
         var scroll=new ScrollViewer{Content=tools,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Disabled};
         var row=new DockPanel{Name="SingleNavigationRibbon",LastChildFill=true,Children={Docked(guide,Dock.Right),Docked(navigation,Dock.Left),scroll}};
         foreach(var b in tabs.Children.OfType<Button>())b.Click+=(_,_)=>pageFlyout.Hide();
         row.SizeChanged+=(_,e)=>{
-            bool compact=e.NewSize.Width<1740;
+            bool compact=e.NewSize.Width<1640;
             if(compact&&tabHost.Content==tabs){tabHost.Content=null;tabs.Orientation=Orientation.Vertical;pageFlyout.Content=tabs;picker.IsVisible=true;}
             else if(!compact&&pageFlyout.Content==tabs){pageFlyout.Hide();pageFlyout.Content=null;tabs.Orientation=Orientation.Horizontal;tabHost.Content=tabs;picker.IsVisible=false;}
         };
@@ -253,7 +250,7 @@ public sealed partial class MainWindow
         int key=field?FieldKey(m.Id):m.Id;
         var lower=_work.GetValueOrDefault(key)??LoadTiles(key);
         var upper=UpperOf(key);
-        var types=field?_project.Tilesets?.FirstOrDefault(t=>t.Id==_project.Map(m.Id).Tileset)?.Types:null;
+        var types=field?_project.TypesOf(_project.Map(m.Id)):null;
         var pixels=await LayeredMapPicture(m.Id,field);
         var mask=new Picture(lower.GetLength(1),lower.GetLength(0));
         var blocked=new Dictionary<int,bool>();
@@ -336,7 +333,7 @@ public sealed partial class MainWindow
                 AddStoryLayer(bar);
                 bar.Children.Add(ActionButton("Generate world",async ()=>{
                     if(_owner.Shapes!=null || _owner._open?.Kind!=MapKind.Field || _owner.UpperPainting)
-                    {_status.Text="Finish the current tool and open a lower project field first.";return;}
+                    {_status.Text="Finish what you are doing and open an outside map of your own with its ground layer first.";return;}
                     _owner.ShowEditor();await _owner.OpenContinent();
                 }));
             }

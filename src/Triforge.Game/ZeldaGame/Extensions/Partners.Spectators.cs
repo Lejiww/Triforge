@@ -27,6 +27,12 @@ public static partial class Partners
     /// <summary>That Link is out until the end of the game: his player watches the others.</summary>
     public static bool IsSpectator(int player) => s_down[player] == kNever;
 
+    /// <summary>A mod has the spectators' buttons for something of its own: nothing of what they do here (another one's view, a look around, a place shown).</summary>
+    public static bool SpectatorsLeftAlone;
+
+    /// <summary>In one picture for all, that player has a corner for hearts, magic and item: not the computer's, nor a spectator who is something else now (<see cref="SpectatorsLeftAlone"/>).</summary>
+    internal static bool HasCorner(int player) => !IsComputer(player) && !(SpectatorsLeftAlone && IsSpectator(player));
+
     /// <summary>The one a spectator's view goes with; anybody else: himself.</summary>
     public static int Watched(int player) => IsSpectator(player) && s_spectators[player].Follows is var f && f < s_count ? f : player;
 
@@ -58,6 +64,7 @@ public static partial class Partners
         if (!On || player >= s_count || IsSpectator(player) || !AnyStands(but: player))
             return;
         s_down[player] = kNever;
+        s_falls[player] = default;
         s_spectators[player] = new Spectator { Follows = NextStanding(player, 1), Held = s_buttons[player] };
         int home = Turn(player);
         link_health_current = link_hearts_filler = 0;
@@ -74,7 +81,7 @@ public static partial class Partners
         if (player >= s_count || !IsDown(player))
             return;
         int home = Turn(player);
-        s_down[player] = 0;
+        (s_down[player], s_falls[player]) = (0, default);
         StandsAgain(hearts);
         Turn(home);
     }
@@ -111,7 +118,9 @@ public static partial class Partners
         s.Held = held;
         if (s.Points > 0)
             s.Points--;
-        if (submodule_index == 0)
+        if (SpectatorsLeftAlone)
+            s.Looks = false;
+        else if (submodule_index == 0)
         {
             int dx = ((held & kRight) != 0 ? kLooksBy : 0) - ((held & kLeft) != 0 ? kLooksBy : 0), dy = ((held & kDown) != 0 ? kLooksBy : 0) - ((held & kUp) != 0 ? kLooksBy : 0);
             if ((pressed & (kL | kR)) != 0)
@@ -160,7 +169,7 @@ public static partial class Partners
     private static void Look(int dx, int dy)
     {
         int x = link_x_coord + dx, y = link_y_coord + dy;
-        if (Together && _seen is { } all)
+        if (Together && _shown is { } all)
             (x, y) = (Math.Clamp(x, all.Left + 8, Math.Max(all.Left + 8, all.Right - 24)), Math.Clamp(y, all.Top + 24, Math.Max(all.Top + 24, all.Bottom - 32)));
         else if (player_is_indoors != 0)
         {
@@ -188,17 +197,28 @@ public static partial class Partners
         return (left, left + 0x100, top, top + 0x110);
     }
 
-    // The game never follows a spectator: the one he watches from now on. (A frame begins.)
+    private static bool s_shared;
+
+    // The game never follows a spectator: the one he watches from now on. Nor one of the computer's, who led the way through a door, once all are in. (A frame begins.)
     private static void FollowOneWhoStands()
     {
-        if (!IsSpectator(Here) || submodule_index != 0 || main_module_index is not (7 or 9 or 0x0b))
+        if (s_shared && !SharesPicture && EachPlays && !ExtCamera.Active)
+            TakeCamera();   // (a mod's picture for all is over, wherever it put the camera: it is on the one the game follows again)
+        s_shared = SharesPicture;
+        if (submodule_index != 0 || main_module_index is not (7 or 9 or 0x0b))
             return;
-        int next = Stands(s_spectators[Here].Follows) ? s_spectators[Here].Follows : NextStanding(Here, 1);
-        if (!Stands(next))
+        int next;
+        if (IsSpectator(Here))
+            next = Stands(s_spectators[Here].Follows) ? s_spectators[Here].Follows : NextStanding(Here, 1);
+        else if (IsComputer(Here) && Place() == s_place && !s_passes && s_made == DungBigRoom.Made)
+            next = FirstPerson;
+        else
+            return;
+        if (next == Here || !Stands(next) && (!IsComputer(Here) || IsSpectator(next)))
             return;
         Turn(next);
-        if (Apart)
-            TakeCamera();
+        if (EachPlays)
+            FollowHere();
         Hud.Hud_Rebuild();
     }
 
@@ -210,7 +230,7 @@ public static partial class Partners
         int next = leaver == 0 ? 1 : 0, hearts = Math.Max(Health(leaver), 8);
         int home = Turn(next);
         bool watched = IsSpectator(next);
-        s_down[next] = 0;
+        (s_down[next], s_falls[next]) = (0, default);
         if (watched)
             ComeTo(leaver);
         StandsAgain(hearts);

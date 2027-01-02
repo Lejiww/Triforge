@@ -75,12 +75,12 @@ public sealed partial class MainWindow
     }
     private string KitProblem(KitPiece old,int[,] sample,PixelRect target)
     {
-        if(!CanKit || !KitSample(sample))return "Choose a native 3x3 rectangle, 3x1 span or 1x3 span from the current map's tiles.";
+        if(!CanKit || !KitSample(sample))return "Choose 3 × 3, 3 × 1 or 1 × 3 of this map's own game tiles.";
         if(!KitFits(sample,target) || target.X<0 || target.Y<0 || target.Right>Painted.GetLength(1) || target.Bottom>Painted.GetLength(0))return "Keep both end caps, a repeat section and the map bounds.";
         var marks=KitMarks();var upper=UpperOf(OpenKey);int ground=GroundOf(OpenKey);
         foreach(var cell in KitCells(target))
         {
-            if(upper[cell.Y,cell.X]>=0 || _events.Any(e=>e.X==cell.X && e.Y==cell.Y))return "Keep the construction clear of upper art, entrances and events.";
+            if(upper[cell.Y,cell.X]>=0 || _events.Any(e=>e.X==cell.X && e.Y==cell.Y))return "A stretchable piece cannot go over upper-layer tiles, entrances or events.";
             if(_project.Start is {Room:null} start && _open.Kind==MapKind.Field && start.Map==_open.Id && start.X==cell.X && start.Y==cell.Y)return "Keep the player start clear.";
             if(old!=null && KitContains(old.Bounds,cell))continue;
             if(marks.ContainsKey(KitKey(cell)))return "The footprint overlaps another piece or painted terrain.";
@@ -100,8 +100,8 @@ public sealed partial class MainWindow
             int under=changes.GetValueOrDefault(p,Painted[p.Y,p.X]),tile=KitTile(sample,target,p);
             changes[p]=tile;marks[KitKey(p)]=new(tile,0,KitTerrain,id,Under:under);
         }
-        if(!CommitKit(old==null?"Place construction piece":"Resize construction piece",before,marks,changes))return false;
-        _selTiles=target;SyncChosen();_state.Text=$"Construction piece: {target.Width} x {target.Height}. Drag its handles to resize.";return true;
+        if(!CommitKit(old==null?"Place stretchable piece":"Resize stretchable piece",before,marks,changes))return false;
+        _selTiles=target;SyncChosen();_state.Text=$"Stretchable piece: {target.Width} × {target.Height} tiles. Drag its handles to resize it.";return true;
     }
     private bool CommitKit(string label,Dictionary<int,DecorBook.Mark> before,Dictionary<int,DecorBook.Mark> marks,Dictionary<PixelPoint,int> changes)
     {
@@ -117,15 +117,15 @@ public sealed partial class MainWindow
     }
     private void PlaceKitFromSelection()
     {
-        if(!CanKit || _selTiles is not {} target || !KitSample(_brush)){_state.Text="Right-drag a native 3x3, 3x1 or 1x3 sample, then Inspect-drag the desired footprint.";return;}
+        if(!CanKit || _selTiles is not {} target || !KitSample(_brush)){_state.Text="Right-drag over 3 × 3, 3 × 1 or 1 × 3 game tiles, then choose Select (S) and drag over the place for the piece.";return;}
         PutKit(null,_brush,target);
     }
     private void RemoveKit(bool detach)
     {
-        if(KitSelected() is not {} piece){_state.Text="Choose an intact construction piece.";return;}
+        if(KitSelected() is not {} piece){_state.Text="Click a stretchable piece that is still whole.";return;}
         var before=new Dictionary<int,DecorBook.Mark>(KitMarks());var marks=new Dictionary<int,DecorBook.Mark>(before);var changes=new Dictionary<PixelPoint,int>();
         foreach(var p in KitCells(piece.Bounds)){if(!detach)changes[p]=marks[KitKey(p)].Under;marks.Remove(KitKey(p));}
-        if(CommitKit(detach?"Detach construction as tiles":"Remove construction piece",before,marks,changes)){ClearSelection();_state.Text=detach?"Detached: artwork remains as ordinary tiles.":"Construction removed; original floor restored.";}
+        if(CommitKit(detach?"Turn stretchable piece into tiles":"Remove stretchable piece",before,marks,changes)){ClearSelection();_state.Text=detach?"Now these are plain tiles; they look the same.":"Piece removed. The ground under it is back.";}
     }
     private void DetachTouchedKit()
     {
@@ -133,29 +133,29 @@ public sealed partial class MainWindow
         var before=new Dictionary<int,DecorBook.Mark>(KitMarks());var marks=new Dictionary<int,DecorBook.Mark>(before);
         var ids=before.Where(k=>k.Value.Terrain==KitTerrain && KitContains(r,new(k.Key&65535,k.Key>>16))).Select(k=>k.Value.Stamp).ToHashSet();
         foreach(var k in before.Where(k=>k.Value.Terrain==KitTerrain && ids.Contains(k.Value.Stamp)).Select(k=>k.Key))marks.Remove(k);
-        if(ids.Count>0 && CommitKit("Detach selected construction pieces",before,marks,new())){ClearSelection();_state.Text="Detached selected pieces; every tile remains as drawn.";}
+        if(ids.Count>0 && CommitKit("Turn stretchable pieces into tiles",before,marks,new())){ClearSelection();_state.Text="Now these are plain tiles; they look the same.";}
     }
     private Control KitCard(KitPiece piece)
     {
         var stack=new StackPanel{Spacing=6};var sample=piece?.Sample??_brush;
-        stack.Children.Add(Head(piece==null?"Construction kit":"Construction piece"));
+        stack.Children.Add(Head(piece==null?"Stretchable piece":"This stretchable piece"));
         if(KitSample(sample))
         {
             int h=sample.GetLength(0),w=sample.GetLength(1);var pic=new Picture(w*16,h*16);
             for(int y=0;y<h;y++)for(int x=0;x<w;x++)GameEngine.Blit(pic,PictureOf(sample[y,x]),x*16,y*16);
             stack.Children.Add(new Image{Source=Bitmaps.From(pic),Width=96,Height=96,Stretch=Stretch.Uniform});
         }
-        Button Action(string title,Action run){var b=new Button{Content=title,Name=title=="Place stretchable piece"?"KitPlace":title=="Detach to tiles"?"KitDetach":"KitRemove",HorizontalAlignment=Avalonia.Layout.HorizontalAlignment.Stretch};b.Click+=(_,_)=>run();return b;}
+        Button Action(string title,Action run){var b=new Button{Content=title,Name=title=="Place stretchable piece"?"KitPlace":title=="Turn into plain tiles"?"KitDetach":"KitRemove",HorizontalAlignment=Avalonia.Layout.HorizontalAlignment.Stretch};b.Click+=(_,_)=>run();return b;}
         if(piece==null)
         {
-            stack.Children.Add(Muted("Sample a native three-tile span or 3 x 3 tile kit. Inspect-drag a footprint to repeat the middle and preserve the ends."));
+            stack.Children.Add(Muted("Made of 3 × 1, 1 × 3 or 3 × 3 tiles: the middle repeats, the ends stay."));
             var place=Action("Place stretchable piece",PlaceKitFromSelection);place.IsEnabled=KitSample(_brush) && _selTiles is {} r && KitFits(_brush,r) && !KitIntersect(r);stack.Children.Add(place);
             if(_selTiles is {} target && KitIntersect(target))stack.Children.Add(Action("Detach intersecting pieces",DetachTouchedKit));
         }
         else
         {
             stack.Children.Add(Muted($"{piece.Bounds.Width} x {piece.Bounds.Height} tiles. Drag the gold edge handles to resize. The original ground is retained."));
-            stack.Children.Add(Action("Detach to tiles",()=>RemoveKit(true)));stack.Children.Add(Action("Remove piece",()=>RemoveKit(false)));
+            stack.Children.Add(Action("Turn into plain tiles",()=>RemoveKit(true)));stack.Children.Add(Action("Remove piece",()=>RemoveKit(false)));
         }
         return stack;
     }
@@ -176,7 +176,7 @@ public sealed partial class MainWindow
         var target=new PixelRect(r.X,r.Y,w,h);if(_kitStretchTo==target)return;
         _kitStretchTo=target;_map.Band=target;_map.Handles=null;
         var problem=KitProblem(piece,piece.Sample,target);
-        _state.Text=problem??$"Resize construction: {w} x {h} tiles. Release to keep.";
+        _state.Text=problem??$"{w} × {h} tiles. Let go to keep this size.";
         if(problem!=null){_map.Floating=null;return;}
         // Draw a reversible preview including the old footprint, so shrinking restores the underlay visually.
         var area=new PixelRect(r.X,r.Y,Math.Max(r.Width,w),Math.Max(r.Height,h));

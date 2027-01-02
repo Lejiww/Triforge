@@ -43,7 +43,7 @@ public sealed partial class MainWindow
             var count=Head("");
             var location=Muted("");
             Button reset=null;
-            reset=ActionButton("Whole field",()=>Select(null,null));
+            reset=ActionButton("Whole map",()=>Select(null,null));
             var shuffle=ActionButton("New seed",()=>WildSeed.Value=Random.Shared.Next(10000000));
             WildSeed.Width=130;
             VillageHeight.SelectedIndex=1;
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
             void Select(PixelRect? area,PixelPoint? centre)
             {
                 VillageArea=area;_villageCentre=centre;
-                location.Text=area is {} a?$"Drawn area  ·  {a.Width} × {a.Height}":centre is {} c?$"Near tile {c.X}, {c.Y}":"Whole field  ·  automatic";
+                location.Text=area is {} a?$"Drawn area  ·  {a.Width} × {a.Height}":centre is {} c?$"Near tile {c.X}, {c.Y}":"Whole map  ·  automatic";
                 reset.IsEnabled=area!=null || centre!=null;
                 DrawBoundary(area);
                 Refresh();
@@ -92,7 +92,7 @@ public sealed partial class MainWindow
             ToolTip.SetTip(MakeHomes,"Generate a furnished room on every floor, with stairs and exits linked to the street.");
             var tools=new StackPanel{Spacing=6,Margin=new Thickness(0,0,12,0),Children={
                 new TextBlock{Text="Generate village",FontSize=20,Classes={"title"}},
-                Muted(_w._open.Name+"  ·  Lower layer"),
+                Muted(_w._open.Name+"  ·  Ground"),
                 Head("Location"),location,
                 Muted("Click near the village centre or drag a building area. Paths can extend to the nearest main road."),
                 Row(reset,shuffle),Head("Street plan"),Streets,count,VillageCount,

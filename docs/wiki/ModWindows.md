@@ -28,11 +28,14 @@ Draw(400, 300);
 |---|---|
 | `IReadOnlyList<ModWindow> All { get; }` | The windows open now. |
 | `bool AreSupported { get; }` | A window can be opened here: on a computer, not on a phone nor a handheld's one screen. |
+| `Rectangle GameWindow { get; }` | Where the game's own window is on the desktop: what it shows, without its frame, in pixels, as [ModWindow.Place](ModWindow) says it of a mod's. Empty where there are no windows ([ModWindows.AreSupported](ModWindows)). |
+| `bool IsGameExclusive { get; }` | The game has an exclusive full screen now: a window that opens would stay under it, or take the game out of it. Better open none then. (Not so in the usual full screen, which is a window as large as the desktop: one opened with onTop shows over it.) |
 
 **Methods**
 
 | Member | What it does |
 |---|---|
 | `ModWindow Open(string title, int width, int height, Point? at = null, bool onTop = false)` | Opens one. Null where none can be ([ModWindows.AreSupported](ModWindows)), or when the system refuses. `title`: Its title, which the streaming programs show in their list of windows. `width`: The width of what it shows, pixels. `height`: The height of what it shows, pixels. `at`: Where its picture's top left is on the desktop (where the player left it: [ModWindow.Place](ModWindow)); null, or a place no screen has: the system chooses. `onTop`: It stays over the other windows. |
+| `ModWindow OpenQuietly(string title, int width, int height, Point? at = null, bool onTop = false)` | The same for a window that opens by itself while the player plays: it does not take the keyboard from the game, nor does a click in it. On Windows it is never the active one; on Linux and Mac the game is made the active one again at once, which may put this one behind it (`onTop`), and the game misses the buttons for a moment. `var windows = Game.Ui.Windows; if (!windows.IsGameExclusive) { var game = windows.GameWindow; // right beside the game var window = windows.OpenQuietly("My tracker", 200, game.Height, new Point(game.Right + 8, game.Y)); }` `title`: Its title. `width`: The width of what it shows, pixels. `height`: The height of what it shows, pixels. `at`: Where its picture's top left is on the desktop; null, or a place no screen has: the system chooses. `onTop`: It stays over the other windows. |
 
 **Types used here:** [ModWindow](ModWindow)

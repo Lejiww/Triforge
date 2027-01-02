@@ -31,6 +31,7 @@ public static partial class Partners
         s_own[Here] ??= new byte[kSize];
         Copy(s_own[Here], toGame: false);
         var own = Array.ConvertAll(who, i => (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]));
+        var more = Array.ConvertAll(who, i => (s_computer[i], s_disguise[i], s_falls[i]));
         for (int k = 0; k < kWeapons; k++)
         {
             int at = Array.IndexOf(who, s_owner[k]);
@@ -41,6 +42,7 @@ public static partial class Partners
         for (int i = 0; i < Most; i++)
         {
             (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]) = i < own.Length ? own[i] : (null, 0, 0, default, default);
+            (s_computer[i], s_disguise[i], s_falls[i]) = i < more.Length ? more[i] : default;
             s_spectators[i].Follows = Math.Max(Array.IndexOf(who, s_spectators[i].Follows), 0);
         }
         (s_count, Here, s_passes) = (who.Length, 0, false);
@@ -94,7 +96,7 @@ public static partial class Partners
             (s_spectators[link].Follows, s_spectators[link].Looks) = (other, false);
             Hide();
         }
-        if (link == home || !Apart)
+        if (link == home || !EachPlays)
             TakeCamera();
         Turn(home);
     }
