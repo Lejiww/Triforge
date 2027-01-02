@@ -62,7 +62,7 @@ internal static partial class SelfTest
             map.SetTiles(floor);
             var terrain=new FieldTerrain.Book{Depth=new(){[$"{0x100000+map.Id}/0/16/16"]=marks}};
             var field=new ModWorld(null,"native-skull-opacity",0x40);
-            FieldTerrain.Attach(terrain,map,field,null,[],null);
+            FieldTerrain.Attach(terrain,map,field,new OwnTiles(),[]);
             int different=0,core=0,coreOpaque=0,restored=0;
             var pic=new uint[64*80];
             for(int t=0;t<20;t++)

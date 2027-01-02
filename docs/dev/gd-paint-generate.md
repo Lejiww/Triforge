@@ -1,14 +1,14 @@
-# Reviewing Paint and Generate in GD Editor
+# Reviewing Terrain, Buildings and Generate in GD Editor
 
-Start with a disposable project field on the visible, unlocked lower layer. Keep a backup before using an existing project. Generated terrain can add custom tilesets, linked rooms, events and per-map state. Older editors may not preserve these records.
+Start with a disposable project field on the visible, unlocked ground layer. Keep a backup before using an existing project. Generated terrain can add custom tilesets, linked rooms, events and per-map state. Older editors may not preserve these records.
 
 ## Try the workflows
 
-1. In **Stamp**, sample a block with a right drag and place it. Undo. The existing sample-based terrain tool is still available.
-2. Open **Paint** with T. Select Lake, choose Ellipse and drag. Check the shoreline while the pointer is down. With **Apply each stroke** off, subtract with a right drag and change between **Side panel** and **Bar below**. The draft should stay put. Apply it, then undo.
+1. In **Tiles**, pick a block with a right drag and place it. Undo. The sample-based **Auto-edge brush** is still available.
+2. Open **Terrain** with T. Select Lake, choose Ellipse and drag. Check the shoreline while the pointer is down. With **Apply at once** off, subtract with a right drag and change between **Side panel** and **Bar below**. The draft should stay put. Apply it, then undo.
 3. Pin a brush, switch to **Bar below** and use Tab to hide or show its settings. The previews are examples drawn from local data. Placement, adjacent tiles and brush settings affect the final stroke.
-4. Open **Generate**. Try Terrain with a fixed seed and change one layer while another is locked. Cancel and try World, Village, Encounters, Dungeon or Cave. Wilderness and Polish field use the map canvas in Generate.
-5. On a field with a tunnel through a ridge, use **Paint > Nature > Regions** to draw a mountain surface across the ridge. Check both entrances and the roof. Apply, undo, redo, save and reopen. In Test Play, check travel through the tunnel and across the roof separately.
+4. Open **Generate**. Try **Whole map** with a fixed seed and change one layer while another is locked. Cancel and try World, Village, Enemies and people, Dungeon or Cave. Part of the map and Clean up edges use the map canvas in Generate.
+5. On a field with a tunnel through a ridge, use **Terrain > Nature > Regions** to draw a mountain surface across the ridge. Check both entrances and the roof. Apply, undo, redo, save and reopen. In Test Play, check travel through the tunnel and across the roof separately.
 
 ## Code guide
 
@@ -24,7 +24,7 @@ Start with a disposable project field on the visible, unlocked lower layer. Keep
 1. In **Generate > World**, change water, relief and scenery with **Live terrain** enabled. Allow the latest redraw to finish. Turn it off for faster planning on large grids. Hold the terrain seed and reroll scenery. Verify that restoring a preset restores the held seeds.
 2. Choose **Inspect & paint**, zoom in and sketch across a map boundary. Inspect the terrain while dragging. Return to the plan and cancel. Check that unsaved edits to the open map remain intact.
 3. Create a disposable world. Switch to **World Overview**, use **Fit World**, toggle overlays and select a neighbor. Inspect connection warnings. Double-click a map to edit it. Repeat with the optional Dark World enabled. Compare Classic and Extended terrain.
-4. In **Build**, try a house near the boundary and on scenery. Check the rejection message. Choose **Clear site** only if you intend to replace the scenery. Place a building without linking an interior, then add a modular piece. Check that sketching over the piece protects it. Undo, redo, save and reopen.
+4. In **Buildings**, try a house near the boundary and on scenery. Check the rejection message. Choose **Clear obstructions** only if you intend to replace the scenery. Place a building without linking an interior, then add a modular piece. Check that sketching over the piece protects it. Undo, redo, save and reopen.
 
 ## Reproduce the native checks
 

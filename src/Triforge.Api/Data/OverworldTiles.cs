@@ -70,12 +70,19 @@ public sealed class OverworldTiles
         return n;
     }
 
-    /// <summary>A tile made of four squares: the one that already is so if any, else a new one after the others.</summary>
-    public int Add(ushort[] squares)
+    /// <summary>The tile made of these four squares; -1: none.</summary>
+    internal int Find(ushort[] squares)
     {
         for (int t = 0; t < Count; t++)
             if (_squares[t * 4] == squares[0] && _squares[t * 4 + 1] == squares[1] && _squares[t * 4 + 2] == squares[2] && _squares[t * 4 + 3] == squares[3])
                 return t;
+        return -1;
+    }
+
+    /// <summary>A tile made of four squares: the one that already is so if any, else a new one after the others.</summary>
+    public int Add(ushort[] squares)
+    {
+        if (Find(squares) is var there and >= 0) return there;
         if (Count >= MaxTiles) throw new TableFullException($"The overworld has {MaxTiles} tiles, as many as the game can number: a tile made earlier can be changed instead.");
         _squares.AddRange(squares);
         return Count - 1;

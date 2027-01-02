@@ -26,11 +26,16 @@
 **Create**
 - [The GD Editor](GD-Editor)
 - [Maps](GD-Editor-Maps)
-- [Paint, Build, Generate](GD-Editor-Paint-and-Generate)
+- [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate)
+- [Rooms and dungeons](GD-Editor-Rooms)
 - [Events](GD-Editor-Events)
+- [The story](GD-Editor-Story)
+- [Enemies and bosses](GD-Editor-Enemies)
+- [Items of your own](GD-Editor-Items)
 - [The database](GD-Editor-Database)
 - [Testing and sharing](GD-Editor-Testing-and-Sharing)
 - [Keys](GD-Editor-Keys)
+- [GDE MCP](GD-Editor-MCP)
 
 **Mod: start**
 - [Modding Triforge](Modding)

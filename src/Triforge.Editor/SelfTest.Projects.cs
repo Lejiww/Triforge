@@ -85,20 +85,20 @@ internal static partial class SelfTest
         var keepBrush = w.Brush;
         w.TestKey(Avalonia.Input.Key.S); Settle();
         Click(new PixelPoint(3, 3));
-        Check("Inspect opens beside the map with tile actions", Docked() && ActionAt("Use tile as stamp") != null && ActionAt("New event here…") != null);
+        Check("Inspect opens beside the map with tile actions", Docked() && ActionAt("Draw with this tile") != null && ActionAt("New event here…") != null);
         Snap(w, Path.Combine(folder, "inspect-tile.png"));
         Press(ActionAt("Pop out"));
         var floating = w.OwnedWindows.OfType<Window>().FirstOrDefault(win => win.Title == "Inspector");
         Check("floating inspector keeps the same tile", !Docked() && floating != null &&
-            Find<Button>(floating, b => Avalonia.Automation.AutomationProperties.GetName(b) == "Use tile as stamp") != null);
+            Find<Button>(floating, b => Avalonia.Automation.AutomationProperties.GetName(b) == "Draw with this tile") != null);
         if (floating != null) Press(Find<Button>(floating, b => b.Content as string == "Dock inspector"));
-        Check("dock returns to the same tile", Docked() && ActionAt("Use tile as stamp") != null);
+        Check("dock returns to the same tile", Docked() && ActionAt("Draw with this tile") != null);
         w.TestKey(Avalonia.Input.Key.Delete); Settle();
         Check("inspecting one tile never erases it or changes the brush", w.OpenTiles[3, 3] == brush && w.JournalAt == beforeInspect && w.Brush == keepBrush);
         Press(ActionAt("Inspect upper layer"));
-        Check("inspect empty upper layer without sampling transparency", ActionAt("Inspect ground below") != null && ActionAt("Use tile as stamp") == null);
+        Check("inspect empty upper layer without sampling transparency", ActionAt("Inspect ground below") != null && ActionAt("Draw with this tile") == null);
         Press(ActionAt("Inspect ground below"));
-        Check("switch back to the ground at the same point", ActionAt("Use tile as stamp") != null);
+        Check("switch back to the ground at the same point", ActionAt("Draw with this tile") != null);
         Click(new PixelPoint(15, 15));
         Press(ActionAt("Link starts here"));
         Check("select the event on top of the ground", ActionAt("Play from start") != null && ActionAt("Inspect ground below") != null);
@@ -110,7 +110,7 @@ internal static partial class SelfTest
         Check("ground reset opens the right brush without painting", w.Shapes?.Style == "Reset ground" && !Docked() && w.JournalAt == beforeInspect);
         w.TestKey(Avalonia.Input.Key.Escape); Settle();
         w.TestKey(Avalonia.Input.Key.S); Settle(); Click(new PixelPoint(7, 7));
-        Press(ActionAt("Use tile as stamp"));
+        Press(ActionAt("Draw with this tile"));
         Check("sampling sets the pencil without applying a change", w.Tool == PaintTool.Pencil && w.Brush[0, 0] == ground && w.JournalAt == beforeInspect && !Docked());
         w.TestKey(Avalonia.Input.Key.F7); Settle();
         Click(new PixelPoint(6, 8));
@@ -226,8 +226,8 @@ internal static partial class SelfTest
 
         // ---------------------------------------------------------------- copy, rename, delete (the tree's menu)
         w.TestTreeMenu("Field");
-        Check("the map's menu", w.LastMenu.Take(2).SequenceEqual(new[] { "Open", "Map properties…" }) && w.LastMenu.Contains("Copy") && w.LastMenu.Contains("Delete"), string.Join(", ", w.LastMenu));
-        w.TestMenuClick("Copy"); Settle();
+        Check("the map's menu", w.LastMenu.Take(2).SequenceEqual(new[] { "Open", "Map properties…" }) && w.LastMenu.Contains("Duplicate") && w.LastMenu.Contains("Delete"), string.Join(", ", w.LastMenu));
+        w.TestMenuClick("Duplicate"); Settle();
         var copy = w.World.Maps.FirstOrDefault(m => m.Name == "Field (copy)");
         Check("Copy: \"Field (copy)\", its tiles", copy != null && w.FieldTilesNow(copy.Id)[3, 3] == brush, copy?.Name);
         w.TestRenameAnswer = "Plains";

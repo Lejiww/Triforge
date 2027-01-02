@@ -131,7 +131,7 @@ internal static class WorldTools
         foreach (var m in w.Maps)
         {
             string key = EventBook.FieldKey(m.Id);
-            o.Append($"map {m.Id} \"{m.Name}\" {m.Width} x {m.Height}{(m.Folder != 0 ? $", folder {m.Folder}" : "")}, tileset {m.Tileset}, look {m.Look:X}{(m.Region is { } g ? $", region {g.Group} ({g.Column},{g.Row}{(g.Open ? ", open" : "")})" : "")}, {W.RemoteBook.Events.Count(e => e.Map == key)} events\n");
+            o.Append($"map {m.Id} \"{m.Name}\" {m.Width} x {m.Height}{(m.Folder != 0 ? $", folder {m.Folder}" : "")}, tileset {MapTools.Sets(m)}, look {m.Look:X}{(m.Region is { } g ? $", region {g.Group} ({g.Column},{g.Row}{(g.Open ? ", open" : "")})" : "")}, {W.RemoteBook.Events.Count(e => e.Map == key)} events\n");
         }
         foreach (var t in w.Tilesets ?? new()) o.Append($"tileset {t.Id} \"{t.Name}\", {t.Types?.Length ?? 0} tiles\n");
         foreach (var p in W.RemotePlaces.Places) o.Append($"place {p.Id} \"{p.Name}\" ({p.Kind}): rooms {string.Join(", ", W.RemotePlaces.Rooms.Where(x => x.Place == p.Id).Select(x => $"{x.Id:X}{(string.IsNullOrEmpty(x.Name) ? "" : $" \"{x.Name}\"")}"))}\n");
@@ -277,7 +277,7 @@ internal static class WorldTools
     {
         int key = kind == MapKind.Field ? 0x100000 + id : id;
         var (low, up) = (W.RemoteTiles(key, false), W.RemoteTiles(key, true));
-        var types = kind == MapKind.Field ? W.World.Tilesets?.FirstOrDefault(t => t.Id == W.World.Map(id).Tileset)?.Types : null;
+        var types = kind == MapKind.Field ? W.World.TypesOf(W.World.Map(id)) : null;
         var solid = W.World.UpperSolid?.ToHashSet() ?? new();
         for (int y = 0; y < low.GetLength(0); y++)
             for (int x = 0; x < low.GetLength(1); x++)

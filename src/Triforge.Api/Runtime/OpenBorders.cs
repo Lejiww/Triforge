@@ -102,7 +102,7 @@ internal sealed class OpenBorders
             .Select(e=>e.Map).ToHashSet():null;
         foreach(var map in actors ? world.Maps.Where(m=>grid.ContainsKey(m.Id) || villages.Contains(EventBook.FieldKey(m.Id))) : positions.Values.AsEnumerable())
         {
-            var sheet=world.Tilesets?.FirstOrDefault(s=>s.Id==map.Tileset);
+            var types=world.TypesOf(map);
             if(string.IsNullOrEmpty(map.Tiles) || map.Tiles=="area")continue;
             var lower=map.GetTiles();
             var upper=BookUpper.Decode(map.Upper,lower.Length);
@@ -120,7 +120,7 @@ internal sealed class OpenBorders
                 int id=tile-BookMap.OwnBase;
                 if(id>=0)
                 {
-                    if(sheet?.Types==null || id>=sheet.Types.Length || sheet.Types[id] is not (0 or 4))return -1;
+                    if(types==null || id>=types.Length || types[id] is not (0 or 4))return -1;
                 }
                 else if(native?.Invoke(tile)!=true)return -1;
                 return mark?.Rise??0;

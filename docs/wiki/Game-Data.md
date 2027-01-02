@@ -94,8 +94,8 @@ The **Version** column tells them apart:
 | "Project · the real game (USA)" | A project that began as the whole game, here the USA version. |
 | "Changed · from …" | A game data changed with a tool, and the one it came from. |
 
-A project is made from the launcher's **Tools** page: **GD Editor > Open**, then **New project** ("Empty game", "The
-real game" or "An example"). The project is a copy: the game data it was made from stays as it is.
+A project is made from the launcher's **Tools** page: **Open the GD Editor**, then **New project** (**Start blank**, **Edit a copy** or
+**Learn with The Lost Gem**). The project is a copy: the game data it was made from stays as it is.
 
 To play a project, choose it as a profile's game data, as any other.
 

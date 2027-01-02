@@ -55,6 +55,9 @@ public sealed partial class DatabaseWindow
         new("Other sprites", "Advanced", new[] { ActorKind.Pickup, ActorKind.Prop, ActorKind.Projectile, ActorKind.Effect, ActorKind.Weapon, ActorKind.Spell, ActorKind.Player }, "Things to pick up, things of the world, shots, effects"),
     };
 
+    /// <summary>The pages and what each is for ("Find a tool").</summary>
+    internal static IEnumerable<(string Name, string Help)> CategoryNames => kCategories.Select(c => (c.Name, c.Help));
+
     private readonly ContentControl _main = new();
     private readonly StackPanel _rail = new() { Spacing = 2 };
     private readonly Dictionary<string, Border> _railItems = new();
@@ -415,7 +418,7 @@ public sealed partial class DatabaseWindow
     /// <summary>A sprite chosen: its card framed, its page at the right (its pictures, its own look, its numbers).</summary>
     public async Task ChooseSprite(SpriteEntry s)
     {
-        if (s != _spr && s.Variant > 0 && s.Kind == ActorKind.Enemy) _detailTab = "Enemy Studio";
+        if (s != _spr && s.Variant > 0 && s.Kind == ActorKind.Enemy && _detailTab != "Attacks") _detailTab = "Enemy Studio";
         await OpenSprite(s);
         if (_spr != s || _tab != "Sprites") return;   // (another page asked for meanwhile: its parts are not taken from it)
         await OpenLook(s);
@@ -478,12 +481,12 @@ public sealed partial class DatabaseWindow
         var tabs = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Margin = new Thickness(0, 14, 0, 10) };
         bool person = s.Variant == 0 && (People.Says.ContainsKey(s.Id) || People.Gives.ContainsKey(s.Id));
         var tabNames = customEnemy ? new[] { "Enemy Studio", "Look", "Stats", "Drops" } : s.Variant > 0 ? new[] { "Look", "Stats", "Drops" } : person ? new[] { "Look", "Says", "Stats", "Drops", "Where" } : new[] { "Look", "Stats", "Drops", "Where" };
-        if (s.Kind is ActorKind.Enemy or ActorKind.Boss) tabNames = tabNames.Take(1).Concat(new[] { "Attacks & AI" }).Concat(tabNames.Skip(1)).ToArray();
+        if (s.Kind is ActorKind.Enemy or ActorKind.Boss) tabNames = tabNames.Take(1).Concat(new[] { "Attacks" }).Concat(tabNames.Skip(1)).ToArray();
         if (!tabNames.Contains(_detailTab)) _detailTab = "Look";
         foreach (var t in tabNames)
         {
             var b = new ToggleButton { Content = t, Classes = { "pill" }, IsChecked = t == _detailTab, FontSize = 14 };
-            if (t == "Attacks & AI") b.Name = "EnemyAttacksTab";
+            if (t == "Attacks") b.Name = "EnemyAttacksTab";
             b.Click += (_, _) => { _detailTab = t; BuildDetail(); };
             tabs.Children.Add(b);
         }
@@ -494,7 +497,7 @@ public sealed partial class DatabaseWindow
             head.IsVisible = false;
             page.Children.Add(EnemyStudioPage(s, Detach(dup), Detach(remove)));
         }
-        else if (_detailTab == "Attacks & AI") page.Children.Add(EnemyAttacksPage(s));
+        else if (_detailTab == "Attacks") page.Children.Add(EnemyAttacksPage(s));
         else if (_detailTab == "Stats") page.Children.Add(StatsPage(s));
         else if (_detailTab == "Drops") page.Children.Add(DropsPage(s));
         else if (_detailTab == "Where") page.Children.Add(WherePage(s));

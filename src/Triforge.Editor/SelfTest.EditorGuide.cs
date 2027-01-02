@@ -30,8 +30,8 @@ internal static partial class SelfTest
             Pump(w.EnterMapEvents()); Settle(); Open();
             Check(w.GuideWindow?.IsVisible == true && Title() == "Make your first map event", "Ctrl+F1 opens help for the active map-event workflow");
             var document = w.GuideDocument();
-            string[] sections = ["Start", "Stamp", "Paint", "Build", "Generate", "World", "Maps", "Events", "Campaign", "Enemies", "Attacks", "Art", "Database", "Testing", "Troubleshooting", "Finish", "Command reference"];
-            Check(sections.All(s => document.Contains("\n## " + s + "\n")) && !document.Contains("\n## Story\n"), "normal guide covers every authoring chapter without exposing the deferred Story workflow");
+            string[] sections = ["Start", "Tiles", "Terrain", "Buildings", "Generate", "World", "Dungeons", "Events", "Story", "Enemies", "Attacks", "Art", "Database", "Testing", "Troubleshooting", "Save and share", "Command reference"];
+            Check(sections.All(s => document.Contains("\n## " + s + "\n")) && !document.Contains("\n## Story overview\n"), "normal guide covers every authoring chapter without exposing the deferred Story workflow");
             var commands = EventCommands.All.Where(c => !c.SceneOnly && EventCommands.Groups.Contains(c.Group)).ToArray();
             var reference = document.Split("\n## Command reference\n")[1];
             int commandTopics = reference.Split("\n### ").Length - 1;
@@ -39,14 +39,14 @@ internal static partial class SelfTest
             File.WriteAllText(Path.Combine(folder, "EditorGuide.md"), document);
             log($"Guide coverage: {document.Split("\n### ").Length - 1} topics, {sections.Length} chapters, {commandTopics} commands.");
 
-            Search("resize divider");
+            Search("edge of a panel");
             Check(Title() == "Arrange your workspace", "existing terrain/workspace help remains discoverable by full-text search");
             Search("xyzdoesnotexist");
             Check(Title() == null && Find<TextBlock>("GuideResults").Text == "0 matching topics", "empty search clears the previous page and reports no results");
             Search("Import an enemy sprite sheet");
             Check(Title() == "Import an enemy sprite sheet", "exact topic search selects the recipe even when other pages mention it");
             Snap(w.GuideWindow, Path.Combine(folder, "guide-sprite-sheet.png"));
-            string[] recipes = ["Make a treasure chest that opens once", "Track progress across maps", "Keep native movement and animation", "Lead Link with predictive aiming", "Test an event draft without saving it first", "Size, colors or custom art do not match in game"];
+            string[] recipes = ["Make a treasure chest that opens once", "Track progress across maps", "Keep the way an enemy moves", "Aim at Link, or ahead of him", "Test an event draft without saving it first", "Size, colors or custom art do not match in game"];
             foreach (string recipe in recipes)
             {
                 Search(recipe);
@@ -70,7 +70,7 @@ internal static partial class SelfTest
             Open(); Search("Track progress across maps"); Press("GuideCampaignGlobals");
             Check(w.CampaignShown && w.GuideWindow == null, "campaign guide opens the global-state index");
             Open();
-            Check(Title() == "Build your campaign on the map", "reopened guide follows Campaign context");
+            Check(Title() == "Build your story on the map", "reopened guide follows Campaign context");
             Press("GuideMapEvents"); Pump(w.CampaignAction); Settle();
             Check(!w.CampaignShown && w.GuideWindow == null, "guide returns directly to map-event authoring");
             Open(); Find<TextBox>("GuideSearch").Text = ""; Settle();

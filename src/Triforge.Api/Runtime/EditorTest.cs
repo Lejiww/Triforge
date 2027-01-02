@@ -22,6 +22,7 @@ namespace Triforge.Modding;
 /// screen makes it: Link wakes up in his bed). Till Link is there the program shows a loading screen over the game
 /// (<see cref="Covering"/>, the map's name <c>--TF_TESTNAME</c>) and runs the game's frames at once: the title, the
 /// file select and the way there are never seen.
+/// <c>--TF_TESTENEMY=type:variant:health</c>: this enemy alone before Link once he is there (<see cref="EnemyTrial"/>).
 /// <c>--TF_TESTSPRITES=N</c>: every N frames once Link is there, the sprites' slots in testhere.log (type, state, behaviour,
 /// picture, place).
 /// </summary>
@@ -96,6 +97,7 @@ internal static class EditorTest
 
     private static void Frame()
     {
+        EnemyTrial.Frame();
         if (s_ready && s_frame % 12 == 0) PuzzleMonitor.Publish(GameFolders.Profile);
         if (s_spriteLog == -2) s_spriteLog = int.TryParse(Triforge.LaunchArgs.Get("TF_TESTSPRITES"), out int every) && every > 0 ? every : -1;
         if (s_spriteLog > 0 && s_ready && s_frame % s_spriteLog == 0)
@@ -274,6 +276,11 @@ internal static class EditorTest
         {
             if (!int.TryParse(item, out int id) || !ProjectItems.EquipForTest(id)) { Fail($"inventory item {item} is missing from the test copy"); return; }
             Log($"testhere: equipped project item {id} for practice");
+        }
+        if (Triforge.LaunchArgs.Get("TF_TESTENEMY") is { Length: > 0 } enemy)
+        {
+            if (EnemyTrial.Begin(enemy) is { } why) { Fail(why); return; }
+            Log($"testhere: enemy {enemy} put before Link");
         }
         s_ready = true; s_readyFrame = s_frame;
         Log($"testhere: ready: {where} at frame {s_frame}");

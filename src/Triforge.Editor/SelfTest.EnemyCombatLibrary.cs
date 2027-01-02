@@ -40,8 +40,9 @@ internal static partial class SelfTest
             w.TestDatabaseWindow = win =>
             {
                 win.Show(); Settle(); win.ShowCategory("Enemies"); Pump(win.ChooseSprite(original)); Settle();
-                Check(FindControl<Avalonia.Controls.Primitives.ToggleButton>(win, "EnemyAttacksTab") != null, "base enemy has a visible Attacks & AI tab");
-                win.TestDetailTab("Attacks & AI"); Settle();
+                Check(FindControl<Avalonia.Controls.Primitives.ToggleButton>(win, "EnemyAttacksTab") != null, "base enemy has a visible Attacks tab");
+                win.TestDetailTab("Attacks"); Settle();
+                FindControl<Expander>(win, "EnemySharedPlans").IsExpanded = true; Settle();   // (the reusable plans lie folded under the enemy's own)
                 win.TestAttackPlanner = dialog => Planner(dialog, "Shared spiral");
                 Press(win, "EnemyPatternNew");
                 pattern = original.Combat?.PatternId;
@@ -50,8 +51,8 @@ internal static partial class SelfTest
                 FindControl<ComboBox>(win, "EnemyCombatTactic").SelectedIndex = 4; Settle();
                 Check(original.Combat.Tactic == 4, "AI tactics are directly editable beside the assigned pattern");
                 var copy = model.Duplicate(original); variant = copy.Variant; win.Checkpoint();
-                Pump(win.ChooseSprite(copy)); win.TestDetailTab("Attacks & AI"); Settle();
-                Check(FindControl<Avalonia.Controls.Primitives.ToggleButton>(win, "EnemyAttacksTab") != null, "Enemy Studio variants expose the same Attacks & AI tab");
+                Pump(win.ChooseSprite(copy)); win.TestDetailTab("Attacks"); Settle();
+                Check(FindControl<Avalonia.Controls.Primitives.ToggleButton>(win, "EnemyAttacksTab") != null, "Enemy Studio variants have the same Attacks tab");
                 FindControl<ComboBox>(win, "EnemyCombatSource").SelectedIndex = 0; Settle();
                 Check(copy.Combat == null && model.CombatDefault(copy.Id, variant)?.PatternId == pattern, "variant inherits the base enemy default explicitly");
                 var speed = FindControl<NumericUpDown>(win, "EnemyCombatSpeed");
@@ -70,14 +71,14 @@ internal static partial class SelfTest
                 Check(model.AttackPatterns[pattern].Name == "Shared spiral renamed", "Cancel leaves a shared pattern unchanged");
                 win.TestAttackPlanner = dialog => Planner(dialog, "Variant only");
                 // Rebuild to pass the new test hook to the shared settings control.
-                win.TestDetailTab("Attacks & AI"); Settle();
+                win.TestDetailTab("Attacks"); Settle();
                 Press(win, "EnemyCombatCustomize");
                 Check(model.Variants.Single(v => v.Variant == variant).Combat?.Plan?.Name == "Variant only" && model.AttackPatterns[pattern].Name == "Shared spiral renamed", "a local variant pattern does not change the reusable source");
                 Pump(win.Undo()); Settle();
                 Check(model.Variants.Single(v => v.Variant == variant).Combat == null, "Undo restores inheritance");
                 Pump(win.Redo()); Settle();
                 Check(model.Variants.Single(v => v.Variant == variant).Combat?.Plan?.Name == "Variant only", "Redo restores the isolated local pattern");
-                Pump(win.ChooseSprite(original)); win.TestDetailTab("Attacks & AI"); Settle();
+                Pump(win.ChooseSprite(original)); win.TestDetailTab("Attacks"); Settle();
                 Snap(win, Path.Combine(folder, "database-attacks-ai.png"));
                 win.Accept();
             };
@@ -118,7 +119,7 @@ internal static partial class SelfTest
                 win.Show(); Settle();
                 w.TestEnemyCombatWindow = settings => { settings.Show(); Settle(); FindControl<ComboBox>(settings, "EnemyCombatSource").SelectedIndex = 0; settings.TestCancel(); };
                 Press(win, "EventEnemyCombat");
-                Check(w.BookModel.ToJson() == pageSaved, "Cancel in Attacks & AI preserves the event override");
+                Check(w.BookModel.ToJson() == pageSaved, "Cancel in How it fights here preserves the event override");
                 w.TestEnemyCombatWindow = settings => { settings.Show(); Settle(); FindControl<ComboBox>(settings, "EnemyCombatSource").SelectedIndex = 0; Check(settings.TestOk() == null, "encounter can return to its database default"); };
                 Press(win, "EventEnemyCombat");
                 Check(Page().Combat == null, "Use database default removes the local override");
@@ -146,8 +147,9 @@ internal static partial class SelfTest
             w.TestBook(book => book.Events.Single(e => e.Id == eventId).Pages.Add(new() { Switch1 = 777, Combat = new() { PatternId = pattern } }));
             w.TestDatabaseWindow = win =>
             {
-                win.Show(); Settle(); Pump(win.ChooseSprite(original)); win.TestDetailTab("Attacks & AI"); Settle();
+                win.Show(); Settle(); Pump(win.ChooseSprite(original)); win.TestDetailTab("Attacks"); Settle();
                 FindControl<ComboBox>(win, "EnemyCombatSource").SelectedIndex = 0; Settle();
+                FindControl<Expander>(win, "EnemySharedPlans").IsExpanded = true; Settle();
                 Check(!FindControl<Button>(win, "EnemyPatternDelete").IsEnabled, "an inactive event-page reference protects a shared pattern even without enemy defaults");
                 win.TestAttackPlanner = dialog => Planner(dialog, "Discard database changes"); Press(win, "EnemyPatternEdit"); win.Close();
             };

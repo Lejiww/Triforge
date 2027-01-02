@@ -28,7 +28,7 @@ public sealed partial class MainWindow
             if (IsOwnClipboardTile(t))
             {
                 int index = t - BookMap.OwnBase;
-                if (set?.Surfaces == null) return null; // Existing image sheets still require an identical local tileset.
+                if (set?.Surfaces == null || TilesetOfTile(t, packet.Tileset, out _) is { } its && its != set) return null; // Existing image sheets still require an identical local tileset.
                 RequireClipboard(index < set.Surfaces.Count, "A selected surface recipe is missing.");
                 var recipe = set.Surfaces[index];
                 return new PortableTile(t, recipe.Look, PixelDigest(recipe.Render(SurfaceRecipe.LocalTile)),
@@ -61,10 +61,10 @@ public sealed partial class MainWindow
     private void ValidatePortableTarget(SelectionPacket p, bool ours)
     {
         if (p.Tiles == null) return;
-        RequireClipboard(!VanillaOnly || p.Tiles.All(NativeAuthoringTile), "This selection contains expanded tiles. Switch to Expanded to paste it; existing artwork is retained.");
+        RequireClipboard(!VanillaOnly || p.Tiles.All(NativeAuthoringTile), "This selection holds tiles that are not allowed now. Set Allowed to All tiles at the top to paste it.");
         if (p.Sources.Any(s => s.Recipe != null))
         {
-            RequireClipboard(!VanillaOnly, "This selection contains expanded surface tiles. Switch to Expanded to paste them; existing artwork is retained.");
+            RequireClipboard(!VanillaOnly, "This selection holds mixed tiles. Set Allowed to All tiles at the top to paste it.");
             RequireClipboard(_open.Kind == MapKind.Field && (SurfaceSet == null || SurfaceSet.Surfaces != null),
                 "Surface recipes need a project map with no tileset or a surface-recipe tileset. Existing image tilesets are kept intact.");
             RequireClipboard((SurfaceSet?.Surfaces.Count ?? 0) + p.Sources.Count(s => s.Recipe != null) <= SurfaceRecipe.MaxTiles,
@@ -125,6 +125,8 @@ public sealed partial class MainWindow
         foreach (var s in p.Sources.Where(s => s.Recipe == null))   // (the same look as the map's: its own tile, that the tools know and that follows its look)
             mapped[s.Tile] = s.Look == (LookArea & 127) || _open.Kind == MapKind.Area && !UpperPainting && _open.Id >= 128
                 ? BookMap.GameTile(s.Tile) : BookMap.Keep(s.Look, BookMap.GameTile(s.Tile));
+        foreach (int t in clip.Tiles.Cast<int>().Where(t => IsOwnClipboardTile(t) && !mapped.ContainsKey(t)).Distinct().ToList())
+            mapped[t] = OwnOn(_project.Map(_open.Id), t, clip.Tileset);
         var native = mapped.Values.Where(t => t >= BookMap.KeptBase).ToArray();
         if (native.Length > 0) AddPictures(await GameEngine.Run(() => GameEngine.PicturesOf(native, LookArea & 127)));
         var result = (int[,])clip.Tiles.Clone();

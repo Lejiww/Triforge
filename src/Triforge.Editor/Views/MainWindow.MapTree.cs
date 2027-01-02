@@ -46,7 +46,6 @@ public sealed partial class MainWindow
 
     private Control MapsPanel()
     {
-        var head = new TextBlock { Text = "MAPS", Classes = { "cap" }, FontSize = 11.5, FontWeight = FontWeight.Bold, Foreground = Ui.Gold, Margin = new Thickness(14, 12, 0, 6) };
         var scroll = new ScrollViewer { Content = _treeRows, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Padding = new Thickness(6, 0, 6, 6) };
         var newMap = new Button { Content = "+ New map", HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         ToolTip.SetTip(newMap, "A new map of your own: its size, its tiles, its music (in the folder chosen)");
@@ -64,7 +63,6 @@ public sealed partial class MainWindow
         _treeRows.PointerMoved += TreeDragMoved;
         _treeRows.PointerReleased += TreeDragReleased;
         var panel = new DockPanel { Background = Brushes.Transparent };
-        panel.Children.Add(Docked(head, Dock.Top));
         panel.Children.Add(Docked(new Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(0, 1, 0, 0), Child = bottom }, Dock.Bottom));
         panel.Children.Add(scroll);
         _tourTargets["tree"] = panel;
@@ -105,7 +103,7 @@ public sealed partial class MainWindow
             Child = line, Padding = new Thickness(6 + depth * 14, 4, 6, 4), CornerRadius = new CornerRadius(7), Cursor = new Cursor(StandardCursorType.Hand),
             Background = lit ? Ui.Chosen : Brushes.Transparent, Margin = new Thickness(0, 1),
         };
-        ToolTip.SetTip(row, IsPlaceRow(n) ? $"{n.Name} (right click: rename, delete; drag it into a folder)" : n.Kind == MapKind.Field ? $"{n.Name} (right click: properties, copy, delete; drag it into a folder)" : folder ? n.Name : n.Path);
+        ToolTip.SetTip(row, IsPlaceRow(n) ? $"{n.Name} (right click: rename, delete; drag it into a folder)" : n.Kind == MapKind.Field ? $"{n.Name} (right click: properties, duplicate, delete; drag it into a folder)" : folder ? n.Name : n.Path);
         row.PointerEntered += (_, _) => { if (!lit && _dropOn != n) row.Background = Ui.Island; };
         row.PointerExited += (_, _) => { if (!lit && _dropOn != n) row.Background = Brushes.Transparent; };
         row.PointerPressed += (_, e) =>
@@ -180,13 +178,13 @@ public sealed partial class MainWindow
             int twin = OppositeField(n.Id);
             if (TerrainTools && twin > 0) Item("Open paired map", () => { var other = Find(Maps, MapKind.Field, twin); if (other != null) { Select(other); ShowInTree(other); } });
             else if (TerrainTools) Item("Generate Dark World…", () => _ = PairMaps([n.Id]));
-            Item("Shift map…", () => _ = OpenThen(n, ShiftMapAsk));
+            Item("Move everything on the map…", () => _ = OpenThen(n, ShiftMapAsk));
             l.Add(new Separator());
             Item("New map…", () => _ = NewMapWindow(folder));
             Item("New folder", () => NewFolder(folder));
             l.Add(new Separator());
             Item("Rename…", () => _ = RenameNode(n));
-            Item("Copy", () => CopyField(n.Id));
+            Item("Duplicate", () => CopyField(n.Id));
             Item("Delete", () => _ = DeleteNode(n));
         }
         else if (n.OwnFolder)
@@ -219,8 +217,8 @@ public sealed partial class MainWindow
         {
             Item("Open", () => Select(n));
             Item("Map properties…", () => _ = OpenThen(n, EditProperties));
-            Item("Map details…", () => _ = OpenThen(n, () => { OpenInspector(SideTab.Map); return Task.CompletedTask; }));
-            if (n.Kind == MapKind.Area) Item("Shift map…", () => _ = OpenThen(n, ShiftMapAsk));
+            Item("Map details…", () => _ = OpenThen(n, () => { OpenInspector(SideTab.Map, true); return Task.CompletedTask; }));
+            if (n.Kind == MapKind.Area) Item("Move everything on the map…", () => _ = OpenThen(n, ShiftMapAsk));
             l.Add(new Separator());
             if (n.Kind == MapKind.Area && n.Id < 0x80) Item("Copy into my maps", () => CopyArea(n.Id));
             Item("New map…", () => _ = NewMapWindow(FolderOfChoice()));
@@ -356,6 +354,8 @@ public sealed partial class MainWindow
         var step = Begin($"Copy {m.Name}", HasMarks(m) ? new[] { "world", "decor" } : new[] { "world" }, MapNode.None, session: false);
         var c = _project.AddMap(NewName(m.Name + " (copy)", _project.Maps.Select(x => x.Name)), m.Folder, m.Width, m.Height, m.Look, 0);
         c.Tiles = m.Tiles; c.Music = m.Music; c.Weather = m.Weather; c.Overlay = m.Overlay; c.Tileset = m.Tileset; c.Own = m.Own; c.Looks = m.Looks; c.Upper = m.Upper; c.Secrets = m.Secrets?.ToList();
+        c.MoreTilesets = m.MoreTilesets?.ToList(); c.MoreAreas = m.MoreAreas?.ToList();
+        c.Layers = m.Layers?.Select(l => new BookLayerTiles { Id = l.Id, Width = l.Width, Height = l.Height, Tiles = l.Tiles }).ToList();
         OwnSurfaces(c);
         for (int l = 0; l < 2; l++)
             if (CopyMarks(MarksOf(m, l)) is { Count: > 0 } marks) _decor.Depth[MarksKey(c.Id, l, c.Width, c.Height)] = marks;
@@ -498,9 +498,10 @@ public sealed partial class MainWindow
         var music = new List<(int, string)> { (0, "The music of the tiles' area") }
             .Concat(Enum.GetValues<Triforge.Api.MusicTrack>().Distinct().Where(m => (int)m > 0).Select(m => ((int)m, Events.Words(m.ToString())))).ToList();
         var musicBox = Combo(music.Select(m => m.Item2), Math.Max(0, music.FindIndex(m => m.Item1 == (edit?.Music ?? 0))));
-        var sets = new List<(int, string)> { (0, "None (the game's tiles only)") }.Concat((_project.Tilesets ?? new()).Where(t => t.Surfaces == null || t.Id == edit?.Tileset).Select(t => (t.Id, t.Name))).ToList();   // (surfaces belong to their map)
+        var sets = new List<(int, string)> { (0, "None (the game's tiles only)") }.Concat((_project.Tilesets ?? new()).Where(t => (t.Surfaces == null || t.Id == edit?.Tileset) && edit?.MoreTilesets?.Contains(t.Id) != true).Select(t => (t.Id, t.Name))).ToList();   // (surfaces belong to their map)
         var setBox = Combo(sets.Select(s => s.Item2), Math.Max(0, sets.FindIndex(s => s.Item1 == (edit?.Tileset ?? 0))));
-        ToolTip.SetTip(setBox, "Tiles of your own (a PNG: Database › Tilesets), painted from the palette's first section, over the area's");
+        ToolTip.SetTip(setBox, "Tiles of your own from a PNG picture (Database › Tilesets), beside the game's. A map can have several: + Add tileset above the tiles."
+            + (edit?.MoreTilesets is { Count: > 0 } more ? " This map also has: " + string.Join(", ", more.Select(id => _project.Tileset(id)?.Name).Where(x => x != null)) + "." : ""));
         int weather = edit?.Weather ?? 0;
         var weathers = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         foreach (var (v, t) in new[] { (0, "None"), (1, "Rain"), (2, "Snow"), (3, "Storm") })
@@ -681,14 +682,14 @@ public sealed partial class MainWindow
     {
         if (_project.Map(n.Id) is not { } m) return;
         string Music() => m.Music == 0 ? "The tiles' area's" : Events.Words(((Triforge.Api.MusicTrack)m.Music).ToString());
-        _mapHost.Children.Add(Section("Map properties", "RPG Maker's"));
+        _mapHost.Children.Add(Section("Map properties"));
         _mapHost.Children.Add(Rows(
             ("Size", Wrap($"{m.Width} × {m.Height} tiles")),
             ("Look", Wrap(MapCatalog.AreaName(m.Look))),
             ("Music", Wrap(Music())),
             ("Weather", Wrap(new[] { "None", "Rain", "Snow", "Storm" }[Math.Clamp(m.Weather, 0, 3)])),
             ("Screen overlay", Wrap(OverlayEditor.Describe(m.Overlay))),
-            ("Own tileset", Wrap(_project.Tilesets?.FirstOrDefault(t => t.Id == m.Tileset)?.Name ?? "None")),
+            ("Own tilesets", Wrap(_project.TilesetsOf(m).ToList() is { Count: > 0 } sets ? string.Join(", ", sets.Select(s => s.Set.Name)) : "None")),
             ("Link starts", Wrap(_project.Start is { Room: null } s && s.Map == m.Id ? $"here, tile {s.X}, {s.Y}" : "on another map (right click a tile: Link starts here)"))));
     }
 

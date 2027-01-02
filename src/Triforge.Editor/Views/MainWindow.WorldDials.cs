@@ -200,7 +200,7 @@ public sealed partial class MainWindow
             _clearings=Dial(scenery,"Forest clearings","Clearings",30);
             ToolTip.SetTip(_clearings,"Open glades within natural groves. Painted forest keeps its trees.");
             _worldStands=Dial(scenery,"Overlapping tree groups","Stands",0);
-            ToolTip.SetTip(_worldStands,"Group nearby trees in one editable stamp. Use zero tree spacing to allow overlapping crowns.");
+            ToolTip.SetTip(_worldStands,"Trees close together become one group you can edit. With tree spacing 0 their tops overlap.");
             _treeGap=Dial(scenery,"Tree spacing","TreeGap",0,0,5,1," tiles");
             _clusters=Dial(scenery,"Grove size","Clusters",100,50,200,5);
             scenery.Children.Add(Section("Ground cover"));
@@ -215,7 +215,7 @@ public sealed partial class MainWindow
             _vines=Dial(scenery,"Cliff vines","Vines",30);
             _worldCrystals=Dial(scenery,"Crystal formations","Crystals",0);
             _worldSpacing=Dial(scenery,"Spacing near obstacles and paths","Spacing",45);
-            scenery.Children.Add(FinePrint("Crystals are opt-in for Light and Extended Dark terrain. Classic keeps native stone."));
+            scenery.Children.Add(FinePrint("Crystals appear only when you turn them up. The Classic Dark World keeps the game's own stone."));
             var resetScenery=SmallButton("Reset scenery");
             resetScenery.Click+=(_,_)=>ChangeTogether(()=>ApplyScenery(WorldGeography.Standard,58),preview);
             scenery.Children.Add(resetScenery);

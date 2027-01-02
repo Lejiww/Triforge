@@ -238,7 +238,7 @@ public sealed partial class MainWindow
                     preview.Set(clips[picker.SelectedIndex].Frames);
                     picker.SelectionChanged += (_, _) => { if (picker.SelectedIndex < 0) return; var clip = clips[picker.SelectedIndex]; args[4] = clip.Id; preview.Set(clip.Frames); };
                     choices.Children.Add(EventWindow.Row("Native animation", picker));
-                    choices.Children.Add(EventWindow.Note("This plays the game's captured picture sequence at the actor's position. Use movement or Attacks & AI commands to control what the actor does."));
+                    choices.Children.Add(EventWindow.Note("This plays the game's captured picture sequence at the actor's position. Use the commands for moving and for enemies to say what it does."));
                 }
                 else
                 {

@@ -35,7 +35,7 @@ public sealed partial class MainWindow
         int h=ground.GetLength(0),w=ground.GetLength(1);
         var upper=UpperOf(key);
         var marks=_decor.Depth.GetValueOrDefault($"{key}/0/{w}/{h}");
-        var types=field?_project.Tilesets?.FirstOrDefault(t=>t.Id==_project.Map(id).Tileset)?.Types:null;
+        var types=field?_project.TypesOf(_project.Map(id)):null;
         var local=_book.Events.Where(e=>e.Map==script && existingDoors?.Contains(e.Id)!=true).ToArray();
         var blocked=local.Select(e=>new PixelPoint(e.X,e.Y)).ToHashSet();
         if(field)ReservePortalAccess(id,blocked);
@@ -205,7 +205,7 @@ public sealed partial class MainWindow
     }
     private BlendChange StampGates(DungeonSite site,IEnumerable<Facade> facades)
     {
-        var own=OwnOf(site.Map.Id);
+        var own=MainOf(site.Map.Id);
         var field=_project.Map(site.Map.Id);
         var existing=own?.Pictures??new();
         if(field.Tileset!=0 && (existing.Count==0 || own.Types.Length>existing.Count))

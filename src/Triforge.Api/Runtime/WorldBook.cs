@@ -46,6 +46,8 @@ internal sealed class WorldBook
     public int ScenesLot { get; set; }
     /// <summary>The project's own tilesets (GD Editor 2, phase 6): pictures of 16 x 16 tiles in free colours, each with its type.</summary>
     public List<BookTileset> Tilesets { get; set; }
+    /// <summary>The other game areas whose tiles the GD Editor's palette shows beside a game area's own, by area (the editor's own note, not read by the game).</summary>
+    public Dictionary<int, List<int>> AreaPalettes { get; set; }
     /// <summary>The next ids: never given twice.</summary>
     public int NextMapId { get; set; } = 1;
     public int NextFolderId { get; set; } = 1;
@@ -109,6 +111,65 @@ internal sealed class WorldBook
     }
 
     public BookMap Map(int id) => Maps.FirstOrDefault(m => m.Id == id);
+    public BookTileset Tileset(int id) => Tilesets?.FirstOrDefault(t => t.Id == id);
+
+    /// <summary>A map's tilesets, each with the number its first tile has on the map: its main one (0), then those added beside it.</summary>
+    public IEnumerable<(BookTileset Set, int First)> TilesetsOf(BookMap m)
+    {
+        if (m == null) yield break;
+        if (m.Tileset > 0 && Tileset(m.Tileset) is { } main) yield return (main, 0);
+        foreach (int id in m.MoreTilesets ?? new())
+            if (id != m.Tileset && Tileset(id) is { First: int first } set) yield return (set, first);
+    }
+
+    /// <summary>The types of a map's own tiles, by their number on the map (null: it has no tileset).</summary>
+    public int[] TypesOf(BookMap m)
+    {
+        var sets = TilesetsOf(m).ToList();
+        if (sets.Count == 0 || sets.Count == 1 && sets[0].First == 0) return sets.Count == 0 ? null : sets[0].Set.Types;
+        var all = new int[sets.Max(s => s.First + (s.Set.Types?.Length ?? 0))];
+        foreach (var (set, first) in Enumerable.Reverse(sets)) set.Types?.CopyTo(all, first);   // (the main one last: its numbers are its own)
+        return all;
+    }
+
+    /// <summary>A tileset given to a map: its main one when it has none, else put beside it. Put beside, its tiles get numbers no other
+    /// tileset added this way has (nor had, where a map still uses them), the same on every map. False: there are none left.</summary>
+    public bool AddTileset(BookMap m, int id)
+    {
+        if (Tileset(id) is not { } set || m == null) return false;
+        if (m.Tileset == id || m.MoreTilesets?.Contains(id) == true) return true;
+        if (m.Tileset == 0 && m.MoreTilesets == null && set.First == null && LastOwn(m) < 0) { m.Tileset = id; return true; }
+        if ((Tileset(m.Tileset)?.Types?.Length ?? 0) > BookTileset.FirstAdded) return false;
+        if (set.First == null)
+        {
+            int first = Math.Max(BookTileset.FirstAdded, (Tilesets ?? new()).Where(t => t.First != null).Select(t => t.First.Value + Room(t)).DefaultIfEmpty().Max());
+            first = Math.Max(first, (Maps.Select(LastOwn).DefaultIfEmpty(-1).Max() + 1024) / 1024 * 1024);
+            if (first + (set.Types?.Length ?? 0) > BookTileset.LastNumber) return false;
+            set.First = first;
+        }
+        (m.MoreTilesets ??= new()).Add(id);
+        return true;
+    }
+
+    // the highest number an own tile has on a map (-1: none)
+    private static int LastOwn(BookMap m)
+    {
+        IEnumerable<int> all = BookUpper.Decode(m.Upper, m.Width * m.Height).Concat(m.Layers?.SelectMany(l => BookUpper.Decode(l.Tiles, l.Width * l.Height)) ?? Array.Empty<int>());
+        if (m.Own != null) all = all.Concat(m.GetTiles());
+        return all.Where(t => t is >= BookMap.OwnBase and < BookMap.KeptBase).Select(t => t - BookMap.OwnBase).DefaultIfEmpty(-1).Max();
+    }
+
+    private static int Room(BookTileset t) => (Math.Max(1, t.Types?.Length ?? 0) + 1023) / 1024 * 1024;
+
+    /// <summary>How many tiles a tileset can have without taking the numbers of another.</summary>
+    public int MostTiles(BookTileset t)
+    {
+        bool main = Maps.Any(m => m.Tileset == t.Id && m.MoreTilesets is { Count: > 0 });
+        int most = main ? BookTileset.FirstAdded : BookTileset.LastNumber;
+        if (t.First is int first)
+            most = Math.Min(most, (Tilesets ?? new()).Where(o => o.First > first).Select(o => o.First.Value).DefaultIfEmpty(BookTileset.LastNumber).Min() - first);
+        return most;
+    }
     public BookFolder Folder(int id) => Folders.FirstOrDefault(f => f.Id == id);
 
     /// <summary>A new map in the book (its id never given before), all of one tile.</summary>
@@ -192,18 +253,19 @@ internal sealed class WorldBook
             {
                 s_worlds[m.Id] = m.Make(solid); s_maps[m.Id] = m;
                 if (m.Looks != null) PutLooks(s_worlds[m.Id], m);
-                if (m.Own != null && sets.TryGetValue(m.Tileset, out var set)) PutOwnTiles(s_worlds[m.Id], m, set.Image, set.Types);
+                var own = new OwnTiles();
+                foreach (var (ts, first) in book.TilesetsOf(m))
+                    if (sets.TryGetValue(ts.Id, out var drawn)) own.Add(first, drawn.Image, drawn.Types);
+                if (m.Own != null) PutOwnTiles(s_worlds[m.Id], m, own);
                 if (m.Upper != null)
                 {
-                    var own = sets.TryGetValue(m.Tileset, out var os) ? os.Image : null;
                     foreach (var (x, y, t) in UpperCells(m.Upper, m.Width, m.Height))
                         PutUpper(s_worlds[m.Id], x * 16, y * 16, t, m.Look, own, book.UpperSolid, false);
                 }
 #if TRIFORGE_ENGINE
-                var sheet=sets.GetValueOrDefault(m.Tileset);
-                FieldTerrain.Attach(terrain,m,s_worlds[m.Id],sheet.Image,book.UpperSolid,sheet.Types);
+                FieldTerrain.Attach(terrain,m,s_worlds[m.Id],own,book.UpperSolid);
 #endif
-                NumberedMapLayers.Register(s_worlds[m.Id],false,0,0,m.Width,m.Height,m.Look,m.Layers,book.LayerDefinitions(),sets.TryGetValue(m.Tileset,out var overlaySet)?overlaySet.Image:null);
+                NumberedMapLayers.Register(s_worlds[m.Id],false,0,0,m.Width,m.Height,m.Look,m.Layers,book.LayerDefinitions(),own);
             }
             catch (Exception e) { Game.Log.Error("World", $"Map {m.Id} ({m.Name}): " + e.Message); }
         }
@@ -254,6 +316,9 @@ internal sealed class WorldBook
             s_start = st;
             Game.Story.NewFile.StartOutdoors(s_worlds[st.Map], 0, st.X, st.Y);
         }
+        // the real game begun elsewhere than in Link's bed: the first house he walks into does not put him to bed, his own still does
+        if (s_start != null)
+            Game.Story.SetRule(StoryRule.Intro, () => Game.Story.OriginalRuleHolds(StoryRule.Intro) && !(Game.World.Room is { } r && (int)r != 0x104));
         if (book.Kind == ProjectKind.Empty)
         {
             // an empty game: no story, no rain of its beginning, Link never put in his bed as he enters a room
@@ -265,14 +330,13 @@ internal sealed class WorldBook
     }
 
     /// <summary>A map's own tiles drawn into its world (free colours, over its ground) with their types.</summary>
-    private static void PutOwnTiles(ModWorld world, BookMap m, ModImage image, int[] types)
+    private static void PutOwnTiles(ModWorld world, BookMap m, OwnTiles own)
     {
         var tiles = m.GetTiles();
-        int count = image.FrameCount;
         for (int y = 0; y < m.Height; y++)
             for (int x = 0; x < m.Width; x++)
-                if (tiles[y * m.Width + x] - BookMap.OwnBase is int n && n >= 0 && n < count)
-                    Game.World.Tiles.SetPicture(world, x * 16, y * 16, image, n, TileLayer.Ground, (TileBehavior)(n < types.Length ? types[n] : 0));
+                if (own.Find(tiles[y * m.Width + x], out var image, out int frame, out int type))
+                    Game.World.Tiles.SetPicture(world, x * 16, y * 16, image, frame, TileLayer.Ground, (TileBehavior)type);
     }
 
     /// <summary>The cells of an upper layer that hold a tile: (column, row, tile).</summary>
@@ -286,15 +350,14 @@ internal sealed class WorldBook
     private static readonly Dictionary<(int Look, int Tile), ModImage> s_upperPictures = new();
 
     // one tile of an upper layer drawn over Link at world pixel (x, y) (the game's tile in the look's graphics, a tileset's own)
-    private static void PutUpper(ModWorld world, int x, int y, int tile, int look, ModImage own, List<int> solid, bool dark)
+    private static void PutUpper(ModWorld world, int x, int y, int tile, int look, OwnTiles own, List<int> solid, bool dark)
     {
         ModImage pic;
         int frame = 0, number = tile;
         if (tile >= BookMap.KeptBase) (look, tile) = (BookMap.KeptLook(tile), BookMap.GameTile(tile));
         if (tile >= BookMap.OwnBase)
         {
-            if (own == null || tile - BookMap.OwnBase >= own.FrameCount) return;
-            pic = own; frame = tile - BookMap.OwnBase;
+            if (own == null || !own.Find(tile, out pic, out frame, out _)) return;
         }
         else if (!s_upperPictures.TryGetValue((look & 0x7f, tile), out pic))
             s_upperPictures[(look & 0x7f, tile)] = pic = new ModImage(16, 16, Game.Graphics.TilePixels((AreaId)(look & 0x7f), tile, true));
@@ -396,6 +459,14 @@ internal sealed class BookTileset
     public List<SurfaceRecipe> Surfaces { get; set; }
     /// <summary>Each tile's type (0 ground, 1 wall, 8 deep water...: the game's attributes), in the picture's order.</summary>
     public int[] Types { get; set; }
+    /// <summary>The number its first tile has on a map that has it beside its main tileset (<see cref="BookMap.MoreTilesets"/>); null: on none yet.</summary>
+    public int? First { get; set; }
+    /// <summary>A painted map's sheet: the tileset the map had before, whose tiles are its first ones (<see cref="FromCount"/>), as they were then. Null: none.</summary>
+    public int? From { get; set; }
+    public int? FromCount { get; set; }
+
+    /// <summary>The numbers of the tilesets added beside a map's main one begin here (a painted map's sheet stays below), and end before <see cref="LastNumber"/>.</summary>
+    public const int FirstAdded = 16384, LastNumber = 0xfffe;
 
     public const string Folder = "zelda3_tilesets";
     public static string PictureOf(int id) => $"{Folder}/{id}.png";
@@ -403,6 +474,39 @@ internal sealed class BookTileset
     public static string PictureOf(int id, int n) => $"{Folder}/{id}-{n}.png";
     /// <summary>What the painting tools blended for a map, kept without the game's pictures.</summary>
     public static string BlendOf(int map, int id) => $"{Folder}/blend-{map}-{id}{BlendArt.Extension}";
+}
+
+/// <summary>A map's own tiles in the game: the pictures and types of all its tilesets, by the number a tile has on the map.</summary>
+internal sealed class OwnTiles
+{
+    private readonly List<(int First, ModImage Image, int[] Types)> _sets = new();
+
+    public void Add(int first, ModImage image, int[] types) => _sets.Add((first, image, types));
+
+    /// <summary>The picture and type of a map's tile (<see cref="BookMap.OwnBase"/> + its number); false: not one of its tilesets'.</summary>
+    public bool Find(int tile, out ModImage image, out int frame, out int type)
+    {
+        int n = tile - BookMap.OwnBase;
+        foreach (var (first, picture, types) in _sets)
+            if (n >= first && n - first < picture.FrameCount)
+            {
+                (image, frame, type) = (picture, n - first, n - first < types.Length ? types[n - first] : 0);
+                return true;
+            }
+        (image, frame, type) = (null, 0, 0);
+        return false;
+    }
+
+    public bool Has(int tile) => Find(tile, out _, out _, out _);
+
+    /// <summary>A tile's type; null: not a tile of these, or its tileset says nothing of it.</summary>
+    public int? TypeOf(int tile)
+    {
+        int n = tile - BookMap.OwnBase;
+        foreach (var (first, picture, types) in _sets)
+            if (n >= first && n - first < picture.FrameCount) return n - first < types.Length ? types[n - first] : null;
+        return null;
+    }
 }
 
 /// <summary>A game area's upper layer: its tiles drawn over Link (RPG Maker's upper layer).</summary>
@@ -460,6 +564,10 @@ internal sealed class BookMap
     public string Tiles { get; set; }
     /// <summary>The project's tileset its own tiles are of (0: none).</summary>
     public int Tileset { get; set; }
+    /// <summary>The tilesets added beside it (their tiles' numbers: <see cref="BookTileset.First"/> on), null: none.</summary>
+    public List<int> MoreTilesets { get; set; }
+    /// <summary>The other game areas whose tiles the GD Editor's palette shows for it (the editor's own note), null: none.</summary>
+    public List<int> MoreAreas { get; set; }
     /// <summary>Its own tiles over the game's (Width x Height little-endian words, base 64: 0 none, n the tileset's tile n - 1).</summary>
     public string Own { get; set; }
 

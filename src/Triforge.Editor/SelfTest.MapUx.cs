@@ -25,7 +25,7 @@ internal static partial class SelfTest
         Check(cells.Length>=5,"test map has five free placement tiles");
         var grid=w.MapGrid;var brush=(int[,])w.Brush.Clone();int before=w.JournalCount;
         grid.TestButton(MouseButton.Right,cells[0],KeyModifiers.Control);grid.TestUp(cells[0]);Settle();
-        Check(w.LastMenu.Contains("Place here / spawn")&&w.LastMenu.Contains("Sample this tile (brush)")&&w.JournalCount==before&&w.Brush.Cast<int>().SequenceEqual(brush.Cast<int>()),"right click opens spawn and sample commands without modifying brush or map");
+        Check(w.LastMenu.Contains("Place here")&&w.LastMenu.Contains("Pick this tile and draw with it")&&w.JournalCount==before&&w.Brush.Cast<int>().SequenceEqual(brush.Cast<int>()),"right click opens spawn and sample commands without modifying brush or map");
         grid.TestButton(MouseButton.Right,new PixelPoint(2,2));grid.TestMove(new PixelPoint(4,4));grid.TestUp(new PixelPoint(4,4));Settle();
         var menuBefore=w.LastMenu;
         grid.TestButton(MouseButton.Right,cells[0]);grid.TestUp(cells[0]);Settle();
@@ -58,7 +58,7 @@ internal static partial class SelfTest
         Check(!FindControl<ComboBox>(w,"NumberedMapLayer").IsEffectivelyVisible&&!FindControl<Button>(w,"ManageMapLayers").IsEffectivelyVisible,"Unused tile layer controls release space during event placement");
         Check(wide.GetVisualDescendants().OfType<Button>().Where(b=>b.IsEffectivelyVisible).All(b=>b.TranslatePoint(new Point(b.Bounds.Width,b.Bounds.Height/2),w) is {} p&&p.X<w.Bounds.Width-200),"All wide placement buttons fit before test-play and zoom");
         var focus=FindControl<Button>(w,"EventListFocus");Click(focus);Check((string)focus.Content=="Show maps"&&!w.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="OpenProjectFolder"&&b.IsEffectivelyVisible),"Event list gets the full independent dock when map tree is collapsed");
-        Click(focus);Check((string)focus.Content=="Focus list"&&w.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="OpenProjectFolder"&&b.IsEffectivelyVisible),"Map tree returns on demand without resetting the event list");
+        Click(focus);Check((string)focus.Content=="Hide maps"&&w.GetVisualDescendants().OfType<Button>().Any(b=>b.Name=="OpenProjectFolder"&&b.IsEffectivelyVisible),"Map tree returns on demand without resetting the event list");
         Snap(w,Path.Combine(folder,"event-ribbon-wide.png"));
         var secret=FindControl<Button>(w,"QuickSpawnSecrets");Click(secret);var secretPicker=w.PlacementPaletteWindow;
         Check(secretPicker!=null&&(string)FindControl<ComboBox>(secretPicker,"SpawnCategory").SelectedItem=="Secrets"&&secretPicker.GetVisualDescendants().OfType<Button>().Any(b=>b.Tag is MainWindow.PlaceBrush {Kind:MainWindow.PlaceKind.Secret}),"Secrets opens the genuine native hidden-reward palette");
@@ -106,8 +106,8 @@ internal static partial class SelfTest
         var tutorial=FindControl<TextBlock>(w,"FirstEditHint");
         Check(tutorial.Text.Contains("right-click",StringComparison.OrdinalIgnoreCase),"guided lesson teaches the context action");
         grid.TestButton(MouseButton.Right,cells[4],KeyModifiers.Control);grid.TestUp(cells[4]);Settle();
-        Check(tutorial.Text.Contains("Place here / spawn"),"guided lesson observes the real context menu without editing");
-        w.StartPractice("Terrain sample");Settle();Check(FindControl<TextBlock>(w,"FirstEditHint").Text.Contains("Terrain brush"),"terrain sample tutorial points to the actual brush");
+        Check(tutorial.Text.Contains("Place here"),"guided lesson observes the real context menu without editing");
+        w.StartPractice("Terrain sample");Settle();Check(FindControl<TextBlock>(w,"FirstEditHint").Text.Contains("Auto-edge brush"),"terrain sample tutorial points to the actual brush");
         w.StartPractice("Placement");Settle();Check(FindControl<TextBlock>(w,"FirstEditHint").Text.Contains("Enemies"),"placement practice teaches the visual toolbar");
         w.TestKey(Avalonia.Input.Key.F1,KeyModifiers.Control);Settle();
         if(w.GuideWindow!=null)

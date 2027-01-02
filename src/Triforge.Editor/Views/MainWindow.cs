@@ -20,7 +20,7 @@ namespace Triforge.Editor.Views;
 /// tiles, the eraser (the ground put back; in a room: its pieces deleted); the arrow (choose, move, copy) everywhere,
 /// the pencil in a room (put the piece chosen).
 /// </summary>
-public enum PaintTool { Pencil, Rectangle, Fill, Select, Ellipse, Eraser, Terrain, Surface }
+public enum PaintTool { Pencil, Rectangle, Fill, Select, Ellipse, Eraser, Terrain, Surface, Pick }
 
 /// <summary>The side column's three tabs: put things on the map, change the thing chosen, the map itself.</summary>
 public enum SideTab { Place, Edit, Map }
@@ -171,23 +171,15 @@ public sealed partial class MainWindow : Window
         AddPlanLayer(mapArea);
         AddLinkLayer(mapArea);
 
-        var body = new DockPanel();
-        _paintHost = new Panel { Children = { LeftColumn() } };
-        body.Children.Add(Docked(CreateScratchRightDock(),Dock.Right));
-        body.Children.Add(Docked(_sideReveal,Dock.Left));
-        body.Children.Add(CreateToolDock());
-        body.Children.Add(Docked(BuildInspector(), Dock.Right));
-        body.Children.Add(new FrameBox(mapArea, "main", 9));
-
+        _paintHost = new Panel();   // (the tools of Paint, Build and Generate)
+        StampPanels();
         var root = _workspaceRoot = new DockPanel { Background = Ui.Bg };
         _paintBar = new Panel { Children = { ToolStrip() } };
         root.Children.Add(Docked(WorkspaceCommands(), Dock.Top));
         root.Children.Add(Docked(_contextBar,Dock.Top));
         root.Children.Add(Docked(StatusBar(), Dock.Bottom));
-        root.Children.Add(Docked(_bottomReveal,Dock.Bottom));
         root.Children.Add(Docked(_shelf,Dock.Bottom));
-        HookDockReveal();
-        root.Children.Add(body);
+        root.Children.Add(BuildDocks(new FrameBox(mapArea, "main", 9)));
         var title = MenuBar();
         _paintChrome = [_tourTargets["menu"], root.Children[2], ..mapArea.Children.Skip(1)];
         Content = new Panel { Children = { EditorPages(title, WorkflowBar(), root), BrowserLayer(), TourLayer() } };
@@ -357,10 +349,11 @@ public sealed partial class MainWindow : Window
         if (first != null)
         {
             await Open(first);
+            // The editor opens on the map with its tileset beside it: drawing the map comes first, its events have their tab.
             if (!SelfTesting && !LegacyStoryEnabled)
             {
-                await EnterMapEvents();
-                if (Environment.GetCommandLineArgs().Contains("--campaign")) ShowCampaign();
+                if (Environment.GetCommandLineArgs().Contains("--campaign")) { await EnterMapEvents(); ShowCampaign(); }
+                else _state.Text = "Choose a tile and draw on the map. Press Ctrl+K to find any tool.";
             }
         }
         Avalonia.Threading.Dispatcher.UIThread.Post(TourOnFirstStart, Avalonia.Threading.DispatcherPriority.Background);
@@ -411,7 +404,6 @@ public sealed partial class MainWindow : Window
                     // a project's own map: its tiles drawn with the graphics and colours of the game area it takes them from
                     if (!_work.TryGetValue(FieldKey(n.Id), out var tiles)) _work[FieldKey(n.Id)] = tiles = BookTiles(n.Id);
                     var own = OwnOf(n.Id);
-                    OverworldTiles.OwnTypes = own?.Types;
                     mp = await GameEngine.Area(_project.Map(n.Id)?.Look ?? 0x2c, (int[,])tiles.Clone(), own);
                 }
                 else
@@ -426,6 +418,7 @@ public sealed partial class MainWindow : Window
         }
         if (request != _request) return;
         _openPicture = mp;
+        OverworldTiles.OwnTypes = n.Kind == MapKind.Field ? _project.TypesOf(_project.Map(n.Id)) : null;
         ShowRoomPicture();
         _animDirty = true;
         if (_typesView) ShowTypes();
@@ -481,14 +474,14 @@ public sealed partial class MainWindow : Window
     {
         if (section < 0 || section >= _sections.Count) return;
         var (grid, ids) = _sections[section];
-        int rows = (ids.Count + PaletteColumns - 1) / PaletteColumns;
-        r = new PixelRect(r.X, r.Y, Math.Min(r.Width, PaletteColumns - r.X), Math.Min(r.Height, rows - r.Y));
+        int columns = grid.Columns, rows = (ids.Count + columns - 1) / columns;
+        r = new PixelRect(r.X, r.Y, Math.Min(r.Width, columns - r.X), Math.Min(r.Height, rows - r.Y));
         if (r.Width <= 0 || r.Height <= 0) return;
         var b = new int[r.Height, r.Width];
         for (int y = 0; y < r.Height; y++)
             for (int x = 0; x < r.Width; x++)
             {
-                int i = (r.Y + y) * PaletteColumns + r.X + x;
+                int i = (r.Y + y) * columns + r.X + x;
                 b[y, x] = i < ids.Count ? ids[i] : -1;
             }
         if (!b.Cast<int>().Any(v => v >= 0)) return;
@@ -510,7 +503,7 @@ public sealed partial class MainWindow : Window
 
     private void SetBrush(int[,] b)
     {
-        if (!AllowedBrush(b)) { _state.Text = "This brush uses expanded tiles. Switch to Expanded to paint it; existing art is retained."; return; }
+        if (!AllowedBrush(b)) { _state.Text = "These tiles are not allowed now. Set Allowed to All tiles at the top to draw with them."; return; }
         _brush = b;
         SyncEdgeToggle();
         _map.HoverSize = (_tool == PaintTool.Surface && SurfaceSampleReady || _tool == PaintTool.Terrain && TerrainBrushRules.IsSample(b)) ? new PixelSize(3,3) : _tool is PaintTool.Pencil or PaintTool.Terrain ? new PixelSize(b.GetLength(1), b.GetLength(0)) : new PixelSize(1, 1);
@@ -562,6 +555,7 @@ public sealed partial class MainWindow : Window
     // the brush repeated over the tiles alike that touch the one clicked (up, down, left, right)
     private void Fill(PixelPoint c)
     {
+        if ((_map.Modifiers & KeyModifiers.Shift) != 0) { FillAlike(c); return; }   // (everywhere on the map)
         var t = Painted;
         int h = t.GetLength(0), w = t.GetLength(1), from = t[c.Y, c.X];
         var seen = new bool[h, w];
@@ -665,7 +659,7 @@ public sealed partial class MainWindow : Window
             if (!SelfTesting) _ = Dialogs.Ask(this, "The game's table is full", e.Message, "OK");
             return;
         }
-        string what = _tool switch { PaintTool.Eraser => "Erase on ", PaintTool.Rectangle => "Rectangle on ", PaintTool.Ellipse => "Ellipse on ", PaintTool.Fill => "Fill on ", PaintTool.Terrain => "Grow terrain on ", PaintTool.Surface => "Blend surfaces on ", _ => "Paint " };
+        string what = _tool switch { PaintTool.Eraser => "Erase on ", PaintTool.Rectangle => "Rectangle on ", PaintTool.Ellipse => "Ellipse on ", PaintTool.Fill => "Fill on ", PaintTool.Terrain => "Auto edges on ", PaintTool.Surface => "Blend ground on ", _ => "Paint " };
         if(blend==null && _marksBefore!=null && _upper.TryGetValue(OpenKey,out var existingUpper))
         {
             // A pencil or fill on the lower layer can invalidate a generated
@@ -951,7 +945,7 @@ public sealed partial class MainWindow : Window
     {
         PaintTool.Select => true,
         PaintTool.Pencil => CanPaint || InRoomObjects || _placing != null,
-        PaintTool.Eraser => CanPaint || InRoomObjects,
+        PaintTool.Eraser or PaintTool.Pick => CanPaint || InRoomObjects,
         PaintTool.Terrain => CanTerrain,
         PaintTool.Surface => CanSurface,
         _ => CanPaint,
@@ -962,7 +956,7 @@ public sealed partial class MainWindow : Window
         if (_open != null && !CanUseTool(t)) return;
         if (t == PaintTool.Select) { _placing = null; _brushPiece = null; _templateBrush = null; ActiveGroup = null; }
         if (t != PaintTool.Pencil || _brushPiece != null || _placing != null || _templateBrush != null || _doorBrush) ActiveGroup = null;
-        if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser or PaintTool.Terrain or PaintTool.Surface) _placing = null;
+        if (t is PaintTool.Rectangle or PaintTool.Ellipse or PaintTool.Fill or PaintTool.Eraser or PaintTool.Terrain or PaintTool.Surface or PaintTool.Pick) _placing = null;
         if (t != PaintTool.Select && _band != null) { _band = null; _map.Band = null; }
         if (_doorBrush && (t != PaintTool.Pencil || _placing != null || _brushPiece != null || _templateBrush != null))
         {
@@ -979,7 +973,7 @@ public sealed partial class MainWindow : Window
         _tool = t;
         _map.RightPicks = !EventsOn && !InRoomObjects && t != PaintTool.Select;
         SurfacePicker.IsVisible=t==PaintTool.Surface;
-        if (_layer != EditLayer.Events) _lastDrawTool = t;
+        if (_layer != EditLayer.Events && t != PaintTool.Pick) _lastDrawTool = t;
         foreach (var (k, b) in _toolButtons) b.IsChecked = k == t;
         RefreshMenuChecks();
         if (InRoomObjects) SetRoomHover();
@@ -1087,6 +1081,12 @@ public sealed partial class MainWindow : Window
         if (!TourShown && e.Key == Key.F1 && e.KeyModifiers.AsCtrl() == KeyModifiers.Control)
         {
             OpenGuide();
+            e.Handled = true;
+            return;
+        }
+        if (!TourShown && e.Key == Key.K && e.KeyModifiers.AsCtrl() == KeyModifiers.Control)
+        {
+            OpenFindTool();
             e.Handled = true;
             return;
         }
@@ -1199,6 +1199,8 @@ public sealed partial class MainWindow : Window
             else if (e.Key == Key.O) { SetTool(PaintTool.Ellipse); e.Handled = true; }
             else if (e.Key == Key.G) { SetTool(PaintTool.Fill); e.Handled = true; }
             else if (e.Key == Key.E) { SetTool(PaintTool.Eraser); e.Handled = true; }
+            else if (e.Key == Key.I) { SetTool(PaintTool.Pick); e.Handled = true; }
+            else if (e.Key is Key.X or Key.Y && CanPaint && !EventsOn && !InRoomObjects) { _ = MirrorStamp(e.Key == Key.Y); e.Handled = true; }
             else if (e.Key == Key.F) { FitMap(); e.Handled = true; }
             else if (e.Key == Key.C && InRoomObjects) { SetCollisionView(!_viewCollision); e.Handled = true; }
             else if (e.Key == Key.C && OpenPaints) { SetTypesView(!_typesView); e.Handled = true; }
@@ -1208,7 +1210,7 @@ public sealed partial class MainWindow : Window
             else if (e.Key == Key.H) { ShowMarks(!_showMarksInTiles); e.Handled = true; }
             else if(e.Key>=Key.D1&&e.Key<=Key.D9){ChooseNumberedLayer((int)e.Key-(int)Key.D1+1);e.Handled=true;}
             else if(e.Key>=Key.NumPad1&&e.Key<=Key.NumPad9){ChooseNumberedLayer((int)e.Key-(int)Key.NumPad1+1);e.Handled=true;}
-            else if (e.Key == Key.M) { OpenInspector(SideTab.Map); e.Handled = true; }
+            else if (e.Key == Key.M) { OpenInspector(SideTab.Map, true); e.Handled = true; }
             else if (e.Key is Key.OemPlus or Key.Add) { StepZoom(1); e.Handled = true; }
             else if (e.Key is Key.OemMinus or Key.Subtract) { StepZoom(-1); e.Handled = true; }
             return;
@@ -1313,13 +1315,14 @@ public sealed partial class MainWindow : Window
         BindBook();
         w.PickInventorySprite = PickItemArtwork;
         w.TryInventoryItem = TryInventoryItem;
+        w.TryEnemy = (type, variant, combat) => TryEnemy(type, variant, combat);
         w.EditInventoryCommands = EditItemCommands;
         // the project's name (a game data alone has none: it is not made a project here)
         w.EditCommon = async () => { await EditCommonEvents(w); BindBook(); };
         w.UseProject(() => _project.Name ?? "", _project.IsEmpty || _worldBroken ? null : v => _project.Name = string.IsNullOrWhiteSpace(v) ? _project.Name : v.Trim(), EmptyProject);
         w.UseRooms(_rm, _tables, DungeonRoomIds);
         w.UseTilesets(() => _project.Tilesets ?? new(), TilesetFile, NewTileset, TakeTilesetAgain, SetTilesetType, RenameTileset, RemoveTileset, !_project.IsEmpty && !_worldBroken);
-        w.UseResources(id => _project.Maps.Where(m => m.Tileset == id).Select(m => m.Name).ToList(), t => _project.Maps.Where(m => m.Music == t).Select(m => m.Name).ToList());
+        w.UseResources(id => _project.Maps.Where(m => HasTileset(m, id)).Select(m => m.Name).ToList(), t => _project.Maps.Where(m => m.Music == t).Select(m => m.Name).ToList());
         w.ReceiptPictures = ReceiptPicture;
         w.OriginalData = OriginalDataPath() ?? _data.DataPath;
         try { w.GameCredits = (Triforge.Api.StoryCredits.CaptionsOf(_file.Get("kEnding0_Offs"), _file.Get("kEnding0_Data"), _file.Get("kEnding_MapData")), Triforge.Api.StoryCredits.StaffNotation(_file.Get("kEnding_Credits_Offs"), _file.Get("kEnding_Credits_Text"), _file.Get("kEnding_MapData"))); }

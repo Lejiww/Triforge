@@ -38,11 +38,12 @@ changed in the whole game data: see [Testing and sharing](GD-Editor-Testing-and-
 | **Traps** | Sparks, rollers, laser eyes, spike blocks... |
 
 Enemies, Bosses, People and Traps show one card for each character, drawn as the game draws it, with its hit
-points. The character chosen has tabs:
+points. An enemy, a boss or a person of your own is made here too: see [Enemies and bosses](GD-Editor-Enemies). The character chosen has tabs:
 
 | Tab | What it edits |
 |---|---|
-| **Attacks & AI** | Enemies and bosses: how it fights, and the attacks you give it ([below](#attacks-of-your-own)) |
+| **Enemy Studio** | An enemy of your own: its numbers, traits, colours and material in one place ([more](GD-Editor-Enemies)) |
+| **Attacks** | Enemies and bosses: the attacks you give it, and how it moves ([more](GD-Editor-Enemies#attacks-of-your-own)) |
 | **Look** | Its pictures (a click paints one in the Pixel Studio, the editor's pixel editor), colours of its own, a look of its own with its animations |
 | **Says** | For a person of the game who talks or gives something: what it says and gives |
 | **Stats** | Its life and the damage of its touch, in plain words; how fast it moves and how big it is |
@@ -56,7 +57,7 @@ of its own does not have that limit.
 
 | Page | What it edits |
 |---|---|
-| **Items** | Your own items; the magic each magic item takes; the damage of each weapon by kind of enemy; **What Link carries** (the most hearts, magic, rupees, bombs and arrows); **Items Link gets** (each item's name, its text, the picture Link holds up) |
+| **Items** | **Inventory items**: [items of your own](GD-Editor-Items). **Game item settings**: the magic each magic item takes; the damage of each weapon by kind of enemy; **What Link carries** (the most hearts, magic, rupees, bombs and arrows); **Items Link gets** (each item's name, its text, the picture Link holds up) |
 | **Drops** | What beaten enemies leave: the game's seven prize packs, and how often; what bushes, pots and rocks give |
 | **Shops** | What each shop sells, and at what price |
 
@@ -113,6 +114,8 @@ the right colours. Change it, then bring it back.
 |---|---|---|
 | A character's picture | Its card, tab **Look**, a click on the picture: the Pixel Studio, **Import a picture (PNG)...** | The size of the picture chosen |
 | A look of one's own | Tab **Look**, its look of its own, **Import pictures...** | One picture or several side by side, all of the look's size; any colours |
+| An enemy's animations, from one sheet | Tab **Look**, **Import sprite sheet…** | Any sheet: you choose the pictures in the editor ([how](GD-Editor-Enemies#import-a-sprite-sheet)) |
+| An item of your own | **Items**, **Import PNG…** | Made to fit into 16 × 16 pixels |
 | Link | **Link**, or **Link's sheet** (Advanced), **Import picture...** | The size of the picture chosen, or his whole sheet (128 × 448). **Import .zspr...** takes a Link sprite of the randomizers |
 | A sheet of the game | **Sheets** (Advanced), **Import picture...** | The whole sheet, or the part chosen |
 | A palette | **Colours** (Advanced), **Import picture...** | A square of 16 × 16 pixels a colour, as **Save as picture...** makes it |
@@ -133,7 +136,7 @@ pixel stays transparent. **Undo** takes the picture back.
   | **A simple title** | The project's name on a plain screen, waiting for Start |
   | **A picture of yours** | Your own PNG picture, as big as the screen (256 × 224 pixels or more), waiting for Start. **Choose a picture...** picks it |
 
-  An empty project has the simple title unless you choose another; a project of the real game has the game's.
+  A project begun with **Start blank** has the simple title unless you choose another; one begun with **Edit a copy** has the game's.
 - **System music and sounds**: the game's tracks and sounds for fixed moments. A click on one opens its page
   (Music or Sounds), where a file of yours can play instead. The moments: Title, File select, Boss battle, Boss
   beaten, Item fanfare (music); Menu cursor, Menu open, Menu close, Error, Low health, Item got, Secret found
@@ -151,61 +154,12 @@ A music file loops; a sound file is played once, in place of the game's sound. *
 file. An event can also play any music or sound file directly: see the commands **Play a music file** and
 **Play a sound file** in [Events](GD-Editor-Events#sound--screen).
 
-## Your own enemies, bosses and people
+## Your own enemies, items and people
 
-A character of your own behaves like one of the game's, with its own name, numbers, colours and look.
+These have pages of their own:
 
-1. Open **Enemies**, **Bosses**, **People** or **Traps**.
-2. Press **New...** and choose, under "It behaves like...", the game's character whose behaviour it takes.
-3. On its **Stats** tab, give it its name and its numbers. On its **Look** tab, give it colours of its own or a
-   look of its own (pictures and animations in free colours).
-4. Put it on a map: **Place events**, then **Enemies**, **People** or **Traps**: it is there by its name (**Browse** shows everything).
-
-**Duplicate** on any character does the same from that character. **Remove** takes one of yours away: where it was
-put on the maps, the game's character it was made from takes its place.
-
-## Attacks of your own
-
-An enemy or a boss can have an *attack plan*: a list of phases it goes through again and again. Open its card, tab **Attacks & AI**. In an event, the
-button **Attacks & AI…** of the page does the same for that one enemy only.
-
-A ready-made plan is a good start: **Spiral barrage**, **Aimed fan & ring**, **Melee combo**, **Mixed boss sequence**, **Guard: shield, flank, rush**,
-**Beast: claw, bite, pounce**, **Sorcerer: orbit and homing**.
-
-| Phase | What it does |
-|---|---|
-| **Projectile formation** | Shots in a **Stream**, a **Fan**, a **Ring**, **Spiral arms**, or in **Orbit around enemy**. They fly straight or curved, follow Link (**Homing**), come back (**Returning**) or **Zigzag** |
-| **Melee attack** | **Sweeping slash**, **Forward thrust**, **Lunge**, **Circular slam**, **Bite** or **Claw swipe**. It hits once |
-| **Movement / tactic** | **Rush Link**, **Flank**, **Retreat**, **Circle Link** or **Burst in facing direction**, with a speed that can vary each time |
-| **Rest / recovery** | A pause |
-
-- **Pixel FX** chooses the picture of an attack: slash, bite, claw, impact, spark, fire, ice, orb, blade, rock or seed. Small gold sparks warn Link
-  before it can hurt.
-- **Shield during active phase**: nothing hurts the enemy during that phase.
-- **Begins at health at most** and **Only while health is above**, in percent of its full health, make it fight another way once it is hurt. An attack
-  with 50 in the first begins only at half its health or less; an attack with 50 in the second is left out from then on. 0: whatever its health.
-  An attack that has begun goes to its end. When no phase may begin, the plan waits; with **Replace native AI** the enemy stands still meanwhile.
-  **Enemy health**, under the picture, shows the plan at any health.
-- **Replace native AI**, off, keeps the enemy's own way of moving and fighting, and adds the plan to it. On, only the plan moves it.
-- The picture at the right plays the plan: drag the green target to try to dodge. It shows no walls: **Test play** (F9) shows the fight as it is.
-
-## Your own items
-
-An item of your own shows in the game's item menu, on pages after the game's items, and is used with the Y button.
-
-1. Open **Items** and choose **New item...**.
-2. Set what is asked:
-
-   | Setting | Meaning |
-   |---|---|
-   | **Choose its icon...** | A PNG of 16 × 16 pixels (from a bigger picture, its top left 16 × 16 is taken) |
-   | **Its name** | In the item menu: letters A-Z and spaces, 16 at most |
-   | **What it does** | Shoots an arrow (no bow needed); places a bomb; shoots the fire rod's flame; shoots the ice rod's shot; makes a Somaria block; a blast in front of Link; runs a common event |
-   | **Magic used** | Each time it is used, from 0 (none) to 128 (the full meter) |
-
-3. Give it to Link with the event command **Give an own item**, which also takes it away.
-
-**Remove** takes the item away; the events that gave it then give nothing.
+- [Enemies and bosses](GD-Editor-Enemies): a copy of a character with its own numbers, traits, pictures, moves and attacks. People and traps are made the same way.
+- [Items of your own](GD-Editor-Items): an item for Link, put together from ready parts.
 
 ## Tilesets
 
@@ -215,7 +169,7 @@ whole procedure and the list of types are in [Maps](GD-Editor-Maps#your-own-tile
 ## Common events
 
 The page lists the common events and how each runs. Making and editing them is described in
-[Events](GD-Editor-Events#common-events).
+[The story](GD-Editor-Story#common-events).
 
 ## Game start
 
@@ -233,8 +187,10 @@ In a project, the tile Link starts on is set on the map itself: see
 
 ## Story
 
+This page is not the page **Story** over the map: that one is told in [The story](GD-Editor-Story).
+
 The game's story as switches and variables of its own (listed on the page, and usable in every event: see
-[Events](GD-Editor-Events#switches-variables-and-self-switches)), and the story's *gates*: the moments where the
+[The story](GD-Editor-Story#switches-variables-and-self-switches)), and the story's *gates*: the moments where the
 game checks its story before letting Link on.
 
 | Gate | The game's own rule |

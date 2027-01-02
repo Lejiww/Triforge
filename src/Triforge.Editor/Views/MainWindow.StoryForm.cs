@@ -247,7 +247,7 @@ public sealed partial class MainWindow
                 }));
             var p = pages[index];
             bool scene = p.Trigger == EventTrigger.Scene;
-            if (shared && !scene) body.Children.Add(Label("Shared event · Changes apply wherever this event is called.", Ui.Gold));
+            if (shared && !scene) body.Children.Add(Label("Common event · A change counts wherever this event is called.", Ui.Gold));
             if (scene)
             {
                 body.Children.Add(Label(GameScenes.Of(p.Scene)?.Words ?? p.Scene, Ui.Gold));

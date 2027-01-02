@@ -1,13 +1,21 @@
 # GD Editor: Events
 
 An *event* is a thing placed on a tile of a map that does something in the game: a person who talks, a sign, a
-chest, a door, a cutscene. In the [GD Editor](GD-Editor) an event is made as in RPG Maker 2003: pages, conditions, a
-trigger and a list of commands, with no code. A mod writes the same events in code: see
-[Events with commands](Events-with-Commands).
+chest, a door, a cutscene. In the [GD Editor](GD-Editor) an event is made of pages, conditions, a
+trigger and a list of commands, with no code. To let one event know what another one did, see
+[The story](GD-Editor-Story). A mod writes the same events in code: see [Events with commands](Events-with-Commands).
+
+## Your first event
+
+1. Press **F7**, or the tab **Events** over the map.
+2. Press **+ New event**, in the panel **Events on this map**. Choose **Person** and click an empty tile.
+3. The event's window opens. Double-click the line with the text, type your own, press **OK**.
+4. Press **Done**. The person stands on the map.
+5. Press **F9**, go to the person and press the action button.
 
 ## The event layer
 
-Press **F7** (**Events**). The grid shows, and the mouse works the events instead of painting.
+Press **F7** (**Events**). The grid shows, and the mouse works the events instead of drawing.
 
 | Gesture | Effect |
 |---|---|
@@ -21,23 +29,34 @@ Press **F7** (**Events**). The grid shows, and the mouse works the events instea
 
 The event layer holds two sorts of things:
 
-- **The game's own things**, put from the tabs **Objects** and **Traps** at the left, which list them under headings: **Doors & ways** (entrances,
-  holes, ways out, whirlpools; on the game's own areas only, a map of your own has **Travel**), **People**, **Enemies**, **Bosses**, **Traps**, **Things**, **Secrets** ([what hides
-  under a bush, a rock or a pot](#secrets-bushes-rocks-and-pots)). Choose one, then click the map. Their settings are in the Inspector (Enter).
+- **The game's own things**: people, enemies, bosses, traps, [secrets](#secrets-bushes-rocks-and-pots), and on the game's own areas the **Doors & ways** (entrances,
+  holes, ways out, whirlpools). Their settings are in the Inspector (Enter).
 - **Events with commands**, described on this page.
 
 ### Putting things on the map
 
-**Place events**, in the row of buttons, opens the event layer with five more buttons: **Enemies**, **People**, **Traps**, **Place** (events, chests, ways)
-and **Browse** (everything).
+The tab **Events**, over the map, opens the event layer with more buttons: **Enemies**, **People**, **Traps**, **Secrets**, **Events & items** (chests, doors,
+signs, empty events) and **Everything**.
 
 1. Press one. A window of pictures opens, with a search field. Your own enemies and people are there with the game's; what cannot go on this
    map says why.
 2. Choose a picture, then click an empty tile.
-3. The thing is put **once**, and the mouse is back to **Select**: a click chooses, it no longer places. To put several in a row, turn **Repeat** on;
+3. The thing is put **once**, and the mouse is back to **Select**: a click chooses, it no longer places. To put several in a row, turn **Keep placing** on;
    **S** or **Escape** stops.
 
-**Place here / spawn**, in the right click's menu, opens the same window for the tile under the mouse.
+**Place here**, in the right click's menu, opens the same window for the tile under the mouse. It has two groups more: **Bosses** and **Ambient effects**
+(a lantern, a campfire, a fountain, a glowing crystal: [light, particles and sound](#effects-and-ambience)).
+
+### The list of events
+
+The panel **Events on this map** lists what is on the map. A click finds it and shows its settings in the **Inspector**; a double click opens it.
+
+- **+ New event** asks "What are you making?": **Person**, **Message or sign**, **Treasure chest**, **Door or travel**, **Enemy encounter**, **Touch reaction** or
+  **Blank event**. Then click its place.
+- **Drag onto the map** has a person, an enemy, a chest and a door to drag.
+- The list can show all, only your own events, enemies and people, secrets, or doors and starts. A field searches it.
+- **Everything you can place** turns the panel into the list of what can be put on the map.
+- **Hide maps** hides the map tree, so that the list has more room.
 
 ### The right-click menu
 
@@ -45,10 +64,11 @@ and **Browse** (everything).
 |---|---|
 | **Open: …** | Opens the event on this tile |
 | **New event…** | An empty event on this tile |
-| **Place here / spawn** | Chooses an enemy, a person, a trap or a thing and puts it on this tile |
+| **Place here** | Chooses an enemy, a person, a trap or a thing and puts it on this tile |
 | **What this pot hides…** | On a pot of a room that hides nothing yet: chooses what comes out of it |
 | **Quick event** | An event ready-made in one click (below) |
 | **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all** | The clipboard, on what is chosen |
+| **Play from here** | Tries this place at once: a test with Link on this tile. The start of a new game stays where it is |
 | **Set Link's start here** | Where a fresh game begins. On your own maps and in the rooms you made |
 | **Test play** | Plays the game (F9) |
 | **Go to …** | Opens the map a door on this tile leads to |
@@ -57,7 +77,7 @@ and **Browse** (everything).
 
 ### Quick event
 
-**Quick event** makes one of four events, complete and ready to change:
+**Quick event** makes an event that is complete and ready to change:
 
 | Quick event | What it makes |
 |---|---|
@@ -65,13 +85,16 @@ and **Browse** (everything).
 | A sign to read | An invisible event; the action button, facing it, shows a text |
 | A chest (an item, once) | Two pages. Page 1 plays the chest's sound, gives an item and turns self switch A on. Page 2, at work once A is on, says the chest is empty |
 | A door to elsewhere | Link walking onto it plays the door sound and transfers him. Open the event and choose **Edit destination…** above its commands to set the arrival. |
+| An enemy encounter | An enemy that fights. [How it fights here…](GD-Editor-Enemies#one-enemy-at-one-place) gives this one its own attacks |
+| A touch reaction | A Buzzblob that cries out, flashes and bursts when Link touches it: an example to change |
+| New secret here | [What hides under a bush or a rock](#secrets-bushes-rocks-and-pots) |
 
 On the closed door of one of the game's houses, put the event on either half of the door: the door opens when Link pushes it, and he
 goes in. To bring him back, transfer him to the tile just under the door: he stands in the middle of the door, and it is open, as when the
 game itself lets him out of a house.
 
 To add a house with its room and its way out in one go, see
-[An entrance](GD-Editor-Maps#doors-and-entrances): the editor makes both ways.
+[Doors and entrances](GD-Editor-Rooms#doors-and-entrances): the editor makes both ways.
 
 ### Secrets: bushes, rocks and pots
 
@@ -88,7 +111,7 @@ keeps what it hides.
 
 Three things to know:
 
-- Paint the bush or the rock yourself: on a map, a secret under plain grass never comes out.
+- Draw the bush or the rock yourself: on a map, a secret under plain grass never comes out.
 - Outdoors, a secret comes out half the time, as in the game; from a pot, each time. The database (F8) changes it: **Drops**, then
   **Bushes, pots and rocks**, **Outdoors**.
 - A pot can also hide a floor switch: the room's properties say what it opens (**What happens**). On the game's areas, a rock or a bush
@@ -96,16 +119,28 @@ Three things to know:
 
 ### Set Link's start here
 
-Right click a tile of one of your own maps, or of a room of a dungeon, a house or a cave you made, and choose **Set Link's start here**. A gold **S** marks the tile. A fresh game, and Test play, begin there. See
+Right click a tile of one of your own maps, or of a room of a dungeon, a house or a cave you made, and choose **Set Link's start here**. A **gold star** marks the tile. A fresh game, and Test play, begin there. See
 [Testing and sharing](GD-Editor-Testing-and-Sharing#test-play).
 
 ## The event's window
 
-At the top: the event's **Name**, its tile (**X**, **Y**) and **Delete event**. Under it, the pages. Then, at the
-left, the page's **Conditions**, **Event graphic** and **Trigger**; at the right, its **Event commands**.
+At the top are the event's **Name**, its tile (**X**, **Y**) and **Delete event**, then its **State pages**.
 
-**OK** keeps the changes. Closing the window after a change asks first: keep the changes, throw them away, or go
-back.
+| At the left: what it is | At the right: what it does |
+|---|---|
+| **Appearance & movement**: [how it looks and walks](#appearance) | **Map preview & test draft**: the place on the map, and [a quick test](#try-an-event-at-once) |
+| **Entity material**: [other colours, or see-through](#a-material-of-its-own) | **What happens · in order**: [the commands](#the-command-list) |
+| **How it fights**, for an enemy: [its attacks at this place](GD-Editor-Enemies#one-enemy-at-one-place) | **Effects & ambience**: [light, particles and sound](#effects-and-ambience) |
+| **When it runs**: [the trigger](#triggers) | |
+| **Only if…**: [the page's conditions](#pages-and-their-conditions) | |
+
+**Apply** keeps the changes and leaves the window open. **Done** keeps them and goes back to the map. **Cancel** asks first when something was changed. They are
+written to the disk when you save the project (**Ctrl+S**).
+
+### Try an event at once
+
+**▶ Test draft** (**F9** in this window) plays a copy of the map with the event as it is now. The window stays open and nothing is saved. Click the preview to choose where Link
+begins. **Stop test** ends it. The event's trigger and its conditions count as in the game: a page that waits for a switch does not run while the switch is off.
 
 ## Pages and their conditions
 
@@ -116,7 +151,8 @@ page 2 (condition: self switch A is on) only says it is empty.
 The pages' buttons: **New page**, **Copy page**, **Paste page**, **Delete page** (an event keeps one page),
 **Clear page**.
 
-A page has five conditions. Each is used only when ticked, and the page is at work while every ticked one holds.
+Under **Only if…** a page has five conditions. Each is used only when ticked, and the page is at work while every ticked one holds. Switches and variables are
+explained on the page [The story](GD-Editor-Story#switches-variables-and-self-switches).
 
 | Condition | It holds when |
 |---|---|
@@ -128,8 +164,8 @@ A page has five conditions. Each is used only when ticked, and the page is at wo
 
 ## Appearance
 
-**Event graphic** is how the event looks in the world while the page is at work: one of the game's sprites, drawn
-with that sprite's own graphics and colours on any map, or **(none: an invisible event)**. The commands start where
+**Appearance & movement** says how the event looks in the world while the page is at work: one of the game's sprites or of yours, drawn
+with its own graphics and colours on any map, or **(none: an invisible event)**. **Find...** shows them as pictures. The commands start where
 the event stands.
 
 | Setting | Choices |
@@ -142,9 +178,34 @@ the event stands.
 | **Stepping (its steps shown standing)** | |
 | **Fixed facing** | It keeps facing the same way as it moves |
 
+### A material of its own
+
+**Entity material**, with **Override material for this page** ticked, draws this event in another way than its enemy or person in the database: other colours, lighter or darker, see-through,
+glowing, a white shape. The settings are those of an [enemy's material](GD-Editor-Enemies#entity-material). Each page has its own: a ghost on page 1, solid on page 2.
+
+### Effects and ambience
+
+The tab **Effects & ambience** gives a page light, particles and a sound around it. They begin and end with the page, and the event needs no picture.
+
+1. Choose a ready one: **Torch**, **Magic crystal**, **Smoke vent**, **Fairy aura**, **Falling leaves** or **Fountain**. Or **Add custom effects**.
+2. Change what you like:
+
+| Part | What it sets |
+|---|---|
+| **Lighting** | **Emit world light**, its colour, how far and how strong, **Flicker**, **Pulse** |
+| **Particle emitter** | Sparkles, embers, smoke, leaves or droplets: how many, how long, how fast and where to |
+| **Placement & proximity** | A little beside the tile, or only when Link is near. **0** is always |
+| **Positional ambience** | A sound that repeats, louder when Link is near. **Bring in a file...** takes yours |
+
+3. **Test draft** shows it. **Remove all effects from this page** takes it away.
+
+The light is seen in dark places, with the HD effects of the game's settings on. By day you see nothing of it. The 15 lights nearest are shown.
+
+For a lantern or a campfire with nothing else to it, use **Place here › Ambient effects...** on the map: one click.
+
 ## Triggers
 
-The *trigger* is what starts the page's commands.
+The *trigger*, under **When it runs**, is what starts the page's commands.
 
 | Trigger | The commands start |
 |---|---|
@@ -153,11 +214,16 @@ The *trigger* is what starts the page's commands.
 | **Autorun** | At once, with Link held still, over and over while the page is at work |
 | **Parallel process** | Over and over, while the game goes on |
 | **When Link comes into the map** | Once, each time Link comes into the map |
+| **Called by another event** | Only when another event (**Call event**) or a puzzle calls it |
+| **Hit by a weapon or tool** | When the attack you choose touches the event |
+| **Player steps off** | When Link leaves the tile |
+| **Block lands on tile** | When a block Link pushes comes to rest on the tile |
+| **Last enemy defeated** | When the last enemy of the map falls |
 | **When a scene of the game's story happens** | When the scene chosen happens, wherever Link is |
 
 > **Warning:** An Autorun page holds Link until the page is no longer at work. One of its commands must change a
-> switch, a self switch or a variable, erase the event or transfer Link. The editor warns at **OK** when nothing
-> in the page stops it, and **Check my game** lists such pages.
+> switch, a self switch or a variable, erase the event or transfer Link. The editor warns when nothing
+> in the page stops it, and **Check my game for problems** lists such pages.
 
 ## The command list
 
@@ -166,13 +232,13 @@ line, a lone ◆, is where commands are added at the end.
 
 | To | Do |
 |---|---|
-| Add a command | Double click the last line, or press **Insert...** (above the line chosen) |
+| Add a command | **Add command** (above the line chosen, or at the end), or a double click on the last line |
 | Change a command | Double click it, or **Edit...** (Enter) |
 | Move commands | **↑** and **↓** (Alt + Up, Alt + Down), or drag the lines |
 | Copy, cut, paste, duplicate, delete | The buttons under the list, the right click, or the keys |
 | Undo a change in the list | **Undo** (Ctrl+Z; Ctrl+Y redoes) |
 
-**Insert...** opens the window **Event commands**: every command at the left, by group, the ones used last first,
+**Add command** opens the window **Event commands**: every command at the left, by group, the ones used last first,
 with a search field; the settings of the one chosen at the right.
 
 Three commands open a *block*, whose commands run only in some cases and which ends at its **End** line:
@@ -227,7 +293,7 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 | **Give an item** | Link receives an item, holding it up as the game does |
 | **Change an item's level** | Sets one of Link's items at once, without holding it up (level 0: taken away) |
 | **Change equipment** | Link's sword (1-4), shield (1-3), armor (0-2), gloves (1-2), boots, flippers or Moon Pearl, at once |
-| **Give an own item** | Gives or takes away one of the project's own items (see [Database](GD-Editor-Database#your-own-items)) |
+| **Give an own item** | Gives or takes away one of the project's own items (see [Items of your own](GD-Editor-Items)) |
 | **Change the follower** | Who follows Link (Zelda, the old man, the frog, the purple chest...), or nobody |
 | **Change rupees** | Adds rupees, or takes them away with a number below 0 (-999 to 999) |
 | **Change health** | Heals or hurts Link, in eighths of a heart (8: one heart) |
@@ -253,8 +319,8 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 
 #### Change a part of a map
 
-1. On an outdoor map, lower layer, choose the tiles with **Select**, or take them as the brush: 16 × 16 at most, the game's own tiles only.
-2. Press **Make event object** in the chipset and give it a name. It goes into **My objects**.
+1. On an outside map, on the ground layer, choose the tiles with **Select**, or pick them as a stamp: 16 × 16 at most, the game's own tiles only.
+2. Press **Keep for events**, over the map, and give it a name. It goes into **My objects**.
 3. In an event, insert **Change map area with object**, choose the object, then the map and the tile of its top left corner. The map must
    have the same tiles as the object, be 64 × 64 at most, and the whole object must fit on it.
 
@@ -294,6 +360,40 @@ In **Set a move route**, choose the actor under **Move**. Click a tile on the ma
 A route given to Link takes only the steps that fit him: the four directions, Forward, Random step, the fixed
 facings and turns, Wait, Hide and Show.
 
+### Enemy actions
+
+These commands change an enemy while the game goes on. Most of them work on *the selected enemy*: begin with **Select an enemy on the map**, or with **Spawn an enemy or variant**, which selects
+the new one.
+
+| Command | What it does |
+|---|---|
+| **Select an enemy on the map** | The nearest living enemy of a kind, not farther than you say |
+| **Spawn an enemy or variant** | A new one appears, on a tile or at this event, and is the selected one |
+| **Change enemy movement** | It walks in another way |
+| **Fire a projectile** | One shot, now |
+| **Set repeating projectile attack** | A shot again and again. 0 stops it |
+| **Change an enemy trait** | Gives or takes a [trait](GD-Editor-Enemies#traits): it can begin to fly, or catch fire |
+| **Set enemy tactics** | One of the [ways to move](GD-Editor-Enemies#how-it-moves), with a speed, a distance and how far it sees |
+| **Set enemy attack pattern** | Single shots, a fan, a ring or a burst, with the time before and after |
+| **Give an enemy an attack plan** | The [attack planner](GD-Editor-Enemies#attacks-of-your-own). The commands can wait until the plan is done |
+| **Stop an enemy's attack plan** | It stops |
+| **Change enemy appearance** | It looks like another one. Its life and its attacks stay |
+| **Change enemy palette**, **Grade enemy colors** | Other colours. Not for pictures you brought in yourself |
+| **Set enemy pixel material** | See-through, glowing, a white shape |
+| **Restore enemy control** | It is itself again: its steps, its look, its colours. Traits stay |
+
+**A boss that changes at half its life:** an event with the trigger **Parallel process**, a **Conditional branch** on *An enemy's health at most* 50, and in it **Show text**,
+**Give an enemy an attack plan** and **Control self switch**, so that it happens once.
+
+### Animation & effects
+
+| Command | What it does |
+|---|---|
+| **Play an actor animation** | A person, an enemy or Link plays an animation: one of yours, or one of the game's poses |
+| **Flash an actor's colors** | It flashes, as when it is hit |
+| **Explode an actor** | It bursts, and stays or is gone for this visit. Only to look at: it hurts nobody |
+| **Play a visual effect** | Sparkles, sparks, dust, or an effect from the database |
+
 ### Sound & screen
 
 | Command | What it does |
@@ -326,55 +426,3 @@ containers); An event faces; An enemy's health at most (in percent of its full h
 
 *An enemy's health at most* asks about this event's own enemy, the selected one, or another event's. It is never true
 for an enemy that is not there. With it a boss can speak, call others or start another attack plan once it is hurt.
-
-## Switches, variables and self switches
-
-- A *switch* is a named on/off mark, kept with the game file. Events turn switches on and off and test them, to
-  remember what happened: "the elder was met", "the bridge is open".
-- A *variable* is a named number, kept with the game file, for what is counted.
-- A *self switch* is a switch that belongs to one event. Each event has four: A, B, C and D. An event uses them to
-  remember its own state without using up a switch of the game.
-
-**Tools › Switches...** and **Tools › Variables...** list them by number and name them, and say where each is used.
-Wherever a switch or a variable is asked for, a button shows its number and name and opens the same selector.
-
-The selector's last group, **The game's story**, holds the game's own switches and variables. They start at number
-9001 and are the game file's own marks, not marks of your own: "Uncle left the house", "Uncle gave the sword",
-"Zelda at the sanctuary", each pendant and crystal; the variables Chapter (the story's step), Pendants, Crystals,
-Follower, Map marker, Starting point and Dungeon. Your events read and change them like the others; Pendants and
-Crystals are counted and cannot be set.
-
-## Common events
-
-A *common event* is a list of commands kept once for the whole game. **Tools › Common events...** (or the database's
-**Common events** page) lists them: **New**, **Delete**, and for the one chosen its **Name**, how it **Runs** and
-its commands.
-
-| Runs | Meaning |
-|---|---|
-| **Only when a command calls it** | An event runs it with **Call common event**; an item of your own can run it too |
-| **Autorun while the switch is on (Link held)** | It runs by itself while the switch chosen is on |
-| **Parallel process while the switch is on** | It runs by itself beside the game while the switch chosen is on |
-| **When a scene of the game's story happens** | It runs when the scene chosen happens |
-
-## The real game's story as events
-
-In a project of the kind **The real game**, the story of A Link to the Past is not hidden in the game's code: each
-of its scenes is an event, or a common event, whose trigger is **When a scene of the game's story happens**. The
-game's characters play the scene as in the game; the event's commands write what the story records at that moment
-(switches, the story's step, a pendant given). Change the commands and the story changes.
-
-Two lines appear only in those events and are not offered by **Insert...**:
-
-| Line | Meaning | A double click |
-|---|---|---|
-| **The game's words** | A person of the scene says one of the game's own messages. Delete the line and the person no longer says it | Opens the database's **Texts** page at that message |
-| **The game's gift** | What a person of the scene gives, as the game gives it | Opens the database at that person |
-
-**Back to the game's**, under the scene's choice, puts the scene's commands back as the game writes it.
-
-The story's *gates* (when the Master Sword can be taken, when the castle's barrier opens, when Ganon's Tower opens,
-Link's form in the Dark World) are set in the database's **Story** page: see
-[Database](GD-Editor-Database#story).
-
-A game made of events alone, written in code, is described in [A complete game](A-Complete-Game).

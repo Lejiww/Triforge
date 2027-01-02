@@ -169,7 +169,7 @@ internal static partial class SelfTest
         Check(Same(before, w.OpenTiles), "Undo takes Shift map back");
         // the map tree's right-button menu (RPG Maker's): properties, Shift map, a copy into my maps
         w.TestTreeMenu(area.Name); Settle();
-        Check(w.LastMenu.Contains("Map properties…") && w.LastMenu.Contains("Shift map…") && w.LastMenu.Contains("Copy into my maps") && w.LastMenu.Contains("New map…"),
+        Check(w.LastMenu.Contains("Map properties…") && w.LastMenu.Contains("Move everything on the map…") && w.LastMenu.Contains("Copy into my maps") && w.LastMenu.Contains("New map…"),
             "the map tree's menu: properties, Shift map, copy into my maps, new map");
         w.TestKey(Avalonia.Input.Key.D2, KeyModifiers.Control); Settle();
         Check(Math.Abs(w.MapScale - 2) < 0.01, "Ctrl+2: zoom 2x");

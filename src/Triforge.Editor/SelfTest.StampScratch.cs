@@ -25,7 +25,7 @@ internal static partial class SelfTest
         var right=w.GetVisualDescendants().OfType<DockPanel>().Single(t=>t.Name=="StampScratchRightDock");
         var bottom=w.GetVisualDescendants().OfType<Border>().Single(t=>t.Name=="StampBottomDock");
         var scratchAt=right.TranslatePoint(default,w);var bottomAt=bottom.TranslatePoint(default,w);
-        Check(right.IsEffectivelyVisible&&DockPanel.GetDock(right)==Dock.Right&&scratchAt.HasValue&&bottomAt.HasValue&&scratchAt.Value.Y+right.Bounds.Height<=bottomAt.Value.Y+2&&bottom.Bounds.Width>w.Width*.9,"scratch occupies the right-hand body while assets retain the full bottom width");
+        Check(right.IsEffectivelyVisible&&right.TranslatePoint(default,w)?.X>w.Width/2&&scratchAt.HasValue&&bottomAt.HasValue&&scratchAt.Value.Y+right.Bounds.Height<=bottomAt.Value.Y+2&&bottom.Bounds.Width>w.Width*.9,"scratch occupies the right-hand body while assets retain the full bottom width");
 
         var brush=source.Cast<int>().Distinct().Where(t=>t>=0).Take(2).ToArray();w.TestSetBrush(new[,]{{brush[0],brush[1]}});w.SetTool(PaintTool.Pencil);
         var board=w.ScratchBoard;board.TestPress(new(2,2),false);board.TestRelease(new(2,2));

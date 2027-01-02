@@ -74,7 +74,7 @@ public sealed partial class MainWindow
                 var mp = await GameEngine.Room(room.Id, _props.Header(room.Id), shape);
                 if (!panel.IsAttachedToVisualTree()) return;
                 if (mp?.Attributes is not { Length: >= 4096 } attrs)
-                    throw new InvalidOperationException("Open the room and pick a start tile with Test here.");
+                    throw new InvalidOperationException("Open the room and pick a start tile with Play from here.");
                 int x = (g.Inputs[0] & 63) / 2, y = (g.Inputs[0] >> 6 & 63) / 2;
                 // Start beside an input, clear of walls, hazards and the input itself.
                 var cells = from j in Enumerable.Range(2,28) from i in Enumerable.Range(2,28)
@@ -82,7 +82,7 @@ public sealed partial class MainWindow
                     where new[]{0,1,64,65}.All(d=>attrs[offset+d]==0)
                     let distance = Math.Abs(x-i)+Math.Abs(y-j)
                     where distance>0 orderby distance select (i,j);
-                if (!cells.Any()) throw new InvalidOperationException("Choose a safe floor tile with Test here on the map.");
+                if (!cells.Any()) throw new InvalidOperationException("Choose a safe floor tile on the map with Play from here.");
                 var cell=cells.First();
                 if (!await RunTest(new Avalonia.PixelPoint(cell.i,cell.j), false, room))
                     throw new InvalidOperationException(_state.Text);

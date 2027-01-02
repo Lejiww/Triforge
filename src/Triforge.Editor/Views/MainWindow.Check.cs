@@ -22,7 +22,7 @@ public sealed partial class MainWindow
     private async Task CheckMyGame()
     {
         if (_checkWindow is { IsVisible: true }) { _checkWindow.Activate(); await _checkWindow.Fill(); return; }
-        _checkWindow = new ToolListWindow("Check my game", "What would go wrong when it is played. Each is a click away from its map; what the original game has already is not said.",
+        _checkWindow = new ToolListWindow("Check my game for problems", "What would go wrong when it is played. Each is a click away from its map; what the original game has already is not said.",
             async _ => (await Problems()).Select(p => new ToolListWindow.Row(p.Group, p.Title, p.Detail, () => GoToMap(p.Kind, p.Map), p.Fix != null ? "Fix" : null, p.Fix == null ? null : () => Drafting() ? Task.CompletedTask : p.Fix())).ToList());
         _checkWindow.Show(this);
     }
@@ -64,7 +64,7 @@ public sealed partial class MainWindow
         list.AddRange(GraphicsProblems(needs));
         foreach (var t in TilesetsWithoutPicture())
         {
-            var maps = _project.Maps.Where(m => m.Tileset == t.Id).ToList();
+            var maps = _project.Maps.Where(m => HasTileset(m, t.Id)).ToList();
             list.Add(new("Tilesets", $"tileset:{t.Id}", "A tileset without its picture", $"{t.Name}: " + (maps.Count == 0 ? "no map has it" : string.Join(", ", maps.Take(4).Select(m => m.Name)) + ": the ground is shown in place of its tiles")
                 + " (Database, Tilesets, Re-import)", MapKind.Field, maps.FirstOrDefault()?.Id ?? -1));
         }

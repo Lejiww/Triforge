@@ -32,7 +32,7 @@ public sealed partial class MainWindow
         BuildPalette();
         UpdateGhost();
         UpdateHint();
-        _state.Text = TerrainTools ? "Terrain tools enabled. T opens Paint. J opens stamps." : "Terrain tools disabled. Existing maps and stamps are preserved.";
+        _state.Text = TerrainTools ? "Terrain, Buildings and Generate are on. T opens Terrain. J makes a stamp." : "Terrain, Buildings and Generate are off. Your maps and stamps stay.";
     }
     // The room stamps, and the trees and plants of Paint, cover one another from their base.
     internal bool SortStamps = true;
@@ -44,9 +44,9 @@ public sealed partial class MainWindow
 
     private CheckBox SortBox(bool room)
     {
-        var box = new CheckBox { Content = room ? "Y-sort stamps by base" : "Stamps stand up", FontSize = 12, IsChecked = room ? SortStamps : PencilDepth };
-        ToolTip.SetTip(box, room ? "On the same layer, lower stamps cover higher ones. Turn off to paint over anything. Does not change player movement."
-            : "For trees and signs: Link walks behind the top of what you stamp, and a stamp lower on the map covers a higher one. Turned off, a stamp is flat ground.");
+        var box = new CheckBox { Content = room ? "Lower pieces cover higher ones" : "Link walks behind it", FontSize = 12, IsChecked = room ? SortStamps : PencilDepth };
+        ToolTip.SetTip(box, room ? "On the same layer, a piece further down covers one further up. Off: what you draw last is on top. Where Link can walk stays the same."
+            : "For trees and signs made of several tiles: Link walks behind their top. Off: the tiles lie flat on the ground.");
         box.Click += (_,_) => { if (room) SortStamps = box.IsChecked == true; else PencilDepth = box.IsChecked == true; };
         return box;
     }
@@ -180,22 +180,22 @@ public sealed partial class MainWindow
 
     private Control BrushControls()
     {
-        var build = new Button { Content = "Build brush…    J", HorizontalAlignment = HorizontalAlignment.Stretch,
+        var build = new Button { Content = "Make a stamp…    J", HorizontalAlignment = HorizontalAlignment.Stretch,
             HorizontalContentAlignment = HorizontalAlignment.Center };
-        ToolTip.SetTip(build, "Start with your current brush. Right-drag the map first to sample a block.");
+        ToolTip.SetTip(build, "A stamp is several tiles you put down as one, such as a tree or a house front. Right-drag over the map to pick some, then change them here.");
         build.Click += (_, _) => _ = BuildBrush();
-        var spaced = new CheckBox { Content = "Space copies by brush size", IsChecked = SpaceCopies, FontSize = 12 };
-        ToolTip.SetTip(spaced, "Drag with the pencil to repeat whole objects. Turn off to paint at every tile.");
+        var spaced = new CheckBox { Content = "Put copies side by side", IsChecked = SpaceCopies, FontSize = 12 };
+        ToolTip.SetTip(spaced, "While you drag, a stamp of several tiles is repeated edge to edge. Off: it is put down at every tile.");
         spaced.IsCheckedChanged += (_, _) => { SpaceCopies = spaced.IsChecked == true; UpdateHint(); };
-        _edgeToggle = new CheckBox { Content = "Grow terrain from 3 × 3", FontSize = 12 };
-        ToolTip.SetTip(_edgeToggle, "Pick a filled 3 × 3 block with corners, edges and a center. Drag the pencil or rectangle to stretch its borders. Pencil strokes of the same terrain join.");
+        _edgeToggle = new CheckBox { Content = "Auto edges (3 × 3)", FontSize = 12 };
+        ToolTip.SetTip(_edgeToggle, "Choose a 3 × 3 block with corners, edges and a middle. Pencil and rectangle then draw any size of it, with the right edges.");
         SyncEdgeToggle();
         _edgeToggle.Click += (_, _) => { GrowEdges = _edgeToggle.IsChecked == true; UpdateHint(); };
-        var kit=new Button{Content="Construction kit",HorizontalAlignment=HorizontalAlignment.Stretch};
-        ToolTip.SetTip(kit,"Sample 3 x 1, 1 x 3 or 3 x 3 native tiles, then Inspect-drag a footprint and place a stretchable piece.");
-        kit.Click+=(_,_)=>{if(_selTiles!=null && KitSample(_brush))PlaceKitFromSelection();else{InspectMode();_state.Text="Sample a native tile kit, then drag a footprint in Inspect and choose Place stretchable piece.";}};
+        var kit=new Button{Content="Stretchable piece",HorizontalAlignment=HorizontalAlignment.Stretch};
+        ToolTip.SetTip(kit,"A fence, a wall or a carpet of any size from a few tiles: pick 3 × 1, 1 × 3 or 3 × 3 tiles from the map, choose Select (S), drag over the place, then click here.");
+        kit.Click+=(_,_)=>{if(_selTiles!=null && KitSample(_brush))PlaceKitFromSelection();else{InspectMode();_state.Text="Pick 3 × 1, 1 × 3 or 3 × 3 game tiles with a right-drag, drag over the place with Select, then choose Stretchable piece again.";}};
         var random = new CheckBox { Name = "StampRandom", Content = "Random tiles", IsChecked = StampRandomize, FontSize = 12 };
-        ToolTip.SetTip(random, "Choose a multi-tile pool and paint one randomly selected original tile per cell; Pencil, Rectangle, Ellipse and Fill. Empty cells are skipped. Turn off for ordinary shaped stamps.");
+        ToolTip.SetTip(random, "Choose several tiles: each place gets one of them by chance (pencil, rectangle, ellipse, fill). Good for grass and flowers.");
         random.Click += (_,_) => { StampRandomize = random.IsChecked == true; SetBrush(_brush); UpdateHint(); };
         return new StackPanel { Margin = new Thickness(4, 2, 4, 0), Children = { build, kit, spaced, SortBox(false), _edgeToggle, random } };
     }
@@ -407,7 +407,7 @@ public sealed partial class MainWindow
                 Docked(Top(Head("2   Assemble your brush"),
                     Row(Btn("− Col", () => ResizeBy(-1,0)), Btn("+ Col", () => ResizeBy(1,0)),
                         Btn("− Row", () => ResizeBy(0,-1)), Btn("+ Row", () => ResizeBy(0,1)), _size),
-                    Muted("Paint on the grid. Right-drag to erase. Empty cells let the map show through.")), Dock.Top),
+                    Muted("Draw on the grid. Right-drag to erase. Empty cells let the map show through.")), Dock.Top),
                 Docked(new StackPanel { Spacing = 8, Margin = new Thickness(0,10,0,0), Children = {
                     Row(_undoButton, _redoButton, Btn("3 × 3", () => { Remember(); _canvas = Crop(_canvas, new PixelRect(0,0,3,3)); RefreshBoard(); }), Btn("Clear", () => { Remember(); _canvas = Blank(_canvas.GetLength(1), _canvas.GetLength(0)); RefreshBoard(); }),
                         Btn("−", () => Board.Zoom--), Btn("+", () => Board.Zoom++)), trim, NameBox } }, Dock.Bottom),

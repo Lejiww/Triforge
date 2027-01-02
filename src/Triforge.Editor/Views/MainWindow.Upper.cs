@@ -192,7 +192,7 @@ public sealed partial class MainWindow
     /// <summary>The brush's tiles stop Link in an upper layer, or (all of them already do) he passes under them again.</summary>
     public void ToggleUpperSolid()
     {
-        if(ExtraLayerPainting){_state.Text="Configure this numbered layer's solidity in Layers + (custom fields only).";return;}
+        if(ExtraLayerPainting){_state.Text="Whether this layer stops Link is set in Layers… (only on your own maps).";return;}
         var tiles = _brush.Cast<int>().Where(t => t >= 0).Distinct().ToList();
         if (tiles.Count == 0) { _state.Text = "Choose tiles first (the chipset, or the right button on the map)."; return; }
         var step = Begin("Passage of the upper tiles", new[] { "world" }, session: false);
