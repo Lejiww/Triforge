@@ -93,10 +93,11 @@ internal static partial class SelfTest
         tA = Tiles();
         g.TestMove(new PixelPoint(20, 3)); g.TestButton(MouseButton.Middle, new PixelPoint(20, 3)); g.TestUp(new PixelPoint(20, 3)); Settle();
         Check("middle button with the pencil: nothing painted", Diff(tA, Tiles()) == 0);
+        g.ModifiedContext = false;   // (View > Right-click picks a tile, off: a plain right click is the menu)
         tA = Tiles(); j0 = w.JournalCount;
         Click(new PixelPoint(25, 3), MouseButton.Right);
-        Check("right click in lower layer opens actions without sampling or painting", Diff(tA, Tiles()) == 0 && w.JournalCount == j0 && w.LastMenu.Contains("Sample this tile (brush)"));
-        w.TestMenuClick("Sample this tile"); Settle();
+        Check("right click in lower layer opens actions without sampling or painting", Diff(tA, Tiles()) == 0 && w.JournalCount == j0 && w.LastMenu.Contains("Pick this tile and draw with it"));
+        w.TestMenuClick("Pick this tile"); Settle();
         Check("explicit sample picks tile without painting", w.Brush.Length==1 && w.Brush[0,0]==tA[3,25]);
 
         // the shapes, the fill, the eraser
@@ -285,8 +286,8 @@ internal static partial class SelfTest
         g.TestUp(new PixelPoint(pc.X + 2, pc.Y)); Settle();
         Check("room: dropped 2 tiles right", w.ChosenRoomItem is { } dropped && dropped.X == px0 + 16, $"{px0} -> {w.ChosenRoomItem?.X}");
         Click(new PixelPoint(pc.X + 2, pc.Y), MouseButton.Right);
-        Check("room: right-click on a piece offers sampling and inspection", w.LastMenu.Contains("Use as brush") && w.LastMenu.Any(item => item.StartsWith("Inspect ")));
-        w.TestMenuClick("Use as brush"); Settle();
+        Check("room: right-click on a piece offers sampling and inspection", w.LastMenu.Contains("Draw with this piece") && w.LastMenu.Any(item => item.StartsWith("Inspect ")));
+        w.TestMenuClick("Draw with this piece"); Settle();
         Check("room: Use as brush takes the clicked piece", w.BrushPiece != null && w.Tool == PaintTool.Pencil, w.BrushPiece?.Name ?? "none");
         w.TestKey(Avalonia.Input.Key.Escape); w.SetTool(PaintTool.Select);
         Drag(new PixelPoint(6, 24), new PixelPoint(26, 34), KeyModifiers.Shift);

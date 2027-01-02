@@ -125,7 +125,7 @@ public sealed partial class MainWindow
             bool upper = UpperPainting;
             bool piece = KitSelected() != null;
             if (cut && !piece && tiles is { } region && KitIntersect(region))
-            { _state.Text = "Choose each construction piece to cut it, or detach it first."; return false; }
+            { _state.Text = "A stretchable piece is cut as a whole: click it first. Or turn it into plain tiles."; return false; }
             if (!CopySelection()) return false;
             // what has no copy (the way out of a map, a mark of the game): the rest is copied, and it is said; nothing of it is cut
             string left = string.Join(", ", evs.Where(e => e.Source == null).Select(e => e.Kind).Concat(_clip.Events.Where(e => !ClipboardCarries(e.Source)).Select(e => e.Kind))
@@ -261,6 +261,13 @@ public sealed partial class MainWindow
         return Digest(JsonSerializer.Serialize(ts) + art);
     }
 
+    // of the map's main tileset, and of those beside it that the tiles are of
+    private string ClipboardTilesets(int[] tiles, int main)
+    {
+        var added = tiles.Where(IsOwnClipboardTile).Distinct().Select(t => TilesetOfTile(t, main, out _)).Where(s => s != null && s.Id != main).Distinct().OrderBy(s => s.Id).ToList();
+        return added.Count == 0 ? ClipboardTileset(main) : Digest((main > 0 ? ClipboardTileset(main) : "") + string.Join("", added.Select(s => ClipboardTileset(s.Id))));
+    }
+
     private SelectionPacket EncodeSelection(Clip clip, bool upper)
     {
         string EncodeLook(TileLook look)
@@ -279,7 +286,7 @@ public sealed partial class MainWindow
             Width = clip.Tiles?.GetLength(1) ?? 0, Height = clip.Tiles?.GetLength(0) ?? 0,
             Tiles = clip.Tiles?.Cast<int>().ToArray(),
         };
-        if (p.Tiles?.Any(IsOwnClipboardTile) == true) p.TilesetReference = ClipboardTileset(p.Tileset);
+        if (p.Tiles?.Any(IsOwnClipboardTile) == true) p.TilesetReference = ClipboardTilesets(p.Tiles, p.Tileset);
         EncodePortableTiles(p);
         foreach (var (source, kind, x, y) in clip.Events)
         {
@@ -359,7 +366,7 @@ public sealed partial class MainWindow
                 (long)p.Width * p.Height <= MaxClipboardCells && p.Tiles.Length == (long)p.Width * p.Height &&
                 p.TileX is >= 0 and <= 1024 && p.TileY is >= 0 and <= 1024 && p.Tiles.All(IsClipboardTile));
             RequireClipboard(p.Upper || p.Tiles.All(t => t >= 0));
-            RequireClipboard(!p.Tiles.Any(IsOwnClipboardTile) || p.Tileset > 0 && p.TilesetReference?.Length == 64);
+            RequireClipboard(!p.Tiles.Any(IsOwnClipboardTile) || (p.Tileset > 0 || p.Tiles.Where(IsOwnClipboardTile).All(t => t - BookMap.OwnBase >= BookTileset.FirstAdded)) && p.TilesetReference?.Length == 64);
             clip.Tiles = new int[p.Height, p.Width];
             for (int y = 0; y < p.Height; y++) for (int x = 0; x < p.Width; x++) clip.Tiles[y, x] = p.Tiles[y * p.Width + x];
         }
@@ -430,12 +437,12 @@ public sealed partial class MainWindow
                 RequireClipboard(BookMap.GameTile(t) < _tiles.Count, "A referenced game tile is missing in this window.");
             if (p.Tiles.Any(t => IsOwnClipboardTile(t) && !p.Sources.Any(s => s.Tile == t)))
             {
-                RequireClipboard(_open.Kind == MapKind.Field && _project.Map(_open.Id)?.Tileset == p.Tileset &&
-                    (ours || p.Game == ClipboardGame() && p.Project == ClipboardProject && p.TilesetReference == ClipboardTileset(p.Tileset)),
+                RequireClipboard(_open.Kind == MapKind.Field, "Tiles of your own tilesets can only be pasted on your own maps.");
+                RequireClipboard(ours || p.Game == ClipboardGame() && p.Project == ClipboardProject && p.TilesetReference == ClipboardTilesets(p.Tiles, p.Tileset),
                     "Project tiles require the same project and an unchanged matching tileset. Tile numbers alone are not interchangeable.");
-                var own = OwnOf(_open.Id);
-                RequireClipboard(own != null && p.Tiles.Where(IsOwnClipboardTile).All(t => t - BookMap.OwnBase < own.Pictures.Count),
-                    "A referenced project tile is missing from this tileset.");
+                var missing = TilesetsMissing(_project.Map(_open.Id), p.Tiles.Where(t => !p.Sources.Any(s => s.Tile == t)), p.Tileset);
+                RequireClipboard(!missing.Contains(null), "A referenced project tile is missing from this tileset.");
+                RequireClipboard(missing.All(IsPicked), "These tiles were made by the brushes of their map (blended ground): they stay with it. Copy tiles of the game or of a tileset.");
             }
         }
         bool room = InRoomObjects, area = _open.Kind == MapKind.Area;

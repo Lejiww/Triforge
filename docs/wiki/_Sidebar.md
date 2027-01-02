@@ -26,7 +26,7 @@
 **Create**
 - [The GD Editor](GD-Editor)
 - [Maps](GD-Editor-Maps)
-- [Paint, Build, Generate](GD-Editor-Paint-and-Generate)
+- [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate)
 - [Events](GD-Editor-Events)
 - [The database](GD-Editor-Database)
 - [Testing and sharing](GD-Editor-Testing-and-Sharing)

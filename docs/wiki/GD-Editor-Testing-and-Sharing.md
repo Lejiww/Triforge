@@ -66,14 +66,14 @@ Some sprites do not go everywhere. The editor refuses them and says why in the s
 | The telepathic tile | Nowhere: the game never uses it. A telepathic tile speaks through its room's tag |
 | The dialogue tester | Nowhere: a debug leftover of the game |
 
-A room holds 16 sprites at most; the game never brings in the others. **Check my game** reports such rooms.
+A room holds 16 sprites at most; the game never brings in the others. **Check my game for problems** reports such rooms.
 
 A piece of a room that would keep the game from loading the room is refused the same way: see
 [Maps](GD-Editor-Maps#pieces).
 
 ## Check my game
 
-**Tools › Check my game...** lists what would go wrong when the game is played. Each line is one click from its
+**Tools › Check my game for problems...** lists what would go wrong when the game is played. Each line is one click from its
 map, and what the original game already has is not listed.
 
 | Group | What is checked |
@@ -103,7 +103,7 @@ Ctrl+Z takes it back.
 | Command (File menu) | Effect |
 |---|---|
 | **Export this map...** | The map open with its events, written to a `.tfmap` file |
-| **Export its events...** | The events with commands chosen, or all of the map's, written to a `.tfevents` file |
+| **Export this map's events...** | The events with commands chosen, or all of the map's, written to a `.tfevents` file |
 | **Import a map or events...** | Takes such a file into your game data. One step to undo |
 | **Save the map as a picture...** | The map as the editor draws it, as a PNG |
 
@@ -132,7 +132,7 @@ These files carry one map or its events between two projects or two people. To g
 | Earlier saves | Each save keeps the game data as it was before it; the last five are kept. **File › Go back to an earlier save...** restores one, and keeps what the game data is at that moment too |
 | Autosave | Every two minutes, and at any error, the editor keeps a copy of the work not saved |
 | Recovery | If the editor closed without saving, it asks "Get your work back?" the next time that game data is opened: **Get my changes back** or **Throw them away** |
-| **File › Save as a new game data...** (Ctrl+Shift+S) | Makes another game data from the one open, under the name you type, as the launcher will show it |
+| **File › Save as new game data...** (Ctrl+Shift+S) | Makes another game data from the one open, under the name you type, as the launcher will show it |
 | Saving into an original game data | The editor asks "Keep the original game?": **Save as my own...** (the original stays as it is) or **Change the original** |
 
 **Undo** (Ctrl+Z) takes back every action, one at a time; **Redo** is Ctrl+Y. The database's window and an event's

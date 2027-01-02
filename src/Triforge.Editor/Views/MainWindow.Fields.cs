@@ -165,7 +165,7 @@ public sealed partial class MainWindow
         // (a map whose look changed: drawn again)
         bool sets = System.Text.Json.JsonSerializer.Serialize(old.Tilesets) != System.Text.Json.JsonSerializer.Serialize(_project.Tilesets);
         foreach (var m in _project.Maps)
-            if (old.Map(m.Id)?.Look != m.Look || old.Map(m.Id)?.Tileset != m.Tileset || sets && m.Tileset > 0) { _drawn.Remove((MapKind.Field, m.Id)); _thumbs.Remove((MapKind.Field, m.Id)); }
+            if (old.Map(m.Id)?.Look != m.Look || old.Map(m.Id)?.Tileset != m.Tileset || !(old.Map(m.Id)?.MoreTilesets ?? new()).SequenceEqual(m.MoreTilesets ?? new()) || sets && HasTilesets(m)) { _drawn.Remove((MapKind.Field, m.Id)); _thumbs.Remove((MapKind.Field, m.Id)); }
         FieldsInTree();
         if (_open?.Kind == MapKind.Field && _project.Map(_open.Id) == null)
             _open = FirstField() ?? Find(Maps, MapKind.Area, 0x2c);

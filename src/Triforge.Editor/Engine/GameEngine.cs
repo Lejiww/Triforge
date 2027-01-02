@@ -171,7 +171,7 @@ public static partial class GameEngine
         uint[] Tile(int t)
         {
             if (!cache.TryGetValue(t, out var px))
-                cache[t] = px = t >= Triforge.Modding.BookMap.KeptBase ? Kept(t) : t >= Triforge.Modding.BookMap.OwnBase ? (own != null && t - Triforge.Modding.BookMap.OwnBase < own.Pictures.Count ? own.Pictures[t - Triforge.Modding.BookMap.OwnBase] : s_empty)
+                cache[t] = px = t >= Triforge.Modding.BookMap.KeptBase ? Kept(t) : t >= Triforge.Modding.BookMap.OwnBase ? (own != null && t - Triforge.Modding.BookMap.OwnBase < own.Pictures.Count ? own.Pictures[t - Triforge.Modding.BookMap.OwnBase] : null) ?? Tile(Triforge.Modding.BookMap.GroundOf(area))
                     : there ? LiveTile(t) : Game.Graphics.TilePixels((AreaId)(area & 0x7f), t, false);
             return px;
         }
@@ -198,12 +198,14 @@ public static partial class GameEngine
             foreach (int t in made) { Tile(t); look.Add(t); sheet.Add(Tile(t)); }
             sections.Insert(0, new TileSection("Made here", made));
         }
-        // the map's own tileset (the project's: free colours), first in the palette
-        if (own != null && own.Pictures.Count > 0)
+        // the map's own tilesets (the project's: free colours), first in the palette
+        int at = 0;
+        foreach (var part in own?.Parts ?? new())
         {
-            var ids = Enumerable.Range(Triforge.Modding.BookMap.OwnBase, own.Pictures.Count).ToList();
+            if (part.Count == 0) continue;
+            var ids = Enumerable.Range(Triforge.Modding.BookMap.OwnBase + part.First, part.Count).ToList();
             foreach (int t in ids) Tile(t);
-            sections.Insert(0, new TileSection("Tileset " + own.Name, ids));
+            sections.Insert(at++, new TileSection("Tileset " + part.Name, ids) { Set = part.Id });
         }
         // the game's paths, banks and water that no map of this look places, though its graphics hold them
         var lent = NativeTiles.Lend(area, cache.Keys);
@@ -885,8 +887,12 @@ public static partial class GameEngine
     }
 }
 
-/// <summary>A project's tileset as the editor draws it: its name, its tiles' pictures (RGBA 16 x 16), their types.</summary>
-public sealed record OwnTileset(string Name, List<uint[]> Pictures, int[] Types);
+/// <summary>The tilesets of a project's map as the editor draws them: each tile's picture (RGBA 16 x 16) and type by its number on
+/// the map (a number no tileset has: null), and which numbers each tileset has (the map's main one first).</summary>
+public sealed record OwnTileset(string Name, List<uint[]> Pictures, int[] Types)
+{
+    public List<(int Id, string Name, int First, int Count)> Parts { get; init; } = new();
+}
 
 /// <summary>
 /// A map drawn: its picture, its map16 tiles (the overworld's; null for a room), the tiles of its palette (their

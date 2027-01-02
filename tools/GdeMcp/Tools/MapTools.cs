@@ -13,7 +13,7 @@ namespace GdeMcp;
 internal static class MapTools
 {
     private static Triforge.Editor.Views.MainWindow W => WorldHost.W;
-    private const string TileHelp = "A tile: \"c,r\" (column, row of the map's own tileset), \"sN\" (its Nth, from 0), N (the game's, by number), \"2C:N\" (the game's as area 2C shows it), \"-\" (none)";
+    private const string TileHelp = "A tile: \"c,r\" (column, row of the map's own tileset), \"sN\" (its Nth, from 0), \"2/c,r\" or \"2/sN\" (of tileset 2, which the map has beside it: map_set moreTilesets), N (the game's, by number), \"2C:N\" (the game's as area 2C shows it), \"-\" (none)";
 
     // ---------------------------------------------------------------- maps
 
@@ -27,6 +27,7 @@ internal static class MapTools
     [Arg("music", "any?", "a MusicTrack's name or number, 0: as before")]
     [Arg("weather", "string?", "what falls", OneOf = new[] { "none", "rain", "snow", "storm" })]
     [Arg("tileset", "any?", "the project tileset it is painted with (number or name, 0 none)")]
+    [Arg("moreTilesets", "array?", "the tilesets it has beside that one (numbers or names), the whole list; each is a tab in the editor's palette, their tiles are \"ID/c,r\" in tiles_paint. A tileset taken off: its tiles show the ground")]
     [Arg("overlay", "object?", "{\"Kind\": name, \"Amount\": 0-100, \"Wind\": n, \"Speed\": n}: mist, leaves, light... over it (Kind \"None\": none; a wrong name lists them)")]
     [Arg("region", "object?", "{\"group\": n, \"column\": x, \"row\": y, \"open\": true}: maps of one group side by side (same height) or one over the other (same width) join: Link walks over the edge and the picture scrolls. null: alone")]
     [Arg("beside", "object?", "instead of region, as the editor's \"Move maps\": {\"map\": MAP, \"side\": \"right\" (or left, above, below), \"match\": true}: put on that side of the other map; what was there is put aside. match: both made as long on the side they share")]
@@ -79,6 +80,19 @@ internal static class MapTools
             W.ChangeField(id, a.Text("name", m.Name), folder < 0 ? m.Folder : folder, a.Int("width", m.Width), a.Int("height", m.Height), look < 0 ? m.Look : look, music < 0 ? m.Music : music, weather < 0 ? m.Weather : weather, set, over);
             return Task.CompletedTask;
         });
+        if (a.List("moreTilesets") is { } more)
+        {
+            var want = more.Select(v => TilesetOf(v)?.Id ?? 0).Where(t => t > 0 && t != W.World.Map(id).Tileset).Distinct().ToList();
+            string full = null;
+            WorldHost.Run(() => W.RemoteWorld($"The tilesets of {m.Name}", w =>
+            {
+                var at = w.Map(id);
+                at.MoreTilesets?.RemoveAll(t => !want.Contains(t));
+                if (at.MoreTilesets?.Count == 0) at.MoreTilesets = null;
+                foreach (int t in want.Where(t => at.MoreTilesets?.Contains(t) != true)) if (!w.AddTileset(at, t)) full = w.Tileset(t).Name;
+            }));
+            if (full != null) throw new ToolException($"moreTilesets: no room for \"{full}\": all tilesets of a map together can have about 65,000 tiles, its first one at most {BookTileset.FirstAdded}");
+        }
         if (a.Raw.ContainsKey("region"))
         {
             var g = a.Object("region");
@@ -100,7 +114,7 @@ internal static class MapTools
         }
         m = W.World.Map(id);
         string joined = m.Region == null ? "" : Joined(m);
-        return $"map {id} \"{m.Name}\": {m.Width} x {m.Height}, tileset {m.Tileset}, music {m.Music}{joined}";
+        return $"map {id} \"{m.Name}\": {m.Width} x {m.Height}, tileset {Sets(m)}, music {m.Music}{joined}";
     }
 
     // what the game will make of its place: which edges can be walked over, by the game's own code
@@ -309,6 +323,15 @@ internal static class MapTools
 
     // ---------------------------------------------------------------- tiles
 
+    /// <summary>A map's tilesets in a word: its own one, and those beside it.</summary>
+    internal static string Sets(BookMap m) => m.MoreTilesets is { Count: > 0 } more ? $"{m.Tileset} and {string.Join(", ", more)}" : $"{m.Tileset}";
+
+    // the tilesets a map has beside its own one: their first tile's number there
+    [ThreadStatic] private static List<(BookTileset Set, int First, int Columns)> t_beside;
+    private static void Beside(BookMap m) => t_beside = m == null ? new() : W.World.TilesetsOf(m).Where(s => s.First > 0).Select(s => (s.Set, s.First, Columns(s.Set))).ToList();
+    private static (BookTileset Set, int First, int Columns) BesideOf(string which) => t_beside?.FirstOrDefault(s => s.Set.Id.ToString() == which || s.Set.Name == which) is { Set: not null } s ? s
+        : throw new ToolException($"the map has no tileset \"{which}\" beside its own{(t_beside is { Count: > 0 } l ? ": " + string.Join(", ", l.Select(x => $"{x.Set.Id} {x.Set.Name}")) : " (map_set, moreTilesets)")}");
+
     private static int Tile(JsonNode v, int cols, int own)
     {
         if (v == null) return -1;
@@ -317,6 +340,13 @@ internal static class MapTools
         if (s is "-" or "") return -1;
         try
         {
+            if (s.LastIndexOf('/') is > 0 and var slash)
+            {
+                var (set, first, across) = BesideOf(s[..slash]);
+                string at = s[(slash + 1)..];
+                int k = at[0] == 's' ? int.Parse(at[1..]) : at.Split(',') is { Length: 2 } xy ? int.Parse(xy[1]) * across + int.Parse(xy[0]) : throw new FormatException();
+                return k >= 0 && k < (set.Types?.Length ?? 0) ? BookMap.OwnBase + first + k : throw new ToolException($"tile {s}: tileset {set.Id} has {set.Types?.Length ?? 0} tiles, {across} across");
+            }
             if (s[0] == 's') return Checked(BookMap.OwnBase + int.Parse(s[1..]), own);
             if (s.Split(',') is { Length: 2 } cr) return Checked(BookMap.OwnBase + int.Parse(cr[1]) * cols + int.Parse(cr[0]), own);
             if (s.Split(':') is { Length: 2 } ka) return BookMap.Keep(Convert.ToInt32(ka[0], 16), Checked(int.Parse(ka[1]), own));
@@ -328,7 +358,8 @@ internal static class MapTools
     private static int Checked(int t, int own) => t == -1 || t >= 0 && t < W.RemoteTileKinds.Count || t >= BookMap.OwnBase && t - BookMap.OwnBase < own || t >= BookMap.KeptBase ? t
         : throw new ToolException(t >= BookMap.OwnBase ? $"tile s{t - BookMap.OwnBase}: the map's tileset has {own} tiles{(own == 0 ? " (map_set, tileset)" : "")}" : $"tile {t}: the game has 0 to {W.RemoteTileKinds.Count - 1}");
 
-    private static string Said(int t, int cols) => t < 0 ? "-" : t >= BookMap.KeptBase ? $"{BookMap.KeptLook(t):X}:{BookMap.GameTile(t)}" : t >= BookMap.OwnBase ? $"{(t - BookMap.OwnBase) % cols},{(t - BookMap.OwnBase) / cols}" : $"{t}";
+    private static string Said(int t, int cols) => t < 0 ? "-" : t >= BookMap.KeptBase ? $"{BookMap.KeptLook(t):X}:{BookMap.GameTile(t)}" : t >= BookMap.OwnBase ? SaidOwn(t - BookMap.OwnBase, cols) : $"{t}";
+    private static string SaidOwn(int n, int cols) => t_beside?.LastOrDefault(s => n >= s.First && n - s.First < (s.Set.Types?.Length ?? 0)) is { Set: not null } s ? $"{s.Set.Id}/{(n - s.First) % s.Columns},{(n - s.First) / s.Columns}" : $"{n % cols},{n / cols}";
 
     [Tool("tiles_get", "The tiles of a map, area or part of one as text (both layers), or which of a map's edges Link can walk over to the map beside it.", ReadOnly = true, World = true)]
     [Arg("map", "any", "number, name or \"area:2C\"")]
@@ -347,6 +378,7 @@ internal static class MapTools
             return mine.Count == 0 ? "No edge is open: on both sides two tiles of free ground are needed, and no event." : string.Join("\n", mine);
         }
         var set = TilesetOf(m == null || m.Tileset == 0 ? null : JsonValue.Create(m.Tileset));
+        Beside(m);
         int cols = Columns(set);
         var o = new StringBuilder();
         foreach (bool upper in new[] { false, true })
@@ -382,12 +414,13 @@ internal static class MapTools
 
     [Tool("tiles_paint", "Paints tiles, one step to undo. " + TileHelp + ". Water and standing things (depth_set) stay with the ground painted under them.", World = true)]
     [Arg("map", "any", "number, name or \"area:2C\"")]
-    [Arg("ops", "array", "in order, each with \"layer\": \"lower\" (default) or \"upper\": {\"fill\": [x,y,w,h], \"tile\": T}; {\"at\": [x,y], \"sheet\": [c,r,w,h]} (a piece of the tileset as it is drawn there; empty tiles are skipped); {\"at\": [x,y], \"tiles\": [[T...]...], \"own\": true} (own: the numbers are the tileset's; null: left as it is); {\"at\": [x,y], \"rows\": [\"##..\"], \"key\": {\"#\": T}}; {\"put\": [[x,y,T]...]}; {\"copy\": [x,y,w,h], \"at\": [x,y]} (both layers); {\"scatter\": [x,y,w,h], \"tiles\": [T...], \"chance\": 0.1, \"on\": [T...], \"seed\": 1}; {\"replace\": T, \"tile\": T, \"in\": [x,y,w,h]}")]
+    [Arg("ops", "array", "in order, each with \"layer\": \"lower\" (default) or \"upper\": {\"fill\": [x,y,w,h], \"tile\": T}; {\"at\": [x,y], \"sheet\": [c,r,w,h]} (a piece of the tileset as it is drawn there; empty tiles are skipped; \"tileset\": ID for one beside the map's own); {\"at\": [x,y], \"tiles\": [[T...]...], \"own\": true} (own: the numbers are the tileset's; null: left as it is); {\"at\": [x,y], \"rows\": [\"##..\"], \"key\": {\"#\": T}}; {\"put\": [[x,y,T]...]}; {\"copy\": [x,y,w,h], \"at\": [x,y]} (both layers); {\"scatter\": [x,y,w,h], \"tiles\": [T...], \"chance\": 0.1, \"on\": [T...], \"seed\": 1}; {\"replace\": T, \"tile\": T, \"in\": [x,y,w,h]}")]
     internal static Answer TilesPaint(Args a)
     {
         int key = WorldTools.Key(a["map"]);
         var m = key >= 0x100000 ? W.World.Map(key - 0x100000) : null;
         var set = m == null || m.Tileset == 0 ? null : TilesetOf(JsonValue.Create(m.Tileset));
+        Beside(m);
         int cols = Columns(set), own = set?.Types?.Length ?? 0;
         var layers = new[] { W.RemoteTiles(key, false), W.RemoteTiles(key, true) };
         var before = layers.Select(l => (int[,])l.Clone()).ToArray();
@@ -412,6 +445,16 @@ internal static class MapTools
                 else if (o["sheet"] != null && at != null)
                 {
                     var r = Rect("sheet");
+                    if (o["tileset"] is { } which && TilesetOf(which) is { } other && other.Id != set?.Id)
+                    {
+                        var (beside, first, across) = BesideOf($"{other.Id}");
+                        var clear = Empty(beside);
+                        for (int j = 0; j < r[3]; j++)
+                            for (int i = 0; i < r[2]; i++)
+                                if ((r[1] + j) * across + r[0] + i is var k && !clear.Contains(k))
+                                    Set(layer, at[0] + i, at[1] + j, k >= 0 && k < beside.Types.Length ? BookMap.OwnBase + first + k : throw new ToolException($"op {n}: sheet: tileset {other.Id} has {beside.Types.Length} tiles, {across} across"));
+                        continue;
+                    }
                     empty ??= Empty(set);
                     for (int j = 0; j < r[3]; j++) for (int i = 0; i < r[2]; i++) { int k = (r[1] + j) * cols + r[0] + i; if (!empty.Contains(k)) Set(layer, at[0] + i, at[1] + j, Checked(BookMap.OwnBase + k, own)); }
                 }
@@ -491,6 +534,7 @@ internal static class MapTools
     {
         var m = Field(a["map"]);
         var set = m.Tileset == 0 ? null : TilesetOf(JsonValue.Create(m.Tileset));
+        Beside(m);
         int cols = Columns(set), own = set?.Types?.Length ?? 0, key = 0x100000 + m.Id;
         var (low, up) = (W.RemoteTiles(key, false), W.RemoteTiles(key, true));
         var put = new Dictionary<int, Mark>();

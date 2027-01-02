@@ -56,22 +56,22 @@ public sealed partial class MainWindow
             ToolTip.SetTip(b,tip);b.Click+=(_,_)=>action();return b;
         }
         _scratchSelect=new ToggleButton{Name="StampScratchSelect",Content=Ui.WithText(Ui.Marquee,"Select",14),Padding=new Thickness(5,3),MinHeight=26};
-        ToolTip.SetTip(_scratchSelect,"Drag a rectangular scratch selection; turn off to draw with the current brush. Right-drag erases.");
+        ToolTip.SetTip(_scratchSelect,"On: drag to select tiles. Off: draw with the chosen tiles. Right-drag erases.");
         _scratchSelect.Click+=(_,_)=>{if(_scratchSelect.IsChecked!=true){_scratchSelection=null;_scratchGrid.Chosen=null;}_scratchGrid.Focus();};
-        _scratchUndoButton=Button("ScratchUndo","Undo","Undo only the last scratch edit",()=>ScratchHistory(_scratchUndo,_scratchRedo));
-        _scratchRedoButton=Button("ScratchRedo","Redo","Redo only the last scratch edit",()=>ScratchHistory(_scratchRedo,_scratchUndo));
+        _scratchUndoButton=Button("ScratchUndo","Undo","Take back the last change on the scratchpad",()=>ScratchHistory(_scratchUndo,_scratchRedo));
+        _scratchRedoButton=Button("ScratchRedo","Redo","Put the last change on the scratchpad back",()=>ScratchHistory(_scratchRedo,_scratchUndo));
         var tools=new WrapPanel{ItemSpacing=4,LineSpacing=3,Children={_scratchSelect,
-            Button("ScratchSample","From map","Copy the selected map rectangle or current brush onto scratch at the selection origin",ScratchImportCurrent),
-            Button("ScratchCopy","Copy","Copy the selected scratch tiles, including transparent gaps",()=>ScratchAction=ScratchCopy()),
-            Button("ScratchPaste","Paste","Paste copied native map or scratch tiles here without changing the map",()=>ScratchAction=ScratchPaste()),
+            Button("ScratchSample","From map","Copy the area selected on the map, or the chosen tiles, to the scratchpad",ScratchImportCurrent),
+            Button("ScratchCopy","Copy","Copy the selected tiles, empty places too",()=>ScratchAction=ScratchCopy()),
+            Button("ScratchPaste","Paste","Paste copied tiles here. The map does not change.",()=>ScratchAction=ScratchPaste()),
             _scratchUndoButton,_scratchRedoButton,
-            Button("ScratchClear","Clear","Clear scratch only (Undo restores it)",()=>{ScratchRemember();_scratchCells=ScratchBlank(_scratchCells.GetLength(1),_scratchCells.GetLength(0));ScratchRender();}),
-            Button("ScratchGrow","Grow","Add space to the scratch board (up to 64x64)",()=>{int w=Math.Min(64,_scratchCells.GetLength(1)+8),h=Math.Min(64,_scratchCells.GetLength(0)+4);if(w!=_scratchCells.GetLength(1)||h!=_scratchCells.GetLength(0)){ScratchRemember();_scratchCells=BrushWindow.Crop(_scratchCells,new(0,0,w,h));ScratchRender();}}),
-            Button("ScratchUse","Use brush","Trim the selection or board, preserving interior transparent gaps; use it on the current map",()=>ScratchAction=ScratchUse(false)),
-            _scratchName,Button("ScratchKeep","Keep object","Add the scratch selection to My objects and use it as a brush",()=>ScratchAction=ScratchUse(true))}};
-        _scratchPopButton=Button("ScratchPopOut","Pop out","Open the same scratch board in a separate movable window; close it to dock again",ToggleScratchWindow);
-        var title=new DockPanel{Children={Docked(_scratchPopButton,Dock.Right),Head("Scratch canvas")}};
-        var header=new StackPanel{Spacing=3,Children={title,tools,_scratchStatus}};
+            Button("ScratchClear","Clear","Empty the scratchpad (Undo brings it back)",()=>{ScratchRemember();_scratchCells=ScratchBlank(_scratchCells.GetLength(1),_scratchCells.GetLength(0));ScratchRender();}),
+            Button("ScratchGrow","Bigger","Make the scratchpad bigger (up to 64 × 64)",()=>{int w=Math.Min(64,_scratchCells.GetLength(1)+8),h=Math.Min(64,_scratchCells.GetLength(0)+4);if(w!=_scratchCells.GetLength(1)||h!=_scratchCells.GetLength(0)){ScratchRemember();_scratchCells=BrushWindow.Crop(_scratchCells,new(0,0,w,h));ScratchRender();}}),
+            Button("ScratchUse","Draw with it","Draw on the map with what is selected here, or with all of it",()=>ScratchAction=ScratchUse(false)),
+            _scratchName,Button("ScratchKeep","Keep","Put it into My objects and draw with it",()=>ScratchAction=ScratchUse(true))}};
+        _scratchPopButton=Button("ScratchDock","Back to its place","Close this window. The scratchpad goes back to its place.",ToggleScratchWindow);
+        _scratchPopButton.IsVisible=false;_scratchPopButton.HorizontalAlignment=HorizontalAlignment.Right;   // (in its own window only)
+        var header=new StackPanel{Spacing=3,Children={_scratchPopButton,tools,_scratchStatus}};
         var holder=new ScrollViewer{Content=_scratchGrid,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto,Background=Ui.MapBack};
         _scratchPane=new Border{Name="StampScratchPane",IsVisible=false,Padding=new Thickness(8,4),Background=Ui.Island,Child=new DockPanel{Children={Docked(header,Dock.Top),holder}}};
         _scratchGrid.CellPressed+=(p,r)=>
@@ -97,10 +97,10 @@ public sealed partial class MainWindow
         if(_scratchWindow!=null){_scratchWindow.Close();return;}
         if(!ScratchMapReady||_scratchPane==null||!_scratchPane.IsVisible)return;
         _stampScratchSide.Children.Remove(_scratchPane);
-        var window=_scratchWindow=new Window{Title="Stamp scratch canvas",Width=460,Height=560,MinWidth=285,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false,Background=Ui.Island};
-        window.Content=_scratchPane;_scratchPopButton.Content="Dock";
+        var window=_scratchWindow=new Window{Title="Scratchpad",Width=460,Height=560,MinWidth=285,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false,Background=Ui.Island};
+        window.Content=_scratchPane;_scratchPopButton.IsVisible=true;
         window.Closed+=(_,_)=>{
-            window.Content=null;_scratchWindow=null;_scratchPopButton.Content="Pop out";
+            window.Content=null;_scratchWindow=null;_scratchPopButton.IsVisible=false;
             if(!_stampScratchSide.Children.Contains(_scratchPane))_stampScratchSide.Children.Add(_scratchPane);
             ArrangeStampWorkshop();
         };
@@ -110,8 +110,8 @@ public sealed partial class MainWindow
     internal ToggleButton StampScratchToggle()
     {
         if(_scratchToggle!=null)return _scratchToggle;
-        _scratchToggle=new ToggleButton{Name="ShowStampScratch",Content=Ui.WithText(Ui.Grid,"Scratch canvas",15),Padding=new Thickness(6,3),MinHeight=28};
-        ToolTip.SetTip(_scratchToggle,"Show the resizable right-hand scratch dock. The stamp asset library stays available. F4 switches to Inspector. Nothing here edits the map.");
+        _scratchToggle=new ToggleButton{Name="ShowStampScratch",Content=Ui.WithText(Ui.Grid,"Scratchpad",15),Padding=new Thickness(6,3),MinHeight=28};
+        ToolTip.SetTip(_scratchToggle,"A free place to try tiles out and put a stamp together. Nothing here changes the map.");
         _scratchToggle.Click+=(_,_)=>{CreateStampScratch().IsVisible=_scratchToggle.IsChecked==true;RefreshStampScratch();};
         return _scratchToggle;
     }
@@ -120,7 +120,7 @@ public sealed partial class MainWindow
         if(_scratchToggle!=null)_scratchToggle.IsEnabled=ScratchMapReady;
         if(_scratchPane==null)return;
         _scratchPane.IsEnabled=ScratchMapReady;
-        if(!ScratchMapReady){_scratchStatus.Text="Scratch uses native outdoor tiles. Open a field or outside map to continue.";return;}
+        if(!ScratchMapReady){_scratchStatus.Text="The scratchpad works with outside tiles. Open an outside map first.";return;}
         if(_scratchPane.IsVisible)ScratchRender();
     }
     private void ScratchRemember(){_scratchUndo.Push((int[,])_scratchCells.Clone());_scratchRedo.Clear();}
@@ -134,7 +134,7 @@ public sealed partial class MainWindow
         if(_scratchErase){_scratchCells[p.Y,p.X]=-1;return;}
         int[,] ink=_brush;
         if(StampRandomActive&&StampRandomTile(p.X,p.Y) is int r)ink=new[,]{{r}};
-        if(!ink.Cast<int>().All(ScratchNative)){_scratchStatus.Text="Scratch accepts only original native tiles. Select original game tiles first.";return;}
+        if(!ink.Cast<int>().All(ScratchNative)){_scratchStatus.Text="The scratchpad takes only the game's own tiles.";return;}
         for(int y=0;y<ink.GetLength(0)&&p.Y+y<_scratchCells.GetLength(0);y++)for(int x=0;x<ink.GetLength(1)&&p.X+x<_scratchCells.GetLength(1);x++)if(ink[y,x]>=0)
         {
             int tile=ink[y,x],id=ScratchRef(tile,LookArea&127);_scratchCells[p.Y+y,p.X+x]=id;
@@ -167,9 +167,9 @@ public sealed partial class MainWindow
     }
     private void ScratchImport(int[,] source,int look)
     {
-        if(!source.Cast<int>().All(ScratchNative)){_scratchStatus.Text="Only original native tiles can be borrowed onto this scratch canvas.";return;}
+        if(!source.Cast<int>().All(ScratchNative)){_scratchStatus.Text="The scratchpad takes only the game's own tiles.";return;}
         int x0=_scratchSelection?.X??0,y0=_scratchSelection?.Y??0,w=Math.Max(_scratchCells.GetLength(1),source.GetLength(1)+x0),h=Math.Max(_scratchCells.GetLength(0),source.GetLength(0)+y0);
-        if(w>64||h>64){_scratchStatus.Text="Choose a selection no larger than the 64x64 scratch board.";return;}
+        if(w>64||h>64){_scratchStatus.Text="Select at most 64 × 64 tiles: the scratchpad is no bigger.";return;}
         ScratchRemember();_scratchCells=BrushWindow.Crop(_scratchCells,new(0,0,w,h));
         for(int y=0;y<source.GetLength(0);y++)for(int x=0;x<source.GetLength(1);x++)if(source[y,x]>=0)_scratchCells[y0+y,x0+x]=ScratchRef(source[y,x],look);
         _scratchSelection=new(x0,y0,source.GetLength(1),source.GetLength(0));_scratchGrid.Chosen=_scratchSelection;ScratchRender();
@@ -183,7 +183,7 @@ public sealed partial class MainWindow
             var cp=new Clip{From=OpenKey.ToString(),Look=LookArea&127,Tiles=selected,TilesAt=new(0,0)};
             var packet=EncodeSelection(cp,selected.Cast<int>().Any(t=>t<0));string json=JsonSerializer.Serialize(packet,ClipboardJson);DecodeSelection(json);
             if(TestClipboardWrite!=null)await TestClipboardWrite(json);else{var clipboard=Clipboard??throw new InvalidOperationException("Clipboard unavailable.");await clipboard.SetValueAsync(SelectionFormat,json);await clipboard.FlushAsync();}
-            _scratchStatus.Text="Copied scratch tile references; no map changed.";
+            _scratchStatus.Text="Copied. Ctrl+V puts it on a map.";
         }catch(Exception ex){_scratchStatus.Text="Copy failed: "+ex.Message;}finally{_scratchBusy=false;}
     }
     private async Task ScratchPaste()
@@ -194,7 +194,7 @@ public sealed partial class MainWindow
             string json=TestClipboardRead!=null?await TestClipboardRead():await (Clipboard??throw new InvalidOperationException("Clipboard unavailable.")).TryGetValueAsync(SelectionFormat);
             var (packet,clip)=DecodeSelection(json);
             if(_request!=request||!ScratchMapReady)throw new InvalidOperationException("Map changed; paste again.");
-            if(clip.Tiles==null||clip.FromRoom)throw new InvalidOperationException("Copy native outdoor tiles, not room pieces or events.");
+            if(clip.Tiles==null||clip.FromRoom)throw new InvalidOperationException("Copy tiles of an outside map, not room pieces or events.");
             if(packet.Game!=ClipboardGame()&&packet.Project!=ClipboardProject)throw new InvalidOperationException("Copy from this project or identical game data to preserve source art safely.");
             ScratchImport(clip.Tiles,clip.Look);
         }catch(Exception ex){_scratchStatus.Text="Paste failed: "+ex.Message;}finally{_scratchBusy=false;}
@@ -211,8 +211,8 @@ public sealed partial class MainWindow
             var mapped=await Taken(stamp,LookArea&127,0);
             if(request!=_request||!ScratchMapReady)throw new InvalidOperationException("Map changed. Try again.");
             if(!AllowedBrush(mapped))throw new InvalidOperationException("The current map does not allow one of these tiles.");
-            if(keep){string name=_scratchName.Text.Trim();DecorStep("Keep scratch object",()=>_decor.Objects.Insert(0,new DecorBook.Item{Name=name,Look=_openPicture.Look,Tiles=DecorBook.Item.Rows(mapped)}));}
-            ClearSelection();ClearChoice();_placing=null;SetBrush(mapped);SetTool(PaintTool.Pencil);_scratchStatus.Text=keep?"Object kept in My objects. Brush ready.":"Scratch selection is now your brush. Click the map to stamp.";
+            if(keep){string name=_scratchName.Text.Trim();DecorStep("Keep in My objects",()=>_decor.Objects.Insert(0,new DecorBook.Item{Name=name,Look=_openPicture.Look,Tiles=DecorBook.Item.Rows(mapped)}));}
+            ClearSelection();ClearChoice();_placing=null;SetBrush(mapped);SetTool(PaintTool.Pencil);_scratchStatus.Text=keep?"Kept in My objects. Click the map to put it down.":"This is your stamp now. Click the map to put it down.";
         }catch(Exception ex){_scratchStatus.Text="Cannot use brush: "+ex.Message;}finally{_scratchBusy=false;}
     }
 }

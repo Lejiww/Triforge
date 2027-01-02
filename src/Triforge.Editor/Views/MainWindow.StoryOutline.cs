@@ -43,7 +43,7 @@ public sealed partial class MainWindow
             var context = entries.Where(e => (e.Key ?? "Common") == key).ToList();
             var map = StoryMap(key);
             var section = new StackPanel { Spacing = 8 };
-            var title = StoryWords(map?.Path ?? (key == "Common" ? "Shared events & global context" : key), true);
+            var title = StoryWords(map?.Path ?? (key == "Common" ? "Common events" : key), true);
             var tools = new WrapPanel();
             if (map != null)
             {

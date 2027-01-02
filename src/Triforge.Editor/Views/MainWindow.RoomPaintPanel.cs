@@ -146,7 +146,7 @@ public sealed partial class MainWindow
                 RoomTool.Floors=>"Choose a surface, then paint. Right-drag to reveal the floor underneath.",
                 RoomTool.Pits=>"Drag to cut pits. Larger square areas join into a single pit. Right-drag to fill them back in.",
                 RoomTool.Rails=>"Drag a straight rail in either direction. Rectangle fences an area. Right-click to remove a run.",
-                RoomTool.Erase=>"Removes paint on this layer. Use Stamp to edit the room’s original pieces.",
+                RoomTool.Erase=>"Removes what you drew on this layer. The room’s original pieces are changed in Tiles.",
                 _=>"Click to place one. Drag to repeat. Right-drag to remove painted props."
             };
             if(tool==RoomTool.Pits)

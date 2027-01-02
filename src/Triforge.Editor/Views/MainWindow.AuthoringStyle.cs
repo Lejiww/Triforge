@@ -11,17 +11,17 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
-    private readonly ToggleButton _expandedStyle=new(){Name="ExpandedStyle",Content="Expanded",Padding=new Thickness(8,5)};
+    private readonly ToggleButton _expandedStyle=new(){Name="ExpandedStyle",Content="All tiles",Padding=new Thickness(8,5)};
     private readonly ToggleButton _vanillaStyle=new(){Name="VanillaStyle",Content="Vanilla",Padding=new Thickness(8,5)};
-    private readonly ToggleButton _nativePlusStyle=new(){Name="NativePlusStyle",Content="Native+",Padding=new Thickness(8,5)};
+    private readonly ToggleButton _nativePlusStyle=new(){Name="NativePlusStyle",Content="Vanilla+",Padding=new Thickness(8,5)};
     private bool _changingAuthoringStyle;
     internal Task StyleChangeAction=Task.CompletedTask;
     private Control GlobalAuthoringStyle()
     {
-        var header=new TextBlock{Text="Tiles",FontWeight=FontWeight.SemiBold,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Gold};
-        ToolTip.SetTip(_expandedStyle,"Expanded allows blends, regional artwork and original tiles. Existing artwork is retained when switching.");
-        ToolTip.SetTip(_vanillaStyle,"Vanilla strictly limits new edits to original map16 tiles.");
-        ToolTip.SetTip(_nativePlusStyle,"Native+ completes missing 16x16 corners from the original 8x8 graphics and collision types. No new pixel artwork.");
+        var header=new TextBlock{Text="Allowed",FontWeight=FontWeight.SemiBold,VerticalAlignment=VerticalAlignment.Center,Foreground=Ui.Gold};
+        ToolTip.SetTip(header,"Which tiles may be drawn in this project. What is already on the maps stays.");ToolTip.SetTip(_expandedStyle,"All tiles: the game's, your own tilesets, and new ones the editor mixes (soft edges, biomes). What is already on the maps stays.");
+        ToolTip.SetTip(_vanillaStyle,"Vanilla: only the game's own tiles. Your own tilesets are hidden.");
+        ToolTip.SetTip(_nativePlusStyle,"Vanilla+: the game's own tiles, and corners it lacks put together from the game's own pictures. Nothing new is drawn.");
         _expandedStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(false);
         _vanillaStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(true);
         _nativePlusStyle.Click+=(_,_)=>StyleChangeAction=ChangeGlobalStyle(true,true);
@@ -59,7 +59,7 @@ public sealed partial class MainWindow
     internal void SetAuthoringStyle(bool vanilla,bool compose=false)
     {
         if (vanilla == VanillaOnly && compose==NativeComposite || _painting || PaintingOnMap || Shapes != null || _clipboardBusy) return;
-        var step = Begin("Authoring style: " + (vanilla ? (compose?"Native+":"Vanilla tiles only") : "Expanded"), new[] { "world" });
+        var step = Begin("Allowed tiles: " + (vanilla ? (compose?"Vanilla+":"Vanilla") : "All tiles"), new[] { "world" });
         _project.VanillaTilesOnly = vanilla;
         _project.CompleteNativeCorners=vanilla&&compose;
         End(step);
@@ -67,21 +67,21 @@ public sealed partial class MainWindow
         if (vanilla && _tool == PaintTool.Surface) SetTool(PaintTool.Pencil);
         _recent.Clear();
         BuildPalette();
-        _state.Text = (vanilla ? (compose?"Native+: complete missing corners using only original map8 art. ":"Vanilla: strictly original map16 tiles. ") : "Expanded painting enabled. ") +
-            "Existing artwork retained; no map tiles converted. Ctrl+Z undoes the setting.";
+        _state.Text = (vanilla ? (compose?"Vanilla+: the game's own tiles, with the corners it lacks. ":"Vanilla: only the game's own tiles. ") : "All tiles may be drawn. ") +
+            "Nothing on the maps changed. Ctrl+Z takes it back.";
     }
 
     private Control AuthoringStyleControl()
     {
         var panel = new StackPanel { Spacing = 4, Margin = new Thickness(4, 2, 4, 6) };
         panel.Children.Add(NeighborViewPicker());
-        var library = new Button { Content = "All-game tile library…", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var library = new Button { Content = "Tiles of the whole game…", HorizontalAlignment = HorizontalAlignment.Stretch };
         library.Click += (_, _) => _ = OpenTileLibrary(); panel.Children.Add(library);
-        panel.Children.Add(Muted(VanillaOnly ? (NativeComposite?"Native+: original artwork with completed native corners.":"Vanilla: strictly original map16 tiles. Use Native+ for missing corners.") :
-            "Original blends, biomes, Paint Shapes and Paint with tools."));
+        panel.Children.Add(Muted(VanillaOnly ? (NativeComposite?"Vanilla+: the game's own tiles, with the corners it lacks.":"Vanilla: only the game's own tiles. Vanilla+ adds the corners it lacks.") :
+            "All tiles: the game's, your own and mixed ones."));
         if (VanillaOnly)
         {
-            var generate = new Button { Content = "Preview native field…", HorizontalAlignment = HorizontalAlignment.Stretch };
+            var generate = new Button { Content = "Make the whole map from the game's tiles…", HorizontalAlignment = HorizontalAlignment.Stretch };
             generate.Click += (_, _) => StartNativeField(); panel.Children.Add(generate);
         }
         return panel;
@@ -113,7 +113,7 @@ public sealed partial class MainWindow
         internal readonly CheckBox NativeCliffs=new(){Content="Cliffs",IsChecked=true};
         internal readonly CheckBox NativePaths=new(){Content="Paths",IsChecked=true};
         internal readonly CheckBox NativeVegetation=new(){Content="Vegetation",IsChecked=true};
-        internal readonly CheckBox NativeBuildings=new(){Content="Native building stamps"};
+        internal readonly CheckBox NativeBuildings=new(){Content="Buildings (no rooms inside)"};
         internal readonly ComboBox NativeTrailWidth=Options("Narrow (1 tile)","Standard (3 tiles)","Wide (5 tiles)");
         private readonly TextBlock _nativeInfo=Muted("");
         private StackPanel _nativeControls;
@@ -135,9 +135,9 @@ public sealed partial class MainWindow
                 NativeWater.IsChecked=choice==8;NativeCliffs.IsChecked=choice==7;NativePaths.IsChecked=choice==9;
                 NativeBuildings.IsChecked=choice==9;NativeVegetation.IsChecked=choice!=7;
             }
-            _nativeControls=new StackPanel{Spacing=4,Children={Head("Native landscape"),NativeLandscape,
+            _nativeControls=new StackPanel{Spacing=4,Children={Head("Landscape"),NativeLandscape,
                 Row(NativeWater,NativeCliffs),Row(NativePaths,NativeVegetation),Head("Trail width"),NativeTrailWidth,NativeBuildings,
-                Muted("Uses the map's native graphics and whole tiles. Wetlands use the current map's look. Buildings are visual stamps, not linked interiors."),_nativeInfo}};
+                Muted("Uses only this map's own game tiles. Buildings are only for looks: nobody can go in."),_nativeInfo}};
             _nativeOceanControls=new StackPanel{Spacing=2,IsVisible=false};
             foreach(var (title,slider) in new[]{("Island density",NativeIslandDensity),("Island size",NativeIslandSize),("Island spacing",NativeIslandSpacing)})
             {
@@ -182,7 +182,7 @@ public sealed partial class MainWindow
                 // Keep existing features out of the generator's new footprint and leave each pass transactional.
                 var before=new Dictionary<PixelPoint,DecorBook.Mark>(Output);
                 try{PlanTerrain(nativeTag:tag,nativeMask:shape);free.ExceptWith(shape);free.ExceptWith(Output.Where(o=>o.Value.Terrain!=null).Select(o=>o.Key));}
-                catch(InvalidOperationException){Output.Clear();foreach(var (k,m) in before)Output[k]=m;warnings.Add(tag[5..]+": no matching native corner in this layout");}
+                catch(InvalidOperationException){Output.Clear();foreach(var (k,m) in before)Output[k]=m;warnings.Add(tag[5..]+": the game has no fitting corner for this shape");}
             }
             int profile=NativeLandscape.SelectedIndex;
             double scale=Math.Max(3,Math.Min(_width,_height)/4.0);
@@ -199,7 +199,7 @@ public sealed partial class MainWindow
                 }
                 Layer("auto:lake",NativeFootprint(water,free));
             }
-            else if(NativeWater.IsChecked==true)warnings.Add("water: select a look with native water graphics");
+            else if(NativeWater.IsChecked==true)warnings.Add("water: this area's tiles have no water");
             if(NativeCliffs.IsChecked==true)
             {
                 var cliffs=Patches(free,profile is 1 or 7?.46:.23,15,scale*1.1,.16,7,cleanupOverride:35);
@@ -233,7 +233,7 @@ public sealed partial class MainWindow
             if(NativeBuildings.IsChecked==true)
             {
                 houses=_objects.Where(k=>k.Key.StartsWith("Buildings & doors")).Select(k=>k.Value).Where(_w.AllowedBrush).Where(a=>a.Length>=9).ToList();
-                if(houses.Count==0)warnings.Add("buildings: no whole native building available in this look");
+                if(houses.Count==0)warnings.Add("buildings: this area's tiles have no whole building");
                 // (one house first: the paths can take the last place that is large enough)
                 Scatter(houses,0,"native:building",211,true);
                 free.ExceptWith(occupied);
@@ -258,8 +258,8 @@ public sealed partial class MainWindow
                 }
                 else Scatter(_trees.Concat(_shrubs).Where(_w.AllowedBrush).ToList(),(int)_density.Value*14,"native:vegetation",93);
             }
-            if(_nativeApproxUsed)warnings.Add("Some missing corners use the closest whole native tile; check collision at seams.");
-            _nativeInfo.Text=warnings.Count==0?"Native terrain and object recipes only; no expanded graphics generated.":string.Join("; ",warnings);
+            if(_nativeApproxUsed)warnings.Add("Some corners use the closest game tile: check where Link can walk there.");
+            _nativeInfo.Text=warnings.Count==0?"Only the game's own tiles are used.":string.Join("; ",warnings);
         }
 
         // Native shores and faces occupy several neighboring whole tiles.
@@ -473,7 +473,7 @@ public sealed partial class MainWindow
                 candidates.Add(candidate);
                 if(foreign==0) cleanCandidates.Add(candidate);
             }
-            if(candidates.Count==0)throw new InvalidOperationException("No compatible native tile fits this corner. Adjust the shape or use Expanded.");
+            if(candidates.Count==0)throw new InvalidOperationException("The game has no tile for this corner. Change the shape a little, or set Allowed to All tiles.");
             if(bank && cleanCandidates.Count>0)candidates=cleanCandidates;
             if(bank)
             {

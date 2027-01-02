@@ -21,11 +21,17 @@ internal sealed class Options(Control root, object owner, bool hidden = false)
     private static readonly HashSet<string> kView = new(StringComparer.OrdinalIgnoreCase)
     {
         "Lock", "Locked", "Grid", "Original", "Ledges", "Maps box", "Role", "Local style", "Live terrain", "Live terrain preview", "Show night",
-        "Paint with", "This room", "Overworld entrance", "My world presets", "Restore saved seed", "Preset name",
+        "Brushes", "This room", "Overworld entrance", "My world presets", "Restore saved seed", "Preset name",
     };
 
     // a name that says what true does
-    private static readonly Dictionary<string, string> kPlain = new() { ["Exterior only · add interiors"] = "Interiors", ["Enterable · create interiors"] = "Interiors" };
+    private static readonly Dictionary<string, string> kPlain = new() { ["With rooms inside"] = "Interiors" };
+
+    // what the editor called an option before 1.16: still taken
+    private static readonly Dictionary<string, string> kWas = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Stroke width"] = "Width", ["Detail density"] = "Details", ["Custom terrain blends"] = "Soft edges", ["Paint immediately"] = "Apply at once", ["Whole field"] = "Whole map",
+    };
 
     private sealed record Row(string Name, Control C);
 
@@ -102,6 +108,7 @@ internal sealed class Options(Control root, object owner, bool hidden = false)
     private Row One(string name)
     {
         var l = Rows();
+        if (kWas.TryGetValue(name, out string now) && !l.Any(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase))) name = now;
         var hit = l.Where(r => r.Name.Equals(name, StringComparison.OrdinalIgnoreCase)).ToList();
         if (hit.Count == 0) hit = l.Where(r => r.Name.Contains(name, StringComparison.OrdinalIgnoreCase)).ToList();
         if (hit.Count == 0 && root.GetLogicalDescendants().OfType<Button>().FirstOrDefault(b => b is not ToggleButton && name.Equals(Said(b.Content), StringComparison.OrdinalIgnoreCase)) is { } press) return new(name, press);
@@ -124,6 +131,7 @@ internal sealed class Options(Control root, object owner, bool hidden = false)
                 var l = b.Items.Select(Item).ToList();
                 int at = to?.GetValueKind() == JsonValueKind.Number ? (int)to : l.FindIndex(x => x.Equals(t, StringComparison.OrdinalIgnoreCase));
                 if (at < 0) at = l.FindIndex(x => x.Contains(t, StringComparison.OrdinalIgnoreCase));
+                if (at < 0 && kWas.TryGetValue(t, out string now)) at = l.FindIndex(x => x.StartsWith(now, StringComparison.OrdinalIgnoreCase));
                 b.SelectedIndex = at >= 0 && at < l.Count ? at : throw new ToolException($"options: \"{r.Name}\" has no \"{t}\", it is one of: {string.Join(" | ", l)}");
                 break;
         }

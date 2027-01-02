@@ -59,17 +59,17 @@ public sealed partial class MainWindow
             var icon = new Border { Width=22, Height=22, Child=Ui.Icon(fallback,18,Ui.Gold) };
             var button = new Button { Name="QuickSpawn"+label, Padding=new Thickness(5,4),
                 Content=new StackPanel { Orientation=Orientation.Horizontal, Spacing=4, Children={icon,
-                    new TextBlock { Text=label, FontSize=11.5, VerticalAlignment=VerticalAlignment.Center } }} };
-            ToolTip.SetTip(button, category=="Events & rewards" ? "Place events and rewards. Optional lights and smoke are in the Ambient effects category." : $"Open a searchable thumbnail palette for {category.ToLowerInvariant()}. Choose a card, then click the map.");
+                    new TextBlock { Text=label=="Place"?"Events & items":label=="Browse"?"Everything":label=="Props"?"Objects":label, FontSize=11.5, VerticalAlignment=VerticalAlignment.Center } }} };
+            ToolTip.SetTip(button, category=="Events & rewards" ? "Chests, doors, signs, switches and empty events. Choose one, then click the map." : $"Pictures of {(category=="All sprites"?"everything that can be placed":category.ToLowerInvariant())}. Choose one, then click the map.");
             AutomationProperties.SetName(button, "Browse "+category);
             button.Click += (_,_) => OpenPlacementPalette(name);
             _quickSpawnButtons[category]=button; _quickSpawnArt[category]=icon; row.Children.Add(button);
         }
-        _repeatPlaceButton = new ToggleButton { Name="RepeatPlacement", Content="Repeat", Padding=new Thickness(5,4), FontSize=11.5 };
+        _repeatPlaceButton = new ToggleButton { Name="RepeatPlacement", Content="Keep placing", Padding=new Thickness(5,4), FontSize=11.5 };
         _repeatPlaceButton.Click += (_,_) => { _repeatPlacement = _repeatPlaceButton.IsChecked == true; UpdateHint(); };
-        ToolTip.SetTip(_repeatPlaceButton,"Off: place one sprite, event or prop, then return to Select. On: continue placing copies until you press S or Esc. Tile and room-piece Stamp brushes always repeat.");
+        ToolTip.SetTip(_repeatPlaceButton,"Off: one is placed, then you are back at Select. On: every click places one more, until you press S or Esc.");
         row.Children.Add(_repeatPlaceButton);
-        _quickPlacementTitle=new TextBlock{Text="Browse placeables",FontWeight=FontWeight.SemiBold,FontSize=12,Foreground=Ui.Muted};
+        _quickPlacementTitle=new TextBlock{Text="Put on the map",FontWeight=FontWeight.SemiBold,FontSize=12,Foreground=Ui.Muted};
         _quickPlacementHost=new Border { Name="EventPlacementLibrary", Background=Ui.Island2, CornerRadius=new CornerRadius(5), Padding=new Thickness(5), ClipToBounds=true,
             Child=new StackPanel{Spacing=4,Children={_quickPlacementTitle,row}} };
         return _quickPlacementHost;
@@ -146,9 +146,9 @@ public sealed partial class MainWindow
             yield return new(new(PlaceKind.RewardChest,0,"Choose treasure / item"),()=>Ui.Badge(Ui.Chest,Ui.KindThing,38));
             if(_open?.Kind==MapKind.Area)
             {
-                yield return new(new(PlaceKind.Entrance,0,"Native entrance"),()=>Ui.Badge(Ui.Door,Ui.KindEntrance,38));
-                yield return new(new(PlaceKind.Hole,0,"Native hole"),()=>Ui.Badge(Ui.Hole,Ui.KindHole,38));
-                yield return new(new(PlaceKind.WayOut,0,"Native exit"),()=>Ui.Badge(Ui.WayOut,Ui.KindExit,38));
+                yield return new(new(PlaceKind.Entrance,0,"Entrance"),()=>Ui.Badge(Ui.Door,Ui.KindEntrance,38));
+                yield return new(new(PlaceKind.Hole,0,"Hole"),()=>Ui.Badge(Ui.Hole,Ui.KindHole,38));
+                yield return new(new(PlaceKind.WayOut,0,"Exit"),()=>Ui.Badge(Ui.WayOut,Ui.KindExit,38));
             }
             yield break;
         }
@@ -210,7 +210,7 @@ public sealed partial class MainWindow
             var choices=SpawnChoices(tab.SelectedItem as string??category).Where(c=>Matches(c.Brush.Name,search.Text?.Trim()??"")).ToArray();
             const int size=48;
             page=Math.Clamp(page,0,Math.Max(0,(choices.Length-1)/size)); grid.Children.Clear();
-            hint.Text=(tab.SelectedItem as string)=="Secrets" ? (InRoomObjects?"Choose what a pot hides, then place it on a pot tile.":"Choose what a bush or rock hides, then place it on a matching tile. Use Stamp or Paint to place the cover first.") : target==null?"Choose a thumbnail, then click the map. S or Esc returns to Select. Repeat is optional.":"The chosen object will be placed at the clicked tile, if it is valid and clear.";
+            hint.Text=(tab.SelectedItem as string)=="Secrets" ? (InRoomObjects?"Choose what a pot hides, then place it on a pot tile.":"Choose what a bush or rock hides, then place it on a matching tile. Draw the bush or rock first, with Tiles or Terrain.") : target==null?"Choose one, then click the map. S or Esc goes back to Select.":"The chosen object will be placed at the clicked tile, if it is valid and clear.";
             foreach(var choice in choices.Skip(page*size).Take(size))
             {
                 var brush=choice.Brush; string reason=QuickPlacementProblem(brush);

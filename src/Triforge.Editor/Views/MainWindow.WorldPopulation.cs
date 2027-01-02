@@ -148,7 +148,7 @@ public sealed partial class MainWindow
     private HashSet<PixelPoint> ReachableWorldSites(BookMap map,PixelPoint hub,bool allIslands=false)
     {
         var tiles=_work[FieldKey(map.Id)];
-        var types=_project.Tilesets.Single(t=>t.Id==map.Tileset).Types;
+        var types=_project.TypesOf(map);
         var seen=new HashSet<PixelPoint>();
         var todo=new Queue<PixelPoint>();
         var stop=_book.Events.Where(e=>e.Map==EventBook.FieldKey(map.Id) &&

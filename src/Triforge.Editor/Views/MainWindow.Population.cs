@@ -42,7 +42,7 @@ public sealed partial class MainWindow
                 Docked(new ScrollViewer{Width=260,Margin=new Thickness(0,0,14,0),Content=new StackPanel{Spacing=10,Children={
                     Head("Map population"),Muted("Habitat"),PopulationBiome,theme,Muted("Enemies"),EnemyCount,
                     Muted("Enemies per roaming band"),BandSize,Muted("NPCs"),NpcCount,Muted("Seed"),WildSeed,
-                    Muted("Gold: native enemies. Blue: friendly wandering NPCs. Preview is safe; Apply adds editable events."),status,ApplyButton,cancel}}},Dock.Left),
+                    Muted("Gold: enemies. Blue: friendly people who walk about. Nothing changes until you choose Put them on the map; then each is an event you can edit."),status,ApplyButton,cancel}}},Dock.Left),
                 new ScrollViewer{Content=CanvasMap}}};
             void Preview()
             {
@@ -53,7 +53,7 @@ public sealed partial class MainWindow
                 if(spawn?.Map==field.Id)exclusions.Add(new(spawn.X,spawn.Y));
                 var ids=_w._work[_w.OpenKey];
                 var top=_w.UpperOf(_w.OpenKey);
-                var types=_w._project.Tilesets?.FirstOrDefault(t=>t.Id==field.Tileset)?.Types;
+                var types=_w._project.TypesOf(field);
                 var sites=new List<PixelPoint>();
                 _w._decor.Depth.TryGetValue(_w.DepthKey,out var marks);
                 for(int y=2;y<_height-2;y++)for(int x=2;x<_width-2;x++)

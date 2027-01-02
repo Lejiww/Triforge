@@ -57,7 +57,6 @@ public sealed partial class MainWindow
         if(draft.ContextBar!=null){_contextBar.Children.Add(draft.ContextBar);_contextBar.IsVisible=true;}
         _map.PaintDraft=draft.CanvasMap;
         _map.Ghost=null;
-        _paintHost.Children[0].IsVisible=false;
         _paintHost.Children.Add(draft.PaintPanel);
         foreach(var control in _paintChrome.Where(c=>c.IsEnabled))
         {
@@ -110,7 +109,6 @@ public sealed partial class MainWindow
         _contextBar.Children.Clear();_contextBar.IsVisible=false;
         _paintBar.Children[0].IsVisible=true;
         _paintHost.Children.Remove(draft.PaintPanel);
-        _paintHost.Children[0].IsVisible=true;
         foreach(var control in _paused)control.IsEnabled=true;
         _paused.Clear();
         ArrangeWorkspace();
@@ -209,6 +207,11 @@ public sealed partial class MainWindow
         {
             if(_libraryNotes!=null)_libraryNotes.IsVisible=!bottom;
             if(_libraryCount!=null)_libraryCount.MaxHeight=bottom?40:96;
+            // the brushes: three beside each other at the side, more under the map
+            int across=bottom?9:3;
+            if(_library==null||_library.ColumnDefinitions.Count==across)return;
+            _library.ColumnDefinitions=new(string.Join(",",Enumerable.Repeat("*",across)));
+            FilterLibrary();
         }
         private readonly List<ToggleButton> _modes=new();
         private Button _closePaint, _redoPaint, _savePaint, _undoPaint, _testPaint;
@@ -217,14 +220,14 @@ public sealed partial class MainWindow
         private readonly TextBlock _commitHint=new(){FontSize=12,Foreground=Ui.Cream,TextWrapping=TextWrapping.Wrap};
         private readonly TextBlock _paintingWith=Head("");
         private readonly Dictionary<string,Action<bool>> _tints=new();
-        internal readonly CheckBox _instant=new(){Content="Paint immediately",IsChecked=true};
+        internal readonly CheckBox _instant=new(){Content="Apply at once",IsChecked=true};
         internal readonly Dictionary<string,ToggleButton> _quick=new();
         internal bool NeedsReview => RoomCanvas ? RoomDirty || Drawing : Drawing || Output.Count>0 || HomeLots.Count>0 || HasDraft && !Pending.IsCompleted;
         internal bool Instant=>!RoomCanvas && _instant.IsVisible && _instant.IsChecked==true && !Refining;
         internal string MapHint=>RoomCanvas ? _roomCompare.IsChecked==true ? "Viewing the original room · Click Original again to resume painting" :
             "Drag to paint · Right-drag to reverse · Ctrl+Z undo · Enter apply · Esc cancel" :
             Building && HouseTool.SelectedIndex>=13?"Drag to build · Right-drag to remove pieces · Enter apply · Esc cancel":Building?"Click to place · Drag to size · Right-click to remove · Enter apply · Esc cancel":
-            Polishing?"Review the field · Enter apply · Esc cancel":Instant ? $"{BrushLabel} · Drag to paint · Ctrl+Z undo · Esc finish" :
+            Polishing?"Look at the map · Enter apply · Esc cancel":Instant ? $"{BrushLabel} · Drag to paint · Ctrl+Z undo · Esc finish" :
             $"{BrushLabel} · Drag to add · Right-drag to subtract · Enter apply · Esc cancel";
 
         internal void UndoPaint()
@@ -307,13 +310,13 @@ public sealed partial class MainWindow
                 button.IsChecked=BrushKey==name;
                 _tints[name](BrushKey==name);
             }
-            _paintingWith.Text=(Instant?"Paint  /  ":"Preview  /  ")+(Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?DisplayName(Style):BrushLabel);
+            _paintingWith.Text=(Instant?(BuildWorkspace?"Buildings  /  ":"Terrain  /  "):"Preview  /  ")+(Finishing || Cleaning?_symbols[Style].Label:AreaGenerator || BuildWorkspace?DisplayName(Style):BrushLabel);
             ToolTip.SetTip(_paintingWith,MapHint);
             _closePaint.Content=AreaGenerator?"Back":Instant?"Done":"Cancel";
-            _commitHint.Text=Instant?"Release to apply. Undo reverses a stroke. Save writes to your project.":
+            _commitHint.Text=Instant?"":
                 "Preview only. Apply changes the map. Save the project afterwards.";
-            ToolTip.SetTip(_undoPaint,Instant && _undo.Count==0?"Undo last map edit (Ctrl+Z)":"Undo preview stroke (Ctrl+Z)");
-            ToolTip.SetTip(_closePaint,Instant?"Finish painting and keep applied strokes":"Leave this preview without applying it");
+            ToolTip.SetTip(_undoPaint,Instant && _undo.Count==0?"Take back the last change of the map (Ctrl+Z)":"Take back the last stroke of the preview (Ctrl+Z)");
+            ToolTip.SetTip(_closePaint,Instant?"Stop drawing. What you drew stays.":"Close the preview. The map stays as it was.");
             ApplyButton.IsVisible=!Instant;
             _savePaint.IsVisible=true;
             _savePaint.IsEnabled=!NeedsReview && !Drawing;
@@ -343,7 +346,7 @@ public sealed partial class MainWindow
                 _w._map.HoverOffset=new PixelPoint(-n/2,-n/2);
                 _w._map.InvalidateVisual();
             }
-            _help.Text=Instant?"Release to paint. Ctrl+Z undoes a stroke. Turn off Paint immediately to preview first.":_help.Text;
+            _help.Text=Instant?"Let go to draw it. Ctrl+Z takes it back. With Apply at once off you see it first and can change it.":_help.Text;
             UpdateNativeGhost();
             if(_w.Shapes==this) _w.UpdateHint();
         }
@@ -377,18 +380,18 @@ public sealed partial class MainWindow
         }
         private static string PaintBrushHint(string style)=>style switch
         {
-            "Dirt path"=>"Draw a connected trail. Use Freehand for curves, Rectangle for yards; widening keeps connected corners.",
-            "Lake"=>"Draw the shape of a pond or lake. Leave space for its banks and check event conflicts.",
-            "Cliff"=>"Paint a rocky ledge. Use a broad shape with space for its face and corners.",
+            "Dirt path"=>"A path with its edges. Freehand for curves, Rectangle for a yard.",
+            "Lake"=>"A pond or lake with its shore. Leave room for the shore around it.",
+            "Cliff"=>"A raised plateau with cliffs around it. Draw it broad, so that the cliff face has room.",
             "Grove"=>"Scatter complete trees. Increase spacing to leave walkable gaps.",
-            "Meadow"=>"Paint grass and small details using the map's native look.",
+            "Meadow"=>"Grass and small plants in this map's own look.",
             "Hills & ramps"=>"Raise or lower levels, draw terraces, or connect height with a ramp.",
-            "Structures"=>"Choose a building and use the footprint preview. Keep the entrance clear.",
-            "Bridges & tunnels"=>"Draw crossings between accessible approaches.",
-            "Local ground"=>"Restore or vary the map's own ground.",
-            "Tile pattern"=>"Repeat the sampled tiles as a pattern.",
-            "3 x 3 terrain"=>"Extend a sampled terrain family, preserving edges and inward corners.",
-            _=>style+" - choose Freehand, Rectangle or Ellipse where available. Hover the map for the active brush instructions."
+            "Structures"=>"Whole buildings. Keep the ground before the door free.",
+            "Bridges & tunnels"=>"Draw a bridge or a tunnel from one walkable side to the other.",
+            "Local ground"=>"This map's own plain ground.",
+            "Tile pattern"=>"Repeats the tiles you chose as a pattern.",
+            "3 x 3 terrain"=>"Draws with the 3 × 3 block you chose and sets its edges and corners.",
+            "Blend terrain"=>"Softens rough edges between grounds. The layout stays.",_=>"Draw it on the map: Freehand, Rectangle or Ellipse.",
         };
 
         private Control BuildPaintPanel(StackPanel tools,Button cancel)
@@ -414,8 +417,8 @@ public sealed partial class MainWindow
             }
             Add("Dirt path","Path","M3 21 C2 11 21 14 10 3 M13 21 C11 13 26 13 15 3","#edbb80");
             Add("Lake","Lake","M2 8 Q5 5 9 8 T16 8 T23 8 M2 13 Q5 10 9 13 T16 13 T23 13 M2 18 Q5 15 9 18 T16 18 T23 18","#70caff");
-            Add("Blend terrain","Blend","M3 18L18 3M6 3V9M3 6H9M18 14V22M14 18H22","#f6ce85");
-            Add("Shuffle vegetation","Shuffle","M2 5H7L17 19H22M17 14L22 19L17 23M2 19H7L17 5H22M17 1L22 5L17 10","#99d394");
+            Add("Blend terrain","Soften edges","M3 18L18 3M6 3V9M3 6H9M18 14V22M14 18H22","#f6ce85");
+            Add("Shuffle vegetation","Shuffle plants","M2 5H7L17 19H22M17 14L22 19L17 23M2 19H7L17 5H22M17 1L22 5L17 10","#99d394");
             Add("Erase vegetation","Erase plants","M3 16L14 3L22 10L13 21H8ZM9 10L17 17M12 21H23","#9ae49e");
             Add("Reset ground","Reset ground","M3 20H21M4 12L12 4L20 12M12 4V16","#f6c883");
             Add("Cliff","Cliff","M2 5 H19 L15 11 L21 20 H2 M6 9 H10 L8 14 L12 20","#e8a786");
@@ -428,13 +431,13 @@ public sealed partial class MainWindow
             foreach(var name in NatureBrushes.Keys.Where(n=>NatureBrushes[n] is >=19 and <=26))
                 Add(name,name.Replace("Dark ",""),"M3 21L12 2L21 21ZM12 9V18","#b7a2c8");
             Add("Hills & ramps","Hills / ramps","M1 20L9 5L14 12L18 8L23 20ZM6 11L9 12L12 10","#c4da89");
-            Add("Waterfalls","Falls","M2 3H17V14L22 19H16Q13 16 10 19T3 19M6 3V14L3 16M12 4V13","#80deff");
-            Add("Bridges & tunnels","Crossings","M2 8Q12 3 22 8M2 12Q12 7 22 12M4 7V16M20 7V16M8 6V10M15 6V10M2 20Q6 17 10 20T18 20","#e6b485");
+            Add("Waterfalls","Waterfall","M2 3H17V14L22 19H16Q13 16 10 19T3 19M6 3V14L3 16M12 4V13","#80deff");
+            Add("Bridges & tunnels","Bridges","M2 8Q12 3 22 8M2 12Q12 7 22 12M4 7V16M20 7V16M8 6V10M15 6V10M2 20Q6 17 10 20T18 20","#e6b485");
             Add("Structures","Buildings","M2 11L12 2L22 11M5 9V21H19V9M10 21V14H14V21","#efab91");
             Add("Blend biomes","Regions",Ui.Blend.Data,"#83dfb0");
             Add("Bushes & rocks","Shrubs","M4 19A5 5 0 0 1 5 10A7 7 0 0 1 19 10A5 5 0 0 1 20 19ZM12 19V11M8 14L12 17L16 14","#98ca81");
             Add("Wilderness","Wild",Ui.Map.Data,"#a6de7d");
-            Add("Polish field","Polish","M10 2L12 10L20 12L12 14L10 22L8 14L1 12L8 10ZM19 1V7M16 4H22","#ffe085");
+            Add("Polish field","Clean up","M10 2L12 10L20 12L12 14L10 22L8 14L1 12L8 10ZM19 1V7M16 4H22","#ffe085");
             Add("Local ground","Ground",Ui.LayerLower.Data,"#c9bb85");
             Add("Water only","Water",Ui.Blend.Data,"#70caff");
             Add("3 × 3 terrain","Edges",Ui.Grid.Data,"#ccacff");
@@ -455,7 +458,7 @@ public sealed partial class MainWindow
             Mode(1,Ui.Rectangle,"Rectangle");
             Mode(2,Ui.Ellipse,"Ellipse");
             bar.Children.Add(Original);
-            ToolTip.SetTip(Original,"Compare the draft with the original map. Click again to return to the preview.");
+            ToolTip.SetTip(Original,"Shows the map as it was. Click again to see the preview.");
             Original.IsCheckedChanged+=(_,_)=>{
                 if(_w.Shapes!=this)return;
                 bool original=Original.IsChecked==true;
@@ -471,7 +474,7 @@ public sealed partial class MainWindow
             bar.Children.Add(_redoPaint);
             _savePaint=Ui.IconButton(Ui.Save,"Save","Save the map (Ctrl+S)",()=>_=_w.SaveAsk());
             bar.Children.Add(_savePaint);
-            _testPaint=Ui.IconButton(Ui.Play,"Test play","Apply or discard a preview before testing",()=>{if(!NeedsReview){_w.LeavePaint();_=_w.TestPlay();}});
+            _testPaint=Ui.IconButton(Ui.Play,"Test play","Test play (F9). Apply or discard a preview first.",()=>{if(!NeedsReview){_w.LeavePaint();_=_w.TestPlay();}});
             bar.Children.Add(_testPaint);
             // The real review buttons live in the persistent context strip.
             cancel.MinWidth=72;ApplyButton.Name="CompactApply";
@@ -495,7 +498,7 @@ public sealed partial class MainWindow
             {
                 tools.Children.RemoveAt(0); // Paint with
                 tools.Children.Remove(Material);
-                tools.Children.Insert(0,Head("Generate  /  "+Style));
+                tools.Children.Insert(0,Head("Generate  /  "+DisplayName(Style)));
             }
             else LibraryControls(tools,quick);
             ToolTip.SetTip(_instant,"On applies when you release. Off lets you combine strokes and right-drag to subtract before Apply.");
@@ -509,7 +512,7 @@ public sealed partial class MainWindow
                 Settings();
             };
             _instant.IsVisible=false;
-            var sample=ActionButton("Sample tiles from map",()=>{
+            var sample=ActionButton("Pick tiles from the map",()=>{
                 if (NeedsReview) { _count.Text="Apply or cancel this preview before sampling tiles."; return; }
                 _w.LeavePaint();
                 _w.SetTool(PaintTool.Terrain);

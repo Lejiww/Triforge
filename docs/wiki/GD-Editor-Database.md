@@ -42,7 +42,7 @@ points. The character chosen has tabs:
 
 | Tab | What it edits |
 |---|---|
-| **Attacks & AI** | Enemies and bosses: how it fights, and the attacks you give it ([below](#attacks-of-your-own)) |
+| **Attacks** | Enemies and bosses: the attacks you give it, and how it moves ([below](#attacks-of-your-own)) |
 | **Look** | Its pictures (a click paints one in the Pixel Studio, the editor's pixel editor), colours of its own, a look of its own with its animations |
 | **Says** | For a person of the game who talks or gives something: what it says and gives |
 | **Stats** | Its life and the damage of its touch, in plain words; how fast it moves and how big it is |
@@ -159,35 +159,43 @@ A character of your own behaves like one of the game's, with its own name, numbe
 2. Press **New...** and choose, under "It behaves like...", the game's character whose behaviour it takes.
 3. On its **Stats** tab, give it its name and its numbers. On its **Look** tab, give it colours of its own or a
    look of its own (pictures and animations in free colours).
-4. Put it on a map: **Place events**, then **Enemies**, **People** or **Traps**: it is there by its name (**Browse** shows everything).
+4. Put it on a map: the tab **Events**, then **Enemies**, **People** or **Traps**: it is there by its name (**Everything** shows all of them).
 
 **Duplicate** on any character does the same from that character. **Remove** takes one of yours away: where it was
 put on the maps, the game's character it was made from takes its place.
 
 ## Attacks of your own
 
-An enemy or a boss can have an *attack plan*: a list of phases it goes through again and again. Open its card, tab **Attacks & AI**. In an event, the
-button **Attacks & AI…** of the page does the same for that one enemy only.
+An enemy or a boss can have an *attack plan*: attacks it does one after the other, again and again. Open its card, tab **Attacks**, and press **Give it attacks…**.
+In an event, **How it fights here…** on the page does the same for that one enemy only.
 
-A ready-made plan is a good start: **Spiral barrage**, **Aimed fan & ring**, **Melee combo**, **Mixed boss sequence**, **Guard: shield, flank, rush**,
-**Beast: claw, bite, pounce**, **Sorcerer: orbit and homing**.
+The **attack planner** opens:
 
-| Phase | What it does |
+| Part | What it is for |
 |---|---|
-| **Projectile formation** | Shots in a **Stream**, a **Fan**, a **Ring**, **Spiral arms**, or in **Orbit around enemy**. They fly straight or curved, follow Link (**Homing**), come back (**Returning**) or **Zigzag** |
-| **Melee attack** | **Sweeping slash**, **Forward thrust**, **Lunge**, **Circular slam**, **Bite** or **Claw swipe**. It hits once |
-| **Movement / tactic** | **Rush Link**, **Flank**, **Retreat**, **Circle Link** or **Burst in facing direction**, with a speed that can vary each time |
-| **Rest / recovery** | A pause |
+| Cards at the left | **Attacks**: ready-made ones, each shown as it looks; a click puts one into the plan. **Plans**: whole fights; a click takes the place of yours, the plus puts it behind. **Mine**: what you kept with the star, and the plans of the other enemies of the project |
+| The picture | The enemy, Link and the attack. Pull the points to set how far it reaches, its direction, how wide it is and where its shots start. Pull Link, or let him walk, run or dodge by himself |
+| The numbers at the right | **This attack** and **The whole plan**, in tiles, seconds and hearts. You can type `0.5 s`, `3 tiles`, `1½` or `20 frames`. What is seldom needed is under **More** |
+| **What comes when** | The timeline. Each block is an attack: striped its warning, bright when it hurts, pale the rest after it |
 
-- **Pixel FX** chooses the picture of an attack: slash, bite, claw, impact, spark, fire, ice, orb, blade, rock or seed. Small gold sparks warn Link
-  before it can hurt.
-- **Shield during active phase**: nothing hurts the enemy during that phase.
-- **Begins at health at most** and **Only while health is above**, in percent of its full health, make it fight another way once it is hurt. An attack
-  with 50 in the first begins only at half its health or less; an attack with 50 in the second is left out from then on. 0: whatever its health.
-  An attack that has begun goes to its end. When no phase may begin, the plan waits; with **Replace native AI** the enemy stands still meanwhile.
-  **Enemy health**, under the picture, shows the plan at any health.
-- **Replace native AI**, off, keeps the enemy's own way of moving and fighting, and adds the plan to it. On, only the plan moves it.
-- The picture at the right plays the plan: drag the green target to try to dodge. It shows no walls: **Test play** (F9) shows the fight as it is.
+**In the timeline** pull a block to change the order, with Ctrl to copy it, and pull its white edges to change how long its parts are. Space plays. The arrows choose a block,
+Ctrl+arrows move it, Shift+arrows make it longer, Ctrl+D doubles it, O switches it off, Delete removes it. Ctrl+Z takes back any step.
+
+**Another fight as it gets hurt.** **Add a stage** cuts the bar **Enemy's health** in two, for example at 50 %. Each stage has its own row of attacks. Pull the mark between
+two stages to move it, pull a block into another row to give it to that stage. An attack that has begun goes to its end.
+
+**Does it work?** The planner tries every attack and tells under the picture what is wrong: no time to react, no way to dodge, never reaches Link, a stage that never
+begins. Most have a button that puts it right. The corner of the picture counts a minute of the fight: how often Link is hit and how long three hearts last, in green, blue or
+red mail. **Where it hurts** colors the ground that is not safe.
+
+**Try it in the game** starts the game with this enemy alone before Link. Beaten, it comes back; when Link is beaten, he gets his hearts back. A boss is fought in its own room.
+
+- **The enemy stops its own moves**, under **The whole plan**: off, it walks and fights as always and the plan comes on top. On, only the plan moves it.
+- **Reaches Link from the air**: for an enemy that flies. Without it, its attacks pass over Link while it is up.
+- **Nothing hurts the enemy meanwhile** and **A better mail helps Link** are under **More**.
+- The planner shows no walls. Triforge's shots fly over them, the game's own shots stop at them.
+
+**One plan for many enemies.** Under **Shared plans** on the tab you make plans that several enemies use: changed once, changed for all.
 
 ## Your own items
 

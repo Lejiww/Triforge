@@ -2,8 +2,7 @@
 
 Le GD Editor (« Game Data Editor ») change le jeu lui-même : ses cartes, ses salles, ses donjons, ses personnages,
 ses textes, ses objets, ses musiques. Ce que tu y fais se joue dans Triforge comme le jeu d'origine, sans écrire une
-ligne de code. Il est fait comme RPG Maker 2003 : le chipset en haut à gauche, l'arbre des cartes dessous, la carte à
-droite, ses trois couches (basse, haute, événements), un clic pour tester.
+ligne de code. Il est fait comme RPG Maker 2003 : l'arbre des cartes à gauche, les tuiles sous la carte, ses trois couches (basse, haute, événements), un clic pour tester.
 
 Les noms des boutons sont en anglais dans l'éditeur ; ils sont écrits ici comme tu les vois.
 
@@ -30,17 +29,21 @@ Comme RPG Maker 2003 :
 
 - **En haut, les menus** : **File** (sauvegarder, partager, exporter, importer), **Edit** (annuler, copier, coller,
   chercher sur les cartes), **View** (la grille, les liens des portes, les zones voisines, les types de tuiles, les
-  couches d'une salle), **Mode** (les couches et les outils), **Map** (aller à une carte, propriétés, Shift map, la
+  couches d'une salle), **Draw** (les couches et les outils), **Map** (aller à une carte, propriétés, tout décaler, la
   carte voisine), **Tools** (la base, les ressources, les textes, interrupteurs, variables, événements communs,
-  **Check my game**, **What I changed**), **Game** (tester), **Help** (les touches, la visite).
-- **La barre d'outils** : sauvegarder, annuler, refaire ; les trois couches **Lower layer** (F5), **Upper layer**
+  **Check my game for problems**, **What I changed**), **Game** (tester), **Help** (les touches, la visite).
+- **Find a tool…** (Ctrl+K), à côté des menus : écris ce que tu cherches (« tileset », « eraser », « door »), Entrée y va.
+- **Les onglets** sous les menus : **Tiles** (les tuiles), **Terrain** (chemins, eau, falaises, aux bords faits tout seuls), **Buildings**
+  (les maisons), **Events** (les événements), **Generate** (une carte faite d'un coup).
+- **La barre d'outils** : sauvegarder, annuler, refaire ; les trois couches **Ground layer** (F5), **Upper layer**
   (F6), **Events** (F7) ; le zoom 1× à 4× ; les outils Select, crayon, rectangle, ellipse, remplissage, gomme, la
   grille ; **Database** (F8), **Resources** ; **Test play** (F9) à droite.
-- **En haut à gauche, le chipset** : les tuiles de la carte. D'abord les objets du jeu entiers (arbres, maisons,
+- **Sous la carte, les tuiles** (l'onglet **Tiles**) : un onglet par tileset de la carte ; **+ Add tileset** en ajoute un, une image à toi ou une
+  autre zone du jeu. D'abord les objets du jeu entiers (arbres, maisons,
   rochers, rangés par sorte), puis chaque tuile par ce qu'elle fait. Un clic ou un rectangle tiré en fait le pinceau.
   Dans la couche des événements, il montre à la place ce qu'on pose : portes, ennemis, personnages, secrets.
-- **En bas à gauche, l'arbre des cartes** : les cartes du jeu et les tiennes, en dossiers ; **+ New map** en ajoute
-  une. Clic droit : propriétés, **Shift map**, **Copy into my maps**, nouvelle carte, renommer,
+- **À gauche, l'arbre des cartes** : les cartes du jeu et les tiennes, en dossiers ; **+ New map** en ajoute
+  une. Clic droit : propriétés, **Move everything on the map…**, **Copy into my maps**, nouvelle carte, renommer,
   supprimer.
 - **À droite, la carte**, dessinée par le jeu lui-même. Molette : zoom ; Espace + glisser ou clic molette glissé :
   déplacer la vue ; F : toute la carte.
@@ -51,15 +54,15 @@ Comme RPG Maker 2003 :
 
 ## Changer une carte : les trois couches
 
-- **La couche basse** (F5) : le sol. Choisis des tuiles dans le chipset et peins : crayon, rectangle, ellipse,
+- **La couche basse** (F5) : le sol. Choisis des tuiles sous la carte et dessine : crayon, rectangle, ellipse,
   remplissage, gomme. Shift + clic trace une ligne droite. **Le clic droit prend ce qui est sous la souris** (glissé :
   un bloc de tuiles) comme pinceau, comme dans RPG Maker. **Select** choisit un rectangle de tuiles à copier, couper,
   déplacer.
 - **La couche haute** (F6) : des tuiles dessinées **par-dessus Link** (le haut d'un arbre, un toit, une arche) ; la
   couche basse s'assombrit pendant que tu la peins. Link passe dessous (★) ; **★ / ■ Passage of the tiles chosen**
-  (ou **Mode**) rend les tuiles du pinceau bloquantes (■, marquées en rouge sur la carte), ou passables à nouveau.
+  (ou **Draw**) rend les tuiles du pinceau bloquantes (■, marquées en rouge sur la carte), ou passables à nouveau.
 - **La couche des événements** (F7) : voir plus bas.
-- **Map › Shift map** décale toutes les tuiles de la carte (ce qui sort d'un côté revient de l'autre).
+- **Map › Move everything on the map…** décale toutes les tuiles de la carte (ce qui sort d'un côté revient de l'autre).
 - **Une salle de donjon** : les mêmes trois couches. La couche basse est sa couche 1 (sol et murs ; un bouton passe à
   sa couche 2), la couche haute sa couche 3 (ce qui passe devant Link), les événements ses personnages, coffres et pots.
   Pose des pièces (murs, sols, escaliers, blocs), étire-les par leur poignée. **Map details › Its shape** choisit
@@ -143,7 +146,7 @@ salle, elle est refusée et la barre du bas dit pourquoi.
 
 ## Les outils (menus Tools, Edit, File)
 
-- **Check my game** : ce qui ne va pas (une porte vers nulle part, un coffre vide, un donjon sans assez de clés, trop
+- **Check my game for problems** : ce qui ne va pas (une porte vers nulle part, un coffre vide, un donjon sans assez de clés, trop
   de sprites dans une salle…), chaque ligne à un clic de sa carte, avec **Fix** quand c'est possible.
 - **Find on the maps** (Ctrl+F) : une carte, un sprite, un objet, les mots d'un message, un interrupteur.
 - **What I changed** : tout ce qui n'est plus comme dans le jeu d'origine, avec **Put the game's back** pour chaque
@@ -158,7 +161,7 @@ salle, elle est refusée et la barre du bas dit pourquoi.
 - **Ctrl+Z** annule tout, une action à la fois (Ctrl+Y refait).
 - **Save** garde toujours la version d'avant ; l'éditeur sauvegarde aussi de lui-même pendant que tu travailles et te
   propose de reprendre si quelque chose s'est mal passé.
-- **File › Save as a new game data** fait une nouvelle donnée de jeu depuis celle ouverte.
+- **File › Save as new game data…** fait une nouvelle donnée de jeu depuis celle ouverte.
 
 ## Les touches utiles
 

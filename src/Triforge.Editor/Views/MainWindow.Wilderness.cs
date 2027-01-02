@@ -23,7 +23,7 @@ public sealed partial class MainWindow
         private string _plantReason;
         internal readonly ComboBox GrovePicker=Options("Match terrain");
         internal readonly ComboBox Scope=Options("Trees, plants and ground","Plants only","Trees only","Ground only","Bushes, stones and cliffs");
-        private readonly RadioButton _whole=new(){Content="Whole field",IsChecked=true,GroupName="WildernessArea"};
+        private readonly RadioButton _whole=new(){Content="Whole map",IsChecked=true,GroupName="WildernessArea"};
         internal readonly RadioButton _drawnArea=new(){Content="Drawn area",GroupName="WildernessArea"};
         internal readonly NumericUpDown WildSeed=new(){ Minimum=0,Maximum=9999999,Value=1842,Increment=1,FormatString="0",Width=126 };
         internal Button Improve,GenerateLand;
@@ -94,7 +94,7 @@ public sealed partial class MainWindow
             GrovePicker.SelectedIndex=0;
             ReplaceCover.IsCheckedChanged+=(_,_)=>Refresh();
             ClosePlanting.IsCheckedChanged+=(_,_)=>Refresh();
-            ToolTip.SetTip(ReplaceCover,"Replace only generated, walkable ground cover under a new plant. Stamps, roads and structures stay protected.");
+            ToolTip.SetTip(ReplaceCover,"Replace only generated, walkable ground cover under a new plant. Tiles drawn by hand, roads and buildings stay.");
             ToolTip.SetTip(ClosePlanting,"Allow planting beside rocks and banks. Keep paths, events and narrow crossings clear.");
             GrovePicker.SelectionChanged+=(_,_)=>{if(GrovePicker.SelectedIndex>=0){Settings();Refresh();}};
             _biomePanel=new StackPanel{Spacing=3,Children={Species,GrovePicker,ReplaceCover,ClosePlanting,_genPanel}};
@@ -144,22 +144,22 @@ public sealed partial class MainWindow
                     10 or 11=>"Draw over water. Cattails grow at the bank.",
                     7=>"Draw over a hill to hang vines down its face, or over flat ground for trailing plants.",
                     <4=>"Draw an area large enough for the whole tree. Try a width of 9.",
-                    >=12 and <=17=>"Paint beneath scenery and along banks. Existing paths keep their shape.",
-                    19=>ClassicDark?"Paint a full-size native Skull Woods tree. Two solid roots; canopy sorts above the player.":"Grow solid crystal boulders with small shards on ground and cliff faces.",
-                    23=>ClassicDark?"Place full native dark boulders.":"Grow clusters directly from soil and cliff faces. Small shards leave the ground walkable.",
-                    24=>ClassicDark?"Scatter native sprouts.":"Paint a patch for giant mushrooms. Only the stems block movement.",
+                    >=12 and <=17=>"Draw it under plants and along banks. Paths keep their shape.",
+                    19=>ClassicDark?"A whole Skull Woods tree. Its two roots stop Link; he walks behind its top.":"Grow solid crystal boulders with small shards on ground and cliff faces.",
+                    23=>ClassicDark?"Big dark boulders.":"Grow clusters directly from soil and cliff faces. Small shards leave the ground walkable.",
+                    24=>ClassicDark?"Scatter sprouts.":"Draw a patch for giant mushrooms. Only the stems block movement.",
                     25=>ClassicDark?"Place an authentic liftable skull.":"Place small, liftable rocks. The usual glove rules apply.",
                     26=>"Place jewel bushes to cut or throw.",
-                    27=>"Choose a biome or follow the ground. Paint a patch at least 4 × 5 tiles for a tree.",
+                    27=>"Choose a biome or follow the ground. A tree needs a patch of at least 4 × 5 tiles.",
                     28=>"Cut or lift a local shrub. Click once for one, or brush an area.",
                     29=>"Place a throwable stone. The usual glove rules apply.",
                     31=>"Click to plant a 3 x 3 sapling or drag to scatter. Only the trunk blocks movement.",
-                    30=>"Paint an exposed cliff or hill face. Ramps and crossings stay clear.",
-                    20=>ClassicDark?"Paint native Dark World water with swimming collision.":"Sticky poison drains magic first, then hearts. Heal to cure it or leave the pool for four seconds.",
-                    32=>ClassicDark?"Paint native Dark World water; use Extended for lava.":"Molten lava burns on contact. Dry banks and bridges are safe.",
-                    21 or 22=>"Paint swaying flowers on dry ground. A single cell plants one flower.",
+                    30=>"Draw over the face of a cliff or hill. Ramps and crossings stay clear.",
+                    20=>ClassicDark?"Draw Dark World water. Link swims in it.":"Sticky poison drains magic first, then hearts. Heal to cure it or leave the pool for four seconds.",
+                    32=>ClassicDark?"Draw Dark World water. For lava set Dark World to Extended.":"Molten lava burns on contact. Dry banks and bridges are safe.",
+                    21 or 22=>"Draw swaying flowers on dry ground. A single cell plants one flower.",
                     18=>"Draw a shallow marsh with irregular banks and water plants.",
-                    _=>"Paint open ground. Existing objects, events and paths stay in place."};
+                    _=>"Draw open ground. Existing objects, events and paths stay in place."};
                 return;
             }
             LayerHelp();

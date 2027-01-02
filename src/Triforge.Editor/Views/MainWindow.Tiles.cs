@@ -177,9 +177,13 @@ public sealed partial class MainWindow
     // a tile of the map's own tileset: one type for the whole tile, as in Database, Tilesets (a brush's own surface: made by it)
     private void OwnTileCard(int n)
     {
-        int id = _project.Map(_open.Id)?.Tileset ?? 0;
-        if (_project.Tilesets?.FirstOrDefault(t => t.Id == id) is not { Surfaces: null, Types: { } types } || n >= types.Length)
+        int all = n;   // (its number on the map; n from here on: its place in its tileset)
+        var (set, first) = _project.TilesetsOf(_project.Map(_open.Id)).FirstOrDefault(s => n >= s.First && n - s.First < (s.Set.Types?.Length ?? 0));
+        int id = set?.Id ?? 0;
+        n -= first;
+        if (set is not { Surfaces: null, Types: { } types })
         {
+            n = all;
             _editHost.Children.Add(Muted($"{string.Join(", ", _tiles.Types(BookMap.OwnBase + n).Distinct().Select(TileTypes.Name))}. The brush that painted this tile chose it."));
             return;
         }
@@ -218,7 +222,7 @@ public sealed partial class MainWindow
     /// <summary>The window to make a tile of four squares (from <paramref name="start"/>); made: in the palette, the pencil's.</summary>
     private async Task NewTile(ushort[] start)
     {
-        if (VanillaOnly) { _state.Text = "New tile combinations are available in Expanded mode."; return; }
+        if (VanillaOnly) { _state.Text = "New tiles can be made with Allowed set to All tiles (at the top)."; return; }
         if (!OpenPaints || !CanPaint) return;
         var (squares, colors) = await GameEngine.Squares(LookArea);
         var w = new NewTileWindow(squares, colors, start);
@@ -233,7 +237,7 @@ public sealed partial class MainWindow
     /// <summary>A tile of four squares made (the same as one there: that one), the palette drawn again with it, the pencil's.</summary>
     private async Task<int> MakeTile(ushort[] words)
     {
-        if (VanillaOnly) { _state.Text = "New tile combinations are available in Expanded mode."; return -1; }
+        if (VanillaOnly) { _state.Text = "New tiles can be made with Allowed set to All tiles (at the top)."; return -1; }
         int before = _tiles.Count;
         var step = Begin("A new tile", new[] { "tileset" });
         int id;

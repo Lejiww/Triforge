@@ -4048,9 +4048,11 @@ A phase of an [EnemyAttackPlan](#enemyattackplan). Times are frames, angles degr
 | `int LaunchOffset { get; set; }` | Launch distance ahead of the actor, in pixels (0 keeps the old center launch). |
 | `int LeadStrength { get; set; }` | Amount of predicted target motion used for LeadPlayer, percent. |
 | `int Life { get; set; }` | The time they live. |
+| `bool MailHelps { get; set; }` | Link's mail lessens its [EnemyAttackPhase.Damage](#enemyattackphase): half with the blue mail, a quarter with the red one, never under 1. False, as before: the same whatever he wears. For shots of the game's own ([EnemyAttackPhase.Shot](#enemyattackphase)) the game decides. |
 | `AttackManeuver Maneuver { get; set; }` | How the enemy moves meanwhile, for a phase that is a maneuver. |
 | `MeleePattern Melee { get; set; }` | How it strikes. |
 | `string Name { get; set; }` | Its name. |
+| `bool Off { get; set; }` | It is switched off: kept in the plan and passed over. |
 | `int OrbitRadius { get; set; }` | How far from the enemy its shots turn ([AttackFormation.Orbit](#attackformation)). |
 | `int OrbitSpeed { get; set; }` | How fast they turn; the other way below 0. |
 | `int Radius { get; set; }` | Their size. |
@@ -4071,8 +4073,9 @@ A phase of an [EnemyAttackPlan](#enemyattackplan). Times are frames, angles degr
 
 | | |
 |---|---|
-| `bool CanStartAt(double health)` | It may begin while the enemy has that much of its full health left (percent): [EnemyAttackPhase.HealthAtMost](#enemyattackphase), [EnemyAttackPhase.HealthAbove](#enemyattackphase). |
+| `bool CanStartAt(double health)` | It may begin while the enemy has that much of its full health left (percent): [EnemyAttackPhase.HealthAtMost](#enemyattackphase), [EnemyAttackPhase.HealthAbove](#enemyattackphase). Never when it is [EnemyAttackPhase.Off](#enemyattackphase). |
 | `EnemyAttackPhase Copy()` | Another one, the same. |
+| `int DamageIn(int mail)` | The damage it does to Link in that mail (0 green, 1 blue, 2 red). |
 | `string Problem()` | Why it cannot be used; null: it can. |
 
 <a id="enemyattackplan"></a>
@@ -4103,6 +4106,7 @@ Game.Sprites[SpriteId.GreenSwordSoldier].Combat = new EnemyCombatSettings { Plan
 | `string Name { get; set; }` | Its name. |
 | `List<EnemyAttackPhase> Phases { get; set; }` | Its phases, in order (1 to 32). |
 | `int Range { get; set; }` | How near Link must be, in pixels; 0: anywhere. |
+| `bool ReachesGround { get; set; }` | Its attacks reach Link on the ground however high the enemy is: one that flies or jumps. False, as before: while it is more than 12 pixels up, its strikes and its own shots do not touch him. |
 | `int Version { get; set; }` | The format's version (1). |
 | `static IDictionary<string, EnemyAttackPlan> Shared { get; }` | The plans several enemies share, by their name ([EnemyCombatSettings.PatternId](#enemycombatsettings)). |
 

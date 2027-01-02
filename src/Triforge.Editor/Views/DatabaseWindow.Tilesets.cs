@@ -121,7 +121,7 @@ public sealed partial class DatabaseWindow
             {
                 new TextBlock { Text = t.Name, Classes = { "title" }, FontSize = 24 },
                 new TextBlock { Text = gone ? "Its picture is missing: the maps show their ground in place of its tiles, in the game too. Re-import it from its PNG; its tiles' types are kept."
-                    : $"{tiles.Count} tiles of 16 x 16 · a map takes it in its properties (Own tileset) and paints them from the palette's first section.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap },
+                    : $"{tiles.Count} tiles of 16 × 16. To draw with it on a map: open the map, tab Tiles, + Add tileset. It gets a tab of its own above the tiles.", Foreground = Ui.Muted, TextWrapping = TextWrapping.Wrap },
                 new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { again, remove } },
                 DetailCard("Its name", null, name),
                 DetailCard("Its tiles and their types", "the border's colour: the type (as the map's Types view shows it); none: ground", new StackPanel { Spacing = 10, Children = { RowOf("Type to give", give), grid } }),

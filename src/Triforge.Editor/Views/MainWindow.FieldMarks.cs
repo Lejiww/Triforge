@@ -22,6 +22,14 @@ public sealed partial class MainWindow
 
     private static Dictionary<int, DecorBook.Mark> CopyMarks(Dictionary<int, DecorBook.Mark> marks) => marks?.ToDictionary(k => k.Key, k => Copied(k.Value));
 
+    /// <summary>A mark with other numbers for the tiles it names (those of a tileset are others in another project).</summary>
+    private static DecorBook.Mark Numbered(DecorBook.Mark m, Func<int, int> number) => m with
+    {
+        Tile = number(m.Tile), Under = number(m.Under), Crown = number(m.Crown), Detail = number(m.Detail),
+        Crossing = m.Crossing is { } c ? c with { Art = number(c.Art), Previous = number(c.Previous) } : null,
+        Cascade = m.Cascade is { } f ? f with { Art = number(f.Art), Previous = number(f.Previous) } : null,
+    };
+
     /// <summary>The marks of a map given another size: those of the tiles it still has.</summary>
     private void ResizeMarks(int id, int ow, int oh, int width, int height)
     {

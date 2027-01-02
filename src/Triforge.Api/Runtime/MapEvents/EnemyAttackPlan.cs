@@ -155,6 +155,11 @@ public sealed class EnemyAttackPlan
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public bool ControlsActor { get; set; } = true;
     /// <summary>How near Link must be, in pixels; 0: anywhere.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.Never)] public int Range { get; set; } = 320;
+    /// <summary>
+    /// Its attacks reach Link on the ground however high the enemy is: one that flies or jumps. False, as before: while it is more than 12 pixels
+    /// up, its strikes and its own shots do not touch him.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool ReachesGround { get; set; }
     /// <summary>Its phases, in order (1 to 32).</summary>
     public List<EnemyAttackPhase> Phases { get; set; } = new();
     /// <summary>The plans several enemies share, by their name (<see cref="EnemyCombatSettings.PatternId"/>).</summary>
@@ -302,6 +307,13 @@ public sealed class EnemyAttackPhase
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HealthAtMost { get; set; }
     /// <summary>It begins only while the enemy has more than this much of its full health left (percent). 0: whatever it has. What a boss no longer does once hurt.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public int HealthAbove { get; set; }
+    /// <summary>It is switched off: kept in the plan and passed over.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool Off { get; set; }
+    /// <summary>
+    /// Link's mail lessens its <see cref="Damage"/>: half with the blue mail, a quarter with the red one, never under 1. False, as before: the same whatever he wears.
+    /// For shots of the game's own (<see cref="Shot"/>) the game decides.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] public bool MailHelps { get; set; }
     /// <summary>Maximum steering degrees per frame for seeking or returning shots.</summary>
     public int TurnRate { get; set; } = 6;
     /// <summary>Delay before delayed-homing starts, in frames.</summary>
@@ -312,8 +324,10 @@ public sealed class EnemyAttackPhase
     public int LaunchOffset { get; set; }
     /// <summary>All of its time.</summary>
     [JsonIgnore] public int Frames => Kind == AttackPhaseKind.Rest ? Duration : Windup + Duration + Recovery;
-    /// <summary>It may begin while the enemy has that much of its full health left (percent): <see cref="HealthAtMost"/>, <see cref="HealthAbove"/>.</summary>
-    public bool CanStartAt(double health) => (HealthAtMost == 0 || health <= HealthAtMost) && (HealthAbove == 0 || health > HealthAbove);
+    /// <summary>It may begin while the enemy has that much of its full health left (percent): <see cref="HealthAtMost"/>, <see cref="HealthAbove"/>. Never when it is <see cref="Off"/>.</summary>
+    public bool CanStartAt(double health) => !Off && (HealthAtMost == 0 || health <= HealthAtMost) && (HealthAbove == 0 || health > HealthAbove);
+    /// <summary>The damage it does to Link in that mail (0 green, 1 blue, 2 red).</summary>
+    public int DamageIn(int mail) => !MailHelps || Damage <= 0 ? Damage : Math.Max(1, Damage >> Math.Clamp(mail, 0, 2));
     /// <summary>Another one, the same.</summary>
     public EnemyAttackPhase Copy() => (EnemyAttackPhase)MemberwiseClone();
     /// <summary>Why it cannot be used; null: it can.</summary>

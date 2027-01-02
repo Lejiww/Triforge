@@ -143,8 +143,8 @@ Each map drawn is kept. Every version the game plays draws (checked: USA, France
   the map, Ctrl+G the grid, 1 / 2 / 3 (T, M) the tabs, F5 Test here, F9 the database, Ctrl+P the properties.
 
 ## Painting (the overworld's areas)
-- **Terrain brush** (Azakaela Redfire): right-drag a filled 3 x 3 sample on a lower-layer map
-  (corners, edges and centre). Choose Terrain brush beside Fill, then drag to grow a patch. Joining strokes
+- **Auto-edge brush** (Azakaela Redfire; "Terrain brush" until 1.15): right-drag a filled 3 x 3 patch on the ground layer of a map
+  (corners, edges and centre). Choose Auto-edge brush beside Fill, then drag to grow a patch. Joining strokes
   with the same sample updates old borders locally. Unrelated tiles stay untouched outside the stroke.
   One drag is one undo step; the editor keeps tags in its objects book. The game receives ordinary tiles.
   Use a sample compatible with the map's look.
@@ -768,7 +768,7 @@ as the events book; without it the original game is unchanged.
   it (play.sh, PARGS --assets): no crash, Link's House as ever.
 
 ## A pro editor's tools (More menu; phase 9, `--tools9`)
-- **Check my game** (Views/MainWindow.Check.cs, Views/ToolListWindow.cs): doors and holes to no entrance, entrances to
+- **Check my game for problems** (Views/MainWindow.Check.cs, Views/ToolListWindow.cs): doors and holes to no entrance, entrances to
   no room, ways out to no room or no area, made rooms no way reaches, chests with nothing in them, dungeons with fewer
   small keys (chests, pots, enemies) than locked doors, a big key door or big chest with no big key, rooms with more than
   16 sprites, sprites their room's graphics set has not the pictures of (each type's needs: the sheets its first picture
@@ -952,8 +952,8 @@ parameter kinds: Follower, Equipment.
 - **Tilesets** (DatabaseWindow.Tilesets.cs, MainWindow.Tilesets.cs): a PNG of 16 x 16 tiles in free colours, each
   tile given a type (the game's tile attributes, TileTypes.Offered). WorldBook.Tilesets, the picture in
   `zelda3_tilesets/N.png` (a copy kept at the import, `KeepTileset`, written on Save; taken again: `N-2.png`, `TakeTilesetAgain`, so that Undo
-  finds the one before; a picture lost is said by the save, Check my game and the game's log); a project map takes one in its properties (BookMap.Tileset). Its tiles are
-  the palette's first family; painted, they are `BookMap.OwnBase + n` in the work and BookMap.Own in the file (the
+  finds the one before; a picture lost is said by the save, Check my game and the game's log); a project map takes one in its properties (BookMap.Tileset) and any number more ("Several tilesets on a map" below). Its tiles have
+  a tab of their own above the palette; painted, they are `BookMap.OwnBase + n` in the work and BookMap.Own in the file (the
   game's tile under them: the map's ground). The game draws them with TileRegistry.SetPicture and their types.
   The painting tools' own tiles are kept as `blend-MAP-SET.tfblend` there (Triforge.Modding.BlendArt): what each tile
   takes from the player's own game and what changes, readable only with that game's data; never a picture.
@@ -1030,16 +1030,62 @@ The chipset (Engine/Chipset.cs): the look's objects packed whole by kind, 8 wide
     graphics only within 64 pixels (OwnGraphics.Inherit: the fighter shield drew a face with the fake sword's).
     A sprite counts as seen in any of the five pictures (one appears a few frames after its map).
 
+## The panels around the map (Views/Docking)
+
+Where each panel is, is data; the window only draws it. One way, in this order:
+
+- **DockLayout.cs**: the arrangement. Three sides (left, right, bottom), each with groups; a group is one place, its panels are tabs.
+  Move, Close, Open, Step, SwapSides; `Repair` makes any arrangement whole again (a panel twice, one that is missing, one unknown).
+- **DockPanels.cs**: the panels (id, name, usual size, least size) and the ready layouts. A new panel is one line here, and its body in
+  `MainWindow.BuildDocks`. An older layout file gets it at its usual place.
+- **DockPlan.cs**: the arithmetic for one window size: the frames, the edges, the strips, the places a dragged panel can go. Where there is
+  too little room, sides get narrower and panels become tabs of one another, without a change to the layout.
+- **DockStore.cs**: the layouts by name, in `gd-layouts.json` beside the editor's other settings. A file that cannot be read is kept as
+  `gd-layouts.json.unreadable`. Without the file, the choices of an older version are taken over from `gd-workspace.txt`, which is still written.
+- **DockHost.cs**, **DockFrame.cs**: the drawing, the mouse, the sliding out. **MainWindow.Docks.cs**: what is in each panel, when it is there
+  (Tiles in the tab Tiles, the list of events in Events, the tools in Terrain, Buildings and Generate), the Layout menu, the windows of their own.
+
+Names the self tests and tools find them by: `DockMenu_`, `DockWindow_`, `DockPin_`, `DockClose_`, `DockTab_`, `DockStrip_` and the panel's id;
+`DockEdgeLeft`, `DockEdgeRight`, `DockEdgeBottom`; `WorkspacePanelPicker` (the Layout button). Self test: `--docks` (the rules, the file, then
+the window: drags, menus, all ready layouts, 1280 x 720, 125 to 200 %).
+
+## The names in the editor
+
+What the user reads and what the code calls it are two things: the names shown were made plain in 2027-01 (Stamp is **Tiles**, Paint **Terrain**, Build
+**Buildings**, Place events **Events**, Native+ **Vanilla+**, Expanded **All tiles**, Terrain brush **Auto-edge brush**, Blend surfaces **Blend brush**, Scratch
+canvas **Scratchpad**, Campaign **Story**); the classes, the controls' `Name`, the keys of the brushes and of `gd-workspace.txt`, `gd-layouts.json` and
+`editor-settings.json` kept theirs, so that older settings and projects go on working. One thing has one name everywhere: tab, tooltip, menu, guide, wiki, MCP.
+
+**Find a tool** (Views/MainWindow.FindTool.cs, Ctrl+K) lists the tabs, the tools, the options, the things to place, every menu line, the database's pages, the
+guide's lessons and the maps. The menus are read as they are, so that a new menu line is found without more work. A new tab or brush, and the words other
+programs or older versions have for a thing, go into `OtherWords` there. A word with a typing mistake is looked for only when nothing fits it as typed.
+`--findtool`: what each usual word leads to, and that the line does it.
+
+## Several tilesets on a map
+
+- A project's map: `BookMap.Tileset` (the first, as ever) and `BookMap.MoreTilesets` (a list of numbers, absent when there is none). A tileset taken as a further
+  one gets `BookTileset.First`, its place behind the others in the project's count of own tiles: a tile of it is `OwnBase + First + n` on every map, so a tile
+  copied from map to map stays the same one. `WorldBook.TilesetsOf(map)` gives a map's tilesets with the number of their first tile; the editor (`OwnTiles`), the
+  game (`WorldBook.Apply`), `.tfgame` and `.tfmap` (`MapFile.MoreTilesets`, Views/MainWindow.Share.cs) all go through it.
+- The tabs (Views/MainWindow.TilesetTabs.cs): the map's look, the areas added (`BookMap.MoreAreas`; on a game's area `WorldBook.AreaPalettes`), the own tilesets,
+  the ground made by the brushes, **Recent**. The areas are only tabs: what is drawn keeps its area by itself ("Tiles that keep another area's look" below).
+- `--moretilesets`: two own tilesets and an area on one map, drawn, undone, saved and opened, shared, copied, a tileset taken off and added again.
+  New fields are left out of the file when they are empty: a project without them is written as before.
+
+**Pick a tile, Replace all, Mirror** (Views/MainWindow.TileTools.cs): `Alike` finds the equal tiles (the same number and the same area's look), for Shift + Fill and
+for the right click's Replace all. `MirrorStamp` needs a mirrored tile to exist: a game's tile has the mirror bits of its four 8 x 8 parts, which
+`OverworldTiles.Find` looks up; a PNG's tile is mirrored when its picture has the mirrored tile. There is no turning by 90 degrees: the console cannot. `--tiletools`.
+
 ## The workspace and the map tools of pull request #176
 
-- **The window**: MainWindow.WorkspacePanels.cs (Map focus, Panels, the dock under the map in Paint and Generate), MainWindow.StampWorkshop.cs (the tile
+- **The panels around the map** ("The panels" below); MainWindow.WorkspacePanels.cs (Hide panels, Side panel / Bar below in Terrain and Generate), MainWindow.StampWorkshop.cs (the tile
   library under the map: the one palette moved there, never a second one; at most 55 % of the room left by the bars, 160 points kept for the map),
-  MainWindow.ContextRibbon.cs (the brush's settings in a bar), MainWindow.AuthoringStyle.cs (Vanilla / Expanded, kept in the project:
+  MainWindow.ContextRibbon.cs (the brush's settings in a bar), MainWindow.AuthoringStyle.cs (Allowed: Vanilla / Vanilla+ / All tiles, kept in the project:
   `VanillaTilesOnly`; what is on the maps is not changed).
-- **Placing**: MainWindow.QuickPlacement.cs (the window of pictures, Place here / spawn; once, unless `_repeatPlacement`).
-- **Brushes**: MainWindow.StampScratch.cs (the scratch canvas, its own undo), MainWindow.TileLibrary.cs (every place's tiles), MainWindow.ContextBrush.cs (one
+- **Placing**: MainWindow.QuickPlacement.cs (the window of pictures, Place here; once, unless `_repeatPlacement`).
+- **Brushes**: MainWindow.StampScratch.cs (the scratchpad, its own undo), MainWindow.TileLibrary.cs (every place's tiles), MainWindow.ContextBrush.cs (one
   brush with its source's look, for the neighbors and the World Overview), MainWindow.ConstructionKit.cs (pieces that stretch: ordinary tiles, their
-  owner and the ground under them kept by the editor), MainWindow.NativePrefabs.cs, RegionalPieces.cs, CastleWall.cs, SmartRegions.cs (the pieces of Build),
+  owner and the ground under them kept by the editor), MainWindow.NativePrefabs.cs, RegionalPieces.cs, CastleWall.cs, SmartRegions.cs (the pieces of Buildings),
   MainWindow.NativeSeams.cs (Vanilla's corners), MainWindow.ClearBrush.cs (Clear obstructions), MainWindow.BrushFeedback.cs (the preview and the
   squares in the way).
 - **Clipboard**: MainWindow.Clipboard.cs and MainWindow.PortableTiles.cs; the format and its limits: src/Triforge.Editor/Clipboard.md. Numbers only, no picture.
@@ -1081,9 +1127,9 @@ Several in one run: `--paint` saves as a new game data at its end, so the tests 
 without a name, doors to a map taken away, small keys outside a dungeon (counted in the game's own code).
 
 The map tools' tests (pull request #176). Alone: `--clipboard` (two windows, the clipboard's text, what is refused, undo), `--creator-feedback`
-(tiles copied with their look, Vanilla / Expanded, the tile library, the neighbors' edges), `--map-ux` (right click, right drag, a thing placed once,
-Repeat, the library under the map), `--stamp-scratch`, `--stamp-event-object` (an object made, its event command), `--full-neighbors`, `--overview-direct`
-(tiles drawn on the World Overview across maps), `--interior-navigation` (Enter, Exit to, back), `--enemyplans`, `--enemycombatlibrary`, `--enemywalking`
+(tiles copied with their look, Vanilla / All tiles, the tile library, the neighbors' edges), `--map-ux` (right click, right drag, a thing placed once,
+Keep placing, the library under the map), `--stamp-scratch`, `--stamp-event-object` (an object made, its event command), `--full-neighbors`, `--overview-direct`
+(tiles drawn on the World Overview across maps), `--interior-navigation` (Enter, Exit to, back), `--enemyplans`, `--attackplanner` (the attack planner by mouse and keys, "Try it in the game", every boss with a plan, two players), `--attackparity` (each kind of attack in the picture and in the game: when, where, how much), `--plannershots` (its pictures in two sizes), `--enemycombatlibrary`, `--enemywalking`
 (an enemy led by an event walks with its own pictures), `--ownworlds` (attack phases and the branch that ask for an enemy's health, old plans as
 they were, a mod's creature put on an own map and in an own room, in the game's own code), `--pagescroll` (a database page made again by a click keeps its place; another page starts at its top).
 With `--brushfield`: `--construction-kit`, `--video-feedback` (buildings' previews and footprints), `--native-smart` (Vanilla's landscape and banks),
@@ -1143,17 +1189,19 @@ The overhaul (2026-11-16, I Wanna Maker's way):
    when an empty project has no start, or it is on a map gone or off its map; a project of the real game with no start
    of its own starts where the game does. Test with..., the click where Link appears, Shift+F9, the tree's "Test play on
    this map" and `--testhere8` are gone; `TestHere(tile)` stays for the self tests and tools/editor-play only.
+   **Try it in the game**, of an enemy's attacks (Views/MainWindow.TryEnemy.cs, src/Triforge.Api/Runtime/EnemyTrial.cs): `--TF_TESTHERE` with a fixed
+   place, a boss's own room for a boss, and `--TF_TESTENEMY=type:variant:health`. The attacks are written into the test's copy only.
    `--projects` checks each refusal and the arguments (45 OK), `--fix11` the real game's project (15 OK); the real game
    run hidden with them: `testhere: ready: at the game's start (map 1, Link on tile 5,6)`.
 
-### Blend surfaces (Azakaela Redfire)
+### The blend brush (Azakaela Redfire; "Blend surfaces" until 1.15)
 
-On a map of the project's (lower layer), beside the terrain brush: a list above the palette offers the six surfaces of the
+On a map of the project's (ground layer), beside the auto-edge brush: a list above the palette offers the six surfaces of the
 author's own tools (dirty grass, dry dirt, rocky ground, gravel, sand, mud) and Restore local ground. Adjacent surfaces share a
 quadratic, dithered seam (`RegionMaterial.RegionEdge`). "Sampled ground and surface": a static tile of the palette (its picture,
 not what Link meets), or a two-tile right-drag, ground then surface, with a shaded edge (`SurfaceRecipe`, algorithm 1). Only the
-look's walkable ground is painted (`SurfaceGround`); events, the start tile, cells under the upper layer, the rest of the scenery and
-maps with a PNG tileset are left alone. One stroke is one undo.
+look's walkable ground is painted (`SurfaceGround`); events, the start tile, cells under the upper layer and the rest of the scenery
+are left alone. One stroke is one undo.
 
 - **No picture is stored.** The map's tileset holds recipes (`BookTileset.Surfaces`: source tile numbers, surface codes, neighbour
   masks, places); the editor (`OwnOf`) and the game (`WorldBook.Apply`) both draw them from the player's own data. They go with
@@ -1171,7 +1219,7 @@ The fourteen regional floor choices extend the same picker: mountain stone/grass
 
 A tile of a project's map has its number and, when it was taken elsewhere, the area it is shown as (`BookMap.Looks`: 64 letters, one a
 tile, the area + 1 in base 64; none: the map's own). In the editor's work it is `KeptBase + look * 0x10000 + tile` (`BookMap.Keep`, `KeptLook`, `GameTile`).
-- "Tiles from" (Views/MainWindow.TilesFrom.cs) chooses only what the palette shows, for the session, map by map. "Give the whole map this look"
+- The tabs of areas (Views/MainWindow.TilesetTabs.cs, MainWindow.TilesFrom.cs) choose only what the palette shows. "Give the whole map this look"
   is the map's property (`ChangeField`).
 - `Taken(area, tile)` / `GameEngine.TakeFrom`: whatever is taken keeps its area, but the area's plain ground (the tile it has most of) when it
   looks the same: it becomes the map's own. Nothing kept is given up when the map's look changes.

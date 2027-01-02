@@ -113,45 +113,44 @@ internal static partial class SelfTest
         w.TestCommandWindow = win =>
         {
             win.Show(); Dispatcher.UIThread.RunJobs();
-            var movement = win.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "AttackPlanControlsActor");
-            var presets = win.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "AttackPlanPreset");
-            presets.SelectedIndex = 2; Click(win, "AttackPlanUsePreset");
-            Check(movement.IsChecked == true, "using a lunge preset enables required movement ownership");
-            presets.SelectedIndex = 0; Click(win, "AttackPlanUsePreset");
-            Check(movement.IsChecked == false && win.GetVisualDescendants().OfType<TextBlock>().Single(c => c.Name == "AttackPlanMovementHint").Text.Contains("normal movement"),
-                "using a projectile preset restores normal movement with visible explanation");
-            var list = win.GetVisualDescendants().OfType<ListBox>().Single(c => c.Name == "AttackPhaseList");
-            int before = list.ItemCount;
-            Click(win, "AttackAddMelee"); Dispatcher.UIThread.RunJobs();
-            Check(list.ItemCount == before + 1, "visual planner adds a melee phase");
+            var planner = PlannerOf(win); var preview = win.GetVisualDescendants().OfType<AttackPlanPreview>().Single();
+            CheckBox Movement() => win.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "AttackPlanControlsActor");
+            PlannerTab(planner, "AttackPagePlan"); PlannerTab(planner, "AttackGalleryPlans");
+            Click(win, "AttackPlanUse2");
+            Check(Movement().IsChecked == true, "using a lunge plan enables required movement ownership");
+            Click(win, "AttackPlanUse0");
+            Check(Movement().IsChecked == false && win.GetVisualDescendants().OfType<TextBlock>().Single(c => c.Name == "AttackPlanMovementHint").Text.Contains("as the game made it"),
+                "using a plan of shots restores normal movement with visible explanation");
+            int before = planner.Plan.Phases.Count;
+            PlannerTab(planner, "AttackGalleryAttacks"); PlannerTab(planner, "AttackPageAttack"); Click(win, "AttackAddSwordslash"); Dispatcher.UIThread.RunJobs();
+            Check(planner.Plan.Phases.Count == before + 1, "visual planner adds a melee phase");
             win.GetVisualDescendants().OfType<TextBox>().Single(c => c.Name == "AttackPhaseName").Text = "Testing slash"; Dispatcher.UIThread.RunJobs();
-            Click(win, "AttackPhaseDuplicate"); Click(win, "AttackPhaseUp");
-            Check(list.ItemCount == before + 2 && list.SelectedIndex == 1, "phases duplicate and reorder without losing their settings");
-            var reach = win.GetVisualDescendants().OfType<NumericUpDown>().Single(c => c.Name == "AttackReach"); reach.Value = 88;
-            Click(win, "AttackPlanStep"); Click(win, "AttackPlanStep");
-            var preview = win.GetVisualDescendants().OfType<AttackPlanPreview>().Single();
+            Click(win, "AttackPhaseDuplicate"); planner.MoveChosen(-1);
+            Check(planner.Plan.Phases.Count == before + 2 && planner.Attack.Name == "Testing slash", "phases duplicate and reorder without losing their settings");
+            win.GetVisualDescendants().OfType<NumericUpDown>().Single(c => c.Name == "AttackReach").Value = 88;
+            Click(win, "AttackPlanRestart"); Click(win, "AttackPlanStep"); Click(win, "AttackPlanStep");
             Check(preview.Simulation.Frame == 2, "frame stepping advances the shared rehearsal clock");
-            var scrub = win.GetVisualDescendants().OfType<Slider>().Single(c => c.Name == "AttackPlanScrub"); scrub.Value = 70;
-            Check(preview.Simulation.Frame == 70, "timeline scrubbing replays to the selected frame");
+            planner.SeekTo(0, 70);
+            Check(preview.Simulation.Frame == 70, "a click in the timeline replays to the selected frame");
             Snap(win, Path.Combine(folder, "attack-plan-editor.png"));
-            list.SelectedIndex = 1; Dispatcher.UIThread.RunJobs();
             var only = win.GetVisualDescendants().OfType<CheckBox>().Single(c => c.Name == "AttackSelectedPhaseOnly");
             only.IsChecked = true;
             Check(preview.Simulation.Plan.Phases.Count == 1 && preview.Simulation.Current.Name == "Testing slash", "a selected phase rehearses in isolation without changing the authored sequence");
-            scrub.Value = 12;
+            preview.Seek(12);
             Snap(win, Path.Combine(folder, "attack-plan-melee.png"));
             only.IsChecked = false;
-            Check(preview.Simulation.Plan.Phases.Count == list.ItemCount, "whole-sequence rehearsal restores all phases");
+            Check(preview.Simulation.Plan.Phases.Count == planner.Plan.Phases.Count, "whole-sequence rehearsal restores all phases");
             // Load game-sourced body pictures off the UI thread; wait for the sample once in the fixture.
             for(int i=0;i<100&&!preview.ActorPictureAvailable;i++){Dispatcher.UIThread.RunJobs();Thread.Sleep(10);}
             Check(preview.ActorPictureAvailable,"rehearsal loads real native enemy pictures");
-            presets.SelectedIndex=7; Click(win,"AttackPlanUsePreset"); Dispatcher.UIThread.RunJobs();
-            var countBefore=list.ItemCount; Click(win,"AttackAppendPreset");
-            Check(list.ItemCount==countBefore*2,"append combo preserves prior phases");
+            PlannerTab(planner, "AttackGalleryPlans"); Click(win,"AttackPlanUse7"); Dispatcher.UIThread.RunJobs();
+            var countBefore=planner.Plan.Phases.Count; Click(win,"AttackPlanAdd7");
+            Check(planner.Plan.Phases.Count==countBefore*2,"append combo preserves prior phases");
+            PlannerTab(planner, "AttackPagePlan");
             int timeBefore=preview.Simulation.Plan.Phases.Sum(p=>p.Frames);Click(win,"AttackFaster");
             Check(preview.Simulation.Plan.Phases.Sum(p=>p.Frames)<timeBefore,"combo pace changes all phase timings");
-            presets.SelectedIndex=7;Click(win,"AttackPlanUsePreset");scrub.Value=38;Snap(win,Path.Combine(folder,"combat-duelist.png"));
-            presets.SelectedIndex=0;Click(win,"AttackPlanUsePreset");Click(win,"AttackAddMelee");
+            Click(win,"AttackPlanUse7");preview.Seek(38);Snap(win,Path.Combine(folder,"combat-duelist.png"));
+            Click(win,"AttackPlanUse0");PlannerTab(planner, "AttackGalleryAttacks");PlannerTab(planner, "AttackPageAttack");Click(win,"AttackAddSwordslash");
             win.GetVisualDescendants().OfType<TextBox>().Single(c=>c.Name=="AttackPhaseName").Text="Testing slash"; Dispatcher.UIThread.RunJobs();
             win.GetVisualDescendants().OfType<NumericUpDown>().Single(c=>c.Name=="AttackReach").Value=88;
             Check(win.TestOk() == null, "planner saves a valid modular sequence");
@@ -164,7 +163,7 @@ internal static partial class SelfTest
             var book = new EventBook { Events = { new() { Id = 99, Pages = new() { new() { Commands = { command } } } } } };
             Check(EventBook.FromJson(book.ToJson()).ToJson() == book.ToJson(), "attack plan survives event-book save and reopen");
             string before = command.T;
-            w.TestCommandWindow = win => { win.Show(); Dispatcher.UIThread.RunJobs(); Click(win, "AttackAddRest"); win.TestCancel(); };
+            w.TestCommandWindow = win => { win.Show(); Dispatcher.UIThread.RunJobs(); Click(win, "AttackAddRest"); win.AskClose = () => Task.FromResult(1); win.TestCancel(); };
             task = w.TestEditEnemyCommand(command); Pump(task);
             Check(!task.Result && command.T == before, "Cancel discards phase-list edits");
             File.WriteAllText(Path.Combine(folder, "attack-plan-example.json"), before);

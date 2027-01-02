@@ -43,7 +43,8 @@ internal sealed class EnemyAttackSimulation
     public bool Active => !SequenceDone && !Waiting && Current.Kind != AttackPhaseKind.Rest && _visualFrame >= Current.Windup && _visualFrame < Current.Windup + Current.Duration;
     public double ActivePart => Math.Clamp((_visualFrame - Current.Windup) / (double)Math.Max(1, Current.Duration - 1), 0, 1);
     public EnemyAttackPhase Current => Plan.Phases[PhaseIndex];
-    private bool _started, _meleeHit, _played;
+    private bool _started, _played;
+    private int _meleeHit;   // (the players it has hit, a bit each)
     private int _volley, _visualFrame;
     private double _locked, _feintAim;
     private int _side;
@@ -103,7 +104,7 @@ internal sealed class EnemyAttackSimulation
         _played = true;
         var p = Current;
         double aimed = Math.Atan2(playerY - y, playerX - x) * 180 / Math.PI;
-        if (!_started) { _started = true; _locked = aimed; _volley = 0; _meleeHit = false;
+        if (!_started) { _started = true; _locked = aimed; _volley = 0; _meleeHit = 0;
             // Deterministic variation: same cycle and phase rehearse identically.
             _side = (Cycle + PhaseIndex) % 2 == 0 ? 1 : -1;
             _feintAim = aimed;
@@ -185,13 +186,14 @@ internal sealed class EnemyAttackSimulation
         }
     }
 
-    public bool MeleeTouches(Box box)
+    /// <param name="player">whose body it is: a strike hits each of them once</param>
+    public bool MeleeTouches(Box box, int player = 0)
     {
-        if (!Active || Current.Kind != AttackPhaseKind.Melee || _meleeHit) return false;
+        if (!Active || Current.Kind != AttackPhaseKind.Melee || (_meleeHit >> player & 1) != 0) return false;
         return Current.Melee == MeleePattern.Slam ? CircleTouches(X, Y, Current.Reach, box)
             : BladeTips().Any(t => SegmentTouches(X, Y, t.X, t.Y, Current.Width / 2.0, box));
     }
-    public void MeleeHit() => _meleeHit = true;
+    public void MeleeHit(int player = 0) => _meleeHit |= 1 << player;
     public static bool CircleTouches(double x, double y, double radius, Box b)
     {
         double dx = x - Math.Clamp(x, b.X, b.Right), dy = y - Math.Clamp(y, b.Y, b.Bottom);

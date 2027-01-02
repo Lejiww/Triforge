@@ -101,7 +101,7 @@ public sealed partial class MainWindow
         if (s.Pages.Any(p => p.Trigger == EventTrigger.Scene))
             body.Children.Add(Line("Original scene · The game controls timing and movement. Edit the story updates here. Original dialogue and gifts may be shared.", Ui.Gold));
         else if (s.Id < 0)
-            body.Children.Add(Line("Shared event · Changes affect every call to this event.", Ui.Gold));
+            body.Children.Add(Line("Common event · A change counts wherever this event is called.", Ui.Gold));
         else if (NpcRole(s) is string role)
             body.Children.Add(Line(role == "Shopkeeper" ? "Edit this shop’s greeting, stock and prices. Locate shows its map." : "Edit this person’s dialogue and actions. Locate shows their map.", Ui.Cream));
 

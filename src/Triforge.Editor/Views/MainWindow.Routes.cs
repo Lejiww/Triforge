@@ -57,7 +57,7 @@ public sealed partial class MainWindow
                 who < 0 ? "The calling event determines the starting tile at runtime." : "This actor is unavailable on this map. OK keeps the saved actor. Choose a replacement in Move to redirect this route.");
         var actorPage = actor == owner ? page ?? owner.Pages.FirstOrDefault() : actor.Pages.FirstOrDefault(p => p.Sprite >= 0) ?? actor.Pages.FirstOrDefault();
         string origin = actor.Pages.Count > 1 && actorPage != null ? $"event placement · page {actor.Pages.IndexOf(actorPage) + 1}" : "event placement";
-        string problem = actorPage?.GameBehavior == true ? "This page uses native game behavior. A move route needs an event-controlled actor."
+        string problem = actorPage?.GameBehavior == true ? "Here the game itself moves the character. A move route needs a character moved by the event."
             : actorPage == null || actorPage.Sprite < 0 ? "This page needs an actor appearance before it can follow a move route." : null;
         return new(EventTitle(actor), new(actor.X, actor.Y), actorPage, false, origin, problem);
     }

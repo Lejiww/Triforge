@@ -42,7 +42,7 @@ pre-alpha version, a demo that is not finished at all. Start with [The GD Editor
 | Page | What it covers |
 |---|---|
 | [Maps](GD-Editor-Maps) | The three layers, tilesets, dungeon rooms, doors. |
-| [Paint, Build, Generate](GD-Editor-Paint-and-Generate) | Draw a landscape, put up buildings, have a village, a dungeon or a whole world made. |
+| [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate) | Draw a landscape, put up buildings, have a village, a dungeon or a whole world made. |
 | [Events](GD-Editor-Events) | Pages, conditions, triggers, every command, switches and variables. |
 | [The database](GD-Editor-Database) | Enemies, items, texts, music, the title screen, your own files. |
 | [Testing and sharing](GD-Editor-Testing-and-Sharing) | Test play, checking a game, sharing it as a `.tfgame`. |

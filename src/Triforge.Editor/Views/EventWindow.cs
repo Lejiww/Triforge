@@ -26,10 +26,19 @@ public sealed class EventWindow : Window
     private readonly TextBlock _subtitle = new() { Classes = { "muted" }, FontSize = 13, TextWrapping = TextWrapping.Wrap };
     private bool _building;
     private Button _acceptButton;
+    private StackPanel _head;
+    private DockPanel _foot;
 
     public string AcceptLabel { get => _acceptButton.Content as string; set => _acceptButton.Content = value; }
 
     public bool Ok { get; private set; }
+
+    /// <summary>All the room for its middle: no heading (the bar above says the title), a narrow foot with a word at its left.</summary>
+    internal void AllForTheMiddle(string word)
+    {
+        _head.IsVisible = false; _foot.Margin = new Thickness(16, 8, 16, 10);
+        if (!string.IsNullOrEmpty(word)) { var t = new TextBlock { Text = word, FontSize = 12.5, Foreground = Ui.Muted, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 0, 12, 0) }; DockPanel.SetDock(t, Dock.Left); _foot.Children.Insert(1, t); }
+    }
 
     /// <summary>Asked before the window closes with OK: a reason not to (shown), or null.</summary>
     public Func<string> OkCheck { get; set; }
@@ -60,7 +69,7 @@ public sealed class EventWindow : Window
         ShowInTaskbar = false;
         _title.Text = title;
         _subtitle.Text = subtitle;
-        var head = new StackPanel { Spacing = 2, Margin = new Thickness(22, 18, 22, 6), Children = { _title, _subtitle } };
+        var head = _head = new StackPanel { Spacing = 2, Margin = new Thickness(22, 18, 22, 6), Children = { _title, _subtitle } };
         var error = new TextBlock { Foreground = new SolidColorBrush(Color.Parse("#ff8a6a")), VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap, MaxWidth = 340 };
         var ok = new Button { Content = "OK", Classes = { "gold" }, MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center, IsDefault = true };
         _acceptButton = ok;
@@ -74,7 +83,7 @@ public sealed class EventWindow : Window
         cancel.Click += (_, _) => Close();
         var apply = new Button { Content = "Apply", MinWidth = 96, HorizontalContentAlignment = HorizontalAlignment.Center };
         apply.Click += (_, _) => { if (OkCheck?.Invoke() is { } why) { error.Text = why; return; } error.Text = ""; Apply?.Invoke(); };
-        var buttons = new DockPanel { Margin = new Thickness(22, 10, 22, 16) };
+        var buttons = _foot = new DockPanel { Margin = new Thickness(22, 10, 22, 16) };
         var right = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { cancel, apply, ok } };
         Opened += (_, _) => apply.IsVisible = Apply != null;
         DockPanel.SetDock(right, Dock.Right);

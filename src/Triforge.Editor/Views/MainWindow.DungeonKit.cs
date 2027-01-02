@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         var shape = _ro.Get(_open.Id);
         if (EventsOn)
         {
-            var doors = Ui.IconButton(Ui.Door, "Wall doors", "Show wall doors and entrance pieces in Stamp.", ShowDoorTools);
+            var doors = Ui.IconButton(Ui.Door, "Wall doors", "Show the doors and entrances among the tiles.", ShowDoorTools);
             doors.Name = "DungeonKitDoors";
             doors.Padding = new Thickness(6, 4);
             doors.FontSize = 12;
@@ -214,11 +214,11 @@ public sealed partial class MainWindow
     private string SpritePlacementProblem(int type, int variant = 0)
     {
         if (!CanEditEvents) return "Open an editable map to place this sprite.";
-        if (_open.Kind == MapKind.Area && _open.Id >= 0x90) return "This area has no native sprite placements.";
+        if (_open.Kind == MapKind.Area && _open.Id >= 0x90) return "No enemies or people can be put on this area.";
         if (InRoomObjects && type == (int)SpriteId.Boulder) return "The rolling Boulder uses an outdoor map.";
         if (_open.Kind == MapKind.Field && !SpritePlacementArt.IsHiddenTrap((SpriteId)type)
             && _spritePreviews.TryGetValue((type, variant), out var artwork) && artwork == null)
-            return "This sprite has no standalone picture for a custom field.";
+            return "This sprite has no picture of its own for a map of your own.";
         return BossOnlyHome(type) ?? (InRoomObjects ? RoomRefuses(type, _open.Id) : RailOnly(type));
     }
 

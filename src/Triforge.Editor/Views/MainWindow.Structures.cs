@@ -17,13 +17,13 @@ public sealed partial class MainWindow
         internal readonly CheckBox People=new(){Content="Add villagers and shops",IsChecked=false};
         private void ResidentOption()
         {
-            MakeHomes.Content=MakeHomes.IsChecked==true?"Enterable · create interiors":"Exterior only · add interiors";
-            ToolTip.SetTip(MakeHomes,"Check to create rooms and connect their entrances. Unchecked buildings are decorative.");
+            MakeHomes.Content="With rooms inside";
+            ToolTip.SetTip(MakeHomes,"Makes the rooms inside and joins them to the doors. Without this, Link cannot go in.");
             People.IsEnabled=MakeHomes.IsChecked==true || !Village && HouseTool.SelectedIndex==9;
             ToolTip.SetTip(People,"Add people at home and outside, plus two items for sale per shop. Requires interiors.");
         }
         internal int VisitRoom;
-        internal readonly CheckBox MakeHomes=new(){Content="Generate interiors",IsChecked=false};
+        internal readonly CheckBox MakeHomes=new(){Content="With rooms inside",IsChecked=false};
         internal readonly List<InteriorLot> HomeLots=new();
         internal readonly ComboBox FinishChoice=Options(StructureStyleNames.Select(n=>"Finish · "+n).Append("Finish · local mix").ToArray());
         internal readonly ComboBox Storeys=Options("1 storey","2 storeys","3 storeys");
@@ -90,7 +90,7 @@ public sealed partial class MainWindow
                 25=>"Place the two walkable doorstep tiles just below a door.",
                 18=>"Place a two-tile door below a roof to fit its eaves. Doors are decorative.",
                 22=>"Place the village arch over a path. Allow six tiles across and two high. The centre stays open.",
-                >=26 when RegionPart(k) is { } r=>IsSmartPiece(k)?SmartHint(r):r.Mode=="wallnet"?"Paint a full-depth native-scale wall; use [ and ] for width. Rectangle draws a thick perimeter; right-drag through it to make a gate.":r.Mode=="path" || r.Mode=="fill"?"Paint a continuous walkable surface; right-drag erases.":r.Mode=="strip"?"Drag a line or rectangle to repeat this section; right-drag lifts complete pieces.":"Click to stamp a complete native-art section. Drag to repeat; right-drag removes the entire footprint.",
+                >=26 when RegionPart(k) is { } r=>IsSmartPiece(k)?SmartHint(r):r.Mode=="wallnet"?"Draw a castle wall; [ and ] set its width. Rectangle draws a wall all round; right-drag through it to make a gate.":r.Mode=="path" || r.Mode=="fill"?"Draw ground to walk on. Right-drag erases.":r.Mode=="strip"?"Drag a line or rectangle to repeat this section; right-drag lifts complete pieces.":"Click to stamp a complete native-art section. Drag to repeat; right-drag removes the entire footprint.",
                 >=13=>"Click or drag to build. Right-drag removes pieces. Open arches and paving are walkable. Doors are decorative.",
                 4=>"Draw a neighbourhood. Houses and shops face clear lanes. Height sets the tallest house.",
                 5=>ResizeFootprint.IsChecked==true?"Drag a new width and depth over one building. Its doorstep and linked room stay put.":"Pick a height, then touch a building. Its entrance and footprint stay in place.",

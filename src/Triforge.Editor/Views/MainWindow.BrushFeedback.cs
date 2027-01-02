@@ -30,7 +30,14 @@ public sealed partial class MainWindow
         private bool NativeBuild=>BuildWorkspace && _w.VanillaOnly;
         private bool ObjectBrush=>_objects.ContainsKey(Style);
         private bool Scattering=>!NativeBuild && (ObjectBrush || Style is "Grove" or "Bushes & rocks");
-        private string DisplayName(string name)=>_objectLabels.GetValueOrDefault(name,name);
+        // (the brushes' own names are kept in the favorites file and by mods of older versions: only what is shown is plainer)
+        private string DisplayName(string name)=>name switch
+        {
+            "Dirt path"=>"Path", "Structures"=>"Buildings", "Polish field"=>"Clean up edges", "Wilderness"=>"Part of the map",
+            "Native field"=>"Whole map", "Blend terrain"=>"Soften edges", "Shuffle vegetation"=>"Shuffle plants",
+            "Erase vegetation"=>"Erase plants", "Biome brush"=>"Biome", "Blend biomes"=>"Regions",
+            _=>_objectLabels.GetValueOrDefault(name,name)
+        };
 
         private string ObjectLabel(string kind,int[,] stamp,int index)
         {
@@ -60,7 +67,7 @@ public sealed partial class MainWindow
             ScatterLayout.SelectionChanged+=(_,_)=>{if(ApplyButton!=null)Refresh();};
             ScatterLayout.SelectedIndex=0;
             MatchObjectGround.IsCheckedChanged+=(_,_)=>{if(ApplyButton!=null)Refresh();};
-            ToolTip.SetTip(MatchObjectGround,"Blend the ground around a stump into the surface beneath it. The original native collision stays intact. Requires Expanded tiles.");
+            ToolTip.SetTip(MatchObjectGround,"Blend the ground around a stump into the surface beneath it. Where Link can walk stays the same. Needs Allowed: All tiles.");
             return _scatterControls;
         }
         private void ScatterSettings()
@@ -77,7 +84,7 @@ public sealed partial class MainWindow
             if(ObjectBrush)_note.Text="Place a whole object or paint a larger area to scatter copies.";
             MatchObjectGround.IsVisible=ObjectBrush && DisplayName(Style).StartsWith("Tree stump");
             MatchObjectGround.IsEnabled=CustomField;
-            MatchObjectGround.Content=CustomField?"Blend stump ground":"Original ground included (native tiles)";
+            MatchObjectGround.Content=CustomField?"Blend stump ground":"With the ground it has in the game";
         }
 
         // Remove only the uniform backdrop connected to the edge of the complete stump.
@@ -184,10 +191,10 @@ public sealed partial class MainWindow
                 _nativeCards[key]=card;cards.Children.Add(card);
                 card.Click+=(_,_)=>{if(!ReadyToChangeTool())return;Material.SelectedItem=key;Shape.SelectedIndex=1;UpdateNativeGhost();_w._map.Focus();};
             }
-            var expanded=ActionButton("Expanded building tools…",()=>_=_w.ChooseExpandedBuildings(this));
-            return new StackPanel{Spacing=8,Children={Head("Native architecture & scenery"),cards,
-                Muted("Click to place a compatible native piece. These use the current map look and original tiles; entrances are added with Travel events."),
-                expanded,Muted("Expanded tools include adjustable buildings, regional walls, paths and cross-bank art.")}};
+            var expanded=ActionButton("More building tools…",()=>_=_w.ChooseExpandedBuildings(this));
+            return new StackPanel{Spacing=8,Children={Head("Buildings and scenery"),cards,
+                Muted("Click to place a piece in this map's own look. Doors that lead somewhere are made in Events."),
+                expanded,Muted("Buildings of any size, walls of every region, paths and bridges. Sets Allowed to All tiles.")}};
         }
         private void FillNativeCatalog()
         {
@@ -216,7 +223,7 @@ public sealed partial class MainWindow
     private async Task ChooseExpandedBuildings(ShapeWindow draft)
     {
         if(!draft.ReadyToChangeTool())return;
-        if(!SelfTesting && await Dialogs.Ask(this,"Expanded buildings","Enable expanded tiles for adjustable buildings, roofs and crossings? Existing map artwork stays as it is.","Enable expanded","Cancel")!=0)return;
+        if(!SelfTesting && await Dialogs.Ask(this,"More building tools","These need mixed tiles. Set Allowed to All tiles? What is on your maps stays as it is.","Allow all tiles","Cancel")!=0)return;
         if(Shapes!=draft)return;
         LeavePaint();SetAuthoringStyle(false);StartPaint("Structures",build:true);
     }

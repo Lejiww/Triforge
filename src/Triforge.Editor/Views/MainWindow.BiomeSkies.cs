@@ -105,7 +105,7 @@ public sealed partial class MainWindow
         {
             var chosen=_w._open?.Kind==MapKind.Field?_w._project.Map(_w._open.Id)?.Overlay:null;
             MatchSky.IsChecked=false;
-            ToolTip.SetTip(MatchSky,"Match the whole field to this biome and seed. Uncheck to keep the current effects. Rain and snow are independent.");
+            ToolTip.SetTip(MatchSky,"Light and air of the whole map as this biome has them. Off: they stay as they are. Rain and snow are independent.");
             _skyText.TextWrapping=TextWrapping.Wrap;
             MatchSky.IsCheckedChanged+=(_,_)=>UpdateSky();
             Climate.SelectionChanged+=(_,_)=>UpdateSky();

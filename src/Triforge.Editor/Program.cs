@@ -120,6 +120,7 @@ public sealed class App : Application
             desktop.ShutdownMode = ShutdownMode.OnLastWindowClose;
             MainWindow.UseInterfaceSize();
             MainWindow.UseLook();
+            MainWindow.UseOwnAttacks();
             desktop.MainWindow = _data != null ? new MainWindow(_data) : UseTheLauncher();
             if (desktop.MainWindow is MainWindow editor && desktop.Args?.Contains("--item-maker") == true)
                 editor.Opened += async (_, _) => await editor.EditDatabase("Items", 0);

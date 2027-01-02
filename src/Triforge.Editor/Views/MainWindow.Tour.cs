@@ -18,14 +18,14 @@ public sealed partial class MainWindow
 
     private static readonly (string Target, string Title, string Text)[] kTour =
     {
-        ("map", "Your first playable map", "Stamp places exact tiles. Paint draws paths, water and trees. Build places structures on your own fields. Generate previews larger changes. Open a guided walkthrough below to practice with the real editor tools, or choose Next to tour the workspace."),
-        ("layers", "Ground, overhead and interactions", "Lower layer (F5) draws ground. Upper layer (F6) adds roofs and tree tops. Inspect (S) shows actions for a tile or object. Events (F7) shows people, doors and chests. F4 hides the inspector."),
-        ("tabs", "Tiles and objects", "Choose a tile or drag across several. Stamp draws them on your map. Right-drag on the map to sample tiles. For a house with a working door, use Build and enable Generate interiors."),
-        ("tools", "Drawing and undo", "Use the pencil, shapes or fill. Try Ctrl+Z to undo and Ctrl+Y to redo. In Paint, check whether a stroke applies on release or stays in a draft. Apply changes the map. Ctrl+S saves the project."),
-        ("tree", "Find a map", "Find map (Ctrl+O) shows thumbnails. Right-click a map for properties and copies. Events (F7) opens map event authoring. Campaign holds progress flags, variables and shared events."),
+        ("map", "Your first playable map", "Tiles is the tileset: you draw with it, tile by tile. Terrain draws paths, water and trees with their edges. Buildings places houses. Events holds people, enemies, chests and doors. Generate makes a whole map. Looking for something? Press Ctrl+K and type it. Choose Next to see the screen, or open a walkthrough below."),
+        ("layers", "Ground, overhead and interactions", "Ground layer (F5) is what Link walks on. Upper layer (F6) is above Link: roofs and tree tops. Select (S) shows actions for a tile or object. Events (F7) shows people, doors and chests. F4 hides the inspector."),
+        ("tabs", "Tiles and objects", "Choose a tile, or drag over several, and draw on the map. A right-click on the map picks the tile there. + Add tileset gives the map one more set of tiles. For a house with rooms inside, use Buildings."),
+        ("tools", "Drawing and undo", "Use the pencil, shapes or fill. Try Ctrl+Z to undo and Ctrl+Y to redo. Ctrl+S saves the project."),
+        ("tree", "Find a map", "Find map (Ctrl+O) shows thumbnails. Right-click a map for properties and copies. Story holds the switches, variables and common events of your game."),
         ("database", "Shared definitions (F8)", "The database holds enemies, items, shops, pictures and sounds. Changes here can affect many maps. To edit one event, select it on the Events layer instead."),
         ("test", "Test play (F9)", "F9 starts a new game with your applied edits, even before saving. On your maps, look for the gold star. On Events (F7), right-click a tile and choose Set Link's start here. Your player saves stay separate."),
-        ("menu", "Check, save and share", "Tools > Check my game finds problems. Tools > What I changed shows edits. File saves, restores and shares your project. View > Interface size changes text and controls (70-300%). Stamp's layout switch offers side or bottom assets. The Learn button opens contextual help and demonstrations. F1 opens keys."),
+        ("menu", "Check, save and share", "Tools > Check my game for problems shows what would go wrong. Tools > What I changed shows edits. File saves, restores and shares your project. View > Interface size changes text and controls (70-300%). The Guide button explains everything with pictures. F1 shows the keys."),
     };
 
     private static string SettingsFile => Path.Combine(PlayerFiles, "LauncherData", "editor-settings.json");
@@ -85,7 +85,7 @@ public sealed partial class MainWindow
         UiSize.Choose(percent);
         UpdateLayout();
         SetScale(zoom);
-        Avalonia.Threading.Dispatcher.UIThread.Post(()=>{RefreshStampLayout();if(StampWorkshopActive&&_stampBottom)FitStampDock();});
+        Avalonia.Threading.Dispatcher.UIThread.Post(SyncDocks);
         var s = ReadSettings();
         s.InterfaceSize = UiSize.Percent;
         WriteSettings(s);
@@ -188,16 +188,17 @@ public sealed partial class MainWindow
 
     private static readonly (string Group, (string Keys, string What)[] Rows)[] kKeys =
     {
-        ("The layers (RPG Maker's)", new[]
+        ("The layers", new[]
         {
-            ("F5 / 1", "The lower layer: the ground, painted with the chipset"), ("F6 / 2", "The upper layer: tiles drawn over Link (a room: its layer 3)"),
+            ("F5 / 1", "The ground layer, drawn with the chosen tiles"), ("F6 / 2", "The upper layer: tiles drawn over Link (a room: its layer 3)"),
             ("F7 / 3", "The events: people, doors, chests, events with commands"),
         }),
         ("Drawing (the lower and upper layers)", new[]
         {
-            ("B / P", "The pencil"), ("R / O / G / E", "Rectangle, ellipse, fill, eraser"), ("S / V / A", "Inspect a tile or object. Drag to select a region."),
-            ("Right-drag", "Take the tiles under the mouse as the brush"), ("Shift + click", "A straight line"),
-            ("Right-click", "The menu: what can be done on this tile"), ("Alt + click", "Use a room piece as the brush"),
+            ("B / P", "The pencil"), ("R / O / G / E", "Rectangle, ellipse, fill, eraser"), ("S / V / A", "Select: click shows what is there, drag takes an area"),
+            ("I", "Pick a tile from the map, or drag over several (a right-click or right-drag does the same)"), ("Shift + click", "Pencil: a straight line. Fill: all equal tiles of the map"),
+            ("X / Y", "Mirror the chosen tiles left and right / top and bottom"), ("J", "Make a stamp"),
+            ("Right-click", "The menu: what can be done on this tile"), ("Alt + click", "Draw with the room piece under the mouse"),
         }),
         ("The events (F7)", new[]
         {
@@ -214,7 +215,7 @@ public sealed partial class MainWindow
         ("Everything", new[]
         {
             ("Ctrl+Z / Ctrl+Y", "Undo, redo (Ctrl+Shift+Z too)"), ("Ctrl+S / Ctrl+Shift+S", "Save, save as a new game data"), ("F9", "Test play: a new game, Link on his start tile"), ("F8", "The database"),
-            ("Ctrl+P", "The map's properties"), ("Ctrl+M", "The game's texts"), ("Ctrl+F", "Find on the maps"), ("F1", "These keys"),
+            ("Ctrl+P", "The map's properties"), ("Ctrl+M", "The game's texts"), ("Ctrl+F", "Find on the maps"), ("Ctrl+K", "Find a tool, a setting or a map by any word"), ("F1", "These keys"),
         }),
     };
 

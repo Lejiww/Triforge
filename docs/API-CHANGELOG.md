@@ -2,6 +2,13 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.50
+
+- **Attack plans.** `EnemyAttackPhase.Off`: the attack is left out, its settings are kept. `EnemyAttackPhase.MailHelps`: it takes half in the blue mail and a quarter in the red one; `DamageIn(mail)` tells how
+  much. `EnemyAttackPlan.ReachesGround`: an enemy that is up in the air strikes Link on the ground too. All three are off unless a plan says so: older plans run as they did.
+- **Fixed.** With several players on one device, an enemy's attack plan aimed at the first player only and hurt no other. It goes for the nearest now and hurts everyone in its way.
+- **Fixed.** The attacks of an enemy that is up in the air were drawn twice as high as they were.
+
 ## 14.49
 
 - **Materials.** `Actor.Material`, or `Material` of its type, of a `SpriteVariant` or of an event's page: an `EntityMaterial` changes how an actor's own pictures are drawn (opacity, hue, saturation, contrast,

@@ -69,7 +69,7 @@ internal sealed partial class FieldTerrain
         catch(Exception e) { Game.Log.Error("Terrain","Could not read field marks. "+e.Message);return null; }
     }
 
-    internal static void Attach(Book book,BookMap m,ModWorld world,ModImage sheet,List<int> solid,int[] types)
+    internal static void Attach(Book book,BookMap m,ModWorld world,OwnTiles own,List<int> solid)
     {
         if(book?.Depth==null)return;
         string key=$"{0x100000+m.Id}/0/{m.Width}/{m.Height}";
@@ -91,27 +91,22 @@ internal sealed partial class FieldTerrain
         var tiles=Game.World.Tiles;
         var area=(AreaId)(m.Look&127);
         var groups=new Dictionary<string,List<(int x,int y,Mark mark)>>();
-        bool Custom(int id)=>id>=BookMap.OwnBase && sheet!=null && id-BookMap.OwnBase<sheet.FrameCount;
+        bool Custom(int id)=>id>=BookMap.OwnBase && own.Has(id);
         // World generation makes a solid copy of the floor so the editor can
         // route around the plant. Use the original floor to validate that copy
         // before replacing its collision with a native, removable object.
         bool PlantFloor(Mark mark)
         {
-            if(mark.Tile!=mark.Under && (!Custom(mark.Tile) || types==null ||
-                mark.Tile-BookMap.OwnBase>=types.Length || types[mark.Tile-BookMap.OwnBase]!=1))return false;
-            if(Custom(mark.Under))
-            {
-                int i=mark.Under-BookMap.OwnBase;
-                return types!=null && i<types.Length && types[i] is 0 or 4;
-            }
+            if(mark.Tile!=mark.Under && own.TypeOf(mark.Tile)!=1)return false;
+            if(Custom(mark.Under))return own.TypeOf(mark.Under) is 0 or 4;
             // 0x48 and 0x4a are the game's walkable ground after a cut or lift.
             return mark.Under>=0 && mark.Under<Game.World.Overworld.Map16Count &&
                 Game.World.Overworld.Map16Behaviors(mark.Under).All(t=>t is 0 or 4 or 0x48 or 0x4a);
         }
         uint[] ReadTile(int id)
         {
-            if(!Custom(id))return null;
-            sheet.FrameOrigin(id-BookMap.OwnBase,out int sx,out int sy);
+            if(id<BookMap.OwnBase || !own.Find(id,out var sheet,out int frame,out _))return null;
+            sheet.FrameOrigin(frame,out int sx,out int sy);
             uint[] px=new uint[256];
             for(int i=0;i<256;i++)px[i]=sheet.GetPixel(sx+i%16,sy+i/16);
             return px;
@@ -139,7 +134,7 @@ internal sealed partial class FieldTerrain
                 parts.Add((x,y,prop));
             }
         }
-        var covered=field.AttachCrossings(marks,m,lower,upper,world,sheet,solid);
+        var covered=field.AttachCrossings(marks,m,lower,upper,world,own,solid);
         foreach(var (pos,mark) in marks)
         {
             int x=pos&65535,y=pos>>16,idx=y*m.Width+x;
@@ -192,8 +187,8 @@ internal sealed partial class FieldTerrain
                 tiles.SetOutdoors(world,x*16,y*16,2,2,null);
                 if(!Custom(mark.Under))
                     tiles.SetPicture(world,x*16,y*16,new ModImage(16,16,graphics.TilePixels(area,mark.Under,false)));
-                else if(mark.Under!=mark.Tile)
-                    tiles.SetPicture(world,x*16,y*16,sheet,mark.Under-BookMap.OwnBase);
+                else if(mark.Under!=mark.Tile && own.Find(mark.Under,out var floor,out int at,out _))
+                    tiles.SetPicture(world,x*16,y*16,floor,at);
                 var frames=new uint[512];art.CopyTo(frames,0);
                 field._liftables[(x,y)]=new(x,y,native,new ModImage(16,32,frames,16,16),picture){Flat=mark.Rise==0};
             }

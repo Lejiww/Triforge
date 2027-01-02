@@ -62,7 +62,7 @@ public sealed partial class MainWindow
         {
             if(place.Floors.FirstOrDefault(f=>f.Floor==index) is {} have)return have;
             int bank=FreeRoomBanks(rooms,events).FirstOrDefault(-1);
-            if(bank<0)throw new InvalidOperationException("There is no free room bank. Try a smaller village or disable Generate interiors.");
+            if(bank<0)throw new InvalidOperationException("There is no free room bank. Try a smaller village, or switch off With rooms inside.");
             var f=new BookFloor{Floor=index,Bank=bank};
             place.Floors.Add(f);return f;
         }
@@ -215,11 +215,11 @@ public sealed partial class MainWindow
             int id=links[h.Stamp];
             await PopulateHouse(win,events,rooms.Room(id),h,field);
             if(_open!=source || Position!=revision || _painting || Shapes!=null && Shapes!=win)
-                throw new InvalidOperationException("The field changed while checking walking routes. Preview the village again.");
+                throw new InvalidOperationException("The map changed meanwhile. Make the village's preview again.");
             if(!touched.Contains(id))touched.Add(id);
         }
         if(_open!=source || Position!=revision || _painting || Shapes!=null && Shapes!=win)
-            throw new InvalidOperationException("The field changed while checking homes. Preview the village again.");
+            throw new InvalidOperationException("The map changed meanwhile. Make the village's preview again.");
         foreach(var (p,m) in win.Output.ToArray())
             if(m.Design!=null && links.TryGetValue(m.Stamp,out int home))
                 win.Output[p]=m with {Design=m.Design with {Home=home}};
@@ -233,7 +233,7 @@ public sealed partial class MainWindow
         _book=EventBook.FromJson(edit.AfterBook);
         if(edit.BeforeRooms!=edit.AfterRooms)LoadPlacesJson(edit.AfterRooms);
         foreach(int room in edit.Rooms)step.Maps.Add((MapKind.Room,room));
-        step.Label="Paint structures and interiors";
+        step.Label="Buildings and their rooms";
     }
 
     internal static int InteriorLook(int kind,int number,int floor)=>kind switch

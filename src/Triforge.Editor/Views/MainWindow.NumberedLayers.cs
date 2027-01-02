@@ -173,14 +173,14 @@ public sealed partial class MainWindow
 
     private Control NumberedLayerPicker()
     {
-        var picker=_numberedLayerPicker=new ComboBox{Name="NumberedMapLayer",Width=178,MinHeight=32,MaxDropDownHeight=430};
+        var picker=_numberedLayerPicker=new ComboBox{Name="NumberedMapLayer",Width=148,MinHeight=32,MaxDropDownHeight=430};
         ToolTip.SetTip(picker,"Numbered map layers. F5/F6 still select ground/upper; keys 1–9 select numbered layers.");
         picker.SelectionChanged+=(_,_)=>{if(!_updatingLayerPicker&&picker.SelectedIndex>=0&&picker.SelectedIndex<_numberedLayerChoices.Length)ChooseNumberedLayer(_numberedLayerChoices[picker.SelectedIndex]);};
         return picker;
     }
     private Control NumberedLayerOptions()
     {
-        var b=_numberedLayerOptions=new Button{Name="ManageMapLayers",Content="Layers +",Classes={"flat"},MinHeight=32};
+        var b=_numberedLayerOptions=new Button{Name="ManageMapLayers",Content="Layers…",Classes={"flat"},MinHeight=32};
         ToolTip.SetTip(b,"Create, name, show, lock and set collision/actor ordering of your map layers.");
         b.Click+=(_,_)=>_ = EditNumberedLayers();return b;
     }
@@ -192,7 +192,7 @@ public sealed partial class MainWindow
         _numberedLayerOptions.IsVisible=!EventsOn&&area&&ExtraLayerAllowed;
         if(!_numberedLayerPicker.IsVisible)return;
         var list=room?new List<(int Id,string Name)>{(1,"1 • Floor & walls"),(2,"2 • Below"),(3,"3 • On top")}:
-            new List<(int,string)>{(1,"1 • Ground"),(2,"2 • Native upper")};
+            new List<(int,string)>{(1,"1 • Ground"),(2,"2 • Above Link")};
         if(area&&ExtraLayerAllowed)list.AddRange(_project.LayerDefinitions().OrderBy(d=>d.Id).Select(d=>(d.Id,$"{d.Id} • {d.Name}"+(d.Locked?" 🔒":"")+(!d.Visible?" (hidden)":""))));
         _updatingLayerPicker=true;
         try
@@ -217,7 +217,7 @@ public sealed partial class MainWindow
     {
         if(!OpenPaints||_painting)return;
         var drafts=_project.LayerDefinitions().Select(d=>d with{}).ToList();
-        var window=new EventWindow("Numbered map layers","Ground (1) and native upper (2) are reserved for terrain and construction. Custom layers are independent artwork; only custom-field solid layers block walking.",w=>
+        var window=new EventWindow("Numbered map layers","Ground (1) and Above Link (2) are always there. The layers from 3 on are your own: name them, hide them, and choose whether they stop Link (on your own maps).",w=>
         {
             var rows=new StackPanel{Spacing=8,Margin=new Thickness(12,4,12,4)};
             foreach(var d in drafts.OrderBy(d=>d.Id).ToArray())
@@ -227,7 +227,7 @@ public sealed partial class MainWindow
                 var name=w.Text(d.Name,v=>drafts[i]=drafts[i] with{Name=v});
                 var flags=new WrapPanel{Children={
                     w.Check("Above actors",d.AboveActors,v=>drafts[i]=drafts[i] with{AboveActors=v}),
-                    w.Check("Solid (custom fields)",d.Solid,v=>drafts[i]=drafts[i] with{Solid=v}),
+                    w.Check("Stops Link (your own maps)",d.Solid,v=>drafts[i]=drafts[i] with{Solid=v}),
                     w.Check("Show in editor",d.Visible,v=>drafts[i]=drafts[i] with{Visible=v}),
                     w.Check("Lock painting",d.Locked,v=>drafts[i]=drafts[i] with{Locked=v})
                 }};

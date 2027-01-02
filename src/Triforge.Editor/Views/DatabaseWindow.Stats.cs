@@ -407,7 +407,7 @@ public sealed partial class DatabaseWindow
         foreach (var w in new[] { "All", "Light World", "Dark World", "Rooms" })
         {
             var b = new ToggleButton { Content = w, Classes = { "pill" }, IsChecked = w == _worldFilter, Background = Ui.Island };
-            ToolTip.SetTip(b, w == "All" ? "Every one" : $"Those in the {w.ToLowerInvariant()}' maps' lists".Replace("rooms'", "rooms'"));
+            ToolTip.SetTip(b, w == "All" ? "Every one" : w == "Rooms" ? "Those that stand in a room" : $"Those that stand on a map of the {w}");
             b.Click += (_, _) => { _worldFilter = w; changed(); };
             row.Children.Add(b);
         }
