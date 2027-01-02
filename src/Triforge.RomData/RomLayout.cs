@@ -1503,11 +1503,6 @@ public sealed partial class RomLayout
             ("kHudAbilityText_Column", new byte[] { 3 }),   // the item menu's ability words from column 3 (0D:E62D)
             ("kNamePlayer_Codes", new byte[] { 0xbf, 0x84, 0x8a, 1 }),   // the grid's <-, ->, END; a letter kept as its tile
             ("kNameFilter", new byte[] { 0x81, 0x4d, 0x71, 0x72, 0x73 }),   // a name's letters to the dialogue's (its 8CD969)
-            // the floor shown in a dungeon: its letters around the number (E, S), its ground floor RC (its 8EFEAC routine)
-            ("kHudFloorIndicator_Base", Words(0x24aa, 0x207f, 0xa4aa, 0x2520)),
-            ("kHudFloorIndicator_Ground", Words(0x250f, 0x251e, 0x251f, 0xa51e)),
-            // the dungeon map's floors the same way: its boxes' tiles -, E, R, C (8AEC1A); its list's words -, R, C, E (8AE4F9)
-            ("kDungMapFloorsPal", Words(0x17, 0x18, 0x1c, 0x1d, 0x1f17, 0x1f1c, 0x1f1d, 0x1f18)),
         },
         CodeTablePrefixes = new Raw[]
         {

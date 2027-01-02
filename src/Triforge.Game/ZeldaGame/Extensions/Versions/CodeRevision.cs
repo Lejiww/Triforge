@@ -185,10 +185,10 @@ public sealed class CodeRevision
         [.. PalCode, CodeDifference.PalFloorNames, CodeDifference.PalLevelLabel, CodeDifference.CreditsTextColor,
             CodeDifference.PalNameScreen, CodeDifference.AbilityTextInFoursAligned]);
 
-    /// <summary>The German version: the PAL code with its screens' own floor names and LEVEL label, its HUD's words
-    /// drawn over the HUD's tiles.</summary>
+    /// <summary>The German version: the PAL code with its screens' own LEVEL label (its floors are named as the USA's
+    /// are, 1S and K1: only the letters' pictures differ), its HUD's words drawn over the HUD's tiles.</summary>
     public static readonly CodeRevision Germany = new("de", "Germany",
-        [.. PalCode, CodeDifference.PalFloorNames, CodeDifference.PalLevelLabel, CodeDifference.HudTilesOverlaid,
+        [.. PalCode, CodeDifference.PalLevelLabel, CodeDifference.HudTilesOverlaid,
             CodeDifference.PalNameScreen, CodeDifference.AbilityTextInFoursAligned]);
 
     /// <summary>Canada (NTSC, French): the USA's code with the French screens' floor names and LEVEL label, two of the

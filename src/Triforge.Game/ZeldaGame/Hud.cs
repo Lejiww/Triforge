@@ -553,8 +553,9 @@ public static partial class Hud
         // WORD(hud_floor_changed_timer) = a
         BitConverter.TryWriteBytes(g_ram.AsSpan(0x4A0), a);
 
-        // port: the tiles around the floor's number, a version's own (VersionTables)
-        ushort[] kBase = VersionTables.Words("kHudFloorIndicator_Base", new ushort[] { 0x251e, 0x251f, 0x2520, 0x250f });   // f2, 134, 132, f4
+        // port: the tiles around the floor's number, a version's own where it names its floors its own way (VersionTables)
+        ushort[] usa = { 0x251e, 0x251f, 0x2520, 0x250f };
+        ushort[] kBase = GameCode.Has(CodeDifference.PalFloorNames) ? VersionTables.Words("kHudFloorIndicator_Base", usa) : usa;   // f2, 134, 132, f4
         hud_write(FloorSign + 0xf2 / 2, kBase[0]);
         hud_write(FloorSign + 0x134 / 2, kBase[1]);
         hud_write(FloorSign + 0x132 / 2, kBase[2]);
