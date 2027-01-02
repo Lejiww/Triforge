@@ -125,11 +125,12 @@ public sealed partial class GameStory
         StoryRule.GanonsTower => (link_has_crystals & 0x7f) == 0x7f,
         StoryRule.SpawnMenu => !(sram_progress_indicator < 2 || which_starting_point == 5),
         StoryRule.DarkWorldRespawn => sram_progress_indicator >= 3,
-        StoryRule.Equipment or StoryRule.SaveOnDeath => sram_progress_indicator != 0,
+        StoryRule.Equipment => Triforge.ZeldaGame.GearStory.CanFight,
+        StoryRule.SaveOnDeath => sram_progress_indicator != 0,
         StoryRule.Intro => sram_progress_indicator == 0 && (sram_progress_flags & 0x10) == 0,
         StoryRule.Rain => GameHost.Story.WorldStep() < 2,
         StoryRule.MoonPearl => link_item_moon_pearl != 0,
-        StoryRule.CastleBarrier => Triforge.ZeldaGame.GearStory.Sword is >= 2 and < 0x80,
+        StoryRule.CastleBarrier => Triforge.ZeldaGame.GearStory.StorySword is >= 2 and < 0x80,
         _ => throw new ArgumentOutOfRangeException(nameof(rule)),
     };
 

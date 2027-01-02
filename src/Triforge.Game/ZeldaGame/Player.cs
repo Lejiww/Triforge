@@ -218,7 +218,7 @@ public static partial class Player
                     link_player_handler_state == kPlayerState_Ether ||
                     link_player_handler_state == kPlayerState_Quake))
                     goto getout_clear_vel;
-                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) || ParallelWorlds.Of123) { Link_HandleSwordCooldown();   // (07:81CD)
+                if (GameHost.StoryAnswer(GameHost.kStoryEquipment, GearStory.CanFight) || ParallelWorlds.Of123) { Link_HandleSwordCooldown();   // (07:81CD)
                     if (link_player_handler_state == 3) goto getout_clear_vel; }
             }
         }
@@ -1286,7 +1286,7 @@ public static partial class Player
         Ancilla.AncillaAdd_DashDust(30, 0);
         link_spin_attack_step_counter = 0;
         if (((link_sword_type + 1) & 0xfe) != 0) TileDetect.TileDetect_MainHandler(7);
-        if (GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0)) { button_mask_b_y |= 0x80; button_b_frames = 9; }
+        if (GameHost.StoryAnswer(GameHost.kStoryEquipment, GearStory.CanFight)) { button_mask_b_y |= 0x80; button_b_frames = 9; }
         link_incapacitated_timer = 0;
         bool want_stop = false;
         if (ParallelWorlds.Of123 && (enhanced_features0 & Features.kFeatures0_TurnWhileDashing) == 0)
@@ -2397,7 +2397,7 @@ public static partial class Player
         {
             if (is_standing_in_doorway != 0 || !CheckYButtonPress())
                 return;
-            if (link_item_mushroom != 2 && !LinkByCode.IsFree)
+            if (link_item_mushroom != 2 && !LinkByCode.IsFree || GearStory.Mushroom == 1 && SpriteMain.IsWitchNear())   // port: a file that began again, the mushroom for her before his powder
             {
                 Misc.Ancilla_Sfx2_Near(60);
                 goto @out;
@@ -2436,7 +2436,7 @@ public static partial class Player
 
     public static void LinkItem_ShovelAndFlute()
     {
-        if (link_item_flute == 1) LinkItem_Shovel();
+        if (link_item_flute == 1 || GearStory.DigsForFlute) LinkItem_Shovel();
         else if (link_item_flute != 0) LinkItem_Flute();
     }
 
@@ -4734,6 +4734,7 @@ public static partial class Player
         byte given = GameHost.ItemFlow.ItemToGive(item);   // port: mods may give another item
         HeldItem.BossHeartReplaced = item == 0x3e && given != 0x3e;
         item = given;
+        BegunAgain.Received(item);
         GameHost.Events.OnItemReceived(item);   // port: modding events (null in the original game)
         if (link_auxiliary_state != 0)
         {

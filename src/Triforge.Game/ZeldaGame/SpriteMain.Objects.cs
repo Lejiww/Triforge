@@ -672,10 +672,10 @@ public static partial class SpriteMain
     public static void Sprite_Aginah(int k)
     {
         if ((sram_progress_flags & 0x20) == 0) { sram_progress_flags |= 0x20; Sprite.Sprite_ShowSolicitedMessage(k, 0x125); }
-        else if (GearStory.Sword >= 2) Sprite.Sprite_ShowSolicitedMessage(k, 0x128);
+        else if (GearStory.StorySword >= 2) Sprite.Sprite_ShowSolicitedMessage(k, 0x128);
         else if ((link_which_pendants & 7) == 7) Sprite.Sprite_ShowSolicitedMessage(k, 0x126);
         else if ((link_which_pendants & 2) != 0) Sprite.Sprite_ShowSolicitedMessage(k, 0x129);
-        else if (link_item_book_of_mudora != 0) Sprite.Sprite_ShowSolicitedMessage(k, 0x127);
+        else if (GearStory.Book != 0) Sprite.Sprite_ShowSolicitedMessage(k, 0x127);
         else { sram_progress_flags |= 0x20; Sprite.Sprite_ShowSolicitedMessage(k, 0x125); }
         sprite_graphics[k] = (byte)(frame_counter >> 5 & 1);
     }
@@ -694,10 +694,10 @@ public static partial class SpriteMain
     private static void Sasha_Idle(int k)
     {
         if ((link_which_pendants & 4) == 0) { if ((Sprite.Sprite_ShowSolicitedMessage(k, 0x32) & 0x100) != 0) sprite_ai_state[k] = 1; }
-        else if (link_item_boots == 0) { int m = savegame_map_icons_indicator >= 3 ? 0x38 : 0x39; if ((Sprite.Sprite_ShowSolicitedMessage(k, (ushort)m) & 0x100) != 0) sprite_ai_state[k] = 2; }
-        else if (link_item_ice_rod == 0) Sprite.Sprite_ShowSolicitedMessage(k, 0x37);
+        else if (GearStory.Boots == 0) { int m = savegame_map_icons_indicator >= 3 ? 0x38 : 0x39; if ((Sprite.Sprite_ShowSolicitedMessage(k, (ushort)m) & 0x100) != 0) sprite_ai_state[k] = 2; }
+        else if (GearStory.IceRod == 0) Sprite.Sprite_ShowSolicitedMessage(k, 0x37);
         else if ((link_which_pendants & 7) != 7) Sprite.Sprite_ShowSolicitedMessage(k, 0x34);
-        else if (GearStory.Sword < 2) Sprite.Sprite_ShowSolicitedMessage(k, 0x30);
+        else if (GearStory.StorySword < 2) Sprite.Sprite_ShowSolicitedMessage(k, 0x30);
         else Sprite.Sprite_ShowSolicitedMessage(k, 0x31);
         sprite_graphics[k] = (byte)(frame_counter >> 5 & 1);
     }
@@ -790,7 +790,7 @@ public static partial class SpriteMain
             return;
         if ((ushort)(cur_sprite_y + 16) < link_y_coord)
             return;
-        if ((filtered_joypad_H & 0x80) != 0 && GearStory.Sword == 2)
+        if ((filtered_joypad_H & 0x80) != 0 && GearStory.StorySword == 2)
             return;
         int j = 1;
         bool doAction = hud_cur_item == kHudItem_BookMudora && (filtered_joypad_H & 0x40) != 0 || AutomaticTranslation.Reads(k);   // port: A too
@@ -805,7 +805,7 @@ public static partial class SpriteMain
             player_handler_timer = 0;
             link_position_mode = 32;
             sound_effect_1 = 0;
-            if ((!Sign8(GearStory.Sword) && GearStory.Sword >= 2) || (GameHost.Items.TabletsWithHammer && link_item_hammer != 0))   // port: Game.NoSword
+            if ((!Sign8(GearStory.StorySword) && GearStory.StorySword >= 2) || (GameHost.Items.TabletsWithHammer && link_item_hammer != 0))   // port: Game.NoSword
             {
                 sprite_ai_state[k]++;
                 BombosTablet_StartCutscene();
@@ -821,7 +821,7 @@ public static partial class SpriteMain
             return;
         if ((byte)(sprite_y_lo[k] + 16) < (byte)link_y_coord)
             return;
-        if ((filtered_joypad_H & 0x80) != 0 && GearStory.Sword == 2)
+        if ((filtered_joypad_H & 0x80) != 0 && GearStory.StorySword == 2)
             return;
         int j = 1;
         bool doAction = hud_cur_item == kHudItem_BookMudora && (filtered_joypad_H & 0x40) != 0 || AutomaticTranslation.Reads(k);   // port: A too
@@ -836,7 +836,7 @@ public static partial class SpriteMain
             player_handler_timer = 0;
             link_position_mode = 32;
             sound_effect_1 = 0;
-            if ((!Sign8(GearStory.Sword) && GearStory.Sword >= 2) || (GameHost.Items.TabletsWithHammer && link_item_hammer != 0))   // port: Game.NoSword
+            if ((!Sign8(GearStory.StorySword) && GearStory.StorySword >= 2) || (GameHost.Items.TabletsWithHammer && link_item_hammer != 0))   // port: Game.NoSword
             {
                 sprite_ai_state[k]++;
                 EtherTablet_StartCutscene();

@@ -7581,10 +7581,10 @@ public static partial class SpriteMain
         sprite_graphics[k] = (byte)(frame_counter >> 1 & 3);
         if (Sprite_ReturnIfInactive(k))
             return;
-        if (GameHost.Story.RuleAnswer(GameHost.kStoryCastleBarrier) == 1 && GearStory.Sword < 2) {   // port: a story gate open (mods, projects): the barrier lets Link through
+        if (GameHost.Story.RuleAnswer(GameHost.kStoryCastleBarrier) == 1 && GearStory.StorySword < 2) {   // port: a story gate open (mods, projects): the barrier lets Link through
             return;
         }
-        if (Sprite_CheckDamageFromLink(k) != 0 && GearStory.Sword < 2 &&
+        if (Sprite_CheckDamageFromLink(k) != 0 && GearStory.StorySword < 2 &&
             !(GameHost.Items.HammerBreaksBarrier && (link_item_in_hand & 10) != 0)) {   // port: Game.NoSword, the hammer breaks it
             sprite_hit_timer[k] = 0;
             Sprite_AttemptDamageToLinkPlusRecoil(k);

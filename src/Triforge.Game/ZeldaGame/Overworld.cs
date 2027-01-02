@@ -2215,7 +2215,7 @@ public static partial class Overworld
         if (step < 3)
         {
             y = 0x80;
-            if (ParallelWorlds.Of123 ? GearStory.Sword != 4 : GearStory.Sword < 2)
+            if (ParallelWorlds.Of123 ? GearStory.Sword != 4 : GearStory.StorySword < 2)
             {
                 r0 = 5;
                 y = 0x40;

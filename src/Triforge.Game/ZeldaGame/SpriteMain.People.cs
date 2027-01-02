@@ -392,7 +392,7 @@ public static partial class SpriteMain
         if (sprite_ai_state[k] != 0) {
             Sprite.Sprite_ShowSolicitedMessage(k, 0xa3);
             sprite_graphics[k] = 2;
-        } else if (link_item_flute < 2) {
+        } else if (GearStory.Flute < 2) {
             Sprite.Sprite_ShowSolicitedMessage(k, 0xa1);
         } else {
             int r = Sprite.Sprite_ShowSolicitedMessage(k, 0xa4);
@@ -499,7 +499,7 @@ public static partial class SpriteMain
             Player.Link_CancelDash();
         }
         if (!Sprite.Sprite_CheckIfLinkIsBusy() && Lumberjack_CheckProximity(k, 1) && Sprite.Sprite_PressedA(k)) {
-            int msg = ((byte)link_x_coord >= sprite_x_lo[k] ? 1 : 0) + (GearStory.Sword >= 2 ? 2 : 0);
+            int msg = ((byte)link_x_coord >= sprite_x_lo[k] ? 1 : 0) + (GearStory.StorySword >= 2 ? 2 : 0);
             Sprite.Sprite_ShowMessageUnconditional(kLumberJackMsg[msg]);
         }
         sprite_graphics[k] = (byte)(frame_counter >> 5 & 1);
@@ -610,19 +610,19 @@ public static partial class SpriteMain
         byte[] slots = { 0, 0 };
         int n = 0;
         if (savegame_map_icons_indicator < 3) goto done;
-        if (link_item_book_of_mudora == 0) { slots[n++] = 2; if (n == 2) goto done; }
+        if (GearStory.Book == 0) { slots[n++] = 2; if (n == 2) goto done; }
         if ((link_which_pendants & 2) == 0) { slots[n++] = 1; if (n == 2) goto done; }
-        if (link_item_mushroom < 2) { slots[n++] = 3; if (n == 2) goto done; }
-        if (link_item_flippers == 0) { slots[n++] = 4; if (n == 2) goto done; }
-        if (link_item_moon_pearl == 0) { slots[n++] = 5; if (n == 2) goto done; }
+        if (GearStory.Mushroom < 2) { slots[n++] = 3; if (n == 2) goto done; }
+        if (GearStory.Flippers == 0) { slots[n++] = 4; if (n == 2) goto done; }
+        if (GearStory.MoonPearl == 0) { slots[n++] = 5; if (n == 2) goto done; }
         if (sram_progress_indicator < 3) { slots[n++] = 6; if (n == 2) goto done; }
         if (link_magic_consumption == 0) { slots[n++] = 7; if (n == 2) goto done; }
-        if (link_item_bombos_medallion == 0) { slots[n++] = 8; if (n == 2) goto done; }
+        if (GearStory.Bombos == 0) { slots[n++] = 8; if (n == 2) goto done; }
         if ((sram_progress_indicator_3 & 0x10) == 0) { slots[n++] = 9; if (n == 2) goto done; }
         if ((sram_progress_indicator_3 & 0x20) == 0) { slots[n++] = 10; if (n == 2) goto done; }
-        if (link_item_cape == 0) { slots[n++] = 11; if (n == 2) goto done; }
+        if (GearStory.Cape == 0) { slots[n++] = 11; if (n == 2) goto done; }
         if ((Ram.Get_save_ow_event_info(0x5b) & 2) == 0) { slots[n++] = 12; if (n == 2) goto done; }
-        if (GearStory.Sword < 4) { slots[n++] = 13; if (n == 2) goto done; }
+        if (GearStory.StorySword < 4) { slots[n++] = 13; if (n == 2) goto done; }
         slots[n++] = 14; if (n == 2) goto done;
         slots[n++] = 15;
     done:
@@ -813,7 +813,7 @@ public static partial class SpriteMain
         if (Sprite.Sprite_ReturnIfInactive(k))
             return;
         Sprite.Sprite_BehaveAsBarrier(k);
-        Sprite.Sprite_ShowSolicitedMessage(k, (ushort)((ParallelWorlds.On ? player_is_indoors : link_item_flippers) != 0 ? 0x183 : 0x182));
+        Sprite.Sprite_ShowSolicitedMessage(k, (ushort)((ParallelWorlds.On ? player_is_indoors : GearStory.Flippers) != 0 ? 0x183 : 0x182));
     }
 
     internal static readonly Sprite.DrawMultipleData[] kInnKeeper_Dmd = {
@@ -848,7 +848,7 @@ public static partial class SpriteMain
             return;
         switch (sprite_ai_state[k]) {
         case 0:  // main
-            byte mushroom = ParallelWorlds.Of123 && g_ram[0xF349] != 0 ? (byte)0 : link_item_mushroom;   // (05:E462)
+            byte mushroom = ParallelWorlds.Of123 && g_ram[0xF349] != 0 ? (byte)0 : GearStory.Mushroom;   // (05:E462)
             if (mushroom == 0) {
                 if ((Get_save_dung_info(0x109) & 0x80) != 0)
                     Sprite.Sprite_ShowSolicitedMessage(k, 0x4b);
@@ -872,9 +872,18 @@ public static partial class SpriteMain
         }
     }
 
+    /// <summary>Port: Link stands where the witch takes the mushroom.</summary>
+    internal static bool IsWitchNear()
+    {
+        for (int k = 0; k < 16; k++)
+            if (sprite_state[k] == 9 && sprite_type[k] == 0x36 && Sprite.Sprite_CheckDamageToLink_same_layer(k))
+                return true;
+        return false;
+    }
+
     private static void Witch_AcceptShroom(int k)  // 85e4cf
     {
-        link_item_mushroom = 0;
+        if (link_item_mushroom != 2) link_item_mushroom = 0;   // port: the powder he already had stays (GearStory.Mushroom)
         Set_save_dung_info(0x109, (ushort)(Get_save_dung_info(0x109) | 0x80));
         sound_effect_1 = 0;
         Hud.Hud_RefreshIcon();
@@ -2442,7 +2451,7 @@ public static partial class SpriteMain
         switch (sprite_ai_state[k])
         {
             case 0: // initial
-                if (GearStory.Sword < 2)
+                if (GearStory.StorySword < 2)
                 {
                     if ((Sprite.Sprite_ShowSolicitedMessage(k, 0x2b) & 0x100) != 0)
                         sprite_ai_state[k] = 1;
@@ -2563,11 +2572,11 @@ public static partial class SpriteMain
         if (Sprite.Sprite_ReturnIfInactive(k)) return;
         if (OpenWorld.AreaOf(k) == 0x18)
         {
-            if (link_item_flute == 3) sprite_state[k] = 0;
+            if (GearStory.Flute == 3) sprite_state[k] = 0;
         }
         else
         {
-            if ((link_item_flute & 2) != 0) sprite_state[k] = 0;
+            if ((GearStory.Flute & 2) != 0) sprite_state[k] = 0;
         }
     }
 
@@ -2801,11 +2810,11 @@ public static partial class SpriteMain
                     Catfish_SpawnPlop(k);
                 } else if (j == 96) {
                     flag_is_link_immobilized = 0;
-                    dialogue_message_index = (ushort)(link_item_quake_medallion != 0 ? 0x12b : 0x12a);
+                    dialogue_message_index = (ushort)(GearStory.Quake != 0 ? 0x12b : 0x12a);
                     Sprite_ShowMessageMinimal();
                     return;
                 } else if (j == 80) {
-                    if (link_item_quake_medallion != 0) {
+                    if (GearStory.Quake != 0) {
                         if ((GetRandomNumber() & 1) != 0)
                             Sprite_SpawnBomb(k);
                         else
@@ -3837,7 +3846,7 @@ public static partial class SpriteMain
     static void PinkBall_HandleMessage(int k)
     {
         if (sprite_delay_aux4[k] != 0) return;
-        int msg = (link_item_moon_pearl & 1) != 0 ? 0x15c : 0x15b;
+        int msg = (GearStory.MoonPearl & 1) != 0 ? 0x15c : 0x15b;
         if ((Sprite.Sprite_ShowMessageOnContact(k, (ushort)msg) & 0x100) != 0)
         {
             sprite_x_vel[k] ^= 255;
@@ -3850,7 +3859,7 @@ public static partial class SpriteMain
     static void Bully_HandleMessage(int k)
     {
         if (sprite_delay_aux4[k] != 0) return;
-        int msg = (link_item_moon_pearl & 1) != 0 ? 0x15e : 0x15d;
+        int msg = (GearStory.MoonPearl & 1) != 0 ? 0x15e : 0x15d;
         if ((Sprite.Sprite_ShowMessageOnContact(k, (ushort)msg) & 0x100) != 0)
         {
             sprite_x_vel[k] ^= 255;
@@ -4530,7 +4539,7 @@ public static partial class SpriteMain
                     link_hearts_filler = 160;
                     sprite_ai_state[k] = 0;
                 }
-                j = sram_progress_indicator >= 3 ? 2 : link_item_moon_pearl;
+                j = sram_progress_indicator >= 3 ? 2 : GearStory.MoonPearl;
                 if ((Sprite.Sprite_ShowSolicitedMessage(k, kOldMountainManMsgs[j]) & 0x100) != 0)
                     sprite_ai_state[k]++;
                 break;

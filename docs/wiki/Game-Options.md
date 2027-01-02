@@ -66,7 +66,7 @@ How the game plays. Each game file has its own choices.
 It makes a new game file with what you won in the one you are playing, which stays as it is. Three choices:
 
 - **The story: Goes on.** The same adventure at the same point: your items, your hearts, the story and every place as it is now. Only the mods begin as in a new game file. This is for a mod that asks for one.
-- **The story: Begins again.** Link wakes up in his house with your items, hearts, bottles, upgrades and rupees. The story, the dungeons, the pendants and crystals, the world and the mods begin again. The option **Keep the better item** is turned on in that game file, so his uncle does not take a better sword away from him.
+- **The story: Begins again.** Link wakes up in his house with your items, hearts, bottles, upgrades and rupees. The story, the dungeons, the pendants and crystals, the world and the mods begin again. The option **Keep the better item** is turned on in that game file, so his uncle does not take a better sword away from him. The story goes by what Link is given in this new game, not by what he brings along: Zelda waits in her cell, the people who give something give it again, and Agahnim's barrier holds until Link draws the Master Sword.
 - **Written in.** One of the two other game files. If there is a game in it, that game is erased for good, and you are asked first.
 
 Your achievements and the options of the game file come along. To play it: save, return to the title screen, then choose the new file.

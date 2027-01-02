@@ -414,7 +414,7 @@ internal static class WeaponRunner
             bool turns = w.Breaks && foe.GameType == SpriteId.CrystalSwitch;
             bool shot = stroke.Deflects && foe.IsShot;
             // (the castle's barrier falls by the Master Sword he has, whatever is in his hand)
-            bool barrier = (stroke.Breaks ?? w.Breaks) && foe.GameType == SpriteId.AgahnimBarrier && link_sword_type is >= 2 and <= 4;
+            bool barrier = (stroke.Breaks ?? w.Breaks) && foe.GameType == SpriteId.AgahnimBarrier && Triforge.ZeldaGame.GearStory.StorySword is >= 2 and <= 4;
             if (!turns && !shot && !barrier && (!foe.IsAlive || !PerkRunner.IsFoe(foe) || stroke.Most is { } most && s.Struck.Count >= most && !s.Struck.ContainsKey(k)))
                 continue;
             if (!Touches(paths, stroke.Width, PerkRunner.BodyOf(foe)))

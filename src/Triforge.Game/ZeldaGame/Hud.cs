@@ -989,7 +989,7 @@ public static partial class Hud
                 return;
             }
         }
-        else if ((joypad1H_last & kJoypadH_Select) != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0))
+        else if ((joypad1H_last & kJoypadH_Select) != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, GearStory.CanFight))
         {
             // (one step from the top, so that Hud_CloseMenu closes at once: 8 in the C, more in the PAL versions)
             BG3VOFS_copy2 = (ushort)-VersionTables.Byte("kHud_MenuUpStep", 8);

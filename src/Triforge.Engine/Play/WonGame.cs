@@ -54,6 +54,8 @@ public static class WonGame
             foreach (var (start, count) in kLinks)
                 Array.Copy(won, start, sram, at + start, count);
             sram[at + 0x36d] = sram[at + 0x36c];   // (rested)
+            if (!ParallelWorlds.On)
+                BegunAgain.Mark(sram, at);   // (the story asks what he is given from now on, not what he has)
         }
         SelectFile.Intro_FixCksum(sram, at);
         ZeldaRtl.ZeldaWriteSram();

@@ -427,7 +427,7 @@ public static partial class SpritePrep
             sprite_flags2[k] = (byte)((sprite_flags2[k] & 0xf0) | 0x02);
             sprite_flags4[k] = 3;
             int j;
-            if ((ParallelWorlds.On ? Ram.g_ram[0xF278] : GearStory.Sword) >= 2 && !stays)   // (05:DA7B)
+            if ((ParallelWorlds.On ? Ram.g_ram[0xF278] >= 2 : GearStory.IsEscapePast) && !stays)   // (05:DA7B)
             {
                 sprite_D[k] = 4;
                 sprite_graphics[k] = 0;
@@ -487,7 +487,7 @@ public static partial class SpritePrep
     // C: sprite_main.c:11124
     private static void Prep_Zelda_bounce(int k)  // 86c06c
     {
-        if (GameFaults.Corrected(GameFaults.MasterSwordEndsEscape) ? follower_indicator is 7 or 8 or 12 : GearStory.Sword >= 2) {   // port: she is there whatever his sword, unless he leads a smith or carries the chest (mods)
+        if (GameFaults.Corrected(GameFaults.MasterSwordEndsEscape) ? follower_indicator is 7 or 8 or 12 : ParallelWorlds.On ? GearStory.Sword >= 2 : GearStory.IsEscapePast) {   // port: she is there whatever his sword, unless he leads a smith or carries the chest (mods)
             sprite_state[k] = 0;
             return;
         }
@@ -673,7 +673,7 @@ public static partial class SpritePrep
     // C: sprite_main.c:7758
     private static void Prep_SickKid(int k)  // 868d7f
     {
-        if (link_item_bug_net != 0)
+        if (GearStory.BugNet != 0)
             sprite_ai_state[k] = 3;
         sprite_ignore_projectile[k]++;
     }
@@ -742,10 +742,10 @@ public static partial class SpritePrep
         sprite_ignore_projectile[k]++;
         sprite_subtype2[k] = (byte)((savegame_is_darkworld >> 6) & 1);
         if (sprite_subtype2[k] != 0) {
-            if ((sram_progress_indicator_3 & 8) != 0 || link_item_flute > 2) { sprite_graphics[k] = 3; sprite_ai_state[k] = 5; }
-            else if (link_item_flute == 2) sprite_graphics[k] = 1;
+            if ((sram_progress_indicator_3 & 8) != 0 || GearStory.Flute > 2) { sprite_graphics[k] = 3; sprite_ai_state[k] = 5; }
+            else if (GearStory.Flute == 2) sprite_graphics[k] = 1;
             sprite_x_lo[k] += 8; sprite_y_lo[k] -= 8;
-        } else { if (link_item_flute >= 2) sprite_state[k] = 0; else sprite_x_lo[k] += 7; }
+        } else { if (GearStory.Flute >= 2) sprite_state[k] = 0; else sprite_x_lo[k] += 7; }
     }
     // C: sprite_main.c:7806
     private static void Prep_FortuneTeller(int k)  // 868de0
@@ -799,7 +799,7 @@ public static partial class SpritePrep
             sprite_z_subpos[k] = 0;
         }
         if (RoomStore.Here == 0x107) {
-            if (link_item_book_of_mudora != 0)
+            if (GearStory.Book != 0)
                 sprite_state[k] = 0;
             else
                 LoadGfx.DecodeAnimatedSpriteTile_variable(0xe);
@@ -880,7 +880,7 @@ public static partial class SpritePrep
     // C: sprite_main.c:7897
     private static void Prep_KingZora(int k)  // 868f0f
     {
-        if (link_item_flippers != 0)
+        if (GearStory.Flippers != 0)
             sprite_state[k] = 0;
         else
             sprite_ignore_projectile[k]++;
@@ -1172,7 +1172,7 @@ public static partial class SpritePrep
         Prep_MoveDown_8px(k);
         Prep_Zoro(k);
     }
-    private static void Prep_HauntedGroveOstritch(int k) { if (link_item_flute >= 2) sprite_state[k] = 0; sprite_ignore_projectile[k]++; }
+    private static void Prep_HauntedGroveOstritch(int k) { if (GearStory.Flute >= 2) sprite_state[k] = 0; sprite_ignore_projectile[k]++; }
     // C: sprite_main.c:7606
     private static void Prep_HauntedGroveAnimal(int k)  // 868bab
     {
@@ -1212,7 +1212,7 @@ public static partial class SpritePrep
             return;
         }
         if (GameFaults.Corrected(GameFaults.FollowerHidesOthers) ? follower_indicator != 4 : follower_indicator == 0) {
-            if (link_item_mirror == 2)
+            if (GearStory.Mirror == 2)
                 sprite_state[k] = 0;
             follower_indicator = 4;
             LoadGfx.LoadFollowerGraphics();
@@ -1450,8 +1450,8 @@ public static partial class SpritePrep
     private static void Prep_Mushroom(int k)  // 85ee53
     {
         // port: MushroomOnce - gone once taken (Link holds it, or the witch has it: room 0x109's flag)
-        if (link_item_mushroom >= 2 || (Features.enhanced_features0 & Features.kFeatures0_MushroomOnce) != 0
-                && (link_item_mushroom != 0 || (Get_save_dung_info(0x109) & 0x80) != 0)) {
+        if (GearStory.Mushroom >= 2 || (Features.enhanced_features0 & Features.kFeatures0_MushroomOnce) != 0
+                && (GearStory.Mushroom != 0 || (Get_save_dung_info(0x109) & 0x80) != 0)) {
             sprite_state[k] = 0;
         } else {
             sprite_graphics[k] = 0;
@@ -1481,12 +1481,12 @@ public static partial class SpritePrep
         sprite_ignore_projectile[k]++;
         if (OpenWorld.AreaOf(k) != 3) {
             sprite_x_lo[k] += 8;
-            if (link_item_bombos_medallion != 0) {
+            if (GearStory.Bombos != 0) {
                 sprite_graphics[k] = 4;
                 sprite_ai_state[k] = 3;
             }
         } else {
-            if (link_item_ether_medallion != 0) {
+            if (GearStory.Ether != 0) {
                 sprite_graphics[k] = 4;
                 sprite_ai_state[k] = 3;
             }

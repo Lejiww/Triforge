@@ -3783,6 +3783,8 @@ public static partial class Sprite
         // port: Game.ItemFunctions: a stun (251 and up) by the boomerang (class 0) or the hookshot (7) taken away does nothing
         if (dmg >= 251 && (damage_type_determiner == 0 && (GameHost.Items.Stuns & 1) == 0 || damage_type_determiner == 7 && (GameHost.Items.Stuns & 2) == 0))
             dmg = 0;
+        if (sprite_type[k] == 0x40 && GearStory.BarrierHolds)
+            dmg = 0;   // port: Agahnim's barrier, in a file that began again
         Sprite_GiveDamage(k, dmg, (byte)a);
     }
     public static void Sprite_GiveDamage(int k, byte dmg, byte r0_hit_timer)

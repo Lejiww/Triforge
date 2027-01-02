@@ -819,7 +819,7 @@ public static partial class PlayerOam
         int r2 = (int)kPlayerOamOtherOffs[dir * 40 + yt] + rt;
         int r4loc = kPlayerOamSpriteLocs[r2];
         bool leftHanded = LeftHanded.Shows(yt, rt);   // port: facing right, the sword on his far side and the shield before him
-        bool carries = LeftHanded.Carries(yt) && GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0);   // port: walking right, the shield on his near arm
+        bool carries = LeftHanded.Carries(yt) && GameHost.StoryAnswer(GameHost.kStoryEquipment, GearStory.CanFight);   // port: walking right, the shield on his near arm
         int bodyPicture = leftHanded ? LeftHanded.Body(yt, rt) : carries ? LeftHanded.CarryingBody(yt, rt, kLinkDmaGraphicsIndices[r2]) : kLinkDmaGraphicsIndices[r2];
         if (carries || LeftHanded.Behind(yt, rt)) r4loc = LeftHanded.kOrder;
 
@@ -914,7 +914,7 @@ public static partial class PlayerOam
 
         LinkParts.Drawn(LinkParts.Held);   // port
         // Shield drawing
-        if (link_shield_type != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, sram_progress_indicator != 0) && !LinkOam_SetEquipmentVRAMOffsets(r2, ref sr, leftHanded))
+        if (link_shield_type != 0 && GameHost.StoryAnswer(GameHost.kStoryEquipment, GearStory.CanFight) && !LinkOam_SetEquipmentVRAMOffsets(r2, ref sr, leftHanded))
         {
             byte zcoord = (byte)(((short)link_z_coord >= 0 || (byte)link_z_coord < 0xf0) ? (byte)link_z_coord : 0);
             int body = bodyPicture;

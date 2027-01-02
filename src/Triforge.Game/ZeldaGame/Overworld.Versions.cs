@@ -21,7 +21,7 @@ public static partial class Overworld
     internal static byte SongListOutsideRam(int i)
     {
         int step = GameHost.Story.WorldStep();
-        bool noSword = GearStory.Sword < 2;
+        bool noSword = GearStory.StorySword < 2;
         if (i == 0x80)
             return (byte)(step < 3 && noSword ? 5 : 2);
         int set = step >= 3 ? 3 : !noSword ? 2 : step < 2 ? 0 : 1;

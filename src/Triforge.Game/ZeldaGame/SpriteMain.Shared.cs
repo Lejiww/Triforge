@@ -1979,7 +1979,7 @@ public static partial class SpriteMain
     // C: sprite_main.c:6730
     public static void MagicShopAssistant_SpawnPowder(int k)  // 85f539
     {
-        if ((flag_overworld_area_did_change == 0 && !GameHost.World.PowderAnyTime) || (ParallelWorlds.Of123 ? (sbyte)(link_item_mushroom - 1) >= 0 : link_item_mushroom == 2))   // port: PowderAnyTime
+        if ((flag_overworld_area_did_change == 0 && !GameHost.World.PowderAnyTime) || (ParallelWorlds.Of123 ? (sbyte)(link_item_mushroom - 1) >= 0 : GearStory.Mushroom == 2))   // port: PowderAnyTime
             return;
         if ((Get_save_dung_info(0x109) & 0x80) != 0) {
             int j = Sprite_SpawnDynamically(k, 0xe9, out SpriteSpawnInfo info);
@@ -2110,7 +2110,7 @@ public static partial class SpriteMain
         sprite_graphics[k] = (byte)(frame_counter >> 5 & 1);
         switch (sprite_ai_state[k]) {
         case 0:  // wait
-            if (link_item_flute >= 2 || FluteBoy_CheckIfPlayerClose(k)) {
+            if (GearStory.Flute >= 2 || FluteBoy_CheckIfPlayerClose(k)) {
                 sprite_ai_state[k] = 1;
                 sprite_D[k]++;
                 byte_7E0FDD++;
@@ -2167,7 +2167,7 @@ public static partial class SpriteMain
             return;
         switch (sprite_ai_state[k]) {
         case 0:  //
-            switch (link_item_flute & 3) {
+            switch (GearStory.Flute & 3) {
             case 0:  // supplicate
                 if ((Sprite_ShowSolicitedMessage(k, 0xe5) & 0x100) != 0)
                     sprite_ai_state[k] = 1;
