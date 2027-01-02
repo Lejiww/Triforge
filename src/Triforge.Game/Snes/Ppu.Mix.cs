@@ -90,6 +90,9 @@ public partial class Ppu
     private (int Top, uint Height)[] _extRows = Array.Empty<(int, uint)>();
     private int _extRowCount;
 
+    /// <summary>It is in the picture drawn now: one made for a player alone (<see cref="ExtObj.Viewer"/>) is in their own, and in one for everybody.</summary>
+    public static bool Shows(in ExtObj o) => o.Viewer == 0 || ZeldaGame.Partners.ViewOf is var player && (player < 0 || player == o.Viewer - 1);
+
     private void BeginMix()
     {
         var objs = CollectionsMarshal.AsSpan(extObjs);
@@ -99,7 +102,7 @@ public partial class Ppu
         for (int n = 0; n < objs.Length; n++)
         {
             ref var o = ref objs[n];
-            _extRows[n] = o.Style is { } s ? (o.Y + s.Top, (uint)(s.Bottom - s.Top)) : o.Screen ? (int.MinValue / 2, uint.MaxValue) : (o.Y, (uint)Math.Max(o.Height, 0));
+            _extRows[n] = !Shows(o) ? default : o.Style is { } s ? (o.Y + s.Top, (uint)(s.Bottom - s.Top)) : o.Screen ? (int.MinValue / 2, uint.MaxValue) : (o.Y, (uint)Math.Max(o.Height, 0));
         }
         if (extMixed)
             Array.Clear(extMix);
@@ -150,7 +153,7 @@ public partial class Ppu
                 px = (ushort)((int)((px & 31) * s.Tint.X + 0.5f) | (int)((px >> 5 & 31) * s.Tint.Y + 0.5f) << 5 | (int)((px >> 10 & 31) * s.Tint.Z + 0.5f) << 10);
             int dst = x0 + c + roomSide;
             int there = objBuffer[dst] & 0xff;
-            bool behind = there != 0 && (!(o.Front || InRects(o.FrontRects, o.X + c, line)) || (there & 0x8f) == 0x80);
+            bool behind = there != 0 && (objOver[dst] || !(o.Front || InRects(o.FrontRects, o.X + c, line)));
             px = ObjColor(px);
             if (alpha >= 1f && !s.Adds)
             {
@@ -158,7 +161,7 @@ public partial class Ppu
                     continue;
                 objBuffer[dst] = z;
                 extObjColor[dst] = px;
-                extObjLine = true;
+                objOver[dst] = objOverLine = extObjLine = true;
                 continue;
             }
             int of = behind ? prio + 4 : prio;

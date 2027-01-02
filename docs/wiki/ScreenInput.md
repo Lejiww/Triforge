@@ -7,7 +7,32 @@
 public sealed class ScreenInput
 ```
 
-Buttons for a mod screen (keyboard and controller, as mapped for the game).
+What the player does on a mod's screen: the buttons (keyboard and controller, as mapped for the game), the mouse or a finger, and what is typed.
+
+```csharp
+class Sign : ModScreen      // a field to write in, and a button that is clicked
+{
+    private string _text = "";
+    private bool _over;
+    public override bool ShowsPointer => true;
+    public override bool TakesKeyboard => true;
+
+    public override void Update(ScreenInput input)
+    {
+        foreach (char c in input.Text)
+            _text = c != '\b' ? _text + c : _text.Length > 0 ? _text[..^1] : _text;
+        _over = input.PointerIsOver && input.PointerX is >= 40 and < 88 && input.PointerY is >= 80 and < 96;
+        if (_over && input.Left.IsPressed || input.IsPressed(Buttons.Start))
+            Close();
+    }
+
+    public override void Draw(Canvas canvas)
+    {
+        canvas.DrawText(40, 56, _text, Canvas.White);
+        canvas.DrawText(40, 84, "DONE", _over ? Canvas.Gold : Canvas.Grey);
+    }
+}
+```
 
 **Properties**
 
@@ -15,8 +40,17 @@ Buttons for a mod screen (keyboard and controller, as mapped for the game).
 |---|---|
 | `int Frame { get; }` | Updates since the screen opened (one a picture: their pace follows the display). |
 | `Buttons Held { get; }` | The buttons held this frame. |
+| `GameMouseButton Left { get; }` | The mouse's left button, or the finger. One that was down as the screen opened counts once it was let go. |
+| `GameMouseButton Middle { get; }` | The mouse's middle button (the wheel pressed). |
+| `bool PointerIsOver { get; }` | It is over the picture, and the game's window is in front. |
+| `bool PointerMoved { get; }` | It moved since the update before: the player points, and does not choose with the buttons. |
+| `float PointerX { get; }` | Where the mouse points, or the finger that is down, x: pixels of the [Canvas](Canvas) from its left, by parts of a pixel. Off the picture it goes on past its sides. |
+| `float PointerY { get; }` | Where the mouse points, or the finger that is down, y: pixels of the [Canvas](Canvas) from its top. |
 | `Buttons Pressed { get; }` | The buttons pressed this frame (held now, not before). |
+| `GameMouseButton Right { get; }` | The mouse's right button. |
 | `double Seconds { get; }` | Seconds since the screen opened (real time: animations at the same pace whatever the display). |
+| `string Text { get; }` | The characters typed since the update before, as the system's keyboard gives them (capitals, accents); Backspace is '\b', no other key that writes nothing is in it. Usually empty. [ModScreen.TakesKeyboard](ModScreen) keeps the letters from being buttons too. |
+| `int Wheel { get; }` | The steps the wheel was turned since the update before: above 0 away from the player, below 0 toward them. |
 
 **Methods**
 
@@ -25,4 +59,4 @@ Buttons for a mod screen (keyboard and controller, as mapped for the game).
 | `bool IsPressed(Buttons b)` | A button was pressed this frame, or repeats while held. |
 | `bool IsRepeated(Buttons b)` | Pressed now, or held long enough to repeat (for moving in lists). |
 
-**Types used here:** [Buttons](Buttons)
+**Types used here:** [Buttons](Buttons), [GameMouseButton](GameMouseButton)

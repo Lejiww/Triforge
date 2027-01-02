@@ -3179,6 +3179,54 @@ bram.Tactics.Add(behindTank);
 | `static CompanionTactic Kite { get; }` | A foe that comes after him he keeps at a distance, going back as it comes, and hits it from there. |
 | `static CompanionTactic Lead { get; }` | A foe that is after him he leads away from Link. |
 
+<a id="computerplayer"></a>
+## ComputerPlayer
+
+```csharp
+public sealed class ComputerPlayer
+```
+
+A player the computer plays ([GamePlayers.AddComputer](#gameplayers)): a Link of his own among the others, who holds the buttons a mod says. He walks, fights, falls and is hurt as any other; but the picture, the HUD and the menus stay those of the people who play, as if he were not there.
+
+```csharp
+ComputerPlayer guest = null;
+Game.Events.World.RoomEntered.Subscribe(_ => guest ??= Game.Players.AddComputer(PlayerColor.Purple, "Hortensia"));
+Game.Events.Frame.Ended.Subscribe(_ =>
+{
+    if (guest?.Link is not { IsDown: false } him) return;
+    var you = Game.Players.Links[0];                      // he walks up to the first player, and strikes now and then
+    var held = Buttons.None;
+    if (you.X - him.X > 24) held |= Buttons.Right;
+    if (him.X - you.X > 24) held |= Buttons.Left;
+    if (you.Y - him.Y > 24) held |= Buttons.Down;
+    if (him.Y - you.Y > 24) held |= Buttons.Up;
+    if (Game.World.FrameCounter % 64 < 2) held |= Buttons.B;
+    guest.Held = held;
+});
+```
+
+What he holds goes the way the other players' buttons go: a replay has it, and every device of a game on the network gets it from the one that has the game. There, and while a replay plays, what a mod says here changes nothing.
+
+**Properties**
+
+| | |
+|---|---|
+| `PlayerColor Color { get; }` | The color of his Link. |
+| `Buttons Held { get; set; }` | The buttons he holds, from the next frame on until something else is said. Start and Select do nothing (he opens no menu), nor does X without an item of his own on it. What the game has of him this frame: [LinkPlayer.Held](#linkplayer). |
+| `bool IsPlaying { get; }` | His Link is in the game. |
+| `bool IsThere { get; }` | He has not left: he plays, or is about to come in. A state loaded from before he came (or the time turned back to it) says false; one in which he was, true again. |
+| `LinkPlayer Link { get; }` | His Link, once he is in the game: a frame after he was added, or as soon as the first player stands free. Null before, and once he has left. |
+| `string Name { get; }` | The name he was given; empty: none. |
+
+**Methods**
+
+| | |
+|---|---|
+| `override bool Equals(object other)` | The same player, whenever he was asked for. |
+| `override int GetHashCode()` | For a set or a dictionary. |
+| `void Leave()` | He leaves the game, with his Link. |
+| `override string ToString()` | His name and color, for logs. |
+
 <a id="contacttraits"></a>
 ## ContactTraits
 
@@ -5071,6 +5119,7 @@ The hero.
 | `GameEvent<DamageArgs> Damaging { get; }` | Raised at once (during the frame) when Link is about to be hurt: change [DamageArgs.Amount](#damageargs) or set [DamageArgs.Cancel](#damageargs). |
 | `GameEvent<FrameArgs> Died { get; }` | Link fell: the game over sequence starts. |
 | `GameEvent<FallArgs> FallHurting { get; }` | Raised at once as Link comes back from a pit he fell in, about to lose a heart ([PlayerEvents.Damaging](#eventhub-playerevents) is not raised for it): change [FallArgs.Amount](#fallargs). |
+| `GameEvent<FallingBelowArgs> FallingBelow { get; }` | With several players in one file: raised at once as one of them falls into a hole with a room below while another one stands, once the picture of their fall is over. The game takes everybody along; with [FallingBelowArgs.StaysHere](#fallingbelowargs) they alone are gone for a while, and the others play on. Never raised for a player alone, nor for the last one who stands: they fall, and everybody with them. A hole with nothing below is [PlayerEvents.FallHurting](#eventhub-playerevents)'s. `Game.Events.Player.FallingBelow.Subscribe(e => // gone for three seconds, and a heart poorer (e.StaysHere, e.Frames, e.Health) = (true, 180, e.Health - 8));` |
 | `GameEvent<GearArgs> GearChanged { get; }` | While Link wore a lesser piece by choice (Game.Link.Wear), the game changed it: a better one given (he wears it), the sword left with the smiths, or the piece worn lost ([GearArgs.Lost](#gearargs): a like like ate it; he wears his best again). |
 | `GameEvent<GettingUpArgs> GettingUp { get; }` | With several players in one file: raised at once as one of them is about to stand among the others, five seconds after their last heart, or sooner when all go to another place; and as somebody comes into the game. With [GettingUpArgs.StaysOut](#gettingupargs) they do not: they watch the others until the end of the game ([LinkPlayer.IsSpectator](#linkplayer)). Never raised for a player alone, nor when nobody stands any more: that is the game's own end. `Game.Events.Player.GettingUp.Subscribe(e => { if (!e.IsNew) e.StaysOut = true; }); // who falls is out` |
 | `GameEvent<HealthArgs> Healed { get; }` | Link got health back. |
@@ -5512,6 +5561,25 @@ Link about to lose health to a fall in a pit ([PlayerEvents.FallHurting](#eventh
 | | |
 |---|---|
 | `int Amount { get; set; }` | The health lost, eighths of a heart (the game's: 8); 0: none. |
+
+<a id="fallingbelowargs"></a>
+## FallingBelowArgs
+
+```csharp
+public sealed class FallingBelowArgs
+```
+
+With several players in one file, one of them fell into a hole with a room below while another one stands: [PlayerEvents.FallingBelow](#eventhub-playerevents).
+
+**Properties**
+
+| | |
+|---|---|
+| `int Frames { get; set; }` | With [FallingBelowArgs.StaysHere](#fallingbelowargs): for how many frames (60 a second) they are gone; five seconds. |
+| `int Health { get; set; }` | With [FallingBelowArgs.StaysHere](#fallingbelowargs): the health they come back with, in eighths of a heart, 1 at least; what they have now. |
+| `LinkPlayer Player { get; }` | The one who falls: `Game.Link` is them meanwhile. |
+| `Room Room { get; }` | The room below. |
+| `bool StaysHere { get; set; }` | True: they alone are gone for [FallingBelowArgs.Frames](#fallingbelowargs), out of sight, and nothing can touch them ([LinkPlayer.FellBelow](#linkplayer)); then they stand beside the nearest of the others. The others play on where they are. False, as it is without a mod: everybody goes to the room below. |
 
 <a id="feuds"></a>
 ## Feuds
@@ -6419,7 +6487,7 @@ The camera, led by a mod (in cutscenes or not): it travels with the game's own s
 | | |
 |---|---|
 | `bool Arrived { get; }` | The camera reached the point of [GameCamera.PanTo](#gamecamera), or follows Link again. |
-| `double FarthestZoom { get; }` | How far away the camera can go here (0.5 to 1, for [GameCamera.ZoomTo](#gamecamera)). Outdoors it stops where the area fills the picture, with the player's Open world option the whole land; in a room, once all of it shows. |
+| `double FarthestZoom { get; }` | How far away the camera can go here (0.5 to 1, for [GameCamera.ZoomTo](#gamecamera)). Outdoors it stops where the area fills the picture, with the player's Open world option the whole land; in a room, once all of it shows. How much the picture can show then, in pixels of the game (the shape of the player's screen counts): `double width = (256 + 2 * Game.Graphics.View.Current.Sides) / Game.Camera.FarthestZoom; // 852 at 16:9 with 0.5, 1120 and more at 21:9 double height = (Game.Graphics.View.Current.Taller ? 240 : 224) / Game.Camera.FarthestZoom;` |
 | `bool HasOwnFollow { get; }` | A mod's own way of following Link is set ([GameCamera.FollowWith](#gamecamera)). |
 | `bool IsLed { get; }` | A mod leads the camera (until it is back on Link after [GameCamera.Follow](#gamecamera)). |
 | `bool IsMirrored { get; }` | The world is shown as in a mirror, its left on the right: the player asked for it where Link is (their options "Mirrored Light World", "Mirrored Dark World", "Mirrored dungeons"). Nothing to do in most mods: the game and its places are as ever, the picture alone is turned around, with what is drawn in the world (its texts stay readable), and left and right are swapped on the controller. Of use to a map of the mod's own, to turn it around too. |
@@ -6439,7 +6507,7 @@ The camera, led by a mod (in cutscenes or not): it travels with the game's own s
 | `void Play(params CameraShot[] shots)` | Leads the camera through a scene's shots, one after the other: from where it is, in one smooth curve through their places, each reached in its own time and with its own zoom. It starts and stops gently and does not stop on the way; two shots of the same place keep it there. It stays at the last one until [GameCamera.Follow](#gamecamera), or goes on following Link when that is [CameraShot.OnLink](#camerashot). In a cutscene: [Cutscene.Camera](#cutscene). `Game.Camera.Play( new CameraShot(2300, 2840, 90, Zoom: 0.6), // up over the land, in a second and a half new CameraShot(2620, 2700, 120), // across it new CameraShot(2620, 2700, 60, Zoom: 2), // down to that place CameraShot.OnLink(90, zoom: 1)); // and back to Link` Where it can go: the area or the room Link is in; with the player's Open world option, all the land around it. |
 | `void ZoomOn(int x, int y, int frames = 30)` | A zoom looks at this place of the world (world pixels) rather than at what the camera follows, turning to it in `frames` frames, as far as the game's picture goes: to a place out of it, lead the camera ([GameCamera.PanTo](#gamecamera)). |
 | `void ZoomOnFollowed(int frames = 30)` | A zoom looks at what the camera follows again (Link, the point it is led to, a mod's own way of following him). |
-| `void ZoomTo(double zoom, int frames = 30)` | Brings the camera nearer (above 1, to 8) or farther away (below 1, to 0.5: twice as much of the world each way), in `frames` game frames; 1: as the game has it. What the camera follows is kept in the middle, or the place of [GameCamera.ZoomOn](#gamecamera). The HUD, the texts and the menus keep their size. Nearer, only the picture changes. Farther away, the enemies of all that shows are awake, as in a wide picture, and it goes no farther than [GameCamera.FarthestZoom](#gamecamera). It lasts until it is changed, or the game goes back to its title. `Game.Camera.ZoomTo(2, frames: 45); // nearer, in three quarters of a second Game.Camera.ZoomTo(0.6, frames: 60); // far away Game.Camera.ZoomTo(1); // and back` |
+| `void ZoomTo(double zoom, int frames = 30)` | Brings the camera nearer (above 1, to 8) or farther away (below 1, to 0.5: twice as much of the world each way), in `frames` game frames; 1: as the game has it. 0 frames: at once, also while a room loads or right after a saved state. What the camera follows is kept in the middle, or the place of [GameCamera.ZoomOn](#gamecamera). The HUD, the texts and the menus keep their size. Nearer, only the picture changes. Farther away, the enemies of all that shows are awake, as in a wide picture, and it goes no farther than [GameCamera.FarthestZoom](#gamecamera). It lasts until it is changed, or the game goes back to its title. `Game.Camera.ZoomTo(2, frames: 45); // nearer, in three quarters of a second Game.Camera.ZoomTo(0.6, frames: 60); // far away Game.Camera.ZoomTo(1); // and back` |
 
 <a id="gamecontrols"></a>
 ## GameControls
@@ -9351,12 +9419,13 @@ The mouse over the game being played: where it points, in the world and in the p
 | `bool IsOver { get; }` | It is over the game's picture, and the game's window is in front: else its place is where it was last. |
 | `GameMouseButton Left { get; }` | Its left button. |
 | `GameMouseButton Middle { get; }` | Its middle button (the wheel pressed). |
-| `float PictureX { get; }` | Where it points in the game's picture, x: game pixels from the left of the 256-wide view (the wide sides are negative / past 256), by parts of a pixel. [UiPainter.GamePoint](Triforge.Presentation.Ui.md#uipainter) takes it, to draw there. |
+| `LinkPlayer Over { get; }` | On a split screen: the player whose view it is over, and [GameMouse.X](#gamemouse) and [GameMouse.Y](#gamemouse) are what that view shows there. Also where the picture is one player's alone, as with each on their own device. Null: one picture for all, or it is not over the picture. The mouse is the first player's, over whichever view they move it. `Game.Events.Frame.Ended.Subscribe(_ => { if (Game.Mouse.Left.IsPressed && Game.Mouse.Over is { IsSpectator: true }) // a click in the view of one who watches foreach (var enemy in Game.Actors.Enemies.Where(e => e.HitBox.Contains(Game.Mouse.X, Game.Mouse.Y)).ToList()) enemy.Damage(4); });` |
+| `float PictureX { get; }` | Where it points in the game's picture, x: game pixels from the left of the 256-wide view (the wide sides are negative / past 256), by parts of a pixel. [UiPainter.GamePoint](Triforge.Presentation.Ui.md#uipainter) takes it, to draw there. On a split screen: of the whole window, as if one picture filled it; to draw in the view it is over, [WorldRegistry.PointOn](#worldregistry) with [GameMouse.X](#gamemouse) and [GameMouse.Y](#gamemouse). |
 | `float PictureY { get; }` | Where it points in the game's picture, y: game pixels from its top. |
 | `GameMouseButton Right { get; }` | Its right button. |
 | `bool ShowsPointer { get; set; }` | The system's pointer shows over the game too (false at first: only over the menus). A mod that draws its own leaves it off. |
 | `int Wheel { get; }` | The steps its wheel was turned since the frame before: above 0 away from the player, below 0 toward them. |
-| `int X { get; }` | Where it points in the world, x: world pixels, as [Actor.X](#actor) (the wide picture's sides too). |
+| `int X { get; }` | Where it points in the world, x: world pixels, as [Actor.X](#actor), whatever the picture is: with its wide sides, from far away or nearer ([GameCamera.ZoomTo](#gamecamera), [LinkPlayer.ViewZoom](#linkplayer)), in parts ([GameMouse.Over](#gamemouse)). |
 | `int Y { get; }` | Where it points in the world, y: world pixels, as [Actor.Y](#actor). |
 
 **Methods**
@@ -9530,10 +9599,12 @@ A Link is seen where both play the same place; the picture is the one the game d
 | | |
 |---|---|
 | `IReadOnlyList<Player> All { get; }` | The players, by their number (this PC's among them); empty outside a session. |
+| `IReadOnlyList<ComputerPlayer> Computers { get; }` | The players the computer plays ([GamePlayers.AddComputer](#gameplayers)), in the order they came: in the game, or about to come in. |
 | `int Count { get; }` | How many players are in the session. |
 | `LinkPlayer Current { get; }` | The one `Game.Link` is now: the one an event is about, and the one the game follows the rest of the time. |
 | `IReadOnlyList<PlayerElsewhere> Elsewhere { get; }` | The other players of this file who are somewhere else in the world, each playing on in a place of their own: another area, another dungeon, the other world. Those in the same place as [GamePlayers.Current](#gameplayers) are in [GamePlayers.Links](#gameplayers), never here. For what is shown (a map, a card), never for what the game does: each device knows a little sooner or later where the others are. `int mapX = 40, mapY = 24; // where your own map is on the screen foreach (var far in Game.Players.Elsewhere) Game.Graphics.DrawScreen(far.Head, 0, mapX + far.MapX / 16 - 8, mapY + far.MapY / 16 - 8);` |
 | `bool HaveViews { get; }` | Each player of this device has a view of their own now: a split screen. What a mod draws with `Game.Ui.Hud.Add` shows once, over the whole window; with [HudDrawings.AddFixed](#huddrawings), in each view. |
+| `bool InOnePicture { get; }` | The players chose one picture for all of them (the options' Multiplayer page), and more than one is there: the picture has a corner for each one's hearts, magic and item, by their [LinkPlayer.Number](#linkplayer): 1 and 2 at the top left and right, 3 and 4 at the bottom left and right; the corner of one the computer plays stays empty, and a spectator's whose controls a mod has ([GamePlayers.SpectatorControls](#gameplayers)). What a mod draws in a corner asks this first. False: on a split screen, while [GamePlayers.ShareOnePicture](#gameplayers) shows one picture there too (its HUD is that of the one the game follows, at its usual places); with one player, whoever the computer plays beside them; and for players on other devices, each of whom has a picture of their own. `bool isTaken = Game.Players.InOnePicture && Game.Players.Links.Any(p => p.Number == 3 && !p.IsComputer); // the bottom left` |
 | `bool IsRemote { get; }` | The server is another game's: joined to it. |
 | `bool IsServer { get; }` | This game is the server (as Minecraft's): playing alone, or hosting. Joined to another's game, the server is there ([GamePlayers.IsRemote](#gameplayers)). The mods' server parts run where it is ([Mod.LoadServer](#mod)). |
 | `GameEvent<Player> Joined { get; }` | A player came into the session. |
@@ -9541,13 +9612,17 @@ A Link is seen where both play the same place; the picture is the one the game d
 | `IReadOnlyList<LinkPlayer> Links { get; }` | The Links of the file being played, one for each who plays in it: on one computer with several controllers, or each on their own device on the same network. One player alone: that one, so a mod needs no other case. `var trap = new Box(1200, 640, 32, 32); foreach (var p in Game.Players.Links) if (!p.IsDown && p.HitBox.Overlaps(trap)) p.Do(link => link.Damage(8));` |
 | `Player Me { get; }` | This PC's player (null outside a session). |
 | `NetSession Session { get; }` | The session the players are in (the network's own). |
+| `bool ShareOnePicture { get; set; }` | All players see one picture now, what the game's own camera shows, as near as with one player: no split screen, and no camera that stands back to have everybody in it (where they chose one picture for all, it goes there and back by itself, in less than half a second). For a scene a mod leads the camera in ([GameCamera.PanTo](#gamecamera), [GameCamera.Play](#gamecamera), [GameCamera.ZoomTo](#gamecamera)) or puts it somewhere itself; the players go on playing unless the mod holds them. Set back to false, each has the view they had. It is false again at the title, and once the mods are unloaded. `Game.Players.ShareOnePicture = true; Game.Camera.PanTo(Game.Link.X, Game.Link.Y - 160); // everybody sees it` |
 | `bool ShowsLinks { get; set; }` | This PC's Link is sent to the others (his place, the picture the game drew of him) and theirs drawn here where they play the same place, in their colors, their names over them. |
+| `bool SpectatorControls { get; set; }` | The buttons of one who watches the others ([LinkPlayer.IsSpectator](#linkplayer)) do what the game has for them: another one's view, a look around, a place shown to all; and a box says so. False: nothing of it, and no box, for a mod that gives them something else to do (a pointer to move, say). Their view stays with the one they watch, whose hearts and item it shows; in one picture for all ([GamePlayers.InOnePicture](#gameplayers)) their corner of it is empty, free for the mod. Their buttons come as ever through [InputEvents.ReadOther](#eventhub-inputevents) (the first player's through [InputEvents.Read](#eventhub-inputevents)). True again at the title, and once the mods are unloaded: say it as a file starts. `int x = 128, y = 112; // a pointer in the picture, for the one who watches Game.Events.Game.FileStarted.Subscribe(_ => Game.Players.SpectatorControls = false); Game.Events.Input.ReadOther.Subscribe(input => { if (!input.Player.IsSpectator) return; x += (input.Held & Buttons.Right) != 0 ? 2 : (input.Held & Buttons.Left) != 0 ? -2 : 0; y += (input.Held & Buttons.Down) != 0 ? 2 : (input.Held & Buttons.Up) != 0 ? -2 : 0; if ((input.Pressed & Buttons.A) != 0) Game.Sound.PlayEffect(SoundEffect.Chime); // (here: what it does at x, y) });` |
 | `bool StayTogether { get; set; }` | On several devices each player goes where they like, in a game of their own until they meet again, and what a mod counts there is counted on that device alone. True: a rule of the game played keeps them together, whoever takes a door takes everybody along, as around one screen; so the whole team's figures are the same everywhere. Set it as the file starts, by what is the same on every device; it is false again once the game is back to the title. |
+| `LinkPlayer Viewer { get; }` | Whose own picture is being drawn: for a drawing at the window's size, called for each view of a split screen ([HudDrawings.AddFixed](#huddrawings), [HudDrawings.AddUnder](#huddrawings)), to draw in one player's only. Where the picture is one player's alone, as with each on their own device: that one. Null: one picture for everybody ([GamePlayers.InOnePicture](#gameplayers), [GamePlayers.ShareOnePicture](#gameplayers), a map), and on a split screen outside of such a drawing. The pictures in the game's own pixels: [GraphicsRegistry.DrawFor](#graphicsregistry). `using Triforge.Presentation.Ui; Game.Ui.Hud.AddFixed(p => { if (Game.Players.Viewer is { IsSpectator: true }) // who watches reads it, the others do not p.Text("You are the tower now", 20 * p.S, p.Height - 40 * p.S, UiTheme.Text); });` |
 
 **Methods**
 
 | | |
 |---|---|
+| `ComputerPlayer AddComputer(PlayerColor color, string name = "")` | Brings in a player the computer plays, with a Link of his own beside the first player's, and the buttons the mod says: a visitor, a rival, a friend who helps. He takes one of the four places; a person who comes later takes a free one. Everybody leaves at the title, and he with them; he is in the states saved meanwhile, and in the seconds the player can go back ([GamePlayers.Computers](#gameplayers) has those who are there then). `color`: his Link's color `name`: what he is called where players have a name; empty: none Returns Null: four play already, or no game file is played. |
 | `PlayerReach CanGoTo(int number)` | Whether this device's player can go to another one now ([GamePlayers.GoTo](#gameplayers)), or why not: what a button of a mod's says. `number`: the other player's number, from 1: [LinkPlayer.Number](#linkplayer), [PlayerElsewhere.Number](#playerelsewhere) |
 | `bool GoTo(int number)` | Takes this device's player to another one, wherever they are: he stands beside them, with his own hearts, magic and item in hand. He goes as soon as both stand free (no jump, no fight, no door, no scene); after five seconds the game says that it could not be. With several players on this device, the one who pressed a button last goes. For a button the player presses, on their own device only: nothing has to be done on the others'. Returns False: nobody of that number plays, or nobody else does. |
 | `LinkPlayer Nearest(int x, int y)` | The one standing nearest to a place of the world, in pixels; those who lost their last heart are left out. |
@@ -10065,8 +10140,9 @@ With several players in one file, one of them is about to stand among the others
 
 | | |
 |---|---|
-| `int Health { get; set; }` | The health they stand with, in eighths of a heart: three hearts for one who fell, those of the first player (three at least) for one who comes in. |
-| `bool IsNew { get; }` | They have just come into the game; false: they lost their last heart, five seconds ago or less. |
+| `bool FellBelow { get; }` | They come back from a fall a mod kept to themselves ([FallingBelowArgs.StaysHere](#fallingbelowargs)), and not from their last heart. |
+| `int Health { get; set; }` | The health they stand with, in eighths of a heart: three hearts for one who lost their last ([FallingBelowArgs.Health](#fallingbelowargs) after a fall), those of the first player (three at least) for one who comes in. |
+| `bool IsNew { get; }` | They have just come into the game; false: they lost their last heart, five seconds ago or less (or [GettingUpArgs.FellBelow](#gettingupargs)). |
 | `LinkPlayer Player { get; }` | The one it is about: `Game.Link` is them meanwhile. |
 | `bool StaysOut { get; set; }` | True: they do not stand, they watch the others from now on ([LinkPlayer.IsSpectator](#linkplayer)). |
 
@@ -10137,6 +10213,7 @@ Every graphic of the game and the engine ([Game.Graphics](#game)): the graphics 
 | `void DrawBackdropTiled(ModImage image, int frame, int offsetX, int offsetY)` | Fills the whole view's backdrop with a frame of a picture repeated, shifted by (offsetX, offsetY): e.g. a sky moving at half the camera's speed for depth (offsetX = -Game.Camera.X / 2). |
 | `void DrawBackdropWorld(ModImage image, int frame, int x, int y, bool flipX = false, bool flipY = false)` | Same as [GraphicsRegistry.DrawBackdrop](#graphicsregistry) at a world position: it goes with the ground, in the pictures the game's motion smoothing adds between two frames too (a floor, a pit's bottom, the sea under a bridge). |
 | `void DrawBesideHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawHud](#graphicsregistry), over the whole width of the picture: beside the HUD too, where a wide screen shows more than the game's 256 pixels. (0, 0) is the HUD's top left, so the left side is below 0 and the right one from 256 on; how much there is tells [GraphicsRegistry.HudSide](#graphicsregistry). Above everything, the HUD included, in the game's colors whatever the time of day. The player's Move the HUD leaves it where it is. `Game.Graphics.DrawBesideHud(ModImage.Load("clock.png"), 0, -Game.Graphics.HudSide + 8, 16); // the picture's left edge` |
+| `void DrawFor(LinkPlayer player, Action draw)` | All the pictures `draw` draws are for one player: they show in that player's own picture, their part of a split screen or their own device's, and not in another one's. For [GraphicsRegistry.DrawHud](#graphicsregistry), [GraphicsRegistry.DrawBesideHud](#graphicsregistry) and every drawing in the world or on the screen of these here, not for the backdrop and the tiles. In one picture for everybody ([GamePlayers.InOnePicture](#gameplayers), [GamePlayers.ShareOnePicture](#gameplayers), a map) all see them: leave out there what is not for all. What a mod draws at the window's size asks [GamePlayers.Viewer](#gameplayers). `var sign = ModImage.Load("sign.png"); Game.Events.Frame.Ended.Subscribe(_ => { foreach (var player in Game.Players.Links) if (player.IsSpectator) Game.Graphics.DrawFor(player, () => Game.Graphics.DrawHud(sign, 0, 128 - sign.Width / 2, 190)); // who watches has it, the others not });` |
 | `void DrawGamePicture()` | Inside a look's drawing ([ILook](#ilook)): the game's own picture of the actor, as the game drew it this frame (its pieces, hidden for the look), drawn again (a look that adds to the game's picture instead of replacing it). |
 | `void DrawGamePicture(Func<GamePiece, GamePiece?> change)` | Inside a look's drawing: the game's picture of the actor with its pieces changed: each goes through `change`, which gives it back as it is, moved, turned, in other colors (`piece with { X = piece.X + 8 }`), or null to leave it out (a shadow, a weapon). |
 | `void DrawHud(ModImage image, int frame, int x, int y)` | Same as [GraphicsRegistry.DrawScreen](#graphicsregistry) on the HUD layer (the game's status bar and menus, which stay put when the wide camera moves the world), above everything (the HUD's tiles included). Draw it while [GraphicsRegistry.IsHudShown](#graphicsregistry) for a part of the game's HUD. The player can move it (the options' Move the HUD): a picture on a part of the game's HUD goes with it (out of the picture too, when that HUD is on a panel beside the game), the others are a part of their own under the mod's name (or the one it gives: [HudDrawings.AddPart](#huddrawings)). |
@@ -12086,21 +12163,26 @@ One of the Links of the file being played ([GamePlayers.Links](#gameplayers)). E
 
 | | |
 |---|---|
-| `PlayerColor Color { get; }` | The color they chose: their tunic, and their corner of the picture. |
+| `PlayerColor Color { get; }` | The color they chose: their tunic, and their corner of the picture. While they are in [LinkPlayer.Disguise](#linkplayer): that one. |
+| `PlayerDevice Device { get; }` | What they play with. Alone on this computer: [PlayerDevice.Any](#playerdevice), the keyboard and every controller. |
+| `PlayerColor? Disguise { get; set; }` | A color they wear for a while in place of their own, on their Link and wherever their color shows; null: their own. For a player alone too: a mod that walks his Link for somebody else dresses him so. It goes with their Link into the next place, a state has it, and it is over at the title. `Game.Players.Links[0].Disguise = PlayerColor.Gold; // (null: himself again)` |
 | `Facing Facing { get; }` | The way they face. |
+| `bool FellBelow { get; }` | They fell in a hole alone, and a mod keeps them out of it for a while ([PlayerEvents.FallingBelow](#eventhub-playerevents)): nothing of them is seen or touched until they stand beside the others again. [LinkPlayer.IsDown](#linkplayer) is true as well; [LinkPlayer.X](#linkplayer) and [LinkPlayer.Y](#linkplayer) are the place where they fell. |
 | `int Floor { get; }` | The floor they are on in rooms with two levels: 0 the upper, 1 the lower. |
 | `ModImage Head { get; }` | Their head, 16 x 16, in their color: their mark on a map of the mod's own. The game's maps show every player by themselves. `int mapX = 40, mapY = 30; // where the map is on the screen: a pixel for 16 of the world foreach (var player in Game.Players.Links) Game.Graphics.DrawScreen(player.Head, 0, mapX + player.X / 16 - 8, mapY + player.Y / 16 - 8);` |
 | `int Health { get; }` | Their health in eighths of a heart (8: one heart), up to [PlayerCharacter.MaxHealth](#playercharacter), the same for all. |
 | `Buttons Held { get; }` | The buttons they hold, as the game has them this frame. To take a button before the game does: [InputEvents.Read](#eventhub-inputevents) and [InputEvents.ReadOther](#eventhub-inputevents). |
 | `Box HitBox { get; }` | Their body, 16 x 16 at their feet. |
+| `bool IsComputer { get; }` | The computer plays them ([GamePlayers.AddComputer](#gameplayers)), not a person. |
 | `bool IsCurrent { get; }` | `Game.Link` is this one now. |
 | `bool IsDown { get; }` | They lost their last heart: they lie there five seconds, then come back beside another one ([PlayerEvents.GettingUp](#eventhub-playerevents)), or they are out and watch ([LinkPlayer.IsSpectator](#linkplayer)). The game is over when nobody stands any more. |
 | `bool IsPlaying { get; }` | They are in the game (a player may come and go at any time). |
 | `bool IsSpectator { get; }` | They are out until the end of the game, and watch the others: no Link of theirs in the world, nothing they can touch. Their view goes with one of those who stand ([LinkPlayer.Watched](#linkplayer); L and R: another one) or where they look with the cross, and they can show a place to all (Y). [LinkPlayer.X](#linkplayer) and [LinkPlayer.Y](#linkplayer) are then the place they see. [LinkPlayer.IsDown](#linkplayer) is true as well. |
 | `int Magic { get; }` | Their magic (a full meter: 128, or `Game.Link.Limits.MaxMagic`). |
-| `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. Empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](#linkplayer). For what is shown, never for what the game does: a player may change it at any time. |
+| `string Name { get; }` | The name they go by, playing on several devices of the same network: the one they wrote, else their device's. One the computer plays: the name the mod gave him. Else empty when nobody is on another device: around one screen nobody gives a name, the players know each other by their [LinkPlayer.Color](#linkplayer). For what is shown, never for what the game does: a player may change it at any time. |
 | `int Number { get; }` | The player's number, from 1. |
 | `Room Room { get; }` | The room they are in: the place's, or in a big room of a mod's the part of it under their feet. Null: outdoors. |
+| `float ViewZoom { get; set; }` | How far their own picture stands back: 1 as near as ever, down to 0.5, twice as much of the world each way. It goes there by itself, in about half a second, and no farther than the place they are in shows (as [GameCamera.FarthestZoom](#gamecamera) says for the game's camera); a spectator sees the whole room then, not only the part of it the one they watch can walk in. For a split screen, for one who plays alone on their device, and for a spectator among players of the computer's. In a picture for everybody ([GamePlayers.InOnePicture](#gameplayers), [GamePlayers.ShareOnePicture](#gameplayers), a map) it does nothing, and counts again after it. A mod's [GameCamera.ZoomTo](#gamecamera) is for all of them: the farther one of the two shows. What shows is drawn and awake, as in a wide picture: so set it by what happens in the game, the same in a replay, never by the window or the clock. A state has it; 1 again at the title, and for one who comes in. A view that stands back is larger to draw, and costs time; those at 1 are drawn as ever, dot for dot. `Game.Events.Frame.Ended.Subscribe(_ => { foreach (var player in Game.Players.Links) player.ViewZoom = player.IsSpectator ? 0.5f : 1; // who watches sees the whole floor });` |
 | `LinkPlayer Watched { get; }` | The one a spectator's view goes with; null when they do not watch anybody: they play, or they look around by themselves. |
 | `int X { get; }` | Their place along x in world pixels: the left of their 16 x 16 body. |
 | `int Y { get; }` | Their place along y in world pixels: the top of their 16 x 16 body. |
@@ -12109,9 +12191,13 @@ One of the Links of the file being played ([GamePlayers.Links](#gameplayers)). E
 
 | | |
 |---|---|
+| `string ButtonName(Buttons button)` | What they press for a button of the game, by its name on their own [LinkPlayer.Device](#linkplayer): "Q", "RB", "Circle". Its picture, over the game: [LinkPlayer.DrawButton](#linkplayer). For one on another device, and for the computer's: its name here. `button`: one button |
 | `double DistanceTo(int x, int y)` | How far they are from a place of the world, in pixels, from the middle of their body. |
 | `void Do(Action<PlayerCharacter> what)` | Does something to this one: `Game.Link` is them until `what` is over, with everything it can do (heal, hurt, push, move, what they hold...). Not for what takes everybody elsewhere: another room, a scene. `Game.Players.Nearest(1200, 640).Do(link => link.Heal(8));` |
-| `void GetUp(int health = 24)` | They stand again at once, spectator or not, beside the nearest of the others. Nothing happens to one who stands already. `health`: with so much health, in eighths of a heart |
+| `float DrawButton(UiPainter painter, Buttons button, float x, float middleY, bool draws = true)` | Draws what they press for a button of the game as their own [LinkPlayer.Device](#linkplayer) shows it: a key, or the button of their controller. Several ways at once: the cross. `Game.Ui.Hud.AddFixed(p => { foreach (var player in Game.Players.Links) if (player.IsSpectator && !player.IsComputer) { float y = p.Height - 30 * p.S * player.Number, x = 20 * p.S; x += player.DrawButton(p, Buttons.A, x, y) + 6 * p.S; p.Text("Put it here", x, y - 10 * p.S, UiTheme.Text); } });` `painter`: of a HUD drawing or a screen `button`: one button; or several of the four ways `x`: its left `middleY`: its middle, from top to bottom `draws`: false: only how wide it is Returns its width |
+| `bool FallOn()` | One who [LinkPlayer.FellBelow](#linkplayer) falls on after all, at the next frame, into the room below, and everybody with them, as it is without a mod. To end the waiting without that: [LinkPlayer.GetUp](#linkplayer). Returns False: they did not fall, or the game does something else just now (a door, a menu): ask again. |
+| `void GetUp(int health = 24)` | They stand again at once, spectator or not, or back from a fall ([LinkPlayer.FellBelow](#linkplayer)), beside the nearest of the others. Nothing happens to one who stands already. `health`: with so much health, in eighths of a heart |
+| `ActorPicture Picture()` | Their Link as the game drew him this frame (his body, his sword and shield), in their color, its top left from their place ([LinkPlayer.X](#linkplayer), [LinkPlayer.Y](#linkplayer)): to show him elsewhere. What [PlayerCharacter.Picture](#playercharacter) is for the Link the game follows, for each of them, whoever's turn it is; and where a mod draws Link itself ([PlayerCharacter.IsHidden](#playercharacter)), the picture he would have had. Null while he is not drawn (out of sight, on the way through a door), and on the first call. `Game.Events.Frame.Ended.Subscribe(_ => // everybody once more, a little higher: on a balcony, say { foreach (var p in Game.Players.Links) if (p.Picture() is { } picture) Game.Graphics.DrawWorld(picture.Image, 0, p.X + picture.OffsetX, p.Y + picture.OffsetY - 64, 3); });` |
 | `override string ToString()` | The player's number and color, for logs. |
 | `void Watch()` | They are out from now on, whatever hearts they have left: a spectator until the end of the game, or until [LinkPlayer.GetUp](#linkplayer). Nothing happens when nobody else stands. |
 
@@ -14286,6 +14372,8 @@ A mod's own screen (settings, a choice, a shop...), opened from the MODS tab of 
 | `bool IsClosed { get; }` | The screen asked to close ([ModScreen.Close](#modscreen)). |
 | `virtual bool OpensInReplays { get; }` | It opens during a replay too: a screen for the one who watches it. False (by default): what opened it while the game was recorded opens it again as the replay plays, but it is not shown and closes at once ([ModScreen.OnClose](#modscreen)), nobody being there to answer; what was chosen on it comes with the recording. |
 | `virtual bool RunsGame { get; }` | The game goes on under the screen (its frames run, its music plays) instead of pausing; the player's buttons reach only the screen, the game reads none. For a screen over a running scene (a title, a lobby). |
+| `virtual bool ShowsPointer { get; }` | The system's pointer shows while this screen is open. False (by default): as in the game, where it shows only when a mod asks for it ([GameMouse.ShowsPointer](#gamemouse)); a screen that draws its own leaves it so. |
+| `virtual bool TakesKeyboard { get; }` | The screen is being written on: the keys that write (letters, figures, signs, the space bar, Backspace) give only [ScreenInput.Text](#screeninput), no buttons, whatever the player bound to them, and none of the game's own keys works. The arrows are always the directions then and Enter is Start; Escape closes the screen, as ever. Asked at each update: true only while a field is filled in. |
 
 **Methods**
 
@@ -14644,12 +14732,15 @@ Draw(400, 300);
 |---|---|
 | `IReadOnlyList<ModWindow> All { get; }` | The windows open now. |
 | `bool AreSupported { get; }` | A window can be opened here: on a computer, not on a phone nor a handheld's one screen. |
+| `Rectangle GameWindow { get; }` | Where the game's own window is on the desktop: what it shows, without its frame, in pixels, as [ModWindow.Place](#modwindow) says it of a mod's. Empty where there are no windows ([ModWindows.AreSupported](#modwindows)). |
+| `bool IsGameExclusive { get; }` | The game has an exclusive full screen now: a window that opens would stay under it, or take the game out of it. Better open none then. (Not so in the usual full screen, which is a window as large as the desktop: one opened with onTop shows over it.) |
 
 **Methods**
 
 | | |
 |---|---|
 | `ModWindow Open(string title, int width, int height, Point? at = null, bool onTop = false)` | Opens one. Null where none can be ([ModWindows.AreSupported](#modwindows)), or when the system refuses. `title`: Its title, which the streaming programs show in their list of windows. `width`: The width of what it shows, pixels. `height`: The height of what it shows, pixels. `at`: Where its picture's top left is on the desktop (where the player left it: [ModWindow.Place](#modwindow)); null, or a place no screen has: the system chooses. `onTop`: It stays over the other windows. |
+| `ModWindow OpenQuietly(string title, int width, int height, Point? at = null, bool onTop = false)` | The same for a window that opens by itself while the player plays: it does not take the keyboard from the game, nor does a click in it. On Windows it is never the active one; on Linux and Mac the game is made the active one again at once, which may put this one behind it (`onTop`), and the game misses the buttons for a moment. `var windows = Game.Ui.Windows; if (!windows.IsGameExclusive) { var game = windows.GameWindow; // right beside the game var window = windows.OpenQuietly("My tracker", 200, game.Height, new Point(game.Right + 8, game.Y)); }` `title`: Its title. `width`: The width of what it shows, pixels. `height`: The height of what it shows, pixels. `at`: Where its picture's top left is on the desktop; null, or a place no screen has: the system chooses. `onTop`: It stays over the other windows. |
 
 <a id="modworld"></a>
 ## ModWorld
@@ -16439,6 +16530,7 @@ class Column : PictureScene   // the game at the right, a column of 300 pixels a
 |---|---|
 | `abstract void Draw(UiPainter painter)` | Draws the scene, over the game's picture and under everything else (the mods' drawings of the HUD, the menus), once a picture, the game paused too. What is outside the game's place is black until it is drawn. What throws is written in the mods' log, and the scene goes away. |
 | `abstract Rectangle GamePlace(int width, int height)` | Where the game's picture goes in a window of that size, in pixels. Asked at each picture: a quick answer. Too small a place, or none: the whole window. |
+| `virtual float Turn(int width, int height)` | The game's picture hangs crooked: turned around its middle by that many degrees, as the hands of a clock go (below 0: the other way), 45 at most; 0, as at first: straight. Asked at each picture, so it can swing. Its HUD is turned with it; what is drawn over the picture (the mods' HD drawings, the menus) stays straight, [UiPainter.GamePoint](Triforge.Presentation.Ui.md#uipainter) says where a point of the crooked picture shows, and [GameMouse](#gamemouse) points at what is seen. `public override float Turn(int width, int height) => _struck ? 3.5f : 0;` |
 
 <a id="picturestage"></a>
 ## PictureStage
@@ -16754,6 +16846,26 @@ Read by the game's frames, it is kept in the replays and the bug reports as Link
 | `void SwapWith(int player)` | Trades controllers with another player (1: Link's), as if each had been handed the other's. |
 | `override string ToString()` | "Player 2". |
 | `void Vibrate(float strong, float weak)` | Makes their controller vibrate at a strength from 0 to 1 for each of its motors, until it is set again (0, 0: still). It is left alone where the player turned the vibrations off. |
+
+<a id="playerdevice"></a>
+## PlayerDevice
+
+```csharp
+public enum PlayerDevice
+```
+
+What a player of the file plays with ([LinkPlayer.Device](#linkplayer)).
+
+| Value | | |
+|---|---|---|
+| `Any` | 0 | They play alone on this computer: the keyboard and every controller are theirs. |
+| `Controller` | 1 | A controller of their own. |
+| `Keyboard` | 2 | The keyboard. |
+| `KeyboardLeftHalf` | 3 | The left half of the keyboard, another player has the right one. |
+| `KeyboardRightHalf` | 4 | The right half of the keyboard. |
+| `TouchScreen` | 5 | The buttons on a touch screen. |
+| `Elsewhere` | 6 | They play on another device of the network. |
+| `Computer` | 7 | None: the computer plays them ([GamePlayers.AddComputer](#gameplayers)). |
 
 <a id="playerelsewhere"></a>
 ## PlayerElsewhere
@@ -20483,7 +20595,32 @@ A color grade over the game's picture ([GraphicsRegistry.Grade](#graphicsregistr
 public sealed class ScreenInput
 ```
 
-Buttons for a mod screen (keyboard and controller, as mapped for the game).
+What the player does on a mod's screen: the buttons (keyboard and controller, as mapped for the game), the mouse or a finger, and what is typed.
+
+```csharp
+class Sign : ModScreen      // a field to write in, and a button that is clicked
+{
+    private string _text = "";
+    private bool _over;
+    public override bool ShowsPointer => true;
+    public override bool TakesKeyboard => true;
+
+    public override void Update(ScreenInput input)
+    {
+        foreach (char c in input.Text)
+            _text = c != '\b' ? _text + c : _text.Length > 0 ? _text[..^1] : _text;
+        _over = input.PointerIsOver && input.PointerX is >= 40 and < 88 && input.PointerY is >= 80 and < 96;
+        if (_over && input.Left.IsPressed || input.IsPressed(Buttons.Start))
+            Close();
+    }
+
+    public override void Draw(Canvas canvas)
+    {
+        canvas.DrawText(40, 56, _text, Canvas.White);
+        canvas.DrawText(40, 84, "DONE", _over ? Canvas.Gold : Canvas.Grey);
+    }
+}
+```
 
 **Properties**
 
@@ -20491,8 +20628,17 @@ Buttons for a mod screen (keyboard and controller, as mapped for the game).
 |---|---|
 | `int Frame { get; }` | Updates since the screen opened (one a picture: their pace follows the display). |
 | `Buttons Held { get; }` | The buttons held this frame. |
+| `GameMouseButton Left { get; }` | The mouse's left button, or the finger. One that was down as the screen opened counts once it was let go. |
+| `GameMouseButton Middle { get; }` | The mouse's middle button (the wheel pressed). |
+| `bool PointerIsOver { get; }` | It is over the picture, and the game's window is in front. |
+| `bool PointerMoved { get; }` | It moved since the update before: the player points, and does not choose with the buttons. |
+| `float PointerX { get; }` | Where the mouse points, or the finger that is down, x: pixels of the [Canvas](#canvas) from its left, by parts of a pixel. Off the picture it goes on past its sides. |
+| `float PointerY { get; }` | Where the mouse points, or the finger that is down, y: pixels of the [Canvas](#canvas) from its top. |
 | `Buttons Pressed { get; }` | The buttons pressed this frame (held now, not before). |
+| `GameMouseButton Right { get; }` | The mouse's right button. |
 | `double Seconds { get; }` | Seconds since the screen opened (real time: animations at the same pace whatever the display). |
+| `string Text { get; }` | The characters typed since the update before, as the system's keyboard gives them (capitals, accents); Backspace is '\b', no other key that writes nothing is in it. Usually empty. [ModScreen.TakesKeyboard](#modscreen) keeps the letters from being buttons too. |
+| `int Wheel { get; }` | The steps the wheel was turned since the update before: above 0 away from the player, below 0 toward them. |
 
 **Methods**
 
@@ -22268,7 +22414,7 @@ Made the first time a frame is asked, between two game frames (a Frame event, a 
 
 | | |
 |---|---|
-| `SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)` | Frame `graphics` of the sprite (the game's `sprite_graphics`: which picture of its animation), unmirrored, as the game's graphics hold it (its birds, squirrels, rabbits, cuccos face left: the game mirrors them to face right, a mod draws them with flipX going right), facing `direction` (the game's `sprite_D`, for the sprites that draw by it), standing still on the ground, without its shadow ([GraphicsRegistry.DrawShadow](#graphicsregistry)). `behavior`: the part of its behavior it is in (the game's `sprite_ai_state`), for a sprite that draws only in some (a bee flies in 1; -1: as the game sets it up). A graphics or direction of -1 keeps that value from native setup. Null when the game draws nothing for it (the log says why). |
+| `SpriteFrame Frame(int graphics, int direction = 0, int behavior = -1)` | Frame `graphics` of the sprite (the game's `sprite_graphics`: which picture of its animation), unmirrored, as the game's graphics hold it (its birds, squirrels, rabbits, cuccos face left: the game mirrors them to face right, a mod draws them with flipX going right), facing `direction` (the game's `sprite_D`, for the sprites that draw by it), standing still on the ground, without its shadow ([GraphicsRegistry.DrawShadow](#graphicsregistry)). `behavior`: the part of its behavior it is in (the game's `sprite_ai_state`), for a sprite that draws only in some (a bee flies in 1; -1: as the game sets it up). A graphics or direction of -1 keeps that value from native setup. Null when the game draws nothing for it, or has no such frame or direction (the log says why): so for a soldier's lookout, which is never seen ([Sprite.IsLookout](#sprite)). |
 | `SpriteFrame[] Frames(int from, int to, int direction = 0, int behavior = -1)` | Frames `from` to `to` (the game's sprite_graphics), each as [SpritePictures.Frame](#spritepictures). |
 | `IActorAnimation Hold(int graphics, int direction = 0, int frames = 30, bool loop = false)` | One of its pictures (the game's sprite_graphics and direction) held for that many frames, to show on an actor of yours; null when there is none. |
 | `SpritePictures In(AreaId area)` | The same sprite as it looks in `area` (that area's graphics and colors: the game loads other ones in the Dark World...). The sprite's own area when it lives in several. |

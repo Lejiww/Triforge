@@ -18,12 +18,13 @@ The mouse over the game being played: where it points, in the world and in the p
 | `bool IsOver { get; }` | It is over the game's picture, and the game's window is in front: else its place is where it was last. |
 | `GameMouseButton Left { get; }` | Its left button. |
 | `GameMouseButton Middle { get; }` | Its middle button (the wheel pressed). |
-| `float PictureX { get; }` | Where it points in the game's picture, x: game pixels from the left of the 256-wide view (the wide sides are negative / past 256), by parts of a pixel. [UiPainter.GamePoint](UiPainter) takes it, to draw there. |
+| `LinkPlayer Over { get; }` | On a split screen: the player whose view it is over, and [GameMouse.X](GameMouse) and [GameMouse.Y](GameMouse) are what that view shows there. Also where the picture is one player's alone, as with each on their own device. Null: one picture for all, or it is not over the picture. The mouse is the first player's, over whichever view they move it. `Game.Events.Frame.Ended.Subscribe(_ => { if (Game.Mouse.Left.IsPressed && Game.Mouse.Over is { IsSpectator: true }) // a click in the view of one who watches foreach (var enemy in Game.Actors.Enemies.Where(e => e.HitBox.Contains(Game.Mouse.X, Game.Mouse.Y)).ToList()) enemy.Damage(4); });` |
+| `float PictureX { get; }` | Where it points in the game's picture, x: game pixels from the left of the 256-wide view (the wide sides are negative / past 256), by parts of a pixel. [UiPainter.GamePoint](UiPainter) takes it, to draw there. On a split screen: of the whole window, as if one picture filled it; to draw in the view it is over, [WorldRegistry.PointOn](WorldRegistry) with [GameMouse.X](GameMouse) and [GameMouse.Y](GameMouse). |
 | `float PictureY { get; }` | Where it points in the game's picture, y: game pixels from its top. |
 | `GameMouseButton Right { get; }` | Its right button. |
 | `bool ShowsPointer { get; set; }` | The system's pointer shows over the game too (false at first: only over the menus). A mod that draws its own leaves it off. |
 | `int Wheel { get; }` | The steps its wheel was turned since the frame before: above 0 away from the player, below 0 toward them. |
-| `int X { get; }` | Where it points in the world, x: world pixels, as [Actor.X](Actor) (the wide picture's sides too). |
+| `int X { get; }` | Where it points in the world, x: world pixels, as [Actor.X](Actor), whatever the picture is: with its wide sides, from far away or nearer ([GameCamera.ZoomTo](GameCamera), [LinkPlayer.ViewZoom](LinkPlayer)), in parts ([GameMouse.Over](GameMouse)). |
 | `int Y { get; }` | Where it points in the world, y: world pixels, as [Actor.Y](Actor). |
 
 **Methods**
@@ -34,4 +35,4 @@ The mouse over the game being played: where it points, in the world and in the p
 | `Facing FacingFrom(Actor actor)` | The way an actor looks to face where it points, among the game's four. |
 | `Buttons WayFrom(Actor actor, int near = 6)` | The directions to hold to go from an actor toward where it points, among the game's eight; None when it is nearer than `near` pixels. For [InputArgs.Held](InputArgs): one key and the mouse are enough to walk. |
 
-**Types used here:** [Actor](Actor), [Buttons](Buttons), [Facing](Facing), [GameMouseButton](GameMouseButton)
+**Types used here:** [Actor](Actor), [Buttons](Buttons), [Facing](Facing), [GameMouseButton](GameMouseButton), [LinkPlayer](LinkPlayer)

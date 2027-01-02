@@ -19,6 +19,8 @@ A mod's own screen (settings, a choice, a shop...), opened from the MODS tab of 
 | `bool IsClosed { get; }` | The screen asked to close ([ModScreen.Close](ModScreen)). |
 | `virtual bool OpensInReplays { get; }` | It opens during a replay too: a screen for the one who watches it. False (by default): what opened it while the game was recorded opens it again as the replay plays, but it is not shown and closes at once ([ModScreen.OnClose](ModScreen)), nobody being there to answer; what was chosen on it comes with the recording. |
 | `virtual bool RunsGame { get; }` | The game goes on under the screen (its frames run, its music plays) instead of pausing; the player's buttons reach only the screen, the game reads none. For a screen over a running scene (a title, a lobby). |
+| `virtual bool ShowsPointer { get; }` | The system's pointer shows while this screen is open. False (by default): as in the game, where it shows only when a mod asks for it ([GameMouse.ShowsPointer](GameMouse)); a screen that draws its own leaves it so. |
+| `virtual bool TakesKeyboard { get; }` | The screen is being written on: the keys that write (letters, figures, signs, the space bar, Backspace) give only [ScreenInput.Text](ScreenInput), no buttons, whatever the player bound to them, and none of the game's own keys works. The arrows are always the directions then and Enter is Start; Escape closes the screen, as ever. Asked at each update: true only while a field is filled in. |
 
 **Methods**
 

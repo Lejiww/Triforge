@@ -33,7 +33,7 @@ internal static partial class HudPlaces
             return;
         ulong says = ZeldaRtl.Fnv(Ram.g_ram.AsSpan(Ram.hud_tile_indices_buffer_offset, 2 * Hud.StatusDisplayTiles));
         for (int i = 0; Partners.On && i < Partners.Count; i++)
-            says = says * 31 + (uint)Partners.Health(i);
+            says = says * 31 + (Partners.IsComputer(i) ? 0 : (uint)Partners.Health(i));
         if (says != s_said)
             s_since.Restart();
         s_said = says;

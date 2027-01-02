@@ -137,6 +137,7 @@ internal static partial class ModHooks
             LootRunner.FromFileData();
             RoomStore.EntranceHi = 0;
             RoomPictures.Clear();
+            ModStates.PutBackWaiting(null);
         }
         TextRegistry.Instance.Clear();
         // a cutscene ends with the moment it was in, and the zoom it (or a way the camera went) had set; a mod's own zoom stays
@@ -391,6 +392,15 @@ internal static partial class ModHooks
             EventHub.Instance.Player.GettingUp.Raise(a);
             return a.StaysOut ? 0 : System.Math.Max(a.Health, 1);
         };
+        ModHost.Player.Falls = (int player, int room, ref int hearts) =>
+        {
+            if (!EventHub.Instance.Player.FallingBelow.HasHandlers)
+                return 0;
+            var a = new FallingBelowArgs(GamePlayers.Instance.LinkOf(player), WorldRegistry.Instance.Rooms[room], hearts);
+            EventHub.Instance.Player.FallingBelow.Raise(a);
+            hearts = System.Math.Max(a.Health, 1);
+            return a.StaysHere ? System.Math.Max(a.Frames, 1) : 0;
+        };
         ModHost.Player.ShieldStopped = k =>
         {
             if (EventHub.Instance.Player.ShieldStopped.HasHandlers && ActorTable.Previous(k) is { } stopped)   // (the game has emptied its slot already)
@@ -633,10 +643,16 @@ internal static partial class ModHooks
             Snapshot();
             ResyncSprites();
             s_area = s_room = -1;
-            SpritesAreBack = s_stateHadMods;
+            SpritesAreBack = s_stateHadMods && (SpritesAreBack || RoomRegistry.Instance.SpritesPending < 0);   // (saved between two rooms: the next one's were not there yet)
             EventHub.Instance.Game.StateLoaded.Raise(f);
         }
         TitleAfterFrame(module, f);
+        if (module == 0x00)   // (whichever way the game came back to it)
+        {
+            (GamePlayers.Instance.ShareOnePicture, GamePlayers.Instance.SpectatorControls) = (false, true);
+            Engine.Play.ComputerPlayers.Clear();
+            ZeldaGame.Partners.ForgetGuests();
+        }
         if (module != s_module)
         {
             ModuleLifecycle(s_module, module, f);

@@ -138,6 +138,7 @@ public sealed class OriginalGame : IItemRules, IItemFlow, IEnemyRules, IPlayerHo
     public byte DamageFromFall(byte game) => game;
     public bool FairyRevives(int bottle) => true;
     public int GetsUp(int player, bool comes, int hearts) => hearts;
+    public int FallsBelow(int player, int room, ref int hearts) => 0;
     public void DrawSpectator(int player, int x, int y, int points) { }
     public void OnShieldStopped(int k) { }
     public void DrawPartner(int player, int x, int y, ushort[] tiles) { }

@@ -2,6 +2,45 @@
 
 One section per version of the modding API (`ModApi.Version`). A major version may break mods; a minor one only adds.
 
+## 14.51
+
+- **Players the computer plays.** `Game.Players.AddComputer(color, name)` brings in a Link of his own, and the mod says what he holds (`ComputerPlayer.Held`): a visitor, a rival, a friend who helps. `Link` is his
+  `LinkPlayer` once he is in the game, `IsPlaying`, `IsThere` and `Leave()` go with it, `Game.Players.Computers` lists them and `LinkPlayer.IsComputer` tells them from people. The picture, the HUD and the
+  menus stay those of the people who play. His buttons are kept in replays and states as the other players' are; he leaves at the title and with his mod.
+- `LinkPlayer.Disguise`: another color for a while, for any Link, the first one and a player alone too.
+- **One falls, the others stay.** `Game.Events.Player.FallingBelow`, with several players, as one of them falls to the room below: `StaysHere`, and that one alone is gone for `Frames`, then stands beside the
+  others with `Health`. `LinkPlayer.FellBelow` says it, `FallOn()` lets everybody fall after all, `GetUp(health)` ends the waiting. `GettingUpArgs.FellBelow` tells it from a last heart.
+- **One picture for a scene.** `Game.Players.ShareOnePicture`: no split screen and no camera that stands back, all see what the game's own camera shows, while a mod leads it. Where the players chose one picture
+  for all, it glides there and back in less than half a second.
+- `Game.Players.InOnePicture`: the players share one picture by their own choice, with a corner for each one's hearts. What a mod draws in a corner asks it first.
+- `LinkPlayer.ViewZoom`: how far a player's own picture stands back on a split screen, 0.5 to 1: one who watches can see the whole room, and the others' views stay as they are, and cost no more.
+- **Who watches.** `Game.Players.SpectatorControls = false` leaves the buttons of those who are out to the mod, and in one picture for all their corner of it, without their empty hearts. `LinkPlayer.Device` (`PlayerDevice`) is what somebody plays with, `ButtonName` and `DrawButton` say
+  and draw a button as their own device has it.
+- **The mouse in a split screen.** `Game.Mouse.Over` is the player whose view it is over, and `X` and `Y` are what that view shows there.
+- **In one player's view only.** `Game.Graphics.DrawFor(player, ...)`: pictures that show in that player's own view alone. `Game.Players.Viewer` is whose view is being drawn, for a drawing at the window's size
+  (`Game.Ui.Hud.AddFixed`, `AddUnder`).
+- `LinkPlayer.Picture()`: each player's Link as the game drew him this frame, in his color, whoever's turn it is.
+- **The picture hangs crooked.** `PictureScene.Turn(width, height)`: the game's picture turned around its middle by some degrees, 45 at most. `GamePoint` and `Game.Mouse` go with it.
+- **The mouse and letters in a retro screen.** `ScreenInput` has `PointerX`, `PointerY`, `PointerIsOver`, `PointerMoved`, `Left`, `Right`, `Middle`, `Wheel` and `Text`. `ModScreen.ShowsPointer` shows the
+  system's pointer, `ModScreen.TakesKeyboard` keeps the letters from being buttons.
+- **Windows that do not disturb.** `Game.Ui.Windows.OpenQuietly(...)`: as `Open`, without taking the keyboard from the game, nor does a click in it. `GameWindow` is where the game's own window is,
+  `IsGameExclusive` says that it has an exclusive full screen.
+- **Fixed.** A picture drawn with `InFront` did not cover Link, nor a sprite, where these have colors of their own (a player's color, a recolor, a material).
+- **Fixed.** In a picture that stands back (several players far apart), rows of stray signs showed under the console's own lines where no ground is: holes, and what a mod draws behind the room.
+- **Fixed.** `Game.Link.Picture()` was too far to the side when several play or the camera stands back.
+- **Fixed.** With one screen for all, a camera led by a mod (`Game.Camera.PanTo`, `Play`) did not show: the common camera stayed where it was.
+- **Fixed.** With one screen for all, the picture was missing or stood still for some frames as a mod took everybody to a room far away (`Game.World.Rooms.Enter`). The camera goes there at once now instead of
+  sliding all the way.
+- **Fixed.** A song a mod started with `Game.Sound.PlayMusic` could fall silent at the next door, or begin again: the game loaded the same songs once more. It goes on now until the game starts another one.
+- **Fixed.** The HUD was missing in a picture that stands back (`Game.Camera.ZoomTo`) where nothing is above the place.
+- **Fixed.** On a split screen, a mod's `Game.Camera.ZoomTo` brought every view nearer to the same player's place. Each view has its own Link in the middle now, and what is drawn over a view is where it belongs.
+- **Fixed.** `Game.Camera.ZoomTo(zoom, 0)` takes effect at once now, also while a room loads or right after a saved state: the picture from far away stayed until the room was there, with black around it.
+- **Fixed.** `SpritePictures.Frame` was asked for the picture of a soldier's lookout (`Sprite.IsLookout`: of the blue soldier's type, never seen) or for a direction a sprite has not, and wrote an error to `mods.log` each time. It gives null as before and says why once.
+- **Fixed.** As a replay starts, `Game.Replay.IsPlaying` is true by the time `Game.Events.Game.StateLoaded` is told.
+- **Fixed.** A saved state or a replay's start loaded while Link was between two rooms put the next room's mod sprites into the room loaded. One taken between two rooms came back without them, and without what a mod had its tiles do. What waits for the next room is part of the state now.
+- **Fixed.** `Game.Mouse.X` and `Y` were right only for one player, and while the picture was as near as ever. They count the common camera of several players and a picture from far away or nearer now (`Game.Camera.ZoomTo`, `LinkPlayer.ViewZoom`), and the part of the
+  window a view has. A replay keeps the place in the world, so it is the same in a window of another size.
+
 ## 14.50
 
 - **Attack plans.** `EnemyAttackPhase.Off`: the attack is left out, its settings are kept. `EnemyAttackPhase.MailHelps`: it takes half in the blue mail and a quarter in the red one; `DamageIn(mail)` tells how

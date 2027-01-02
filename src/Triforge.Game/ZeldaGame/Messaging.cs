@@ -425,7 +425,7 @@ public static partial class Messaging
         {
             Sprite.Sprite_Main();
             LinkOam_Main();
-            if (Partners.Apart) Partners.DrawOthers(PlayerOam.DrawPartner);   // port: several players on one computer
+            if (Partners.EachPlays) Partners.DrawOthers(PlayerOam.DrawPartner);   // port: several players on one computer
             if (player_is_indoors == 0)
                 OverworldOverlay_HandleRain();
             Hud.Hud_RefillLogic();

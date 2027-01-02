@@ -35,6 +35,8 @@ On that screen:
 L and R change your color: it is how everybody knows who is who. **Leave** takes a player out, at any time; the others play on. With three players, the empty
 part of the screen is for a fourth one: a button on their controller, and they are in.
 
+A mod can bring in players the computer plays: they have a place here, with their name, and the mod says when they leave. Four is the most, they included.
+
 A controller that is unplugged stops the game: plug it in again, press a button on another one, or go on without that player.
 
 ## Each on their own device

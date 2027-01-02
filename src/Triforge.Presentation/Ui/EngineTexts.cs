@@ -361,6 +361,7 @@ internal static class EngineTexts
     public static readonly EngineText PlayersPressNet = Add("players.pressnet", "Here: a button on your controller. On another device: the pause menu, Players, Join a game on the network", "who's playing: a place nobody has, the game open to the network");
     public static readonly EngineText PlayersPlayOpen = Add("players.playopen", "Play: the others come in when they want", "who's playing: the button, the game open to the network");
     public static readonly EngineText PlayersOwnDevice = Add("players.owndevice", "{0}", "who's playing: a player on another device ({0}: the name they chose, or their device's)");
+    public static readonly EngineText PlayersComputer = Add("players.computer", "Computer", "what a player plays with: a mod's player, whom the computer plays");
     public static readonly EngineText PlayersThisDevice = Add("players.thisdevice", "This device", "what a player plays with: the one this is shown on");
     public static readonly EngineText NetMyName = Add("net.myname", "My name on the network", "who's playing: a button, and the title of the screen it opens");
     public static readonly EngineText NetMyNameHelp = Add("net.myname.help", "What the others see. Empty: the name of this device.", "above the name the player writes");

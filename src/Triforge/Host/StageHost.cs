@@ -26,6 +26,10 @@ internal sealed class StageHost
     /// <summary>The place of the game's picture in the window, null: all of it.</summary>
     public static Rectangle? Place(Viewport window) => Shows(window.Width, window.Height) ? PictureStage.Instance.Place(window.Width, window.Height) : null;
 
+    /// <summary>By how much the game's picture is turned in the window, in radians (straight while the player moves the HUD's pieces on it).</summary>
+    public static float Turn(Viewport window) =>
+        Shows(window.Width, window.Height) && UiScreens.Top is not HudLayoutScreen ? PictureStage.Instance.Turn(window.Width, window.Height) : 0;
+
     /// <summary>Before the game's frame: the picture's shape follows its place.</summary>
     public void Update(Viewport window, int gameHeight)
     {

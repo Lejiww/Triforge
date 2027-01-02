@@ -85,7 +85,21 @@ internal static partial class HudPlaces
     internal static (Rectangle Window, int Width, int Height) View { get; private set; } = (new Rectangle(0, 0, 768, 672), 256, 224);
 
     /// <summary>The host, before each picture: where the game's picture is in the window.</summary>
-    internal static void Shown(Rectangle window, int width, int height) => View = (window, width, height);
+    internal static void Shown(Rectangle window, int width, int height, float turned = 0) => (View, Turned) = ((window, width, height), turned);
+
+    /// <summary>That picture hangs crooked in the window, turned around its middle by so much (radians, as the hands of a clock go).</summary>
+    internal static float Turned { get; private set; }
+
+    /// <summary>Where a point of the window shows once the picture there is turned; <paramref name="back"/>: where it was before.</summary>
+    internal static Vector2 AsTurned(Vector2 at, bool back = false)
+    {
+        if (Turned == 0)
+            return at;
+        var middle = new Vector2(View.Window.X + View.Window.Width / 2f, View.Window.Y + View.Window.Height / 2f);
+        var (sin, cos) = MathF.SinCos(back ? -Turned : Turned);
+        var d = at - middle;
+        return middle + new Vector2(d.X * cos - d.Y * sin, d.X * sin + d.Y * cos);
+    }
 
     private static int Side => ZeldaRtl.Env.ppu.ownLeftRight;
 
@@ -102,7 +116,10 @@ internal static partial class HudPlaces
     }
 
     /// <summary>A point of the window in the game's pixels.</summary>
-    internal static Vector2 InGame(Point p)
+    internal static Vector2 InGame(Point p) => Straight(AsTurned(p.ToVector2(), back: true));
+
+    /// <summary>The same, for what is drawn over the picture and not turned with it.</summary>
+    internal static Vector2 Straight(Vector2 p)
     {
         var (v, w, h) = View;
         return new Vector2((p.X - v.X) * w / (float)Math.Max(1, v.Width) - (w - 256) / 2f, (p.Y - v.Y) * h / (float)Math.Max(1, v.Height));
@@ -113,7 +130,7 @@ internal static partial class HudPlaces
     {
         if (box.IsEmpty)
             return Rectangle.Empty;
-        Vector2 from = InGame(box.Location), to = InGame(new Point(box.Right, box.Bottom));
+        Vector2 from = Straight(box.Location.ToVector2()), to = Straight(new Vector2(box.Right, box.Bottom));
         int x = (int)MathF.Floor(from.X + 0.01f), y = (int)MathF.Floor(from.Y + 0.01f);
         return new Rectangle(x, y, (int)MathF.Ceiling(to.X - 0.01f) - x, (int)MathF.Ceiling(to.Y - 0.01f) - y);
     }

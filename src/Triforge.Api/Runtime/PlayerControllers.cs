@@ -58,6 +58,20 @@ internal static class PlayerControllers
         return s_last = now == s_last ? s_last : now;   // (the same one kept while nothing changes: a recording holds every frame's)
     }
 
+    /// <summary>
+    /// The same, for the places nobody of the game has: one person plays, the others in it are the computer's (<paramref name="played"/>: their words), and the
+    /// second controller is still a mod's.
+    /// </summary>
+    public static OtherPlayers Beside(OtherPlayers played)
+    {
+        if (HeldByPlayers() is not { } held)
+            return played;
+        ulong Of(int player) => played[player] != 0 ? played[player] : held[player];
+        var now = new OtherPlayers(Of(2), Of(3), Of(4));
+        return s_both = now == s_both ? s_both : now;
+    }
+    private static OtherPlayers s_both;
+
     // Left is right where the world is mirrored: the direction pad, and what the two sticks say across.
     private static ulong InMirror(ulong word)
     {

@@ -25,9 +25,20 @@ internal static class LinkParts
     /// <summary>He was seen: not blinking, not under the cape...</summary>
     public static bool Seen;
 
+    /// <summary>All of him is hidden now: a mod draws him, or the camera is away from him.</summary>
+    internal static bool HidesAll => GameHost.Player.LinkHidden || ExtCamera.Active && ExtCamera.LinkOffView;
+    /// <summary>He is drawn all the same, for his picture (<see cref="Partners.DrawOthers"/>).</summary>
+    internal static bool Shows;
+
+    // His entries of the last frame that hid all of him, for who asks for his picture: where each would have been (0xf0: not his).
+    private static readonly byte[] s_hiddenY = new byte[128];
+    private static int s_hiddenIn = -1;
+    /// <summary>Entry e is a piece of Link, hidden in this frame: its y; -1: it is not.</summary>
+    public static int HiddenY(int e) => s_hiddenIn == OamOwners.Stamp && s_hiddenY[e] < 0xf0 ? s_hiddenY[e] : -1;
+
     public static void Begin()
     {
-        s_hidden = GameHost.Player.LinkHidden || ExtCamera.Active && ExtCamera.LinkOffView ? All : GameHost.Player.HiddenLinkParts & All;
+        s_hidden = HidesAll && !Shows ? All : GameHost.Player.HiddenLinkParts & All;
         s_hookPose = false;
         s_on = s_hidden != 0 || GameHost.Player.DrawsLinkBody || HookPalette != null;
         if (!s_on)
@@ -58,9 +69,16 @@ internal static class LinkParts
         s_hookPose = seen && Pose == 32 && HookPalette != null;
         if ((hidden & Body) == 0)
             hidden |= GameHost.Player.DrawLinkBody(bodyAt, priority);
+        if (hidden == All)
+            s_hiddenIn = OamOwners.Stamp;
         for (int e = 0; e < 128; e++)
-            if ((s_of[e] & hidden) != 0)
+        {
+            bool his = (s_of[e] & hidden) != 0;
+            if (hidden == All)
+                s_hiddenY[e] = his ? g_ram[0x801 + e * 4] : (byte)0xf0;
+            if (his)
                 g_ram[0x801 + e * 4] = 0xf0;
+        }
     }
 
     // The hook and chain belong to an ancilla. The matching grip is drawn separately with Link.

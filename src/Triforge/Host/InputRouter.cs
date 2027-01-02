@@ -91,10 +91,11 @@ public sealed class InputRouter
         int padBits = Presentation.Input.InputBindings.ControllerBits();
         _inputState = Presentation.Input.InputBindings.KeyboardBits(kb) | padBits & ~0xf0;
         _gamepadButtons = (byte)(padBits & 0xf0);
-        _screenState = Presentation.Input.InputBindings.KeyboardBits(kb, menus: true) | Presentation.Input.InputBindings.ControllerBits(menus: true);
+        bool writes = Api.ModScreens.Instance.TakesKeyboard;   // (a mod's screen is being written on)
+        _screenState = (writes ? Presentation.Input.InputBindings.BitsWhileWriting(kb) : Presentation.Input.InputBindings.KeyboardBits(kb, menus: true)) | Presentation.Input.InputBindings.ControllerBits(menus: true);
 
         // the inspector types and has its own keys: the host's wait (only Ctrl+I closes it)
-        bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard;
+        bool keysFree = !Presentation.Ui.UiScreens.TakesKeyboard && !writes;
         if (keysFree && Pressed(kb, Keys.P) && !Presentation.Input.Party.SharesKeyboard)   // (a key of one of two players then)
             Paused = !Paused;
         if (Presentation.Input.NetParty.Running)
@@ -135,7 +136,7 @@ public sealed class InputRouter
         }
 
         // The pause menu: Escape, or the player's menu key / controller input (one, or two held together)
-        bool menuHeld = reads && Presentation.Input.InputBindings.MenuHeld(kb);
+        bool menuHeld = reads && Presentation.Input.InputBindings.MenuHeld(writes ? Presentation.Input.InputBindings.WithoutLetters(kb) : kb);
         bool menuPressed = Pressed(kb, Keys.Escape) || menuHeld && !_menuHeld;
         _menuHeld = menuHeld;
         if (menuPressed && Api.ModScreens.Instance.IsOpen)

@@ -59,17 +59,21 @@ public sealed class UiPainter
 
     /// <summary>
     /// A point of the game's 256-wide view (game pixels: the wide sides are negative / past 256, as Game.Link.ScreenX)
-    /// in window pixels, e.g. to draw around Link.
+    /// in window pixels, e.g. to draw around Link. Where the picture hangs crooked (Game.Ui.Stage), the point as it shows there.
     /// </summary>
-    public Vector2 GamePoint(float x, float y) => new Vector2(
+    public Vector2 GamePoint(float x, float y) => Turned(new Vector2(
         Whole.View.X + (x + (GameWidth - 256) / 2f) * Whole.View.Width / GameWidth,
-        Whole.View.Y + y * Whole.View.Height / GameHeight) / _size;
+        Whole.View.Y + y * Whole.View.Height / GameHeight)) / _size;
+
+    // (only what is drawn over the game's picture in the window: another picture of the game's is straight)
+    private Vector2 Turned(Vector2 at, bool back = false) =>
+        HudPlaces.Turned == 0 || Under || !HudPlaces.View.Window.Contains(Whole.View) ? at : HudPlaces.AsTurned(at, back);
 
     // A part of the game's picture (0 to 1 across, 0 to 1 down) in window pixels.
-    internal Vector2 PicturePoint(Vector2 part) => new Vector2(Whole.View.X + part.X * Whole.View.Width, Whole.View.Y + part.Y * Whole.View.Height) / _size;
+    internal Vector2 PicturePoint(Vector2 part) => Turned(new Vector2(Whole.View.X + part.X * Whole.View.Width, Whole.View.Y + part.Y * Whole.View.Height)) / _size;
 
     // The other way round.
-    internal Vector2 PictureOf(Vector2 at) => new Vector2((at.X * _size - Whole.View.X) / Whole.View.Width, (at.Y * _size - Whole.View.Y) / Whole.View.Height);
+    internal Vector2 PictureOf(Vector2 at) => (Turned(at * _size, back: true) - Whole.View.Location.ToVector2()) / Whole.View.Size.ToVector2();
     internal Vector2 GameOf(Vector2 at) => PictureOf(at) * new Vector2(GameWidth, GameHeight) - new Vector2((GameWidth - 256) / 2f, 0);
 
     /// <summary>
@@ -1154,8 +1158,12 @@ public sealed class UiPainter
     }
 
     // A controller input's name as that kind of controller prints it.
-    private static string PadName(Input.PadInput p, Input.GlyphStyle style) => (style, p) switch
+    internal static string PadName(Input.PadInput p, Input.GlyphStyle style) => (style, p) switch
     {
+        (Input.GlyphStyle.PlayStation, Input.PadInput.A) => "Cross",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.B) => "Circle",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.X) => "Square",
+        (Input.GlyphStyle.PlayStation, Input.PadInput.Y) => "Triangle",
         (Input.GlyphStyle.PlayStation, Input.PadInput.LeftShoulder) => "L1",
         (Input.GlyphStyle.PlayStation, Input.PadInput.RightShoulder) => "R1",
         (Input.GlyphStyle.PlayStation, Input.PadInput.LeftTrigger) => "L2",

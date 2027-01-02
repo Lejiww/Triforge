@@ -29,7 +29,11 @@ public sealed class ModWindows
     private ModWindows() { }
 
     /// <summary>What makes one (set by the program where it can).</summary>
-    internal static Func<string, Rectangle, bool, IWindow> Maker { get; set; }
+    internal static OpenWindow Maker { get; set; }
+    internal delegate IWindow OpenWindow(string title, Rectangle place, bool onTop, bool quiet);
+
+    /// <summary>The game's own window: its place, and whether it has an exclusive full screen (set by the program where there are windows).</summary>
+    internal static Func<(Rectangle Place, bool IsExclusive)> Game { get; set; }
 
     /// <summary>A window of the system, as the program has it.</summary>
     internal interface IWindow
@@ -51,20 +55,54 @@ public sealed class ModWindows
     /// <summary>The windows open now.</summary>
     public IReadOnlyList<ModWindow> All => _open;
 
+    /// <summary>
+    /// Where the game's own window is on the desktop: what it shows, without its frame, in pixels, as <see cref="ModWindow.Place"/> says it of a mod's. Empty
+    /// where there are no windows (<see cref="AreSupported"/>).
+    /// </summary>
+    public Rectangle GameWindow => Game?.Invoke().Place ?? Rectangle.Empty;
+
+    /// <summary>
+    /// The game has an exclusive full screen now: a window that opens would stay under it, or take the game out of it. Better open none then. (Not so in the
+    /// usual full screen, which is a window as large as the desktop: one opened with onTop shows over it.)
+    /// </summary>
+    public bool IsGameExclusive => Game?.Invoke().IsExclusive ?? false;
+
     /// <summary>Opens one. Null where none can be (<see cref="AreSupported"/>), or when the system refuses.</summary>
     /// <param name="title">Its title, which the streaming programs show in their list of windows.</param>
     /// <param name="width">The width of what it shows, pixels.</param>
     /// <param name="height">The height of what it shows, pixels.</param>
     /// <param name="at">Where its picture's top left is on the desktop (where the player left it: <see cref="ModWindow.Place"/>); null, or a place no screen has: the system chooses.</param>
     /// <param name="onTop">It stays over the other windows.</param>
-    public ModWindow Open(string title, int width, int height, Point? at = null, bool onTop = false)
+    public ModWindow Open(string title, int width, int height, Point? at = null, bool onTop = false) => Open(title, width, height, at, onTop, quiet: false);
+
+    /// <summary>
+    /// The same for a window that opens by itself while the player plays: it does not take the keyboard from the game, nor does a click in it. On Windows it is never
+    /// the active one; on Linux and Mac the game is made the active one again at once, which may put this one behind it (<paramref name="onTop"/>), and the
+    /// game misses the buttons for a moment.
+    /// <code>
+    /// var windows = Game.Ui.Windows;
+    /// if (!windows.IsGameExclusive)
+    /// {
+    ///     var game = windows.GameWindow;   // right beside the game
+    ///     var window = windows.OpenQuietly("My tracker", 200, game.Height, new Point(game.Right + 8, game.Y));
+    /// }
+    /// </code>
+    /// </summary>
+    /// <param name="title">Its title.</param>
+    /// <param name="width">The width of what it shows, pixels.</param>
+    /// <param name="height">The height of what it shows, pixels.</param>
+    /// <param name="at">Where its picture's top left is on the desktop; null, or a place no screen has: the system chooses.</param>
+    /// <param name="onTop">It stays over the other windows.</param>
+    public ModWindow OpenQuietly(string title, int width, int height, Point? at = null, bool onTop = false) => Open(title, width, height, at, onTop, quiet: true);
+
+    private ModWindow Open(string title, int width, int height, Point? at, bool onTop, bool quiet)
     {
         if (Maker == null)
             return null;
         try
         {
             var place = new Rectangle(at?.X ?? int.MinValue, at?.Y ?? int.MinValue, Math.Clamp(width, 64, 8192), Math.Clamp(height, 64, 8192));
-            if (Maker(string.IsNullOrWhiteSpace(title) ? "Triforge" : title, place, onTop) is not { } made)
+            if (Maker(string.IsNullOrWhiteSpace(title) ? "Triforge" : title, place, onTop, quiet) is not { } made)
                 return null;
             var window = new ModWindow(made);
             _open.Add(window);

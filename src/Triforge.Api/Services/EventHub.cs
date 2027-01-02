@@ -317,6 +317,17 @@ public sealed partial class EventHub
         /// </code>
         /// </summary>
         public GameEvent<GettingUpArgs> GettingUp { get; } = new("Player.GettingUp");
+        /// <summary>
+        /// With several players in one file: raised at once as one of them falls into a hole with a room below while another one stands, once the picture of their
+        /// fall is over. The game takes everybody along; with <see cref="FallingBelowArgs.StaysHere"/> they alone are gone for a while, and the others play on.
+        /// Never raised for a player alone, nor for the last one who stands: they fall, and everybody with them. A hole with nothing below is
+        /// <see cref="FallHurting"/>'s.
+        /// <code>
+        /// Game.Events.Player.FallingBelow.Subscribe(e =&gt;      // gone for three seconds, and a heart poorer
+        ///     (e.StaysHere, e.Frames, e.Health) = (true, 180, e.Health - 8));
+        /// </code>
+        /// </summary>
+        public GameEvent<FallingBelowArgs> FallingBelow { get; } = new("Player.FallingBelow");
         /// <summary>Raised at once when Link's shield stops a projectile (an arrow, a fireball, a beam...): it.</summary>
         public GameEvent<SpriteArgs> ShieldStopped { get; } = new("Player.ShieldStopped");
         /// <summary>Raised at once when Link running (the Pegasus Boots) runs into something and is thrown back.</summary>

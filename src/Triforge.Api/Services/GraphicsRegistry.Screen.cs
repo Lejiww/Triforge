@@ -164,7 +164,8 @@ public sealed partial class GraphicsRegistry
     /// with him), put together and cut to what they cover; its top left from (originX, originY) on the screen. Null
     /// when nothing of it is drawn, or before the first frame that knew its entries (asking starts it).
     /// </summary>
-    internal ActorPicture OwnedPicture(int owner, int originX, int originY)
+    /// <param name="hiddenToo">Link's pieces as well when a mod hid all of him in this frame</param>
+    internal ActorPicture OwnedPicture(int owner, int originX, int originY, bool hiddenToo = false)
     {
         if (!OamOwners.ModsTrack)
         {
@@ -175,12 +176,16 @@ public sealed partial class GraphicsRegistry
         var pieces = new List<(int x, int y, ModImage img, bool flipY)>();
         for (int e = 127; e >= 0; e--)   // back to front: the first entries are in front
         {
-            if (OamOwners.Of[e] != owner + 1)
+            int hidden = hiddenToo ? ZeldaGame.LinkParts.HiddenY(e) : -1;
+            if (OamOwners.Of[e] != owner + 1 && hidden < 0)
                 continue;
             int o = 0x800 + e * 4;
-            int ex = g[o] | (g[0xa20 + e] & 1) << 8, ey = g[o + 1];
+            int ex = g[o] | (g[0xa20 + e] & 1) << 8, ey = hidden >= 0 ? hidden : g[o + 1];
             if (ex >= 256) ex -= 512;
             if (ey >= 0xf0) continue;
+            var ppu = ZeldaRtl.Env.ppu;
+            if (ppu.oamOffStamp[e] == ppu.oamStamp)   // (far from the console's screen, in a larger picture)
+                (ex, ey) = (ex + ppu.oamOff[e].X, ey + ppu.oamOff[e].Y);
             int ch = g[o + 2] | (g[o + 3] & 1) << 8, fl = g[o + 3];
             int size = (g[0xa20 + e] & 2) != 0 ? 16 : 8;
             pieces.Add((ex, ey, SpriteChars(ch, size, fl >> 1 & 7, (fl & 0x40) != 0), (fl & 0x80) != 0));

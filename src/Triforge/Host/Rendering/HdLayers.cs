@@ -404,7 +404,7 @@ public sealed class HdLayers
         for (int i = 0, n = 0; i < _otherLamps.Length; i++)   // (several players in the picture: each one's)
         {
             _otherLamps[i] = new Vector4(-9999, -9999, 0, 0);
-            for (; n < Partners.Count && Partners.ShowsAll && Partners.Apart; n++)
+            for (; n < Partners.Count && Partners.LampsOfAll; n++)
             {
                 if (n == Partners.Here || Partners.IsDown(n))
                     continue;

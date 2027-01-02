@@ -41,12 +41,72 @@ public abstract class ModScreen
     /// there to answer; what was chosen on it comes with the recording.
     /// </summary>
     public virtual bool OpensInReplays => false;
+
+    /// <summary>
+    /// The system's pointer shows while this screen is open. False (by default): as in the game, where it shows only when a mod asks for it
+    /// (<see cref="GameMouse.ShowsPointer"/>); a screen that draws its own leaves it so.
+    /// </summary>
+    public virtual bool ShowsPointer => Game.Mouse.ShowsPointer;
+
+    /// <summary>
+    /// The screen is being written on: the keys that write (letters, figures, signs, the space bar, Backspace) give only <see cref="ScreenInput.Text"/>, no buttons,
+    /// whatever the player bound to them, and none of the game's own keys works. The arrows are always the directions then and Enter is Start; Escape closes
+    /// the screen, as ever. Asked at each update: true only while a field is filled in.
+    /// </summary>
+    public virtual bool TakesKeyboard => false;
 }
 
-/// <summary>Buttons for a mod screen (keyboard and controller, as mapped for the game).</summary>
+/// <summary>
+/// What the player does on a mod's screen: the buttons (keyboard and controller, as mapped for the game), the mouse or a finger, and what is typed.
+/// <code>
+/// class Sign : ModScreen      // a field to write in, and a button that is clicked
+/// {
+///     private string _text = "";
+///     private bool _over;
+///     public override bool ShowsPointer =&gt; true;
+///     public override bool TakesKeyboard =&gt; true;
+///
+///     public override void Update(ScreenInput input)
+///     {
+///         foreach (char c in input.Text)
+///             _text = c != '\b' ? _text + c : _text.Length &gt; 0 ? _text[..^1] : _text;
+///         _over = input.PointerIsOver &amp;&amp; input.PointerX is &gt;= 40 and &lt; 88 &amp;&amp; input.PointerY is &gt;= 80 and &lt; 96;
+///         if (_over &amp;&amp; input.Left.IsPressed || input.IsPressed(Buttons.Start))
+///             Close();
+///     }
+///
+///     public override void Draw(Canvas canvas)
+///     {
+///         canvas.DrawText(40, 56, _text, Canvas.White);
+///         canvas.DrawText(40, 84, "DONE", _over ? Canvas.Gold : Canvas.Grey);
+///     }
+/// }
+/// </code>
+/// </summary>
 public sealed class ScreenInput
 {
     internal ScreenInput() { }
+
+    /// <summary>Where the mouse points, or the finger that is down, x: pixels of the <see cref="Canvas"/> from its left, by parts of a pixel. Off the picture
+    /// it goes on past its sides.</summary>
+    public float PointerX { get; internal set; }
+    /// <summary>Where the mouse points, or the finger that is down, y: pixels of the <see cref="Canvas"/> from its top.</summary>
+    public float PointerY { get; internal set; }
+    /// <summary>It is over the picture, and the game's window is in front.</summary>
+    public bool PointerIsOver { get; internal set; }
+    /// <summary>It moved since the update before: the player points, and does not choose with the buttons.</summary>
+    public bool PointerMoved { get; internal set; }
+    /// <summary>The mouse's left button, or the finger. One that was down as the screen opened counts once it was let go.</summary>
+    public GameMouseButton Left { get; } = new();
+    /// <summary>The mouse's right button.</summary>
+    public GameMouseButton Right { get; } = new();
+    /// <summary>The mouse's middle button (the wheel pressed).</summary>
+    public GameMouseButton Middle { get; } = new();
+    /// <summary>The steps the wheel was turned since the update before: above 0 away from the player, below 0 toward them.</summary>
+    public int Wheel { get; internal set; }
+    /// <summary>The characters typed since the update before, as the system's keyboard gives them (capitals, accents); Backspace is '\b', no other key that
+    /// writes nothing is in it. Usually empty. <see cref="ModScreen.TakesKeyboard"/> keeps the letters from being buttons too.</summary>
+    public string Text { get; internal set; } = "";
 
     /// <summary>The buttons held this frame.</summary>
     public Buttons Held { get; internal set; }

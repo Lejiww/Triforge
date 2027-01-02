@@ -33,6 +33,16 @@ public abstract class PictureScene
     public virtual bool TakesShape => true;
 
     /// <summary>
+    /// The game's picture hangs crooked: turned around its middle by that many degrees, as the hands of a clock go (below 0: the other way), 45 at most; 0, as at
+    /// first: straight. Asked at each picture, so it can swing. Its HUD is turned with it; what is drawn over the picture (the mods' HD drawings, the menus) stays
+    /// straight, <see cref="UiPainter.GamePoint"/> says where a point of the crooked picture shows, and <see cref="GameMouse"/> points at what is seen.
+    /// <code>
+    /// public override float Turn(int width, int height) =&gt; _struck ? 3.5f : 0;
+    /// </code>
+    /// </summary>
+    public virtual float Turn(int width, int height) => 0;
+
+    /// <summary>
     /// Draws the scene, over the game's picture and under everything else (the mods' drawings of the HUD, the menus), once a picture, the game paused too. What is
     /// outside the game's place is black until it is drawn. What throws is written in the mods' log, and the scene goes away.
     /// </summary>
@@ -80,6 +90,19 @@ public sealed class PictureStage
         {
             Fell(scene, ex);
             return null;
+        }
+    }
+
+    /// <summary>By how much the game's picture is turned, in radians.</summary>
+    internal float Turn(int width, int height)
+    {
+        if (Scene is not { } scene)
+            return 0;
+        try { return scene.Turn(width, height) is var turn && float.IsFinite(turn) ? MathHelper.ToRadians(Math.Clamp(turn, -45, 45)) : 0; }
+        catch (Exception ex)
+        {
+            Fell(scene, ex);
+            return 0;
         }
     }
 

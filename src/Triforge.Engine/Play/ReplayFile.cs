@@ -152,10 +152,7 @@ public static class ReplayFile
         {
             var p = frames[i].Pointer;
             for (run = 1; i + run < frames.Count && frames[i + run].Pointer == p; run++) { }
-            w.Write(p.X);
-            w.Write(p.Y);
-            w.Write(p.Buttons);
-            w.Write(p.Wheel);
+            p.Write(w);
             w.Write7BitEncodedInt(run);
         }
         return Piece('P', o.ToArray());
@@ -387,7 +384,7 @@ public static class ReplayFile
             throw Damaged();
         while (at < part.Frames.Count)
         {
-            var p = new PointerInput(r.ReadInt16(), r.ReadInt16(), r.ReadByte(), r.ReadSByte());
+            var p = PointerInput.Read(r);
             int run = r.Read7BitEncodedInt();
             if (run <= 0 || run > part.Frames.Count - at)
                 throw Damaged();

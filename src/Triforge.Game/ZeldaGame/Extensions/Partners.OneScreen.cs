@@ -60,25 +60,36 @@ public static partial class Partners
 
     /// <summary>How far the common picture stands back for all of them to be in it (1: as near as ever; 0.52, the furthest: about twice as far).</summary>
     public static double Far => Together ? s_far : 1;
+    /// <summary>The same a frame ago.</summary>
+    public static double FarBefore { get; private set; } = 1;
+    private static bool s_sharedFar;                   // a mod's picture for all was shown a frame ago (SharesPicture)
 
     private static int OwnWide => 256 + 2 * (ZeldaRtl.Env.ppu?.ownLeftRight ?? 0);
     private static int OwnHigh => 224 + (ZeldaRtl.Env.ppu?.ownBottomMax ?? 0);
 
     // How far it may stand where they are (as ExtZoom.FarthestHere, for the part of the place all of them are in).
-    private static double Farthest((int Left, int Right, int Top, int Bottom) range)
+    private static double Farthest((int Left, int Right, int Top, int Bottom) range, double least = kFarthest)
     {
         double x = OwnWide / (double)Math.Max(range.Right - range.Left + 256, 1), y = OwnHigh / (double)Math.Max(range.Bottom - range.Top + 224, 1);
-        return Math.Clamp(player_is_indoors != 0 ? Math.Min(x, y) : Math.Max(x, y), kFarthest, 1);
+        return Math.Clamp(player_is_indoors != 0 ? Math.Min(x, y) : Math.Max(x, y), least, 1);
     }
     internal static double FarthestForAll => Farthest(RangeOfAll(s_camX, s_camY));
 
     /// <summary>A frame ran: the picture stands back, or comes nearer, as they are.</summary>
     internal static void StandBack()
     {
-        if (!Together || !ExtZoom.ShowsWorld && main_module_index != 0x0e || main_module_index is 0x08 or 0x0a)
-            s_far = 1;
-        if (Together && !Apart)
-            s_far = Math.Min(1, s_far * 1.04);   // (a door, the next area: all of them go through it, near again)
+        FarBefore = Far;
+        if (!Together || !ExtZoom.ShowsWorld && main_module_index != 0x0e || main_module_index is 0x08 or 0x0a || SharesPicture && !s_sharedFar && ExtZoom.Before > 1)
+            s_far = FarBefore = 1;   // (the last: a mod had its camera nearer already, the picture did not stand back)
+        if (s_sharedFar && !SharesPicture)
+            s_far = Math.Min(s_far, ExtZoom.Before);   // (from where the mod had its camera)
+        s_sharedFar = SharesPicture;
+        if (Together && SharesPicture && ExtZoom.AtOnce)
+            s_far = FarBefore = Math.Min(1, Math.Max(ExtZoom.Goal, ExtZoom.FarthestHere));   // (a mod puts its camera there without a way)
+        else if (Together && SharesPicture && ExtZoom.Zooms && Math.Max(ExtZoom.Goal, ExtZoom.FarthestHere) is var goal and < 1)
+            s_far = Math.Max(s_far, Math.Min(goal, s_far * 1.04));   // (a mod has its camera go far away itself: no nearer than that on the way)
+        else if (Together && !Apart)
+            s_far = Math.Min(1, s_far * 1.04);   // (a door, the next area: all of them go through it, near again; a mod's picture for all: to the game's own camera)
         if (!Together || !Apart || !Others(-1, out int left, out int right, out int top, out int bottom))
             return;
         double least = Farthest(RangeOfAll((left + right >> 1) - 0x78, (top + bottom >> 1) - 0x60));
@@ -109,7 +120,7 @@ public static partial class Partners
     /// <summary>The Link of this turn is about to move from there to where he is now: no further than the picture's edge.</summary>
     public static void KeepInPicture(int fromX, int fromY)
     {
-        if (submodule_index != 0 || IsDown(Here) || Carried(Here) || !Others(Here, out int left, out int right, out int top, out int bottom))
+        if (submodule_index != 0 || !Counts(Here) || Carried(Here) || !Others(Here, out int left, out int right, out int top, out int bottom))
             return;
         var may = Limits(left, right, top, bottom);
         static int Keep(int from, int to, int low, int high) => to > from ? Math.Max(from, Math.Min(to, high)) : to < from ? Math.Min(from, Math.Max(to, low)) : to;
@@ -128,7 +139,7 @@ public static partial class Partners
         (left, right, top, bottom) = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
         for (int i = 0; i < s_count; i++)
         {
-            if (i == player || IsDown(i))
+            if (i == player || !Counts(i))
                 continue;
             (left, right) = (Math.Min(left, X(i)), Math.Max(right, X(i)));
             (top, bottom) = (Math.Min(top, Y(i)), Math.Max(bottom, Y(i)));
@@ -157,35 +168,35 @@ public static partial class Partners
         int carried = -1;
         for (int i = 0; i < s_count; i++)
         {
-            if (IsDown(i))
+            if (!Counts(i))
                 continue;
             if (Carried(i))
                 carried = i;
             for (int j = 0; j < i; j++)
-                apart |= !IsDown(j) && TooFar(i, j);
+                apart |= Counts(j) && TooFar(i, j);
         }
         if (!apart)
             s_ahead = -1;
         else
         {
-            if (s_ahead < 0 || s_ahead >= s_count || IsDown(s_ahead))
-                s_ahead = carried >= 0 ? carried : IsDown(Here) ? -1 : Here;
+            if (s_ahead < 0 || s_ahead >= s_count || !Counts(s_ahead))
+                s_ahead = carried >= 0 ? carried : !Counts(Here) ? -1 : Here;
             if (s_ahead < 0 || Carried(s_ahead))
                 return;   // (once he stands)
             for (int i = 0; i < s_count; i++)
-                if (i != s_ahead && !IsDown(i) && !Carried(i) && TooFar(i, s_ahead))
+                if (i != s_ahead && Counts(i) && !Carried(i) && TooFar(i, s_ahead))
                     Join(i, s_ahead);
             for (int i = 0; i < s_count; i++)   // (two of them on either side of him)
                 for (int j = 0; j < i; j++)
-                    if (!IsDown(i) && !IsDown(j) && TooFar(i, j) && !Carried(i == s_ahead ? j : i))
+                    if (Counts(i) && Counts(j) && TooFar(i, j) && !Carried(i == s_ahead ? j : i))
                         Join(i == s_ahead ? j : i, s_ahead);
             return;
         }
         for (int i = 0; i < s_count; i++)
         {
-            if (s_pushed[i] < kPushFor || IsDown(i))
+            if (s_pushed[i] < kPushFor || !Counts(i))
                 continue;
-            bool Holds(int j) => j != i && !IsDown(j) && Limits(X(j), X(j), Y(j), Y(j)) is var may
+            bool Holds(int j) => j != i && Counts(j) && Limits(X(j), X(j), Y(j), Y(j)) is var may
                 && (X(i) <= may.Left + 1 || X(i) >= may.Right - 1 || Y(i) <= may.Top + 1 || Y(i) >= may.Bottom - 1);
             bool all = true;
             for (int j = 0; j < s_count; j++)
@@ -240,6 +251,8 @@ public static partial class Partners
         var (l, r, t, b) = (int.MaxValue, int.MinValue, int.MaxValue, int.MinValue);
         for (int i = 0; i < s_count; i++)
         {
+            if (!IsShown(i))
+                continue;
             int x = room ? 0x608 + (Of(i, 0xA6) >> 1) * 2 : 0x604, y = room ? 0x600 + (Of(i, 0xA7) >> 1) * 2 : 0x600, end = room ? 4 : 2;
             (l, r) = (Math.Min(l, WordOf(i, x)), Math.Max(r, WordOf(i, x + end)));
             (t, b) = (Math.Min(t, WordOf(i, y)), Math.Max(b, WordOf(i, y + end)));
@@ -276,17 +289,23 @@ public static partial class Partners
             ZeldaRtl.ComputeSideSpace(false, out left, out right, out bottom, out int ownX, out int ownY);
             return (BG2HOFS_copy2 + ownX, BG2VOFS_copy2 - ownY);
         }
+        return BaseAt(s_camX, s_camY, out left, out right, out bottom);
+    }
+
+    // The same for a camera there, which may go wherever one of them is.
+    private static (int X, int Y) BaseAt(int camX, int camY, out int left, out int right, out int bottom)
+    {
         var bounds = g_ram[0x600..0x610];
         var (h, v) = (BG2HOFS_copy2, BG2VOFS_copy2);
-        var all = RangeOfAll(s_camX, s_camY);
+        var all = RangeOfAll(camX, camY);
         bool room = player_is_indoors != 0;
         int x = room ? 0x608 + (quadrant_fullsize_x >> 1) * 2 : 0x604, y = room ? 0x600 + (quadrant_fullsize_y >> 1) * 2 : 0x600, end = room ? 4 : 2;
         WriteWord(x, all.Left); WriteWord(x + end, all.Right); WriteWord(y, all.Top); WriteWord(y + end, all.Bottom);
-        (BG2HOFS_copy2, BG2VOFS_copy2) = ((ushort)s_camX, (ushort)s_camY);
+        (BG2HOFS_copy2, BG2VOFS_copy2) = ((ushort)camX, (ushort)camY);
         try
         {
             ZeldaRtl.ComputeSideSpace(false, out left, out right, out bottom, out int shiftX, out int shiftY);
-            return (s_camX + shiftX, s_camY - shiftY);
+            return (camX + shiftX, camY - shiftY);
         }
         finally
         {
@@ -316,11 +335,24 @@ public static partial class Partners
         var (atX, atY) = (s_baseX + s_offX, s_baseY + s_offY);   // where the last picture was
         if (starts)
             (s_slide, s_held) = (0, false);
+        else if (!apart && SharesPicture)
+        {
+            // A mod's picture for all: to the game's own camera, wherever the mod has it, and with it from then on.
+            if (s_wasApart || s_held)
+                (s_fromX, s_fromY, s_slide) = (atX - now.X, atY - now.Y, IsPastPicture(atX - now.X, atY - now.Y) ? 0 : kSlide);
+            s_held = false;
+        }
         else if (!apart)
         {
             // The game does something for all (a door, a lock that opens, the world after a map): the picture goes with its camera only once that one moves.
             if (s_wasApart)
-                (s_held, s_heldX, s_heldY) = (true, BG2HOFS_copy2, BG2VOFS_copy2);
+            {
+                // (put somewhere else at once, all of them, as a mod does it: there is no way there from the last picture)
+                bool isElsewhere = IsPastPicture(atX - now.X, atY - now.Y) || Math.Abs(link_x_coord - s_lastX[Here]) > kFar || Math.Abs(link_y_coord - s_lastY[Here]) > kFar;
+                (s_held, s_heldX, s_heldY) = (!isElsewhere, BG2HOFS_copy2, BG2VOFS_copy2);
+                if (isElsewhere)
+                    s_slide = 0;
+            }
             int dx = Math.Abs((short)(BG2HOFS_copy2 - s_heldX)), dy = Math.Abs((short)(BG2VOFS_copy2 - s_heldY));
             if (s_held && (dx | dy) != 0)
             {
@@ -355,7 +387,7 @@ public static partial class Partners
     /// </summary>
     internal static bool PictureInside(int partX, int partY)
     {
-        if (!ShowsAll)
+        if (!ShowsAll || SharesPicture)
             return true;
         var (x, y) = OwnBase(out int left, out int right, out int bottom);
         if (s_far < 1 && (OwnWide / s_far > 0x200 + 4 || OwnHigh / s_far > 0x200 + 4) && s_far < OwnWide / 512.0)
@@ -372,6 +404,9 @@ public static partial class Partners
     private static bool s_held;                        // the picture stands still while the game does something for all
     private static int s_heldX, s_heldY;               // where the game's camera was then
     private const int kFar = 64;                       // pixels in a frame: no scroll
+
+    // Further than the common picture was large (it shows more as it stands back).
+    private static bool IsPastPicture(int x, int y) => Math.Abs(x) > Math.Max(0x180, OwnWide / FarBefore) || Math.Abs(y) > Math.Max(0x120, OwnHigh / FarBefore);
 
     private static void Slide(int x, int y)
     {
@@ -395,18 +430,24 @@ public static partial class Partners
     /// <summary>Their picture: its side space, and its shift from the game's camera.</summary>
     public static void ViewAll(out int left, out int right, out int bottom, out int shiftX, out int shiftY)
     {
-        if (Apart && (s_offX, s_offY) != (0, 0) && ZeldaRtl.Env.ppu.Grown)
+        bool shared = SharesPicture && EachPlays;
+        if ((Apart || shared) && (s_offX, s_offY) != (0, 0) && ZeldaRtl.Env.ppu.Grown)
         {
             // (a larger picture that slides: about where it is seen from, inside the place all the way)
-            var (camX, camY) = (s_camX, s_camY);
-            (s_camX, s_camY) = (camX + s_offX, camY + s_offY);
-            var (atX, atY) = Base(out left, out right, out bottom);
-            (s_camX, s_camY) = (camX, camY);
+            var (camX, camY) = shared ? (s_baseX, s_baseY) : (s_camX, s_camY);
+            var (atX, atY) = BaseAt(camX + s_offX, camY + s_offY, out left, out right, out bottom);
             (shiftX, shiftY) = (atX - BG2HOFS_copy2, BG2VOFS_copy2 - atY);
             return;
         }
         var (x, y) = Base(out left, out right, out bottom);
         (shiftX, shiftY) = (x + s_offX - BG2HOFS_copy2, BG2VOFS_copy2 - y - s_offY);
+        if (shared)
+        {
+            // (a mod's picture for all: what there is for any of them still shows in it)
+            var all = RangeOfAll(BG2HOFS_copy2, BG2VOFS_copy2);
+            (x, y) = (x + s_offX, y + s_offY);
+            (left, right, bottom) = (Math.Max(0, Math.Max(left + s_offX, x - all.Left)), Math.Max(0, Math.Max(right - s_offX, all.Right - x)), Math.Max(0, Math.Max(bottom - s_offY, all.Bottom - y)));
+        }
     }
 
     /// <summary>The same for the player's own picture, while a larger one is drawn.</summary>

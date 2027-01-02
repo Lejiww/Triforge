@@ -120,7 +120,7 @@ public sealed class GameRunner
         Engine.Play.Trial.Before();   // a mod's trial: put back to a moment, or over
         Engine.Play.Replay.Controls = Modding.ModHooks.Started ? Modding.ModControls.HeldByPlayer() : 0;
         Engine.Play.Replay.Pointer = Modding.ModHooks.Started ? Api.GameMouse.Instance.OfPlayer() : default;
-        Engine.Play.Replay.Others = Engine.Play.LocalPlayers.Apart ? Lan.HeldHere(ref inputs) : Engine.Play.LocalPlayers.Scripted?.Invoke() ?? Presentation.Input.Party.HeldByOthers() ?? (Modding.ModHooks.Started ? Modding.PlayerControllers.HeldByPlayers() : null);
+        Engine.Play.Replay.Others = Engine.Play.LocalPlayers.Apart ? Lan.HeldHere(ref inputs) : Engine.Play.LocalPlayers.Scripted?.Invoke() ?? HeldByOthers();
         inputs = ReplayPlayer.Before(inputs);
         if (!Engine.Play.Replay.Playing && !ReplayPlayer.Active)
             inputs = Modding.ModHooks.PlayerButtons(inputs);   // a mod that plays: a replay keeps its buttons as the player's
@@ -128,6 +128,13 @@ public sealed class GameRunner
         inputs = Engine.Play.Rewind.Frame(inputs);   // the last seconds kept; going back, the frame is one of theirs
         Lan?.Give(inputs);
         return inputs;
+    }
+
+    private static Engine.Play.OtherPlayers HeldByOthers()
+    {
+        var played = Presentation.Input.Party.HeldByOthers();
+        return !Modding.ModHooks.Started ? played : played == null ? Modding.PlayerControllers.HeldByPlayers()
+            : Presentation.Input.Party.Several || Presentation.Input.Party.Far ? played : Modding.PlayerControllers.Beside(played);
     }
 
     /// <summary>

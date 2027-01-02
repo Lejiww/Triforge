@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
@@ -457,11 +458,20 @@ internal static partial class UiScreens
         lock (s_hud) s_hud.Remove(drawing);
     }
 
-    /// <summary>A player's view on a split screen: its part of the window, the game's picture in that part, its size in game pixels, and the way to that player's camera.</summary>
-    internal readonly record struct PlayerView(Rectangle Part, Rectangle Picture, int Width, int Height, Action Look);
+    /// <summary>
+    /// A player's view on a split screen: its part of the window, the game's picture in that part, its size in game pixels, the way to that player's camera,
+    /// and which of the game's Links that player is (-1: not one of those here).
+    /// </summary>
+    internal readonly record struct PlayerView(Rectangle Part, Rectangle Picture, int Width, int Height, Action Look, int Player);
 
     /// <summary>The views shown now (null: one picture for all).</summary>
     internal static PlayerView[] Views { get; set; }
+
+    /// <summary>They were drawn that far from where they show.</summary>
+    internal static void MoveViews(Point by) => Views = Views == null ? null : Array.ConvertAll(Views, v => v with
+    {
+        Part = new Rectangle(v.Part.Location + by, v.Part.Size), Picture = new Rectangle(v.Picture.Location + by, v.Picture.Size),
+    });
 
     // What is tied to the world is drawn in each view, by its own camera; what is a part of the HUD, once.
     private static void PaintViews(UiPainter p, HudDrawing d)
@@ -483,8 +493,29 @@ internal static partial class UiScreens
         finally
         {
             ZeldaGame.Partners.Viewing = -1;
+            ZeldaGame.ZeldaRtl.Env.ppu?.ShowOwn(false);
             p.Within(whole);
             (p.GameView, p.GameWidth, p.GameHeight, p.S) = (view, width, height, scale);
+        }
+    }
+
+    /// <summary>What <paramref name="at"/> finds in the view at (or nearest to) a point of the window, with that view's own camera; it is given where the point is on that view's picture (0 to 1).</summary>
+    internal static T InViewAt<T>(Vector2 point, Func<PlayerView, Vector2, T> at)
+    {
+        static float Off(Rectangle r, Vector2 p) => Vector2.DistanceSquared(p, Vector2.Clamp(p, r.Location.ToVector2(), new Vector2(r.Right, r.Bottom)));
+        var v = Views.MinBy(v => Off(v.Part, point));
+        var ppu = ZeldaGame.ZeldaRtl.Env.ppu;
+        var (shiftX, shiftY, lens) = (ppu.viewShiftX, ppu.viewShiftY, Hd.Lens.Now);
+        try
+        {
+            v.Look();
+            return at(v, (point - v.Part.Location.ToVector2() - v.Picture.Location.ToVector2()) / v.Picture.Size.ToVector2());
+        }
+        finally
+        {
+            ZeldaGame.Partners.Viewing = -1;
+            ppu.ShowOwn(false);
+            (ppu.viewShiftX, ppu.viewShiftY, Hd.Lens.Now) = (shiftX, shiftY, lens);
         }
     }
 
@@ -505,6 +536,7 @@ internal static partial class UiScreens
         finally
         {
             ZeldaGame.Partners.Viewing = -1;
+            ZeldaGame.ZeldaRtl.Env.ppu?.ShowOwn(false);
             p.Within(whole);
             (p.GameView, p.GameWidth, p.GameHeight, p.S) = (all, width, height, scale);
         }

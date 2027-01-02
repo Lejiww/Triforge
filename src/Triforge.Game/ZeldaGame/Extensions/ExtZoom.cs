@@ -25,6 +25,7 @@ public static class ExtZoom
     private static Aim s_aimFrom;
     private static bool s_hasPlace;
     private static int s_placeX, s_placeY;
+    private static bool s_atOnce;   // (until the next frame: put there without a way, whatever the place is doing)
     private static int s_size;   // how much larger the picture is, in kSteps (0: the player's own)
 
     // The larger pictures there are: no more drawn than the zoom needs, and not made anew each frame as it moves.
@@ -40,9 +41,12 @@ public static class ExtZoom
     public static Aim LooksAt { get; private set; } = new(0, 0, 1);
     public static Aim LookedAt { get; private set; } = new(0, 0, 1);
     public static bool Moving => s_zoomStep < s_zoomSteps || s_aimStep < s_aimSteps;
+    internal static bool Zooms => s_zoomStep < s_zoomSteps;
+    internal static bool AtOnce => s_atOnce;
 
     public static void ZoomTo(double zoom, int frames)
     {
+        s_atOnce = frames <= 0;
         s_zoomFrom = s_zoom;
         s_zoomTo = Math.Clamp(zoom, Farthest, Nearest);
         (s_zoomStep, s_zoomSteps) = (0, Math.Max(1, frames));
@@ -77,6 +81,7 @@ public static class ExtZoom
         LooksAt = LookedAt = s_aimFrom = new(0, 0, 1);
         s_hasPlace = false;
         s_zoomStep = s_zoomSteps = s_aimStep = s_aimSteps = 0;
+        s_atOnce = false;
         s_size = 0;
     }
 
@@ -90,7 +95,7 @@ public static class ExtZoom
             double t = Ease(++s_zoomStep / (double)s_zoomSteps);
             s_zoom = s_zoomStep == s_zoomSteps ? s_zoomTo : s_zoomFrom * Math.Pow(s_zoomTo / s_zoomFrom, t);
         }
-        if (s_zoom < 1 || Zoom < 1)
+        if (!s_atOnce && (s_zoom < 1 || Zoom < 1))
         {
             // (another place, with more or less to see: there little by little)
             double least = FarthestHere;
@@ -100,13 +105,19 @@ public static class ExtZoom
             s_least = FarthestHere;
         Zoom = s_zoom < 1 ? Math.Max(s_zoom, s_least) : s_zoom;
         Partners.StandBack();
+        Partners.ZoomViews();
         if (Zoom <= 1)
             Zoom = Math.Min(Zoom, Partners.Far);   // several players in one picture: far enough for all
+        else if (Partners.SharesPicture)
+            Zoom *= Partners.Far;                  // (a mod's picture for all, on its way from there to nearer than usual)
+        if (s_atOnce)
+            Before = Zoom;
         var to = s_hasPlace ? new Aim(s_placeX, s_placeY, 0) : Followed();
         if (s_aimStep < s_aimSteps)
             to = Aim.Between(s_aimFrom, to, Ease(++s_aimStep / (double)s_aimSteps));
         LooksAt = to;
         FitPicture();
+        s_atOnce = false;
     }
 
     // Where the game's camera looks: Link's middle, a mod's own way of following him, or the point it is led to.
@@ -161,7 +172,7 @@ public static class ExtZoom
         int size = 0;
         if (ShowsWorld)
         {
-            double need = 1 / Math.Min(Zoom, Before);
+            double need = 1 / Partners.FarthestSeen;
             if (need > 1.0005)
             {
                 need *= kRoom;
@@ -170,7 +181,7 @@ public static class ExtZoom
                 if (size < s_size && kSteps[size] < need * 1.04)
                     size = s_size;   // (not back and forth between two sizes)
             }
-            if (s_size != 0 && main_module_index is 7 or 9 or 0x0b && submodule_index != 0)
+            if (!s_atOnce && s_size != 0 && main_module_index is 7 or 9 or 0x0b && submodule_index != 0)
                 size = s_size;   // the place slides into the next one: with the picture it began with
         }
         if (size == s_size && ZeldaRtl.Env.ppu?.Grown == (size != 0))

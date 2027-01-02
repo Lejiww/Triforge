@@ -287,6 +287,9 @@ internal sealed class ModPlayerHost : IPlayerHost
     public bool FairyRevives(int bottle) => FairyComes?.Invoke(bottle) ?? true;
     public Func<int, bool, int, int> Stands;
     public int GetsUp(int player, bool comes, int hearts) => Stands?.Invoke(player, comes, hearts) ?? hearts;
+    public delegate int FallRule(int player, int room, ref int hearts);
+    public FallRule Falls;
+    public int FallsBelow(int player, int room, ref int hearts) => Falls?.Invoke(player, room, ref hearts) ?? 0;
     public void DrawSpectator(int player, int x, int y, int points) => PartnerPictures.DrawSpectator(player, x, y, points);
     public Action<int> ShieldStopped;
     public void OnShieldStopped(int k) => ShieldStopped?.Invoke(k);

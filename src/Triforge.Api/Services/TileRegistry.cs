@@ -353,6 +353,9 @@ public sealed partial class TileRegistry
 
     private int s_pendingRoom = -1;
 
+    /// <summary>The room whose behaviors wait for it to be loaded, kept with a state (-1: none).</summary>
+    internal int PendingRoom { get => s_pendingRoom; set => s_pendingRoom = value; }
+
     // ModHooks, when Link enters a room: its behaviors go over the game's once the room is fully loaded (the game
     // builds the room's behavior table during the transition).
     internal void RoomEntered(int room)

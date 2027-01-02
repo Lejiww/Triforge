@@ -420,6 +420,9 @@ public sealed partial class RoomRegistry
     // first and puts the game's sprites at its end, clearing every slot, the mods' too.
     private int _spritesPending = -1;
 
+    /// <summary>That room, kept with a state (-1: none waits).</summary>
+    internal int SpritesPending { get => _spritesPending; set => _spritesPending = value; }
+
     internal void AfterFrame()
     {
         if (_spritesPending < 0) return;

@@ -45,10 +45,11 @@ public static partial class Partners
     public static int Here { get; private set; }
 
     /// <summary>So many Links: those who come stand where the one the game follows is, with three hearts at least.</summary>
-    public static void Play(int count) => Play(count, asks: true);
+    /// <param name="slot">the computer plays them, and which of its players that is; -1: a person</param>
+    public static void Play(int count, int slot = -1) => Play(count, asks: true, slot);
 
     // asks: may those who come play, or watch? (Not when they only come from another place.)
-    private static void Play(int count, bool asks)
+    private static void Play(int count, bool asks, int slot = -1)
     {
         count = Math.Clamp(count, 1, Most);
         while (s_count > count)
@@ -67,7 +68,8 @@ public static partial class Partners
         for (; s_count < count; s_count++)
         {
             Copy(s_own[s_count] = new byte[kSize], toGame: false);
-            (s_buttons[s_count], s_down[s_count], s_stats[s_count]) = (0, 0, default);
+            (s_buttons[s_count], s_down[s_count], s_stats[s_count], s_computer[s_count], s_disguise[s_count], s_falls[s_count]) = (0, 0, default, (byte)(slot + 1), 0, default);
+            s_zoomTo[s_count] = s_zoomNow[s_count] = s_zoomWas[s_count] = 1;
         }
         link_health_current = hearts;
         Counted();
@@ -95,7 +97,10 @@ public static partial class Partners
         if (followed)
             Turn(Stands(0) ? 0 : NextStanding(player, 1));
         for (int i = player; i < s_count - 1; i++)
-            (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i]) = (s_own[i + 1], s_buttons[i + 1], s_down[i + 1], s_stats[i + 1], s_spectators[i + 1]);
+            (s_own[i], s_buttons[i], s_down[i], s_stats[i], s_spectators[i], s_computer[i], s_disguise[i], s_falls[i]) =
+                (s_own[i + 1], s_buttons[i + 1], s_down[i + 1], s_stats[i + 1], s_spectators[i + 1], s_computer[i + 1], s_disguise[i + 1], s_falls[i + 1]);
+        for (int i = player; i < s_count - 1; i++)
+            (s_zoomTo[i], s_zoomNow[i], s_zoomWas[i]) = (s_zoomTo[i + 1], s_zoomNow[i + 1], s_zoomWas[i + 1]);
         for (int i = 0; i < s_count; i++)
             if (s_spectators[i].Follows is var f && f >= player)
                 s_spectators[i].Follows = f == player ? 0 : f - 1;
@@ -104,9 +109,9 @@ public static partial class Partners
         if (Here > player)
             Here--;
         s_count--;
-        (s_own[s_count], s_buttons[s_count], s_down[s_count]) = (null, 0, 0);
-        if (followed && Apart)
-            TakeCamera();
+        (s_own[s_count], s_buttons[s_count], s_down[s_count], s_computer[s_count], s_disguise[s_count], s_falls[s_count]) = (null, 0, 0, 0, 0, default);
+        if (followed && EachPlays)
+            FollowHere();
         if (!On && Here != 0)   // (the one left is the first one from now on)
             (s_own[0], Here) = (s_own[Here], 0);
         Counted();
@@ -122,7 +127,7 @@ public static partial class Partners
 
     private static void Counted()
     {
-        _seen = null;
+        _seen = _shown = null;
         if (ZeldaRtl.Env.ppu is { } ppu)
             ppu.ManyViews = On;
     }
@@ -137,9 +142,9 @@ public static partial class Partners
             Alone();
             Play(count, asks: false);
         }
-        var seen = On ? _seen : null;   // (what all of them see is the state's: the next frame keeps awake what is in it)
+        var (seen, shown) = On ? (_seen, _shown) : default;   // (what all of them see is the state's: the next frame keeps awake what is in it)
         Counted();
-        _seen = seen;
+        (_seen, _shown) = (seen, shown);
     }
 
     /// <summary>A state's file was loaded: it holds one Link, the others come where he is.</summary>
@@ -172,7 +177,13 @@ public static partial class Partners
     }
 
     /// <summary>What that player holds, in the game's bits (JoypadButtons), for the next frame.</summary>
-    public static void Hold(int player, int buttons) => s_buttons[player] = (ushort)buttons;
+    /// <param name="slot">the computer plays him, and which of its players he is; -1: a person</param>
+    public static void Hold(int player, int buttons, int slot)
+    {
+        Mark(player, slot);
+        Hold(player, buttons);
+    }
+    public static void Hold(int player, int buttons) => s_buttons[player] = (ushort)(IsComputer(player) ? OfComputer(player, buttons) : buttons);
     public static int Held(int player) => s_buttons[player];
 
     /// <summary>
@@ -184,16 +195,30 @@ public static partial class Partners
     {
         s_buttons[0] = first;
         FollowOneWhoStands();
+        GoOnFalling();
+        s_followed = Here;
         int module = main_module_index;
         if (module <= 0x05 || module == 0x14)
             return first;
         if (module < 0x12 && !(module == 0x0e && submodule_index == 2))
             return IsSpectator(Here) ? (ushort)0 : s_buttons[Here];
         int all = 0;
+        bool play = AnyPersonPlays;
         for (int i = 0; i < s_count; i++)
-            if (!IsSpectator(i) || module == 0x12)
+            if (!IsComputer(i) && (!IsSpectator(i) || module == 0x12 || !play))   // (all who play are the computer's: one who watches answers)
                 all |= s_buttons[i];
         return (ushort)all;
+    }
+
+    private static bool AnyPersonPlays
+    {
+        get
+        {
+            for (int i = 0; i < s_count; i++)
+                if (!IsComputer(i) && !IsSpectator(i))
+                    return true;
+            return false;
+        }
     }
 
     private static readonly int kSize = Size();
@@ -448,6 +473,7 @@ public static partial class Partners
         {
             Turn(i);
             s_down[i] = 0;
+            s_falls[i] = default;
             link_health_current = hearts;
         }
         Turn(home);
@@ -475,14 +501,16 @@ public static partial class Partners
         }
         if (--s_down[Here] > 0)
         {
-            Lie();
+            if (IsBelow(Here)) StaysBelow();
+            else Lie();
             return true;
         }
-        int hearts = GameHost.Player.GetsUp(Here, false, kBackWith);
+        int hearts = GameHost.Player.GetsUp(Here, false, IsBelow(Here) ? s_falls[Here].Hearts : kBackWith);
         if (hearts <= 0)
             Watch(Here);
         if (IsSpectator(Here))
             return true;
+        s_falls[Here] = default;
         StandsAgain(hearts);
         return false;
     }
@@ -629,9 +657,11 @@ public static partial class Partners
             Copy(first, toGame: true);
             for (int k = 0; k < kKept.Length; k++)
                 kept[k].CopyTo(g_ram, kKept[k].From);
-            int hearts = IsDown(i) && !IsSpectator(i) ? GameHost.Player.GetsUp(i, false, kBackWith) : kBackWith;
+            bool below = IsBelow(i);
+            int hearts = IsDown(i) && !IsSpectator(i) ? GameHost.Player.GetsUp(i, false, below ? s_falls[i].Hearts : kBackWith) : kBackWith;
             if (hearts <= 0)
                 Watch(i);
+            s_falls[i] = default;
             if (IsSpectator(i))
             {
                 s_spectators[i].Looks = false;
@@ -639,11 +669,11 @@ public static partial class Partners
                 continue;
             }
             s_down[i] = 0;
-            if (link_health_current == 0)
+            if (link_health_current == 0 || below)
                 SetHearts(hearts);
         }
         if (Health(home) != 0)
-            s_down[home] = 0;
+            (s_down[home], s_falls[home]) = (0, default);
         Array.Fill(s_part, -1);
         Array.Clear(s_switches);
         Array.Clear(s_came);
@@ -657,10 +687,19 @@ public static partial class Partners
     public static int Viewing = -1;
 
     /// <summary>The picture is in parts: the world shows, not a map nor the menu of the one who opened it.</summary>
-    public static bool Split => On && !OneScreen && ExtZoom.ShowsWorld && !(main_module_index == 0x0e && submodule_index == 1);
+    public static bool Split => On && !OneScreen && !SharesPicture && ExtZoom.ShowsWorld && !(main_module_index == 0x0e && submodule_index == 1) && (Persons > 1 || SeesElsewhere);
 
-    /// <summary>Each has a view of his own now: they play. (A door everybody goes through: the game's own, for all.)</summary>
-    public static bool Apart => On && ExtZoom.ShowsWorld && main_module_index switch
+    /// <summary>A mod gives all of them one picture for a while: what the game's own camera shows, as near as with one player.</summary>
+    public static bool SharesPicture;
+
+    /// <summary>
+    /// Each has a view of his own now: they play. (A door everybody goes through: the game's own, for all; so too in a mod's picture for all, and
+    /// while a mod leads the camera of those who are in one picture.)
+    /// </summary>
+    public static bool Apart => EachPlays && !SharesPicture && !(OneScreen && ExtCamera.Active);
+
+    /// <summary>Each of them does as he likes now, whatever the picture shows.</summary>
+    public static bool EachPlays => On && ExtZoom.ShowsWorld && main_module_index switch
     {
         // (what the game does in the room, all of them where they are: a lock, the shutters, a wall that breaks, the water, the pegs, the stairs inside it)
         0x07 => submodule_index is 0 or 3 or 4 or 5 or 8 or 9 or 10 or 11 or 12 or 13 or 16 or 22 or 23 or 24 or 26,
@@ -717,6 +756,11 @@ public static partial class Partners
     private static void WriteWord(int at, int value) => (g_ram[at], g_ram[at + 1]) = ((byte)value, (byte)(value >> 8));
 
     // The game's camera there, and the places of Link that move it.
+    private static void FollowHere()
+    {
+        if (!ExtCamera.Active || Apart)   // (a mod leads it: it stays there, if that is what shows)
+            TakeCamera();
+    }
     private static void TakeCamera()
     {
         TakeRange();
@@ -760,13 +804,14 @@ public static partial class Partners
     /// <summary>That player's view: the side space of his own camera, and its shift from the game's.</summary>
     public static void View(int player, out int left, out int right, out int bottom, out int shiftX, out int shiftY)
     {
-        if (player == Here || !Apart)
+        if (player == Here || !EachPlays)
         {
             ZeldaRtl.ComputeSideSpace(false, out left, out right, out bottom, out shiftX, out shiftY);
             return;
         }
         int home = Turn(player);
         var (h, v) = (BG2HOFS_copy2, BG2VOFS_copy2);
+        var part = WholeRoom(player);
         TakeRange();
         var (x, y) = Camera();
         (BG2HOFS_copy2, BG2VOFS_copy2) = ((ushort)x, (ushort)y);
@@ -774,14 +819,24 @@ public static partial class Partners
         finally
         {
             (BG2HOFS_copy2, BG2VOFS_copy2) = (h, v);
+            PartAgain(part);
             Turn(home);
         }
         shiftX += (short)(x - h);
         shiftY += (short)(v - y);
     }
 
-    private static (int Left, int Right, int Top, int Bottom)? _seen;   // all the views together, in the world
-    internal static (int Left, int Right, int Top, int Bottom)? Seen => _seen;
+    /// <summary>The same for a picture as large as the player's own, while a larger one is drawn.</summary>
+    internal static void ViewAsOwn(int player, out int left, out int right, out int bottom, out int shiftX, out int shiftY)
+    {
+        int l = 0, r = 0, b = 0, x = 0, y = 0;
+        ZeldaRtl.AsOwn(() => { View(player, out l, out r, out b, out x, out y); return 0; });
+        (left, right, bottom, shiftX, shiftY) = (l, r, b, x, y);
+    }
+
+    private static (int Left, int Right, int Top, int Bottom)? _seen;   // all the views together, in the world: what is around each one is awake
+    private static (int Left, int Right, int Top, int Bottom)? _shown;  // those of them that are on a screen
+    internal static (int Left, int Right, int Top, int Bottom)? Seen => _shown;
     private static readonly (int Left, int Right, int Top, int Bottom)[] s_sees = new (int, int, int, int)[Most];
     /// <summary>What one of them sees of it, while each has a view (<see cref="Seen"/>).</summary>
     internal static (int Left, int Right, int Top, int Bottom) Sees(int player) => s_sees[player];
@@ -789,32 +844,49 @@ public static partial class Partners
     /// <summary>A frame ran: what all of them see of the world, for what is in it to be awake.</summary>
     public static void SeeAround()
     {
-        _seen = null;
+        s_followed = Here;
+        _seen = _shown = null;
         if (ZeldaRtl.Env.ppu is not { } ppu)
             return;
         if (!Together)
             s_shows = false;
         else
             FollowAll();
-        if (!Apart)
+        if (!EachPlays)
             return;
         if (ShowsAll)
         {
             ViewAll(out int left, out int right, out int bottom, out int sx, out int sy);
             (left, right, bottom) = (Math.Clamp(left, 0, ppu.extraLeftRight), Math.Clamp(right, 0, ppu.extraLeftRight), Math.Clamp(bottom, 0, ppu.extraBottomMax));
-            _seen = (BG2HOFS_copy2 + sx - left, BG2HOFS_copy2 + sx + 256 + right, BG2VOFS_copy2 - sy, BG2VOFS_copy2 - sy + 224 + bottom);
-            return;
+            _seen = _shown = (BG2HOFS_copy2 + sx - left, BG2HOFS_copy2 + sx + 256 + right, BG2VOFS_copy2 - sy, BG2VOFS_copy2 - sy + 224 + bottom);
         }
-        int l = int.MaxValue, r = int.MinValue, t = int.MaxValue, b = int.MinValue;
+        else if (SharesPicture)
+        {
+            ZeldaRtl.ComputeSideSpace(false, out int left, out int right, out int bottom, out int sx, out int sy);
+            (left, right, bottom) = (Math.Clamp(left, 0, ppu.extraLeftRight), Math.Clamp(right, 0, ppu.extraLeftRight), Math.Clamp(bottom, 0, ppu.extraBottomMax));
+            _seen = (BG2HOFS_copy2 + sx - left, BG2HOFS_copy2 + sx + 256 + right, BG2VOFS_copy2 - sy, BG2VOFS_copy2 - sy + 224 + bottom);
+        }
+        bool common = ShowsAll && Apart, apart = Apart;
         for (int i = 0; i < s_count; i++)
         {
-            View(i, out int left, out int right, out int bottom, out int sx, out int sy);
-            (left, right, bottom) = (Math.Clamp(left, 0, ppu.extraLeftRight), Math.Clamp(right, 0, ppu.extraLeftRight), Math.Clamp(bottom, 0, ppu.extraBottomMax));
+            if (common && !IsComputer(i))
+                continue;   // (the common picture is theirs; one of the computer's may be out of it)
+            bool near = ppu.Grown && IsNear(i);   // (the picture is larger for another one only)
+            var (sides, under) = near ? (ppu.ownLeftRight, ppu.ownBottomMax) : (ppu.extraLeftRight, ppu.extraBottomMax);
+            int left, right, bottom, sx, sy;
+            if (near)
+                ViewAsOwn(i, out left, out right, out bottom, out sx, out sy);
+            else
+                View(i, out left, out right, out bottom, out sx, out sy);
+            (left, right, bottom) = (Math.Clamp(left, 0, sides), Math.Clamp(right, 0, sides), Math.Clamp(bottom, 0, under));
             var sees = s_sees[i] = (BG2HOFS_copy2 + sx - left, BG2HOFS_copy2 + sx + 256 + right, BG2VOFS_copy2 - sy, BG2VOFS_copy2 - sy + 224 + bottom);
-            (l, r) = (Math.Min(l, sees.Left), Math.Max(r, sees.Right));
-            (t, b) = (Math.Min(t, sees.Top), Math.Max(b, sees.Bottom));
+            _seen = With(_seen, sees);
+            if (!IsComputer(i) && apart)
+                _shown = With(_shown, sees);
         }
-        _seen = (l, r, t, b);
+
+        static (int, int, int, int) With((int Left, int Right, int Top, int Bottom)? box, (int Left, int Right, int Top, int Bottom) one) => box is not { } had ? one
+            : (Math.Min(had.Left, one.Left), Math.Max(had.Right, one.Right), Math.Min(had.Top, one.Top), Math.Max(had.Bottom, one.Bottom));
     }
 
     /// <summary>How far they see past the console's screen on each side (<see cref="ViewReach"/>); null: as with one player.</summary>
@@ -1010,7 +1082,7 @@ public static partial class Partners
     public static void OthersLamps(Snes.Ppu ppu, int shiftX, int shiftY)
     {
         ppu.moreLightCount = 0;
-        if (!ShowsAll || !Apart || player_is_indoors == 0 || hdr_dungeon_dark_with_lantern == 0)
+        if (!LampsOfAll || player_is_indoors == 0 || hdr_dungeon_dark_with_lantern == 0)
             return;
         ppu.lightBegins = s_lampBegins;
         for (int i = 0; i < s_count; i++)
@@ -1063,6 +1135,7 @@ public static partial class Partners
     public static void DrawOthers(Action body)
     {
         int home = Here;
+        bool hidden = OnlyKept = KeepsPictures && LinkParts.HidesAll;
         var (kept, camX, camY) = (new byte[0x2A0], BG2HOFS_copy2, BG2VOFS_copy2);
         Array.Copy(g_ram, 0x800, kept, 0, kept.Length);
         for (int i = 0; i < s_count; i++)
@@ -1073,7 +1146,9 @@ public static partial class Partners
             for (int e = 0; e < 128; e++)
                 g_ram[0x801 + e * 4] = 0xf0;
             (BG2HOFS_copy2, BG2VOFS_copy2) = ((ushort)(link_x_coord - kAt), (ushort)(link_y_coord - kAt));
+            LinkParts.Shows = hidden;
             body();
+            LinkParts.Shows = false;
             (BG2HOFS_copy2, BG2VOFS_copy2) = (camX, camY);
             GameHost.Player.DrawPartner(i, link_x_coord - kAt, link_y_coord - kAt, Tiles());
         }
@@ -1081,6 +1156,14 @@ public static partial class Partners
         Array.Copy(kept, 0, g_ram, 0x800, kept.Length);
         DrawSpectators();
     }
+
+    /// <summary>A mod asked what the Links look like (the pictures of those hidden are made too).</summary>
+    public static bool KeepsPictures;
+    /// <summary>The others' pictures are made now for who asks, and not shown: a mod draws them itself.</summary>
+    public static bool OnlyKept { get; private set; }
+    /// <summary>The Link the game follows, whoever's turn it is now: the one it draws itself.</summary>
+    public static int Followed => On ? Math.Min(s_followed, s_count - 1) : 0;
+    private static int s_followed;
 
     private const int kAt = 112;   // (where he stands on the console's screen, for his drawing)
 

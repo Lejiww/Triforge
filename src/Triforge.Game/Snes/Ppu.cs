@@ -389,6 +389,9 @@ namespace Triforge.Snes
                 window1left = Math.Max(whole.Left - wsx, win.edges[0]);
                 window1right = Math.Min(whole.Right - wsx, window_right - 1);
             }
+            // port: of both only what lies in this picture (one that lies past its side, the camera far from the console's screen, is none)
+            (window1left, window1right) = (Math.Max(window1left, win.edges[0]), Math.Min(window1right, window_right - 1));
+            (window2left, window2right) = (Math.Max(window2left, win.edges[0]), Math.Min(window2right, window_right - 1));
 
             bool w1_ena = (winflags & kWindow1Enabled) != 0 && window1left <= window1right;
             if (w1_ena)
@@ -2265,9 +2268,13 @@ namespace Triforge.Snes
         public uint[] hudApartPixels;
         private ushort[] _apartLine;
 
+        // A larger picture (Grow) has lines the HUD's layer has nothing for: its map goes on there with the item menu, which is under the screen until it opens.
+        private bool PastHudLayer(int line) => _isGrown && line > 224 + ownBottomMax;
+
         private void DrawHudLayer(int y, bool sub)
         {
-            if (IsMosaicEnabled(2))
+            if (PastHudLayer(y)) { }
+            else if (IsMosaicEnabled(2))
                 DrawBackground_2bpp_mosaic(y, sub, 2, 0xf200, 0x1200);
             else
                 DrawBackground_2bpp(y, sub, 2, 0xf200, 0x1200);
@@ -2756,6 +2763,8 @@ namespace Triforge.Snes
                         {
                             pixel = GetPixelForMode7(lx, curLayer, curPriority != 0);
                         }
+                        else if (curLayer == 2 && PastHudLayer(y))
+                            pixel = 0;
                         else if ((extBgTiles != null || extGroundTiles != null || extRecolored != null) && curLayer < 2 && ColorTilePixelHit(curLayer, lx, ly, curPriority != 0, out int ec))
                         {
                             // port: a mods' tile replaces the layer's tile there
@@ -2945,9 +2954,6 @@ namespace Triforge.Snes
             bool among = false;   // port: a mod's picture at one of the entries
             foreach (ref var o in CollectionsMarshal.AsSpan(extObjs))
                 among |= o.EntryPlusOne > 0;
-            if (among)
-                Array.Clear(objAmong);
-            objAmongLine = among;
             int ext = 0, extAt = ExtOamAt(0);   // port: the extended entries drawn before one of the 128 (OamOverflow)
             if (oamHasFire)
                 Array.Clear(objFire);
@@ -3248,6 +3254,7 @@ namespace Triforge.Snes
             public ExtStyle Style;                 // turned, resized, see-through (extObjs only); null: as it is
             public int EntryPlusOne;               // among the game's sprites, at this OAM entry (Link's body, a mod's): behind the entries before it; 0: not
             public int Id;                         // the same thing from frame to frame (a particle); 0: not told
+            public byte Viewer;                    // in that player's own view only (their place among the Links, from 1 on); 0: in everybody's
         }
 
         /// <summary>Front to back. Filled by the mod layer during a game frame, emptied before the next one.</summary>
@@ -3432,7 +3439,7 @@ namespace Triforge.Snes
                     {
                         ref var o = ref span[n];
                         int row = hy - o.Y, c = hx - o.X;
-                        if ((uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null)
+                        if ((uint)row >= (uint)o.Height || (uint)c >= (uint)o.Width || o.Image == null || !Shows(o))
                             continue;
                         ushort px = o.Image.Pixels[(o.SrcY + (o.VFlip ? o.Height - 1 - row : row)) * o.Image.Width + o.SrcX + (o.HFlip ? o.Width - 1 - c : c)];
                         if ((px & 0x8000) == 0)
@@ -3577,15 +3584,15 @@ namespace Triforge.Snes
         // A picture's mark in the sprites' line: color 0 of a sprite palette (never drawn by a sprite), one that the color math takes or not.
         private static ushort ExtDepth(in ExtObj o) => (ushort)((o.Blended ? 0xc0 : 0x80) + (SpritePrioToPrio(o.Priority & 3, !o.Blended) << 8));
 
-        private bool[] objAmong = Array.Empty<bool>();   // this line's pixels of the pictures among the game's sprites
-        private bool objAmongLine;
+        private bool[] objOver = Array.Empty<bool>();   // this line's pixels of the mods' pictures before or behind the game's sprites: the first one there is in front
+        private bool objOverLine;
 
         // The mods' pictures at an OAM entry: as a sprite of the game there, behind the entries before it.
         private void EvaluateAmong(int line, int entry)
         {
             foreach (ref var o in CollectionsMarshal.AsSpan(extObjs))
             {
-                if (o.EntryPlusOne != entry + 1 || o.Image == null)
+                if (o.EntryPlusOne != entry + 1 || o.Image == null || !Shows(o))
                     continue;
                 bool walking = ZeldaGame.ZeldaRtl.WalkPose >= 0;
                 int top = o.Y + (walking ? ZeldaGame.ZeldaRtl.WalkOffsetY : 0), row = line - top;
@@ -3603,13 +3610,16 @@ namespace Triforge.Snes
                         continue;
                     objBuffer[dst] = z;
                     extObjColor[dst] = ObjColor(px);
-                    objAmong[dst] = trueColorLine = true;
+                    trueColorLine = true;
                 }
             }
         }
 
         private bool EvaluateExtObjs(int line)
         {
+            if (objOverLine)
+                Array.Clear(objOver);
+            objOverLine = false;
             var span = CollectionsMarshal.AsSpan(extObjs);
             var rows = _extRows.AsSpan(0, Math.Min(_extRowCount, span.Length));
             for (int n = 0; n < span.Length; n++)
@@ -3649,11 +3659,11 @@ namespace Triforge.Snes
                         continue;
                     }
                     if (o.PassageSlotPlusOne>0 && PassageCover?.Invoke(o.PassageSlotPlusOne-1,o.X+c,line)==true)continue;
-                    if ((objBuffer[dst] & 0xff) != 0 && (!(o.Front || InRects(o.FrontRects, o.X + c, line)) || (objBuffer[dst] & 0x8f) == 0x80 && !(objAmongLine && objAmong[dst])))
+                    if ((objBuffer[dst] & 0xff) != 0 && (objOver[dst] || !(o.Front || InRects(o.FrontRects, o.X + c, line))))
                         continue;   // a game sprite's pixel there (kept unless this one is in front), or a mod's in front of it
                     objBuffer[dst] = z;
                     extObjColor[dst] = ObjColor(px);   // (as the game fades its own sprites)
-                    extObjLine = true;
+                    objOver[dst] = objOverLine = extObjLine = true;
                 }
             }
             return extObjLine;
@@ -3698,6 +3708,12 @@ namespace Triforge.Snes
                         Array.Clear(renderBuffer, clrOfs, clrLen);
                     if (_mixUsed != 0)
                         EndMixLine(0);   // (nothing of the world is shown there)
+                    if (hudApart && line <= blankTop)   // (a larger picture with nothing above the place: the HUD is at its own size, over what shows of it)
+                    {
+                        DrawHudApart(line);
+                        if (extTopLine)
+                            DrawExtTop(line);
+                    }
                     if (hudPieces.Count != 0)
                         DrawHudPieces(line);   // (under a picture shorter than the screen: Link's death on a taller one)
                     return;

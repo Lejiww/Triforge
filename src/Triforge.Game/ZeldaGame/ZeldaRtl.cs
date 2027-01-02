@@ -372,22 +372,27 @@ public static partial class ZeldaRtl
         // port (motion smoothing): the wide camera's shift between the last frame's and this one's too (it moves with
         // the camera near an area's edge: smoothed scrolling on a shift jumping a frame at a time waved)
         if (!RepeatPicture) GameHost.Services.NoteViewShift(shiftX, shiftY);
-        if (s_noted != (Env.ppu.extraLeftRight, Env.ppu.moreRows))
+        ref var noted = ref s_noted[Math.Max(Partners.Viewing, 0)];
+        if (noted != (Env.ppu.extraLeftRight, Env.ppu.moreRows))
         {
-            s_noted = (Env.ppu.extraLeftRight, Env.ppu.moreRows);
+            noted = (Env.ppu.extraLeftRight, Env.ppu.moreRows);
             GameHost.Services.NoteViewShift(shiftX, shiftY);   // (a picture of another size: not on its way from the last one's)
         }
         var (smoothX, smoothY) = GameHost.Services.ViewShiftOffset();
         Env.ppu.SetViewShift(shiftX + smoothX, shiftY + smoothY);
         int blank = Math.Max(s_rowsAbove, 0);
         int ownX = shiftX, ownY = shiftY;
-        if (Env.ppu.Grown)
+        if (Env.ppu.Grown && another)
+            Partners.ViewAsOwn(Partners.Viewing, out _, out _, out _, out ownX, out ownY);
+        else if (Env.ppu.Grown)
             ComputeOwnShift(false, out ownX, out ownY);
         if (Env.ppu.Grown && Partners.ShowsAll)
             Partners.ViewOwn(out ownX, out ownY);
         Env.ppu.blankTop = Env.ppu.Grown ? blank : 0;
+        ref var own = ref s_ownShifts[Math.Max(Partners.Viewing, 0)];   // (each player's view has its own)
         if (!RepeatPicture)
-            (Env.ppu.ownShiftWasX, Env.ppu.ownShiftWasY, Env.ppu.ownShiftX, Env.ppu.ownShiftY) = (Env.ppu.ownShiftX, Env.ppu.ownShiftY, ownX, ownY);
+            own = (own.X, own.Y, ownX, ownY);
+        (Env.ppu.ownShiftWasX, Env.ppu.ownShiftWasY, Env.ppu.ownShiftX, Env.ppu.ownShiftY) = own;
         ShiftBg1(!RepeatPicture && !another, ownX, ownY);
         if (Env.ppu.Grown)
             Env.ppu.SetBg1Shift(Env.ppu.bg1ShiftX + shiftX - ownX, Env.ppu.bg1ShiftY + shiftY - ownY);
@@ -401,7 +406,8 @@ public static partial class ZeldaRtl
         Env.ppu.spriteWrapCentered = GameHost.PortAdditions;
     }
 
-    private static (int, int) s_noted;
+    private static readonly (int, int)[] s_noted = new (int, int)[Partners.Most];   // (each player's view has its own)
+    private static readonly (int WasX, int WasY, int X, int Y)[] s_ownShifts = new (int, int, int, int)[Partners.Most];
 
     // The picture is the player's own, though a larger one is drawn (a mod's camera farther away, ExtZoom): how it would be placed.
     private static bool s_asOwn;

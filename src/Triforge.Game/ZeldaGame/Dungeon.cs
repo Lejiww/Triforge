@@ -537,7 +537,7 @@ public static partial class Dungeon
         BG1VOFS_copy2 = (ushort)bg1y;
 
         PlayerOam.LinkOam_Main();
-        if (Partners.Apart) Partners.DrawOthers(PlayerOam.DrawPartner);   // port
+        if (Partners.EachPlays) Partners.DrawOthers(PlayerOam.DrawPartner);   // port
         Hud.RefillLogic();
         Hud.Hud_FloorIndicator();
     }

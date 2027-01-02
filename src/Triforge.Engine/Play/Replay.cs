@@ -13,7 +13,29 @@ public readonly record struct FrameInput(ushort Buttons, bool Music, ulong Contr
 
 /// <summary>The mouse for a frame of the game: its place in the game's picture (sixteenths of a pixel), its buttons (1 left, 2 right,
 /// 4 middle; 128: it is over the picture) and the steps its wheel was turned.</summary>
-public readonly record struct PointerInput(short X, short Y, byte Buttons, sbyte Wheel);
+/// <param name="Buttons">and by 8: 0, or whose view it is over on a split screen (the player's number, 1 to 4), or <see cref="Everybody"/>: the picture of all, where the game's own camera does not say it</param>
+/// <param name="FromX">then, how far from that player's Link it points in the world (sixteenths of a pixel): how the window is divided, and how large it is, is this computer's alone</param>
+public readonly record struct PointerInput(short X, short Y, byte Buttons, sbyte Wheel, short FromX = 0, short FromY = 0)
+{
+    public const int Everybody = 7;
+    /// <summary>Whose view it is over (the player's number), <see cref="Everybody"/>, or 0: nothing told.</summary>
+    public int Of => Buttons >> 3 & 7;
+
+    public void Write(System.IO.BinaryWriter w)
+    {
+        w.Write(X); w.Write(Y); w.Write(Buttons); w.Write(Wheel);
+        if (Of != 0)
+        {
+            w.Write(FromX); w.Write(FromY);
+        }
+    }
+
+    public static PointerInput Read(System.IO.BinaryReader r)
+    {
+        var p = new PointerInput(r.ReadInt16(), r.ReadInt16(), r.ReadByte(), r.ReadSByte());
+        return p.Of == 0 ? p : p with { FromX = r.ReadInt16(), FromY = r.ReadInt16() };
+    }
+}
 
 /// <summary>What players 2 to 4 hold on controllers of their own, a word each (0: no controller).</summary>
 public sealed record OtherPlayers(ulong Second, ulong Third, ulong Fourth)
@@ -123,6 +145,9 @@ public static class Replay
         ZeldaRtl.BeginForeignGame();   // (its saves are not the player's: not written)
         List<string> problems;
         bool taken = true;
+        var played = (s_play, s_pos);
+        if (replay.Frames.Count != 0)
+            (s_play, s_pos) = (replay, 0);   // (before its start is there: who is told that a state was loaded can ask whether a replay plays)
         try
         {
             ZeldaRtl.RestoreState(replay.Start);
@@ -133,8 +158,14 @@ public static class Replay
             taken = false;
             problems = new() { $"This game cannot take the replay's start ({ex.Message})." };
         }
+        catch (Exception)
+        {
+            (s_play, s_pos) = played;
+            throw;
+        }
         if (problems.Count != 0 && !(anyway && taken))
         {
+            (s_play, s_pos) = played;
             ZeldaRtl.RestoreState(before);   // not played: the game as it was
             if (!wasForeign)
                 ZeldaRtl.EndForeignGame();
