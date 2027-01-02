@@ -40,13 +40,8 @@ public static class WorldMapLabels
             var old = gd.GetRenderTargets();
             gd.SetRenderTarget(rt);
             gd.Clear(Color.Transparent);
-            // each channel the brightest drawn there (the letters in R, their outline in G)
-            var max = new BlendState
-            {
-                ColorBlendFunction = BlendFunction.Max, AlphaBlendFunction = BlendFunction.Max,
-                ColorSourceBlend = Blend.One, ColorDestinationBlend = Blend.One, AlphaSourceBlend = Blend.One, AlphaDestinationBlend = Blend.One,
-            };
-            batch.Begin(SpriteSortMode.Deferred, max, SamplerState.LinearClamp);
+            // Additive blending builds a saturated mask in each channel: letters in R, outline in G.
+            batch.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp);
             var turned = mirrored ? SpriteEffects.FlipHorizontally : SpriteEffects.None;   // (to be read on a mirrored map)
             const float scale = 0.74f;   // the letters about 70 world pixels high
             foreach (var (x, y, english) in Triforge.Presentation.Hd.MapPlaceNames.Now[w])   // (the game data's own, else Triforge's)
