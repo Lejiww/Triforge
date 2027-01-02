@@ -51,7 +51,7 @@ public sealed partial class MainWindow
             var roll=SmallButton("Four more");var close=SmallButton("Cancel");close.IsCancel=true;
             close.Click+=(_,_)=>window.Close();
             var bar=new WrapPanel{ItemSpacing=8,Margin=new Thickness(12),Children={recent,favorites,roll,close}};
-            var note=FinePrint("Choose a Light World layout. Settings stay the same. Paint and optional sites are applied after selection.");
+            var note=FinePrint("Choose a Light World layout. Your settings stay. What you drew and the optional places are added afterwards.");
             note.Margin=new Thickness(12,0,12,10);
             window.Content=new DockPanel{Children={Docked(bar,Dock.Top),Docked(note,Dock.Bottom),cards}};
             void Fill(int first)

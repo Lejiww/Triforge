@@ -30,6 +30,7 @@ Game.Sprites[SpriteId.GreenSwordSoldier].Combat = new EnemyCombatSettings { Plan
 | `string Name { get; set; }` | Its name. |
 | `List<EnemyAttackPhase> Phases { get; set; }` | Its phases, in order (1 to 32). |
 | `int Range { get; set; }` | How near Link must be, in pixels; 0: anywhere. |
+| `bool ReachesGround { get; set; }` | Its attacks reach Link on the ground however high the enemy is: one that flies or jumps. False, as before: while it is more than 12 pixels up, its strikes and its own shots do not touch him. |
 | `int Version { get; set; }` | The format's version (1). |
 | `static IDictionary<string, EnemyAttackPlan> Shared { get; }` | The plans several enemies share, by their name ([EnemyCombatSettings.PatternId](EnemyCombatSettings)). |
 

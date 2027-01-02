@@ -13,7 +13,7 @@ public sealed partial class MainWindow
 {
     private readonly Border _pinnedEvents = new() { IsVisible = false, Margin = new Thickness(10, 0) };
     private bool _compactPalette;
-    private readonly Grid _roomShortcuts = new() { IsVisible = false, Margin = new Thickness(9, 0, 9, 3),
+    private readonly Grid _roomShortcuts = new() { IsVisible = false, Margin = new Thickness(9, 4, 9, 3),
         ColumnSpacing = 4, ColumnDefinitions = new ColumnDefinitions("*,*,*") };
 
     private Control SetupRoomShortcuts()
@@ -69,7 +69,7 @@ public sealed partial class MainWindow
         _search.Text = "";
         SetLayer(EditLayer.Lower);
         _paletteScroll.Offset = default;
-        _state.Text = "Drag a door onto a wall, or stamp an entrance piece on the active layer.";
+        _state.Text = "Drag a door onto a wall, or put an entrance piece on the chosen layer.";
     }
 
     private Avalonia.Media.Imaging.WriteableBitmap _dragArt;
@@ -184,11 +184,11 @@ public sealed partial class MainWindow
                 image.Width *= scale; image.Height *= scale;
             }
             AutomationProperties.SetName(tile, p.Name);
-            ToolTip.SetTip(tile, p.Name + " · Drag or stamp on the active layer. Use Travel for a destination.");
+            ToolTip.SetTip(tile, p.Name + " · Drag it onto the map. It is only a picture: Door to another map makes it lead somewhere.");
             pieces.Children.Add(tile);
         }
         if (doors.Children.Count == 0 && pieces.Children.Count == 0) return;
-        var travel = new Button { Name = "RoomTravel", Content = "Travel event", Padding = new Thickness(6, 3),
+        var travel = new Button { Name = "RoomTravel", Content = "Door to another map", Padding = new Thickness(6, 3),
             FontSize = 11.5, IsEnabled = CanEditEvents && !_bookBroken };
         ToolTip.SetTip(travel, "Place a transfer to a map and tile you choose. Opens Events.");
         travel.Click += (_, _) => BeginTravelPlacement();
@@ -205,7 +205,7 @@ public sealed partial class MainWindow
         }
         if (pieces.Children.Count > 0)
         {
-            body.Children.Add(Muted("Entrance pieces · stamp on this layer"));
+            body.Children.Add(Muted("Entrance pieces (only pictures)"));
             body.Children.Add(pieces);
         }
         _paletteHost.Children.Add(new Border { Name = "DoorsAndEntrances", Padding = new Thickness(7),

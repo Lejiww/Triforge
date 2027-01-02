@@ -442,6 +442,9 @@ public static partial class Sprite
     internal static int PlayerDamage(int group, int mail) =>
         GameHost.Enemies.PlayerDamages is { } d ? d[3 * group + mail] : kPlayerDamages[3 * group + mail];
     internal static int GamePlayerDamage(int group, int mail) => kPlayerDamages[3 * group + mail];
+    /// <summary>The editor's attack planner: a sprite's body from its place, by the number in its flags (sprite_flags4, its low 5 bits).</summary>
+    internal static (int X, int Y, int Width, int Height) GameHitBox(int shape) =>
+        (kSpriteHitbox_XLo[shape & 31], kSpriteHitbox_YLo[shape & 31], kSpriteHitbox_XSize[shape & 31], kSpriteHitbox_YSize[shape & 31]);
     /// <summary>The editor's database: what a weapon's damage class does to an enemy of the row given (kEnemyDamages).</summary>
     internal static byte GameEnemyDamage(int cls, int row) => kEnemyDamages[cls * 8 | row & 7];
     /// <summary>The editor's database: the n-th item of the prize packs (kPrizeItems: 7 packs of 8).</summary>

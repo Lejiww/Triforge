@@ -27,6 +27,7 @@ internal static partial class SelfTest
         Check(w.TestRoomsJson==old, "Cancel leaves rooms alone");
         w.StartCaveSketch(); d=w.DungeonTool; Ready();
         d.PlaceName.Text="Glowcap Hollow";
+        d.Air.SelectedIndex=0;   // (the spores: none by default)
         d.Sliders["Rooms"].Value=11;
         d.Sliders["Loops"].Value=80;
         d.Sliders["Enemies"].Value=45;
@@ -134,8 +135,8 @@ internal static partial class SelfTest
                 Wait();preview=reload.OwnedWindows.OfType<Window>().FirstOrDefault(o=>o.IsVisible);
                 if(preview!=null)break;
             }
-            var build=preview?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b=>b.Content as string=="Build entrances");
-            Check(build!=null,"Find the old cave with Build cave entrances");
+            var build=preview?.GetVisualDescendants().OfType<Button>().FirstOrDefault(b=>b.Content as string=="Build them");
+            Check(build!=null,"Find the old cave with Bigger cave entrances");
             Snap(preview,FileFor("cave-upgrade"));
             Click(build);Pump(pending);Wait();
             var after=reload.FieldTilesNow(1).Cast<int>().ToArray();

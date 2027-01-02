@@ -28,7 +28,7 @@ public sealed partial class MainWindow
         }
         if(back.Count==0)return;
         Apply(back);
-        _state.Text="Remove the structure, crossing or waterfall in Paint shapes before editing this spot.";
+        _state.Text="Remove the structure, crossing or waterfall with Terrain before you change this place.";
     }
 
     internal sealed partial class ShapeWindow

@@ -79,7 +79,7 @@ Make common events and reusable scene composition discoverable from map editing.
 
 ## Priority 3: combat, ownership, and ecosystem integration
 
-- **Combat rehearsal:** current rehearsal does not fully reproduce scenery and native AI. Planned bullets can pass through scenery; real lunges stop earlier at walls. Either align the simulation or clearly expose its limits, then test a real encounter.
+- **Combat rehearsal:** the planner's picture and the game agree on time, place and damage of every kind of attack (`--attackparity`). It shows no scenery and not the enemy's own moves: Triforge's shots pass through scenery, real lunges stop earlier at walls. The planner says so, and "Try it in the game" shows the real fight.
 - **Squads and behavior:** formations, leaders, guards, patrols, conditional tactics, awareness, factions, and body geometry need a coherent editor workflow using the existing APIs. Shared attack patterns alone do not complete this.
 - **Multiplayer ownership:** explicitly review item effects, common events, summons, rewards, damage, and target choice against 1.13's per-player execution. Some paths still use `Game.Link` and local input directly. This is an integration gate, not a demonstrated multiplayer bug. [PR 164](https://github.com/Lejiww/Triforge/pull/164), independent places, was still open during the audit; do not assume it shipped.
 - **GdeMcp bridge:** [PR 115](https://github.com/Lejiww/Triforge/pull/115), from rages4calm, exports looks/basic stats through `EditorBridge.Put`. Boss phases and dialogue shots remain mod-side. Reuse shared combat/events definitions when connecting these workflows.

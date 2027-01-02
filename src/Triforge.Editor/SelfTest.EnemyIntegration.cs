@@ -48,22 +48,22 @@ internal static partial class SelfTest
             model.AttackPatterns["integration-held"] = held;
             EnemyCombatSettings value = null;
             var inherited = new EnemyCombatSettings { PatternId = "integration-held", Tactic = 1 };
-            var panel = new EnemyCombatSettingsEditor(w, model, () => value, v => value = v, () => inherited, "Inherit", "Local", null);
+            var panel = new EnemyCombatSettingsEditor(new() { Owner = w, Model = model, Get = () => value, Set = v => value = v, Inherited = () => inherited, InheritLabel = "Inherit", OwnLabel = "Local" });
             var win = new Window { Width = 600, Height = 750, Content = new ScrollViewer { Content = panel } };
             try
             {
                 win.Show(); Settle();
-                Check(EnemyCombatSettingsEditor.Summary(inherited, model.AttackPatterns).Contains("AI paused"), "a movement-owning pattern is explicitly shown as pausing AI");
+                Check(EnemyCombatSettingsEditor.Summary(inherited, model.AttackPatterns).Contains("stands still but for its plan"), "a plan that holds the enemy in place says so");
                 panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EnemyCombatKeepNativeMovement").RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Settle();
-                Check(value is { Tactic: 0, Plan.ControlsActor: false, PatternId: "" }, "Keep native movement restores native AI and makes a local non-owning attack plan");
+                Check(value is { Tactic: 1, Plan.ControlsActor: false, PatternId: "" }, "Let it walk while it attacks makes its own plan that no longer holds it, its way of moving kept");
                 Check(held.ControlsActor && inherited.Tactic == 1 && inherited.PatternId == "integration-held", "restoring native movement leaves shared patterns and inherited defaults unchanged");
                 Snap(win, Path.Combine(folder, "enemy-native-movement.png"));
                 value = new() { Plan = EnemyAttackPlan.Preset(2) }; panel.Refresh(); Settle();
                 Check(!panel.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EnemyCombatKeepNativeMovement").IsEnabled, "a lunge cannot silently lose its required movement ownership");
                 value = new() { Tactic = 11 }; panel.Refresh(); Settle();
                 Check(panel.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "EnemyCombatTactic").ItemCount == EventCombat.Tactics.Length
-                    && !panel.GetVisualDescendants().OfType<NumericUpDown>().Single(c => c.Name == "EnemyCombatSight").IsEnabled,
-                    "direct AI choices expose native API movement and disable sight where it does not apply");
+                    && !panel.GetVisualDescendants().OfType<NumericUpDown>().Any(c => c.Name == "EnemyCombatSight"),
+                    "every way of moving is there, and how far it sees only where it counts");
                 Check(value.Problem(model.AttackPatterns) == null && EventCombat.Problem(new("enemyai", "", -1, 11, 16, 96, 0)) == null
                     && EventCombat.Describe(new("enemyai", "", -1, 11, 16, 96, 0), new EventBook()).Contains("Find a path"), "pathfinding is valid in both database settings and event commands");
             }
@@ -83,6 +83,7 @@ internal static partial class SelfTest
             w.TestCommandWindow = dialog =>
             {
                 dialog.Show(); Settle();
+                dialog.GetVisualDescendants().OfType<Expander>().Single(c => c.Name == "AttackMore").IsExpanded = true; Settle();
                 dialog.GetVisualDescendants().OfType<ComboBox>().Single(c => c.Name == "AttackAim").SelectedIndex = (int)AttackAim.LeadPlayer;
                 Settle(); Snap(dialog, Path.Combine(folder, "lead-link-planner.png"));
                 Check(dialog.TestOk() == null, "Lead Link is selectable and saves in the visual planner");

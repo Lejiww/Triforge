@@ -71,6 +71,7 @@ public sealed partial class DatabaseWindow
     {
         _textMessage = message;
         if (name == "Person") { ShowPerson(message); return; }
+        if (name == "Attacks") { _detailTab = "Attacks"; name = "Enemies"; }   // (the enemies at their tab Attacks)
         if (name == "Texts" && _textsEditor != null) _textsEditor.Show(message);
         ShowCategory(name);
     }

@@ -211,10 +211,10 @@ public sealed partial class MainWindow
     {
         _portalsPanel.Children.Clear();
         var rooms=MapCatalog.FloorOf.Count(p=>p.Value.Dungeon==dungeon);
-        _portalsPanel.Children.Add(new TextBlock{Text=$"{rooms} rooms · {Floors(dungeon).Length} floors",FontWeight=FontWeight.SemiBold,FontSize=16});
+        _portalsPanel.Children.Add(new TextBlock{Text=$"{rooms} {(rooms == 1 ? "room" : "rooms")} · {Floors(dungeon).Length} {(Floors(dungeon).Length == 1 ? "floor" : "floors")}",FontWeight=FontWeight.SemiBold,FontSize=16});
         _portalsPanel.Children.Add(new TextBlock{Text="Exterior links",Foreground=Ui.Gold,FontWeight=FontWeight.SemiBold});
         var gates=DungeonGates().Where(g=>MapCatalog.FloorOf.TryGetValue(g.Room,out var f)&&f.Dungeon==dungeon).ToArray();
-        if(gates.Length==0)_portalsPanel.Children.Add(new TextBlock{Text="No authored exterior link yet.",TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted});
+        if(gates.Length==0)_portalsPanel.Children.Add(new TextBlock{Text="No door from outside leads in here yet.",TextWrapping=TextWrapping.Wrap,Foreground=Ui.Muted});
         foreach(var gate in gates)
         {
             string name=Find(Maps,MapKind.Room,gate.Room)?.Name??"Entrance";

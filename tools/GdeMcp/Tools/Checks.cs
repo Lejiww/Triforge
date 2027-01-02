@@ -19,7 +19,7 @@ internal static class Checks
     private static Triforge.Editor.Views.MainWindow W => WorldHost.W;
     private static readonly JsonSerializerOptions s_named = new() { Converters = { new JsonStringEnumConverter() } };
     internal const string PlanRanges = " Ranges: Loops 0-99, Range 0-4096; Windup, Recovery 0-600, Duration 1-1800, Interval 1-600, Life 1-900; Angle, Rotation -360 to 360, Arc 0-360, Count 1-64; Speed 1-127, Acceleration -8 to 8, Curve -12 to 12, Radius 1-12, Damage 0-64 (8 a heart), Color 0-4;"
-        + " Reach 8-160, Width 2-64, Travel 0-192, SpeedVariation 0-126, OrbitRadius 8-160, OrbitSpeed -20 to 20. Tactic 0-11, its Speed 1-127, Distance 16-2048, Sight 0-4096.";
+        + " Reach 8-160, Width 2-64, Travel 0-192, SpeedVariation 0-126, OrbitRadius 8-160, OrbitSpeed -20 to 20. Tactic 0-11, its Speed 1-127, Distance 16-2048, Sight 0-4096. true or false: a phase's Off (left out), Shielded, MailHelps (less in a better mail), a plan's ControlsActor (it stops its own moves), ReachesGround (an enemy in the air strikes Link on the ground).";
 
     internal static Type Root(string part) => part switch { "world" => typeof(WorldBook), "events" => typeof(EventBook), "rooms" => typeof(RoomBook), "objects" => typeof(DecorBook), _ => typeof(GameDatabase) };
 

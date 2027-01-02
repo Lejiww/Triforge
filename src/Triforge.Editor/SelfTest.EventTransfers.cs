@@ -302,11 +302,23 @@ internal static partial class SelfTest
         Pump(roomPlay);
         Check(roomPlay.Result.Map == EventBook.MapKey(true, 0x104) && roomPlay.Result.Tile == (30, 2) && roomPlay.Result.Facing == 4,
             $"the game lands on the previewed interior tile after clicking a room corner ({roomPlay.Result})");
+        // the real game begun on a map of one's own, its story not begun: the first house is walked into, not slept in
+        w.World.Start = new BookStart { Map = big, X = 9, Y = 9 };
+        Check(w.Save(), "the project saves with Link's start on its own map");
+        foreach (var (inside, there, bed) in new[] { (EntranceId.SickKidsHouse, RoomId.SickKidsHouse, false), (EntranceId.LinksHouse, RoomId.LinksHouse, true) })
+        {
+            var house = EventBook.Beside(w.DataPath).Events.Single(e => e.Id == doorId);
+            house.Pages[0].Commands[^1] = new EventCommand("transfer", null, 1, (int)inside, 0, 0, 1, 1);
+            var visit = GameEngine.Run(() => { var r = PlaySavedTransfer(w.DataPath, big, house, 0); return (r.Map, r.Tile, r.Asleep); });
+            Pump(visit);
+            Check(bed ? visit.Result.Asleep : !visit.Result.Asleep && visit.Result.Map == EventBook.MapKey(true, (int)there),
+                bed ? $"the story still begins in Link's own bed ({visit.Result})" : $"before the story, Link walks into another house on his feet ({visit.Result})");
+        }
         if (failures.Count != 0) throw new InvalidOperationException(string.Join(". ", failures));
         log($"Event transfers: {passed} passed");
     }
 
-    private static (string Map, (int X, int Y) Tile, int Facing, bool Faded, bool Finished, bool Warped) PlaySavedTransfer(string path, int source, ScriptEvent door)
+    private static (string Map, (int X, int Y) Tile, int Facing, bool Faded, bool Finished, bool Warped, bool Asleep) PlaySavedTransfer(string path, int source, ScriptEvent door, int story = 2)
     {
         bool warped = false;   // (the warp's sound was asked for)
         var snapshot = ZeldaRtl.CaptureState();
@@ -319,7 +331,8 @@ internal static partial class SelfTest
         }
         try
         {
-            runner.Use(new()); Ram.sram_progress_indicator = 2;
+            runner.Use(new()); Ram.sram_progress_indicator = (byte)story;
+            if (story == 0) Ram.sram_progress_flags = 0;
             WorldBook.Apply(path);
             var world = WorldBook.WorldOf(source);
             Game.World.ModWorlds.Warp(world, world.AddExit(0, door.X - 1, door.Y - 1), Facing.Right);
@@ -337,7 +350,7 @@ internal static partial class SelfTest
                 if (faded && MapEventRunner.MapNow() is { } map && map != start && !runner.Busy && Game.Graphics.Grade.Fade == 1f) break;
             }
             string finalMap = MapEventRunner.MapNow();
-            return (finalMap, MapEventRunner.LinkCell(finalMap ?? start), Ram.link_direction_facing, faded, !runner.Busy && Game.Graphics.Grade.Fade == 1f, warped);
+            return (finalMap, MapEventRunner.LinkCell(finalMap ?? start), Ram.link_direction_facing, faded, !runner.Busy && Game.Graphics.Grade.Fade == 1f, warped, Ram.link_player_handler_state == Triforge.ZeldaGame.Player.kPlayerState_AsleepInBed);
         }
         finally { runner.Use(new()); ZeldaRtl.RestoreState(snapshot); }
     }

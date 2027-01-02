@@ -54,7 +54,7 @@ public sealed partial class MainWindow
                 23=>i==0?890:895,
                 24=>912,
                 25=>1044+i,
-                _=>throw new InvalidOperationException("Unknown construction piece.")
+                _=>throw new InvalidOperationException("Unknown building part.")
             };
             var pixels=(uint[])_masonry[(bank,id)].Clone();
             uint grass=_masonry[(bank,52)][0];

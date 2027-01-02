@@ -173,7 +173,7 @@ public sealed partial class MainWindow
                         if(!closed && show && ticket==current && _homeControls.IsVisible)picture.BringIntoView();
                     },Avalonia.Threading.DispatcherPriority.Loaded);
                 }
-                catch(Exception){if(!closed && current==ticket){picture.IsVisible=false;caption.IsVisible=true;caption.Text="Could not draw this sample.";}}
+                catch(Exception){if(!closed && current==ticket){picture.IsVisible=false;caption.IsVisible=true;caption.Text="This example could not be drawn.";}}
             }
             Button view=null;
             view=ActionButton("Preview room",()=>{

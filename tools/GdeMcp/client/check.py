@@ -184,6 +184,11 @@ with Server(exe, "--config", config) as s:
     q("map_set", map=first, name="West", tileset="Meadow"); q("map_tiles", map="West", file="GdeCheck/west.json")
     said = q("map_set", name="East", width=32, height=32, tileset="Meadow", beside=dict(map="West", side="right")); q("map_tiles", map="East", file="GdeCheck/east.json")
     ok("a map put beside another one, as the editor does", "west: map" in said and "open" in said)
+    q("tileset_set", name="Second", png="GdeCheck/tiles.png", types={"wall": ["0-1"]}); q("map_set", map="East", moreTilesets=["Second"])
+    q("tiles_paint", map="East", ops=[dict(put=[[1, 1, "Second/2,0"]]), dict(at=[3, 1], sheet=[0, 0, 2, 1], tileset="Second")])
+    ok("a second tileset on one map, painted and read", q("tiles_get", map="East", rect=[1, 1, 1, 1], layer="lower").strip().endswith("/2,0") and "/1,0" in q("tiles_get", map="East", rect=[3, 1, 2, 1], layer="lower"))
+    refused("a tile of a tileset the map has not", "tiles_paint", map="West", ops=[dict(put=[[1, 1, "Second/2,0"]])])
+    q("tiles_paint", map="East", ops=[dict(fill=[1, 1, 4, 1], tile="0,0")]); q("map_set", map="East", moreTilesets=[])
     q("sprite_import", name="who", path=os.path.join(home, "who.png"), frameWidth=16, frameHeight=24, tags=[{"name": f"walk_{w}", "from": i, "to": i, "ms": 200} for i, w in enumerate(("down", "up", "left", "right"))])
     look = int(q("look_set", sprite="who", like="29", foot=[8, 22], damage="half a heart").split("own look ")[1].split()[0].strip(".:,;"))
     door = lambda sound: [dict(map="West", x=22, y=10, name="Door", pages=[dict(Trigger="Touch", Commands=[["sound", sound], ["transfer", 3, 1, 22, 13, 2, 1]])])]
@@ -228,6 +233,7 @@ with Server(exe, "--config", config) as s:
     # files of one's own
     with wave.open(os.path.join(home, "tune.wav"), "wb") as w: w.setparams((1, 2, 22050, 0, "NONE", "")); w.writeframes(b"".join(struct.pack("<h", int(9000 * math.sin(i * .09))) for i in range(44100)))
     open(os.path.join(home, "broken.ogg"), "wb").write(b"OggSno" * 50); Image.new("RGB", (256, 224), "#284078").save(os.path.join(home, "title.png"))
+    ok("an option by the name it had before", q("generate", preview=True, kind="brush", map="Field", brush="Dirt path", way=[[4, 30], [20, 30]], options={"Stroke width": 3}).startswith("PREVIEW"))
     ok("own music", "2.0 seconds" in q("file_add", kind="music", file="GdeCheck/tune.wav", **{"for": "Light world"}))
     refused("a broken sound", "file_add", kind="music", file="GdeCheck/broken.ogg", **{"for": "Cave"}); refused("a picture as music", "file_add", kind="music", file="GdeCheck/title.png", **{"for": "Cave"})
     ok("own title picture", "256 x 224" in q("file_add", kind="title", file="GdeCheck/title.png"))
@@ -237,7 +243,7 @@ with Server(exe, "--config", config) as s:
     # by hand: a tile of the map, a key that closes the window it is pressed in, a generator's end waited for
     q("editor_do", actions=[{"key": "F8"}]); ok("Escape closes a window", "window 2" in q("editor_read", find="zz") and "window 2" not in q("editor_do", actions=[{"key": "Escape"}]))
     q("map_set", name="Hand", width=40, height=32); ok("a click on a tile", "the editor says" in q("editor_do", actions=[{"key": "F5"}, {"click": {"tile": [39, 31]}}])); refused("a tile outside", "editor_do", actions=[{"click": {"tile": [40, 3]}}])
-    q("editor_do", actions=[{"click": "Generate"}, {"click": "Dungeon Design"}]); q("editor_do", actions=[{"click": "Create dungeon"}]); ok("Create dungeon is waited for", "New dungeon" in q("world_status"))
+    q("editor_do", actions=[{"click": "Generate"}, {"click": "Dungeon"}]); q("editor_do", actions=[{"click": "Create dungeon"}]); ok("Create dungeon is waited for", "New dungeon" in q("world_status"))
     q("world_save"); q("world_open", folder="GdeCheck/World")
 
 with Server(exe, "--config", config, modern=True) as s:

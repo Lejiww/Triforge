@@ -83,7 +83,8 @@ internal static partial class SelfTest
         int count=cells.Values.Max(m=>m.Tile)-BookMap.OwnBase+1;
         var sheet=new ModImage(16,16*count,new uint[256*count],16,16);
         var world=new ModWorld(null,"seven",0);
-        FieldTerrain.Attach(runtime,map,world,sheet,[],null);
+        var own=new OwnTiles();own.Add(0,sheet,[]);
+        FieldTerrain.Attach(runtime,map,world,own,[]);
         int probes=0;
         foreach(var (key,mark) in cells.Where(k=>k.Value.Rise==7))
         for(int q=0;q<4;q++)

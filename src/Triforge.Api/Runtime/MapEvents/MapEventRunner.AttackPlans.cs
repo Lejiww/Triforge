@@ -45,7 +45,7 @@ internal sealed partial class MapEventRunner
         public override void Start(Actor actor) { if (!Simulation.Plan.ControlsActor) PreviousActive.Start(actor); }
         public override void Update(Actor actor)
         {
-            bool inRange = Actor.Floor == Game.Link.Floor && (Simulation.Plan.Range == 0 || Actor.DistanceTo(Game.Link) <= Simulation.Plan.Range);
+            bool inRange = PlanInRange(this, PlanTarget(Actor));
             Shield(inRange && Simulation.Shielded);
             if (Simulation.Plan.ControlsActor)
             {
@@ -107,8 +107,9 @@ internal sealed partial class MapEventRunner
             var sim = session.Simulation;
             if (Game.World.IsPlaying && !Game.Actors.AreHeld)
             {
-                var (x, y) = actor.Center; var (px, py) = Game.Link.Center;
-                bool inRange = session.Floor == Game.Link.Floor && (sim.Plan.Range == 0 || actor.DistanceTo(Game.Link) <= sim.Plan.Range);
+                var (x, y) = actor.Center; var target = PlanTarget(actor);
+                int px = target.X + 8, py = target.Y + 16;
+                bool inRange = PlanInRange(session, target);
                 bool runPhase = session.CanStep && inRange;
                 session.CanStep = false;
                 double facing = actor.Facing switch { Facing.Up => -90, Facing.Down => 90, Facing.Left => 180, _ => 0 };
@@ -166,15 +167,10 @@ internal sealed partial class MapEventRunner
                 foreach (var (bullet, shot) in session.Native.ToArray())
                     if (!shot.Exists || !sim.Bullets.Contains(bullet))
                     { if (shot.Exists) shot.Remove(); sim.Bullets.Remove(bullet); session.Native.Remove(bullet); }
-                if (session.Floor == Game.Link.Floor && Math.Abs(Game.Link.Z - actor.Z) <= 12)
-                {
-                    foreach (var b in sim.Bullets.Where(b => !b.Native).ToArray())
-                    {
-                        if (!EnemyAttackSimulation.SegmentTouches(b.PreviousX, b.PreviousY, b.X, b.Y, b.Source.Radius, Game.Link.HitBox)) continue;
-                        PlanHurt(b.Source.Damage); sim.Bullets.Remove(b);
-                    }
-                    if (runPhase && sim.MeleeTouches(Game.Link.HitBox) && PlanHurt(sim.Current.Damage)) sim.MeleeHit();
-                }
+                if (Game.Players.Links.Count < 2) PlanHits(session, runPhase, 0);
+                else
+                    for (int i = 0; i < Game.Players.Links.Count; i++)
+                        if (Game.Players.Links[i] is { IsDown: false } player) { int who = i; player.Do(_ => PlanHits(session, runPhase, who)); }
                 if (sim.SequenceDone && sim.Bullets.Count == 0) { StopEnemyPlan(actor); continue; }
             }
             if (session.Floor == Game.Link.Floor) DrawAttackPlan(session);
@@ -184,8 +180,27 @@ internal sealed partial class MapEventRunner
     // What an enemy has left of its full health, in percent (the most it has had).
     private static double HealthPercent(Api.Sprite actor) => actor.MaxHealth is > 0 and var most ? actor.Health * 100.0 / most : 100;
 
-    private static bool PlanHurt(int damage)
+    // The one it fights: Link; with several players the nearest who stands, as the game's own enemies choose.
+    private static LinkPlayer PlanTarget(Api.Sprite actor) => Game.Players.Nearest(actor.X + 8, actor.Y + 8);
+    private static bool PlanInRange(EnemyPlanSession session, LinkPlayer target) => session.Floor == target.Floor
+        && (session.Simulation.Plan.Range == 0 || session.Actor.DistanceTo(target.X, target.Y) <= session.Simulation.Plan.Range);
+
+    // Who is in the way of its shots or its strike: Game.Link, one of the players.
+    private static void PlanHits(EnemyPlanSession session, bool strikes, int player)
     {
+        var sim = session.Simulation;
+        if (session.Floor != Game.Link.Floor || !sim.Plan.ReachesGround && Math.Abs(Game.Link.Z - session.Actor.Z) > 12) return;
+        foreach (var b in sim.Bullets.Where(b => !b.Native).ToArray())
+        {
+            if (!EnemyAttackSimulation.SegmentTouches(b.PreviousX, b.PreviousY, b.X, b.Y, b.Source.Radius, Game.Link.HitBox)) continue;
+            PlanHurt(b.Source); sim.Bullets.Remove(b);
+        }
+        if (strikes && sim.MeleeTouches(Game.Link.HitBox, player) && PlanHurt(sim.Current)) sim.MeleeHit(player);
+    }
+
+    private static bool PlanHurt(EnemyAttackPhase attack)
+    {
+        int damage = attack.DamageIn(Game.Memory.link_armor);
         if (damage <= 0 || !Game.Link.IsAlive || Game.Link.Blinking > 0 || Game.Memory.link_disable_sprite_damage != 0 || Game.Memory.link_give_damage != 0) return false;
         Game.Link.Damage(damage);
         return true;
@@ -193,12 +208,13 @@ internal sealed partial class MapEventRunner
 
     private static void DrawAttackPlan(EnemyPlanSession session)
     {
+        // (its places are on the picture already: an actor's middle is raised by its height)
         foreach (var stamp in AttackPixelArt.Sprites(session.Simulation))
         {
             var pixels = AttackPixelArt.Pixels(stamp);
             if (!PlanArt.TryGetValue(pixels, out var image))
                 PlanArt[pixels] = image = new ModImage(AttackPixelArt.Size, AttackPixelArt.Size, pixels);
-            Game.Graphics.DrawWorld(image, 0, Math.Round(stamp.X)-8, Math.Round(stamp.Y)-8-session.Actor.Z,
+            Game.Graphics.DrawWorld(image, 0, Math.Round(stamp.X)-8, Math.Round(stamp.Y)-8,
                 new PictureStyle { Scale = stamp.Scale, Priority = 2, InFront = true, Blended = true });
         }
     }

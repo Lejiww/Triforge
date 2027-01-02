@@ -47,7 +47,7 @@ public sealed partial class MainWindow
         if(source==null)return null;
         var draft=new EventPage{Sprite=type,EnemyVariant=variant,Material=source.Material};
         var result=await MaterialDialog(owner,draft,source.Name+" • Material & shader",
-            "Applies to this placement, not every enemy of the same kind. Apply creates a private appearance variant; native behavior stays unchanged.",placed:true);
+            "Applies to this placement, not every enemy of the same kind. Apply creates a private appearance variant; it behaves as before.",placed:true);
         if(!result.Accepted||result.Material==source.Material)return null;
         var made=model.Duplicate(source);
         made.Name=model.FreeName(source.OriginalName+" • material");

@@ -6,6 +6,7 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Triforge.Editor.Controls;
 using Triforge.Editor.Engine;
+using Triforge.Editor.Views.Docking;
 using Triforge.Modding;
 using Triforge.Api;
 
@@ -13,25 +14,19 @@ namespace Triforge.Editor.Views;
 
 public sealed partial class MainWindow
 {
-    private readonly Border _inspectDock = new() { Name = "MapInspector", Width = 350, IsVisible = false, Background = Ui.Island };
+    private readonly Border _inspectDock = new() { Name = "MapInspector", IsVisible = false, Background = Ui.Island };
     private readonly DockPanel _inspectFrame = new();
     private readonly DockPanel _inspectorBody = new() { Background = Brushes.Transparent };
     private FrameBox _inspectorHolder;
     private readonly ToggleButton _selectionTab = new() { Content = "Selection", Classes = { "pill" } };
     private readonly ToggleButton _detailsTab = new() { Content = "Map details", Classes = { "pill" } };
-    private readonly Button _floatInspector = new() { Content = "Pop out", Classes = { "flat" } };
-    private readonly Button _hideInspector = new() { Content = "Hide", Classes = { "flat" } };
+    private DockPanel _inspectorHead;   // (in its own window only)
     private bool _inspectorDismissed;
     private bool InspectorVisible => _inspectDock.IsVisible || _inspector != null;
 
     private Control BuildInspector()
     {
-        var head = new DockPanel();
-        ToolTip.SetTip(_hideInspector, "Hide inspector (F4). Press S to inspect again.");
-        _hideInspector.Click += (_, _) => HideInspector(true);
-        _floatInspector.Click += (_, _) => FloatInspector();
-        head.Children.Add(Docked(_hideInspector, Dock.Right));
-        head.Children.Add(Docked(_floatInspector, Dock.Right));
+        var head = _inspectorHead = new DockPanel { IsVisible = false };
         head.Children.Add(new TextBlock { Text = "Inspector", VerticalAlignment = VerticalAlignment.Center, Classes = { "title" }, FontSize = 16 });
         var name = new TextBlock { Foreground = Ui.Gold, TextTrimming = TextTrimming.CharacterEllipsis };
         name.Bind(TextBlock.TextProperty, _where.GetObservable(TextBlock.TextProperty));
@@ -41,18 +36,15 @@ public sealed partial class MainWindow
         var header = new StackPanel { Margin = new Thickness(10, 6, 10, 8), Spacing = 5, Children = { head, name, tabs } };
         _inspectorBody.Children.Add(Docked(header, Dock.Top));
         _inspectorBody.Children.Add(new Border { Child = _inspectScroll });
-        ResizeHandle(_inspectorGrip, _inspectDock, () => !ToolsOnRight, ResizeInspector, 0);
-        _inspectFrame.Children.Add(_inspectorGrip);
         _inspectFrame.Children.Add(_inspectorHolder = new FrameBox(_inspectorBody) { Fill = Ui.Island });
         _inspectDock.Child = _inspectFrame;
-        SizeChanged += (_, _) => LayoutInspector();
         return _inspectDock;
     }
 
     private void LayoutInspector()
     {
-        _floatInspector.IsVisible = _hideInspector.IsVisible = _inspector == null;
-        LimitDock();
+        _inspectorHead.IsVisible = _inspector != null;   // (docked: the panel's title bar says it)
+        SyncDocks();
     }
 
     private void HideInspector(bool dismissed)
@@ -63,13 +55,17 @@ public sealed partial class MainWindow
         RefreshMenuChecks();
     }
 
+    // only its name at the edge (the layout's pin is off)
+    private bool InspectorAway => _inspectDock.IsVisible && _docks.Layout.GroupOf(DockPanels.Inspector)?.Pinned == false;
+
     private void ToggleInspector()
     {
-        if(_mapFocus){SetMapFocus(false);if(StampScratchDockVisible)CloseScratchRightDock();if(!InspectorVisible)OpenInspector(_tab);return;}
-        if(StampScratchDockVisible){CloseScratchRightDock();OpenInspector(_tab);return;}
+        if(_mapFocus){SetMapFocus(false);if(ScratchHidesInspector)CloseScratchRightDock();if(!InspectorVisible)OpenInspector(_tab);return;}
+        if(ScratchHidesInspector){CloseScratchRightDock();OpenInspector(_tab);return;}
+        if (InspectorAway) { if (_docks.SlidOut == DockPanels.Inspector) _docks.SlideBack(); else OpenInspector(_tab, true); return; }
         if (InspectorVisible) HideInspector(true);
-        else if (_tab == SideTab.Map) OpenInspector(SideTab.Map);
-        else InspectMode();
+        else if (_tab == SideTab.Map) OpenInspector(SideTab.Map, true);
+        else { InspectMode(); if (InspectorAway) OpenInspector(_tab, true); }
     }
 
     private void InspectMode()
@@ -294,9 +290,9 @@ public sealed partial class MainWindow
                 _editHost.Children.Add(ContextAction(Ui.Door, "Open interior", room.Label, () => Select(room)));
             if (TerrainTools && !_worldBroken)
             {
-                _editHost.Children.Add(Head("Edit in Build"));
+                _editHost.Children.Add(Head("Edit in Buildings"));
                 void BuildPart(int mode, string label) => _editHost.Children.Add(ContextAction(Ui.Edit, label,
-                    "Open Build with this tool. Click the building to preview your change.", () =>
+                    "Opens Buildings with this tool. Click the building to see the change first.", () =>
                     {
                         ForgetInspectCell();
                         StartPaint("Structures", build: true);
@@ -314,13 +310,13 @@ public sealed partial class MainWindow
         {
             _editHost.Children.Add(Head(UpperPainting ? "Upper layer" : "Ground"));
             if (tile >= 0)
-                _editHost.Children.Add(ContextAction(Ui.Pencil, mark?.Crown >= 0 ? "Stamp ground tile only" : "Use tile as stamp", "Pick this single tile for the pencil. Click the map to stamp it.", () =>
+                _editHost.Children.Add(ContextAction(Ui.Pencil, mark?.Crown >= 0 ? "Draw with the ground tile" : "Draw with this tile", "Takes this tile for the pencil.", () =>
                 {
                     ClearChoice();
                     _placing = null;
                     SetBrush(new[,] { { tile } });
                     SetTool(PaintTool.Pencil);
-                    _state.Text = "Pencil ready. Click to stamp this tile. Press S to inspect again.";
+                    _state.Text = "Click or drag to draw this tile. Press S to select again.";
                 }));
             if (_open.Kind == MapKind.Area && !UpperPainting && !_after)
                 _editHost.Children.Add(ContextAction(Ui.Collision, "Inspect collision", "See the four parts of this tile. Press C to exit.", () =>
@@ -330,7 +326,7 @@ public sealed partial class MainWindow
                 }));
             if (TerrainTools && _open.Kind == MapKind.Field && !_worldBroken && !UpperPainting && !_after && mark?.Design == null)
             {
-                void Brush(string style) => _editHost.Children.Add(ContextAction(style switch { "Reset ground" or "Erase vegetation" => Ui.Eraser, "Blend terrain" => Ui.Blend, _ => Ui.Terrain }, style, "Open Paint with this brush. Draw on the map to use it.", () =>
+                void Brush(string style) => _editHost.Children.Add(ContextAction(style switch { "Reset ground" or "Erase vegetation" => Ui.Eraser, "Blend terrain" => Ui.Blend, _ => Ui.Terrain }, style, "Opens Terrain with this brush.", () =>
                 {
                     ForgetInspectCell();
                     StartPaint(style);
@@ -351,7 +347,7 @@ public sealed partial class MainWindow
                     "Keep this position and switch layers", () => InspectGround(c, UpperPainting ? EditLayer.Lower : EditLayer.Upper)));
         }
         else if (EventsOn && CanPaint)
-            _editHost.Children.Add(ContextAction(Ui.LayerLower, "Inspect ground below", "Switch to the lower layer at this position", () => InspectGround(c, EditLayer.Lower)));
+            _editHost.Children.Add(ContextAction(Ui.LayerLower, "Inspect ground below", "Switch to the ground layer at this place", () => InspectGround(c, EditLayer.Lower)));
         if (!UpperPainting && !_after)
         {
             _editHost.Children.Add(Head("At this position"));
@@ -393,6 +389,6 @@ public sealed partial class MainWindow
         }
         if (InRoomObjects && _roomHit is { } p && EventCell(p) == new PixelPoint(ev.X, ev.Y)) RoomAtPoint(p);
         if (CanPaint && EventsOn && ev.X >= 0 && ev.Y >= 0 && ev.X < _map.Columns && ev.Y < _map.Rows)
-            _editHost.Children.Add(ContextAction(Ui.LayerLower, "Inspect ground below", "Switch to the lower layer at this position", () => InspectGround(new PixelPoint(ev.X, ev.Y), EditLayer.Lower)));
+            _editHost.Children.Add(ContextAction(Ui.LayerLower, "Inspect ground below", "Switch to the ground layer at this place", () => InspectGround(new PixelPoint(ev.X, ev.Y), EditLayer.Lower)));
     }
 }

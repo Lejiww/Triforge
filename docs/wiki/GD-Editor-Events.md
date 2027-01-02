@@ -7,7 +7,7 @@ trigger and a list of commands, with no code. A mod writes the same events in co
 
 ## The event layer
 
-Press **F7** (**Events**). The grid shows, and the mouse works the events instead of painting.
+Press **F7** (**Events**). The grid shows, and the mouse works the events instead of drawing.
 
 | Gesture | Effect |
 |---|---|
@@ -22,22 +22,22 @@ Press **F7** (**Events**). The grid shows, and the mouse works the events instea
 The event layer holds two sorts of things:
 
 - **The game's own things**, put from the tabs **Objects** and **Traps** at the left, which list them under headings: **Doors & ways** (entrances,
-  holes, ways out, whirlpools; on the game's own areas only, a map of your own has **Travel**), **People**, **Enemies**, **Bosses**, **Traps**, **Things**, **Secrets** ([what hides
+  holes, ways out, whirlpools; on the game's own areas only, a map of your own has **Door**), **People**, **Enemies**, **Bosses**, **Traps**, **Things**, **Secrets** ([what hides
   under a bush, a rock or a pot](#secrets-bushes-rocks-and-pots)). Choose one, then click the map. Their settings are in the Inspector (Enter).
 - **Events with commands**, described on this page.
 
 ### Putting things on the map
 
-**Place events**, in the row of buttons, opens the event layer with five more buttons: **Enemies**, **People**, **Traps**, **Place** (events, chests, ways)
-and **Browse** (everything).
+The tab **Events**, over the map, opens the event layer with more buttons: **Enemies**, **People**, **Traps**, **Secrets**, **Events & items** (chests, doors,
+signs, empty events) and **Everything**.
 
 1. Press one. A window of pictures opens, with a search field. Your own enemies and people are there with the game's; what cannot go on this
    map says why.
 2. Choose a picture, then click an empty tile.
-3. The thing is put **once**, and the mouse is back to **Select**: a click chooses, it no longer places. To put several in a row, turn **Repeat** on;
+3. The thing is put **once**, and the mouse is back to **Select**: a click chooses, it no longer places. To put several in a row, turn **Keep placing** on;
    **S** or **Escape** stops.
 
-**Place here / spawn**, in the right click's menu, opens the same window for the tile under the mouse.
+**Place here**, in the right click's menu, opens the same window for the tile under the mouse.
 
 ### The right-click menu
 
@@ -45,7 +45,7 @@ and **Browse** (everything).
 |---|---|
 | **Open: …** | Opens the event on this tile |
 | **New event…** | An empty event on this tile |
-| **Place here / spawn** | Chooses an enemy, a person, a trap or a thing and puts it on this tile |
+| **Place here** | Chooses an enemy, a person, a trap or a thing and puts it on this tile |
 | **What this pot hides…** | On a pot of a room that hides nothing yet: chooses what comes out of it |
 | **Quick event** | An event ready-made in one click (below) |
 | **Cut**, **Copy**, **Paste**, **Duplicate**, **Delete**, **Select all** | The clipboard, on what is chosen |
@@ -88,7 +88,7 @@ keeps what it hides.
 
 Three things to know:
 
-- Paint the bush or the rock yourself: on a map, a secret under plain grass never comes out.
+- Draw the bush or the rock yourself: on a map, a secret under plain grass never comes out.
 - Outdoors, a secret comes out half the time, as in the game; from a pot, each time. The database (F8) changes it: **Drops**, then
   **Bushes, pots and rocks**, **Outdoors**.
 - A pot can also hide a floor switch: the room's properties say what it opens (**What happens**). On the game's areas, a rock or a bush
@@ -157,7 +157,7 @@ The *trigger* is what starts the page's commands.
 
 > **Warning:** An Autorun page holds Link until the page is no longer at work. One of its commands must change a
 > switch, a self switch or a variable, erase the event or transfer Link. The editor warns at **OK** when nothing
-> in the page stops it, and **Check my game** lists such pages.
+> in the page stops it, and **Check my game for problems** lists such pages.
 
 ## The command list
 
@@ -253,8 +253,8 @@ A text uses the game's notation in square brackets, such as `[Name]`, `[2]`, `[3
 
 #### Change a part of a map
 
-1. On an outdoor map, lower layer, choose the tiles with **Select**, or take them as the brush: 16 × 16 at most, the game's own tiles only.
-2. Press **Make event object** in the chipset and give it a name. It goes into **My objects**.
+1. On an outside map, on the ground layer, choose the tiles with **Select**, or pick them as a stamp: 16 × 16 at most, the game's own tiles only.
+2. Press **Keep for events**, over the map, and give it a name. It goes into **My objects**.
 3. In an event, insert **Change map area with object**, choose the object, then the map and the tile of its top left corner. The map must
    have the same tiles as the object, be 64 × 64 at most, and the whole object must fit on it.
 

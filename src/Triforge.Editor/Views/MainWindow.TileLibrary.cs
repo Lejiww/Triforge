@@ -44,15 +44,15 @@ public sealed partial class MainWindow
             _owner = owner; _picking=picking; Title = "All-game tile library"; Width = 920; Height = 700; MinWidth = 560; MinHeight = 420;
             WindowStartupLocation = WindowStartupLocation.CenterOwner;
             Source.ItemsSource = new[] { "All source areas" }.Concat(Enumerable.Range(0, 128).Select(MapCatalog.AreaName)).ToArray(); Source.SelectedIndex = 0;
-            Category.ItemsSource = owner.VanillaOnly || picking!=null ? new[] { "Vanilla tiles & stamps", "Vanilla stamps", "Vanilla tiles" } :
-                new[] { "Vanilla tiles & stamps", "Vanilla stamps", "Vanilla tiles", "Expanded · current map" };
+            Category.ItemsSource = owner.VanillaOnly || picking!=null ? new[] { "Tiles and objects", "Whole objects", "Single tiles" } :
+                new[] { "Tiles and objects", "Whole objects", "Single tiles", "This map's own tiles" };
             Category.SelectedIndex = 0;
             var previous = _previous = new Button { Content = "Previous", IsEnabled = false }; var next = _next = new Button { Content = "Next", IsEnabled = false };
             previous.Click += (_, _) => { _page = Math.Max(0, _page - 1); Refresh(); };
             next.Click += (_, _) => { _page++; Refresh(); };
             var close = new Button { Content = "Close", IsCancel = true }; close.Click += (_, _) => Close();
-            var top = new StackPanel { Spacing = 5, Children = { Head("All-game tiles and whole stamps"),
-                Muted("Sources come from your local game. Choosing a tile keeps its source appearance without leaving your map. Expanded shows this map's custom tiles."),
+            var top = new StackPanel { Spacing = 5, Children = { Head("Tiles of the whole game"),
+                Muted("Every tile and object of every area. What you choose keeps the look of its own area on your map."),
                 Search, Source, Category } };
             var bottom = new StackPanel { Spacing = 4, Children = { _status,
                 new WrapPanel { Children = { previous, next, close } } } };
@@ -88,7 +88,7 @@ public sealed partial class MainWindow
             {
                 foreach (int t in _owner._openPicture.TilePictures.Keys.Where(t => !_owner.NativeAuthoringTile(t)))
                 {
-                    string label = $"Expanded · {_owner._open.Name} · {t:X4}";
+                    string label = $"Your tile · {_owner._open.Name} · {t:X4}";
                     if (Match(label)) yield return new(_owner.LookArea & 127, label, new[,] { { t } }, true);
                 }
                 yield break;
@@ -99,7 +99,7 @@ public sealed partial class MainWindow
                 if (Category.SelectedIndex != 2)
                     foreach (var o in source.Stamps)
                     {
-                        string label = $"Vanilla stamp · {area} · {o.Kind} · {o.Stamp.GetLength(1)}×{o.Stamp.GetLength(0)}";
+                        string label = $"Object · {area} · {o.Kind} · {o.Stamp.GetLength(1)}×{o.Stamp.GetLength(0)}";
                         if (Match(label)) yield return new(source.Look, label, o.Stamp);
                     }
                 if (Category.SelectedIndex == 1) continue;
@@ -131,7 +131,7 @@ public sealed partial class MainWindow
                     new TextBlock { Text = entry.Label, FontSize = 10, TextWrapping = TextWrapping.Wrap, MaxWidth = 118 } } } };
                 button.Click += async (_, _) => await Choose(entry); _results.Children.Add(button);
             }
-            _status.Text = $"Page {_page + 1} · {Shown.Count} shown" + (more ? " · more on Next" : "") + " · Click a tile or stamp to paint with its source appearance.";
+            _status.Text = $"Page {_page + 1} · {Shown.Count} shown" + (more ? " · more on Next" : "") + " · Click one to draw with it.";
         }
 
         internal async Task Choose(Entry entry)

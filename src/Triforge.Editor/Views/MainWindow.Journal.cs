@@ -171,6 +171,7 @@ public sealed partial class MainWindow
             }
             foreach (var (p, v) in back ? s.Before : s.After) await Put(p, v);
             _thumbStale.UnionWith(s.Maps);
+            if (s.Before.ContainsKey("world")) DropLooseTab();
             SyncAfter(null);
             await Refresh(s, back);
             Changed();

@@ -14,7 +14,7 @@ public sealed partial class MainWindow
         ["Start"]="Your first map", ["Stamp"]="Tiles, layers and sampling", ["Paint"]="Paint a path",
         ["Build"]="Place a building", ["Generate"]="Preview a landscape", ["Events"]="Place and select sprites",
         ["World"]="Read World Overview", ["Maps"]="Place dungeon doors and entrances", ["Campaign"]="Track progress across maps",
-        ["Enemies"]="Create a custom enemy variant", ["Attacks"]="Build a first ranged attack",
+        ["Enemies"]="Create a custom enemy variant", ["Attacks"]="Give an enemy its first attacks",
         ["Art"]="Edit existing artwork and animation timing", ["Database"]="Create an inventory item and put it in a chest",
         ["Testing"]="Test your adventure"
     };
@@ -46,7 +46,7 @@ public sealed partial class MainWindow
             var goal=new TextBlock{Text=lesson.Title,FontSize=21,FontWeight=FontWeight.Bold,TextWrapping=TextWrapping.Wrap};
             var screenshot=new Button{Name="LabShowScreenshot",Content="View full editor screenshot",HorizontalAlignment=HorizontalAlignment.Stretch};screenshot.Click+=(_,_)=>ShowGuideScreenshot(card.Section,_labWindow);
             panel.Children.Add(new Border{Background=Ui.Island2,CornerRadius=new CornerRadius(10),Padding=new Thickness(14),
-                Child=new StackPanel{Spacing=9,Children={GuidePicture(card,132),screenshot,new TextBlock{Text=card.Section.ToUpperInvariant(),Foreground=Ui.Brush(card.Accent),FontWeight=FontWeight.Bold},goal,new TextBlock{Text=lesson.Intro,TextWrapping=TextWrapping.Wrap}}}});
+                Child=new StackPanel{Spacing=9,Children={GuidePicture(card,132),screenshot,new TextBlock{Text=SectionName(card.Section).ToUpperInvariant(),Foreground=Ui.Brush(card.Accent),FontWeight=FontWeight.Bold},goal,new TextBlock{Text=lesson.Intro,TextWrapping=TextWrapping.Wrap}}}});
             var first=new TextBlock{Text=lesson.Steps.FirstOrDefault(),TextWrapping=TextWrapping.Wrap,Foreground=Ui.Cream,FontSize=15};
             panel.Children.Add(new Border{Background=Ui.Island,CornerRadius=new CornerRadius(8),Padding=new Thickness(13),Child=new StackPanel{Spacing=6,Children={new TextBlock{Text="FIRST ACTION",Foreground=Ui.Brush(card.Accent),FontWeight=FontWeight.Bold},first}}});
             panel.Children.Add(new TextBlock{Text="You'll use the actual editor. Follow the small on-screen guide, and use Undo or Cancel if you're experimenting. Practice on a spare project when making changes.",Foreground=Ui.Muted,FontSize=13,TextWrapping=TextWrapping.Wrap});
@@ -54,7 +54,7 @@ public sealed partial class MainWindow
         choice.SelectionChanged+=(_,_)=>Refresh();
         read.Click+=(_,_)=>{string selected=Current();_labWindow.Close();OpenGuide(selected);};
         start.Click+=(_,_)=>{string selected=Current();_labWindow.Close();GuideWindow?.Close();WalkthroughAction=BeginRealWalkthrough(selected);};
-        var content=new StackPanel{Spacing=12, Margin=new Thickness(22),Children={heading,new TextBlock{Text="Learn a feature by using it, one action at a time.",Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap},choice,panel}};
+        var content=new StackPanel{Spacing=12, Margin=new Thickness(22),Children={heading,new TextBlock{Text="Try one thing at a time in the real editor.",Foreground=Ui.Muted,TextWrapping=TextWrapping.Wrap},choice,panel}};
         var footer=new StackPanel{Spacing=7,Margin=new Thickness(12),Children={start,read}};
         var layout=new DockPanel{Children={Docked(footer,Dock.Bottom),new ScrollViewer{Content=content,HorizontalScrollBarVisibility=ScrollBarVisibility.Disabled}}};
         _labWindow=new Window{Title="GD Editor • Guided walkthroughs",Width=560,Height=650,MinWidth=390,MinHeight=350,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false,Content=layout};

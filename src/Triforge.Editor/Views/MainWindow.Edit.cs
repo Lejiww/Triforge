@@ -81,15 +81,15 @@ public sealed partial class MainWindow
         {
             if (_tool == PaintTool.Select && CanEditEvents && _openPicture != null)
             {
-                _editHost.Children.Add(Head(EventsOn ? "Work with events" : "Inspect the map"));
+                _editHost.Children.Add(Head(EventsOn ? "Events" : "Nothing selected"));
                 _editHost.Children.Add(Muted(EventsOn
-                    ? "Drag a template onto an empty tile. Double-click an event to edit its pages and commands."
-                    : "Click to inspect a tile. Drag to select an area. Right-click for actions at that spot."));
+                    ? "Drag a person, an enemy, a chest or a door from the list onto the map. Double-click an event to edit it."
+                    : "Click a tile or an object to see what it is. Drag to select an area. Right-click for everything you can do there."));
                 if (InRoomObjects)
                 {
                     if (TerrainTools)
-                        _editHost.Children.Add(ContextAction(Ui.Pencil, "Paint this room  (T)", "Carve passages and paint walls, floors, pits and props.", () => SwitchWorkspace(1)));
-                    _editHost.Children.Add(ContextAction(Ui.Door, "Doors & entrances", "Find wall doors and entrance pieces in Stamp.", ShowDoorTools));
+                        _editHost.Children.Add(ContextAction(Ui.Pencil, "Walls & floors  (T)", "Draw walls, floors, passages, pits and furniture.", () => SwitchWorkspace(1)));
+                    _editHost.Children.Add(ContextAction(Ui.Door, "Doors & entrances", "Show the doors and entrances among the tiles.", ShowDoorTools));
                     _editHost.Children.Add(ContextAction(Ui.Block, "Dungeon objects", "Place pots, blocks, torches and traps.", () =>
                     {
                         ShowDoorTools();
@@ -97,19 +97,19 @@ public sealed partial class MainWindow
                     }));
                 }
                 if (!EventsOn)
-                    _editHost.Children.Add(ContextAction(Ui.LayerEvents, "Map events  (F7)", "Create events or edit existing ones.", () => _ = EnterMapEvents()));
+                    _editHost.Children.Add(ContextAction(Ui.LayerEvents, "Events  (F7)", "People, enemies, chests, doors and everything that happens.", () => _ = EnterMapEvents()));
                 if (!_bookBroken)
                 {
-                    _editHost.Children.Add(ContextAction(Ui.Warp, "Travel to another map", "Place a door event and choose its destination.", BeginTravelPlacement));
-                    _editHost.Children.Add(ContextAction(Ui.Chest, "Chest with a reward", "Place a chest and pick a game or inventory item.", BeginRewardPlacement));
+                    _editHost.Children.Add(ContextAction(Ui.Warp, "Door to another map", "Click where the door is, then choose where it leads.", BeginTravelPlacement));
+                    _editHost.Children.Add(ContextAction(Ui.Chest, "Chest", "Click where it stands, then choose what is inside.", BeginRewardPlacement));
                 }
-                _editHost.Children.Add(Muted("Right-click a tile and choose Play from here to try it without moving the game start."));
+                _editHost.Children.Add(Muted("To try a place at once: right-click it and choose Play from here."));
                 return;
             }
-            _editHost.Children.Add(Empty(_tool != PaintTool.Select ? "Press S to inspect the map without drawing." :
+            _editHost.Children.Add(Empty(_tool != PaintTool.Select ? "Press S to select things on the map instead of drawing." :
                 EventsOn ? "Double-click an event to edit its pages and commands. Use + New event or double-click an empty tile to create one." :
-                InRoomObjects ? "Click a room piece to see its settings. Use Events (F7) for characters and story events." :
-                "Click a tile for actions or drag to select a region. Use Events (F7) to see people, doors and story events."));
+                InRoomObjects ? "Click a room piece to see its settings. People and enemies are in Events (F7)." :
+                "Click a tile to see what it is, or drag to select an area. People and doors are in Events (F7)."));
             return;
         }
         var ev = _chosenEvent;

@@ -20,7 +20,7 @@ internal static partial class SelfTest
         var map=Find(w.Maps,w.EmptyProject?MapKind.Field:MapKind.Area,w.EmptyProject?1:0x2c);
         Pump(w.Open(map));Pump(w.EnterMapEvents());Settle();
         Check(!MainWindow.LegacyStoryEnabled && !w.CampaignShown,"Normal authoring starts on the map without the deferred Story view");
-        Check(w.GetVisualDescendants().OfType<Control>().Any(c=>c.Name=="MapEventsButton" && c.IsEffectivelyVisible),"Map event entry is visible");
+        Check(w.GetVisualDescendants().OfType<Control>().Any(c=>c.Name=="EventPlacementMode" && c.IsEffectivelyVisible),"Map event entry is visible");
         Check(Control<Button>("MapNewEvent").IsEnabled,"New event placement is visible above the actor palette");
         string key=w.EmptyProject?EventBook.FieldKey(1):EventBook.MapKey(false,0x2c);
         string destination=w.EmptyProject?key:EventBook.MapKey(false,0x18);

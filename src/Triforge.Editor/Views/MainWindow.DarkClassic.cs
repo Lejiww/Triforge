@@ -40,18 +40,18 @@ public sealed partial class MainWindow
         {
             if(!ClassicDark)return name;
             return name switch {
-                "Dark World · Crystal fen"=>"Dark World · dark field",
+                "Dark World · Crystal fen"=>"Dark World · dark ground",
                 "Volcanic badlands"=>"Dark World · wasteland",
-                "Dark World · crystal shale"=>"Dark World · field grass",
+                "Dark World · crystal shale"=>"Dark World · grassland",
                 "Volcanic · basalt"=>"Dark World · mountain earth",
-                "Crystal growth"=>"Dark World · native trees",
+                "Crystal growth"=>"Dark World · trees",
                 "Magenta spring"=>"Dark World · water",
-                "Pink spectral flowers"=>"Dark World · native flowers",
-                "Blue spectral flowers"=>"Dark World · native grass",
-                "Crystal seams"=>"Dark World · native boulders",
-                "Giant mushrooms"=>"Dark World · native shrubs",
-                "Veined stones"=>"Dark World · native stones",
-                "Jewel bushes"=>"Dark World · native bushes",
+                "Pink spectral flowers"=>"Dark World · flowers",
+                "Blue spectral flowers"=>"Dark World · grass",
+                "Crystal seams"=>"Dark World · boulders",
+                "Giant mushrooms"=>"Dark World · shrubs",
+                "Veined stones"=>"Dark World · stones",
+                "Jewel bushes"=>"Dark World · bushes",
                 "Lava pool"=>"Dark World · water",
                 _=>name};
         }

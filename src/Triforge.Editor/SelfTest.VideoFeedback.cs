@@ -79,7 +79,7 @@ internal static partial class SelfTest
         Mode(w.PaintMode);d=w.Shapes;d.ClearSite.IsChecked=false;Ready();
         d.PickBrush("Dirt path");d._instant.IsChecked=false;d.Shape.SelectedIndex=1;Ready();Drag(2,20,12,27);Click(d.ApplyButton);Done(w.PaintCommit);
         Mode(w.GenerateMode);Click(w.GeneratorButtons["Polish field"]);Ready();
-        Check(w.Shapes.Style=="Polish field" && Words("Polish field"),"Native polish has a valid recipe and visible title");
+        Check(w.Shapes.Style=="Polish field" && Words("Clean up edges"),"Native polish has a valid recipe and visible title");
         Click(w.Shapes.DiscardDraft);Ready();Mode(w.GenerateMode);Click(w.GeneratorButtons["Wilderness"]);Ready();
         Check(w.Shapes.Style=="Native field" && w.Shapes.Material.ItemCount>0,"Native wilderness resolves to a supported landscape tool");
         w.Shapes.Shape.SelectedIndex=1;Drag(20,2,28,10);

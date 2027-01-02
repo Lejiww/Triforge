@@ -44,7 +44,7 @@ public static class EventCommands
         new("text", "Show text", "Messages", "The text box with a text (the game's notation: [Name], [2], [3], [Scroll], [Waitkey]...)", Array.Empty<CommandParam>(), "Text", 6),
         new("message", "Show a game message", "Messages", "One of the game's own messages", new[] { new CommandParam("Message", ParamKind.Message) }),
         new("gamewords", "The game's words", "Messages", "A person of this scene says one of the game's own messages, as the game shows it (its text: Database › Texts); the line taken away, the person no longer says it", new[] { new CommandParam("Message", ParamKind.Message) }),
-        new("gamegift", "The game's gift", "Link", "What a person of this scene gives, as the game gives it (changed in Database › Sprites, the person's gifts)", new[] { new CommandParam("Person", ParamKind.Sprite), new CommandParam("The game's item", ParamKind.Receipt, 0, 0x4b) }),
+        new("gamegift", "The game's gift", "Link", "What a person of this scene gives, as the game gives it (changed in Database › People, the person's gifts)", new[] { new CommandParam("Person", ParamKind.Sprite), new CommandParam("The game's item", ParamKind.Receipt, 0, 0x4b) }),
         new("shop", "Shop", "Messages", "A shop: the question, then one or two wares and their prices; Link pays and holds up what he buys (not enough rupees: the shopkeeper says so)", new[]
             { new CommandParam("Ware", ParamKind.Receipt, 0, 0x4b, 0x31), new CommandParam("Price", ParamKind.Number, 0, 9999, 50), new CommandParam("Second ware", ParamKind.Receipt, 0, 0x4b, 0x16), new CommandParam("Its price (-1: no second ware)", ParamKind.Number, -1, 9999, -1) },
             "What the shopkeeper asks (empty: \"What will you buy?\")"),
@@ -90,7 +90,7 @@ public static class EventCommands
         new("doors", "Open or close the doors", "The world", "The room's shutter doors open (or close) as when its enemies are beaten: their animation, their sound", new[] { new CommandParam("Doors", ParamKind.Number, 0, 1) }),
         new("tile", "Change a tile", "The world", "A tile of this map made like another one of it (its look and what Link meets there), now and each time Link comes in again", new[]
             { new CommandParam("X", ParamKind.Number, 0, 255), new CommandParam("Y", ParamKind.Number, 0, 255), new CommandParam("Like the tile at x", ParamKind.Number, 0, 255), new CommandParam("Like the tile at y", ParamKind.Number, 0, 255) }),
-        new("stamp", "Change map area with object", "The world", "Replace a group of native outdoor ground tiles with a named object snapshot, permanently in the game's save. Transparent cells stay as they are.", new[]
+        new("stamp", "Change map area with object", "The world", "Puts tiles you kept under a name in the place of the ground out here, for good: it stays so in the player's save. Empty tiles change nothing.", new[]
             { new CommandParam("Left X", ParamKind.Number, 0, 63), new CommandParam("Top Y", ParamKind.Number, 0, 63) }),
         new("chest", "Chest opened or closed", "The world", "A room's chest marked opened (empty) or closed (full again) in the game file", new[] { new CommandParam("Chest", ParamKind.Number, 0, 5), new CommandParam("Opened", ParamKind.Number, 0, 1, 1) }),
         new("boss", "Boss beaten or not", "The world", "A room's boss marked beaten (it does not come back) or not, in the game file", new[] { new CommandParam("Beaten", ParamKind.Number, 0, 1, 1) }),

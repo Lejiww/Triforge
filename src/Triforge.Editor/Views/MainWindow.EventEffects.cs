@@ -52,7 +52,7 @@ public sealed partial class MainWindow
             light.Children.Add(Num("Flicker %",f.Flicker,0,100,v=>f.Flicker=v));
             light.Children.Add(Num("Pulse %",f.Pulse,0,100,v=>f.Pulse=v));
         }
-        light.Children.Add(EventWindow.Note("Native world lighting (HD effects enabled): illuminates darkness, not normally lit daylight. Up to 15 nearby lights are shown."));
+        light.Children.Add(EventWindow.Note("Real light (with HD effects on): it lights up dark places, in daylight you see nothing of it. Up to 15 lights nearby are shown."));
         content.Children.Add(Box("Lighting",light));
         var particles=new StackPanel{Spacing=6};
         particles.Children.Add(EventWindow.Row("Emitter",w.Choice(Enum.GetValues<EventParticleKind>().Select(t=>((int)t,t.ToString())),(int)f.Particles,v=>f.Particles=(EventParticleKind)v,true)));

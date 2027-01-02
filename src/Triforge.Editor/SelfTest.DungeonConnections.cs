@@ -183,7 +183,7 @@ internal static partial class SelfTest
                     if(dialog!=null)break;
                 }
                 var button=dialog?.GetVisualDescendants().OfType<Button>()
-                    .FirstOrDefault(b=>b.Content?.ToString()==(accept?"Build facades":"Cancel"));
+                    .FirstOrDefault(b=>b.Content?.ToString()==(accept?"Build them":"Cancel"));
                 Check(button!=null,"Preview a saved portal as a dungeon building");
                 if(accept)Snap(dialog,P("upgrade-preview"));
                 Click(button);Pump(task);Wait();

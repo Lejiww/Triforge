@@ -826,7 +826,7 @@ public sealed partial class MainWindow
         left.Children.Add(resultCount);
         left.Children.Add(reset);
         finder.TextChanged += (_, _) => { if (_npcStudio) _npcSearch = finder.Text?.Trim() ?? ""; else _storySearch = finder.Text?.Trim() ?? ""; gamePage=0; listScroll.Offset=default; Filter(); if (!_npcStudio && _storyLayout>=3) DrawGraph(); };
-        var roster = ActionButton(!_npcStudio ? "NPC Studio" : LegacyStoryEnabled ? "Story graph" : "Campaign", () =>
+        var roster = ActionButton(!_npcStudio ? "NPC Studio" : LegacyStoryEnabled ? "Story graph" : "Story", () =>
         {
             _npcStudio = !_npcStudio;
             ShowStory(_npcStudio && !npcs.Any(n => n.Id == _storyId) ? npcs.FirstOrDefault()?.Id ?? 0 : _storyId);

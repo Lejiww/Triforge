@@ -73,7 +73,7 @@ public sealed partial class MainWindow
             await UndoStep(back);
             if (_storyView != null) ShowStory(_storyId, true);
         }
-        bar.Children.Add(Btn(LegacyStoryEnabled ? "Story events" : "Campaign", () => { _npcStudio = false; ShowStory(_storyId); }));
+        bar.Children.Add(Btn(LegacyStoryEnabled ? "Story events" : "Story", () => { _npcStudio = false; ShowStory(_storyId); }));
         bar.Children.Add(Btn("Undo", () => _ = History(true), "PuzzleUndo"));
         bar.Children.Add(Btn("Redo", () => _ = History(false), "PuzzleRedo"));
         rail.Children.Add(Note($"Room puzzles  /  {rooms.Count(Tagged)} tagged", Ui.Gold, 16));
@@ -160,7 +160,7 @@ public sealed partial class MainWindow
                     39 => "A floor switch triggers the room's chest reveal.",
                     >= 1 and <= 9 or >= 41 and <= 49 => "Clear the enemies counted by the game in the active area.",
                     0 => "This slot has no rule. Choose a recipe above to preview its connections.",
-                    _ => "Native game rule. Its exact targets are not mapped yet. Inspect the room before replacing it."
+                    _ => "The game's own rule. What it acts on is not known here: look at the room in Test play before you replace it."
                 };
                 detail.Children.Add(Note(explain, Ui.Cream, 14));
                 if (scoped) detail.Children.Add(Note("Player position check / " + scope, Ui.Gold));

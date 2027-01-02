@@ -70,7 +70,7 @@ internal static partial class SelfTest
         string before = w.BookModel.ToJson();
         Check(FindControl<ComboBox>("MapDockView").SelectedIndex == 0 && Rows().Any(b => b.Tag is MapEvent { Source: ScriptRef r } && r.Id == id), "map events are discoverable without opening the object catalog");
         Check(Rows().Count == w.OpenEvents.Count, "the browser retains all loaded map objects and references");
-        FindControl<ComboBox>("MapEventFilter").SelectedIndex=1;Settle();Check(Rows().Count>0&&Rows().All(b=>b.Tag is MapEvent {Source:ScriptRef}),"Authored events filter isolates project-authored entries");
+        FindControl<ComboBox>("MapEventFilter").SelectedIndex=1;Settle();Check(Rows().Count>0&&Rows().All(b=>b.Tag is MapEvent {Source:ScriptRef}),"Your own events filter isolates project-authored entries");
         FindControl<ComboBox>("MapEventFilter").SelectedIndex=0;Settle();Check(Rows().Count==w.OpenEvents.Count&&w.BookModel.ToJson()==before,"All events restores the complete unmodified list");
         var search = w.GetVisualDescendants().OfType<TextBox>().Single(b => b.Watermark as string == "Find an event on this map…");
         search.Text = "Gate keeper"; Settle();

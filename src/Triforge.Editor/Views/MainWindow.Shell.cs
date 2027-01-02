@@ -27,7 +27,7 @@ public sealed partial class MainWindow
     private EditLayer _layer = EditLayer.Lower;
     private readonly Dictionary<EditLayer, ToggleButton> _layerButtons = new();
     private readonly Dictionary<int, ToggleButton> _zoomButtons = new();
-    private readonly TextBlock _paletteTitle = new() { FontWeight = FontWeight.Bold, FontSize = 12.5, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
+    private readonly TextBlock _paletteTitle = new();   // (its text is in the title bar of the tiles and the events: MainWindow.Docks)
     private readonly TextBlock _statusLayer = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12 };
     private readonly TextBlock _statusBrush = new() { VerticalAlignment = VerticalAlignment.Center, FontSize = 12, Foreground = Ui.Muted, MaxWidth = 260, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly ScrollViewer _inspectScroll = new() { HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -101,13 +101,13 @@ public sealed partial class MainWindow
         }
         var file = Top("_File",
             Item("Save", () => _ = SaveAsk(), "Ctrl+S"),
-            Item("Save as a new game data...", () => _ = SaveAsAsk(), "Ctrl+Shift+S"),
+            Item("Save as new game data...", () => _ = SaveAsAsk(), "Ctrl+Shift+S"),
             Item("Open project folder", OpenProjectFolder),
             Item("Go back to an earlier save...", () => _ = RestoreBackupAsk()),
             S(),
             Item("Share my game...", () => _ = ShareMyGame()),
             Item("Export this map...", () => _ = ExportMap()),
-            Item("Export its events...", () => _ = ExportEvents()),
+            Item("Export this map's events...", () => _ = ExportEvents()),
             Item("Import a map or events...", () => _ = ImportShared()),
             Item("Save the map as a picture...", () => _ = SavePicture()),
             S(),
@@ -123,8 +123,8 @@ public sealed partial class MainWindow
             Item("Delete", () => DeleteChosen(), "Delete"),
             Item("Select all", SelectAll, "Ctrl+A"),
             S(),
-            Item("Properties of what is chosen...", () => OpenInspector(SideTab.Edit), "Enter"),
-            Item("Keep the tiles chosen as my object...", () => _ = KeepSelection()),
+            Item("Properties of what is chosen...", () => OpenInspector(SideTab.Edit, true), "Enter"),
+            Item("Keep the selected tiles in My objects...", () => _ = KeepSelection()),
             S(),
             Item("Find on the maps...", FindOnMaps, "Ctrl+F"));
         var storyItems = new Control[3];
@@ -137,16 +137,16 @@ public sealed partial class MainWindow
         }
         var view = Top("_View", new Control[]
         {
-            Check("Ctrl / Shift + right-click menu while stamping", () => { _modifierMapMenu=!_modifierMapMenu; _map.ModifiedContext=_modifierMapMenu; StoreWorkspace(); }, () => _modifierMapMenu),
+            Check("Right-click picks a tile while drawing (menu: Ctrl + right-click)", () => { _modifierMapMenu=!_modifierMapMenu; _map.ModifiedContext=_modifierMapMenu; StoreWorkspace(); }, () => _modifierMapMenu),
             Check("Grid", () => SetGrid(!_gridChosen), () => _map.ShowGrid, "Ctrl+G"),
             Check("Events on the tile layers", () => ShowMarks(!_showMarksInTiles), () => _showMarksInTiles, "H"),
-            Check("Links: where each door leads", () => SetLinksView(!_linksView), () => _linksView, "K"),
+            Check("Where each door leads", () => SetLinksView(!_linksView), () => _linksView, "K"),
             S(),
-            Check("The maps beside, named on the edges", () => SetEdgePills(!_showEdgePills), () => _showEdgePills),
-            Check("Full neighboring maps", () => SetBesideView(!_showBeside), () => _showBeside, "N"),
-            Check("After its event", () => _ = SetAfterView(!_after), () => _after),
-            Check("The mirror's places", () => _ = SetMirrorView(!_mirrorView), () => _mirrorView),
-            Check("Tile types (what Link meets)", () => { if (InRoomObjects) SetCollisionView(!_viewCollision); else SetTypesView(!_typesView); }, () => InRoomObjects ? _viewCollision : _typesView, "C"),
+            Check("Names of the neighboring maps", () => SetEdgePills(!_showEdgePills), () => _showEdgePills),
+            Check("Neighboring maps", () => SetBesideView(!_showBeside), () => _showBeside, "N"),
+            Check("The area after its event", () => _ = SetAfterView(!_after), () => _after),
+            Check("Where the Magic Mirror leads", () => _ = SetMirrorView(!_mirrorView), () => _mirrorView),
+            Check("Where Link can walk (tile types)", () => { if (InRoomObjects) SetCollisionView(!_viewCollision); else SetTypesView(!_typesView); }, () => InRoomObjects ? _viewCollision : _typesView, "C"),
             Check("A room's upper and lower floors", () => SetLevelsView(!_viewLevels), () => _viewLevels, "L"),
             Check("Hide the room's layer 1", () => SetLayerHidden(0, !_layerHidden[0]), () => _layerHidden[0]),
             Check("Hide the room's layer 2", () => SetLayerHidden(1, !_layerHidden[1]), () => _layerHidden[1]),
@@ -165,35 +165,39 @@ public sealed partial class MainWindow
             S(),
             Check("Inspector", ToggleInspector, () => InspectorVisible, "F4"),
         });
-        var mode = Top("_Mode",
-            Check("Lower layer", () => SetLayer(EditLayer.Lower), () => _layer == EditLayer.Lower, "F5"),
-            Check("Upper layer", () => SetLayer(EditLayer.Upper), () => _layer == EditLayer.Upper, "F6"),
+        var mode = Top("_Draw",
+            Check("Ground layer", () => SetLayer(EditLayer.Lower), () => _layer == EditLayer.Lower, "F5"),
+            Check("Upper layer (above Link)", () => SetLayer(EditLayer.Upper), () => _layer == EditLayer.Upper, "F6"),
             Check("Events", () => ChooseMapLayer(EditLayer.Events), () => _layer == EditLayer.Events, "F7"),
             S(),
-            Check("Inspect and select", InspectMode, () => _tool == PaintTool.Select, "S"),
+            Check("Select", InspectMode, () => _tool == PaintTool.Select, "S"),
             Check("Pencil", () => SetTool(PaintTool.Pencil), () => _tool == PaintTool.Pencil, "B"),
             Check("Rectangle", () => SetTool(PaintTool.Rectangle), () => _tool == PaintTool.Rectangle, "R"),
             Check("Ellipse", () => SetTool(PaintTool.Ellipse), () => _tool == PaintTool.Ellipse, "O"),
             Check("Fill", () => SetTool(PaintTool.Fill), () => _tool == PaintTool.Fill, "G"),
-            Check("Terrain brush", () => SetTool(PaintTool.Terrain), () => _tool == PaintTool.Terrain),
-            Check("Blend surfaces", () => SetTool(PaintTool.Surface), () => _tool == PaintTool.Surface),
+            Check("Pick a tile from the map", () => SetTool(PaintTool.Pick), () => _tool == PaintTool.Pick, "I"),
+            Check("Auto-edge brush", () => SetTool(PaintTool.Terrain), () => _tool == PaintTool.Terrain),
+            Check("Blend brush", () => SetTool(PaintTool.Surface), () => _tool == PaintTool.Surface),
             Check("Eraser", () => SetTool(PaintTool.Eraser), () => _tool == PaintTool.Eraser, "E"),
             S(),
-            Item("Upper layer: the brush's tiles stop Link / Link passes under (★)", ToggleUpperSolid));
+            Item("Mirror the chosen tiles left and right", () => _ = MirrorStamp(false), "X"),
+            Item("Mirror the chosen tiles top and bottom", () => _ = MirrorStamp(true), "Y"),
+            S(),
+            Item("Upper layer: the chosen tiles stop Link / Link passes under them (★)", ToggleUpperSolid));
         var drawDungeon=Item("Draw dungeon…",StartDungeonSketch);
         var drawCave=Item("Generate cave…",StartCaveSketch);
         var map = Top("Ma_p",
             Item("Go to a map...", OpenBrowser, "Ctrl+O"),
             Item("Map properties...", () => _ = EditProperties(), "Ctrl+P"),
-            Item("Map details (rooms beside, shape, room left)...", () => OpenInspector(SideTab.Map), "M"),
+            Item("Map details (rooms beside, shape, room left)...", () => OpenInspector(SideTab.Map, true), "M"),
             S(),
             Item("New map...", () => _ = NewMapWindow(FolderOfChoice())),
             drawDungeon,
-            Item("Build dungeon facades…", () => _ = UpgradeFacades()),
-            Item("Build cave entrances…", () => _ = UpgradeFacades(true)),
+            Item("Bigger dungeon entrances…", () => _ = UpgradeFacades()),
+            Item("Bigger cave entrances…", () => _ = UpgradeFacades(true)),
             drawCave,
             Item("New folder", () => NewFolder(FolderOfChoice())),
-            Item("Shift map...", () => _ = ShiftMapAsk()),
+            Item("Move everything on the map...", () => _ = ShiftMapAsk()),
             Item("Put maps side by side...", () => ArrangeFrom(_open)),
             S(),
             Item("The map above", () => GoNeighbour(0), "Ctrl+Up"),
@@ -204,7 +208,7 @@ public sealed partial class MainWindow
         TerrainTools = SelfTesting || TerrainPreference.Read(TerrainFolder);
         map.SubmenuOpened+=(_,_)=>drawDungeon.IsVisible=drawCave.IsVisible=TerrainTools;
         var tools = Top("_Tools",
-            Check("Paint and Generate workflows", ToggleTerrainTools, () => TerrainTools),
+            Check("Terrain, Buildings and Generate", ToggleTerrainTools, () => TerrainTools),
             S(),
             Item("Database...", () => _ = EditDatabase(), "F8"),
             Item("Resources...", () => _ = OpenResources()),
@@ -213,10 +217,13 @@ public sealed partial class MainWindow
             Item("Variables...", () => _ = EditNames(true)),
             Item("Common events...", () => _ = EditCommonEvents()),
             S(),
-            Item("Check my game...", () => _ = CheckMyGame()),
+            Item("Check my game for problems...", () => _ = CheckMyGame()),
             Item("What I changed...", () => _ = WhatIChanged()));
         var game = Top("_Game",
             Item("Test play", () => _ = TestPlay(), "F9"));
+        var layout = new MenuItem { Header = "_Layout" };
+        FillLayoutMenu(layout.Items);
+        layout.PropertyChanged += (_, e) => { if (e.Property == MenuItem.IsSubMenuOpenProperty && layout.IsSubMenuOpen) FillLayoutMenu(layout.Items); };
         var help = Top("_Help",
             Item("Editor guide...", () => OpenGuide(), "Ctrl+F1"),
             Item("Hands-on walkthroughs...", () => OpenLearningLab()),
@@ -224,7 +231,7 @@ public sealed partial class MainWindow
             Item("Guided edit...", StartFirstSteps),
             Item("Guided tour", StartTour),
             Item("Reset workspace layout", ResetWorkspace));
-        var menu = new Menu { Items = { file, edit, view, mode, map, tools, game, help }, VerticalAlignment = VerticalAlignment.Center };
+        var menu = new Menu { Items = { file, edit, view, layout, mode, map, tools, game, help }, VerticalAlignment = VerticalAlignment.Center };
         _tourTargets["menu"] = menu;
 
         var logo = new StackPanel
@@ -237,6 +244,7 @@ public sealed partial class MainWindow
         bar.Children.Add(Docked(new Border { Child = _dataName, Margin = new Thickness(12, 0), VerticalAlignment = VerticalAlignment.Center }, Dock.Right));
         bar.Children.Add(Docked(logo, Dock.Left));
         bar.Children.Add(Docked(menu, Dock.Left));
+        bar.Children.Add(Docked(FindToolBox(), Dock.Left));
         bar.Children.Add(new Border { Background = Brushes.Transparent });
         var top = new Border { Background = Ui.Head, Child = bar };
         TitleChrome.Use(this, top);
@@ -289,7 +297,7 @@ public sealed partial class MainWindow
 
         foreach (var (l, icon, text, key, tip) in new[]
         {
-            (EditLayer.Lower, Ui.LayerLower, "Lower layer", "F5", "The lower layer (F5): the ground, painted with the selected tiles"),
+            (EditLayer.Lower, Ui.LayerLower, "Ground", "F5", "The ground layer (F5), drawn with the chosen tiles"),
             (EditLayer.Upper, Ui.LayerUpper, "Upper layer", "F6", "The upper layer (F6): tiles drawn over Link - roofs, tree tops, arches; in a room its layer 3 (on top)"),
             (EditLayer.Events, Ui.LayerEvents, "Events", "F7", "The events (F7): doors, people, enemies, chests, secrets, events with commands; a double click opens one or makes one"),
         })
@@ -309,14 +317,15 @@ public sealed partial class MainWindow
         var tools = new List<Control>();
         foreach (var (tool, icon, tip) in new[]
         {
-            (PaintTool.Select, Ui.Marquee, "Inspect and select (S): click for actions, drag to select a region or move an object. F4 hides the inspector."),
-            (PaintTool.Pencil, Ui.Pencil, "Pencil (B): the selected tiles where you click and drag (Shift+click: a straight line)"),
+            (PaintTool.Select, Ui.Marquee, "Select (S): click a tile or object to see what it is, drag to select an area or to move something"),
+            (PaintTool.Pencil, Ui.Pencil, "Pencil (B): draws the chosen tiles where you click and drag. Several tiles are put down as one stamp. Shift+click: a straight line"),
             (PaintTool.Rectangle, Ui.Rectangle, "Rectangle (R): drag to fill a rectangle"),
             (PaintTool.Ellipse, Ui.Ellipse, "Ellipse (O): drag to fill an ellipse"),
-            (PaintTool.Fill, Ui.Fill, "Fill (G): the tiles alike that touch the one clicked"),
-            (PaintTool.Terrain, Ui.Terrain, "Terrain brush: sample 3 × 3 or 5 × 3, drag to grow connected borders"),
-            (PaintTool.Surface, Ui.Blend, "Blend surfaces: choose a local material in the palette, then drag to paint connected blends"),
-            (PaintTool.Eraser, Ui.Eraser, "Eraser (E): the ground put back (the upper layer: nothing left); in a room, the pieces deleted"),
+            (PaintTool.Fill, Ui.Fill, "Fill (G): the paint bucket, for all equal tiles that touch the one clicked. Shift+click: for all equal tiles of the map"),
+            (PaintTool.Pick, s_pickIcon, "Pick a tile (I): click a tile on the map to draw with it, drag to pick several. While you draw, a right-click does the same"),
+            (PaintTool.Terrain, Ui.Terrain, "Auto-edge brush: right-drag a 3 × 3 block with edges and corners on the map, then draw. The edges set themselves (other editors: autotile)"),
+            (PaintTool.Surface, Ui.Blend, "Blend brush: choose dirt, sand, grass or another ground, then draw it with soft edges"),
+            (PaintTool.Eraser, Ui.Eraser, "Eraser (E): puts the plain ground back. On the layers above: nothing is left. In a room: takes pieces away"),
         })
         {
             var b = tool == PaintTool.Select
@@ -337,7 +346,7 @@ public sealed partial class MainWindow
         resources.MinHeight = 32;
         resources.Padding = new Thickness(10, 5);
 
-        var test = _testButton = Ui.IconButton(Ui.Play, "Test play", "F9 starts a new game with your applied changes, including unsaved ones. On your maps, the gold star marks the start. Use Events (F7) and right-click to move it. Player saves stay separate.", () => _ = TestPlay(), "play");
+        var test = _testButton = Ui.IconButton(Ui.Play, "Test play", "F9 starts a new game with your applied changes, including unsaved ones. On your maps, the gold star marks the start. Choose Events (F7) and right-click to move it. Player saves stay separate.", () => _ = TestPlay(), "play");
         test.MinHeight = 32;
         test.Padding = new Thickness(12, 5);
         _tourTargets["test"] = test;
@@ -368,12 +377,10 @@ public sealed partial class MainWindow
         return new Border { Background = Ui.Island, Child = bar };
     }
 
-    // ---------------------------------------------------------------- the left column: the chipset over the map tree
+    // ---------------------------------------------------------------- the tiles or events, and the map tree (where they are: MainWindow.Docks)
 
-    private Control LeftColumn()
+    private void StampPanels()
     {
-        var head = new DockPanel { Margin = new Thickness(10, 8, 10, 4) };
-        _stampPaletteHeading=head;head.Children.Add(_paletteTitle);
         var palette = _stampPalettePanel = new DockPanel();
         // On short windows, let the tools scroll away so the list remains usable.
         palette.SizeChanged += (_, args) =>
@@ -383,7 +390,6 @@ public sealed partial class MainWindow
             _compactPalette = compact;
             if (EventsOn) Avalonia.Threading.Dispatcher.UIThread.Post(BuildPalette);
         };
-        palette.Children.Add(Docked(head, Dock.Top));
         palette.Children.Add(Docked(SetupRoomShortcuts(), Dock.Top));
         palette.Children.Add(Docked(_pinnedEvents, Dock.Top));
         palette.Children.Add(Docked(_search, Dock.Top));
@@ -393,27 +399,11 @@ public sealed partial class MainWindow
         _paletteDim = new Border { Child = _paletteScroll };
         palette.Children.Add(_paletteDim);
         _tourTargets["tabs"] = palette;
-        var tree = MapsPanel();
-        if (tree is DockPanel maps)
-        {
-            var find = new Button { Content = "Find map...", Classes = { "flat" }, FontSize = 12, MinHeight = 23, Padding = new Thickness(8, 2), Margin = new Thickness(4, 3, 6, 2), HorizontalAlignment = HorizontalAlignment.Right };
-            ToolTip.SetTip(find, "Search maps by name or browse thumbnails (Ctrl+O)");
-            find.Click += (_, _) => OpenBrowser();
-            var header = maps.Children[0];
-            maps.Children.RemoveAt(0);
-            var row = new DockPanel { Children = { Docked(find, Dock.Right), header } };
-            maps.Children.Insert(0, Docked(row, Dock.Top));
-        }
-        var grid = _stampSideGrid = new Grid { RowDefinitions = new RowDefinitions("3*,Auto,2*"), Background = Ui.Bg };
-        grid.Children.Add(_stampPaletteFrame = new FrameBox(palette) { Fill = Ui.Island });
-        var split = _stampSideSplitter = new GridSplitter { Height = 5, Background = Ui.Bg, ResizeDirection = GridResizeDirection.Rows };
-        Grid.SetRow(split, 1);
-        grid.Children.Add(split);
-        var mapsBox = new FrameBox(tree) { Fill = Ui.Island };
-        _stampMapTree = mapsBox;
-        Grid.SetRow(mapsBox, 2);
-        grid.Children.Add(mapsBox);
-        return new Border { BorderBrush = Ui.Bg, BorderThickness = new Thickness(0, 0, 3, 0), Child = grid };
+        _stampPaletteFrame = new FrameBox(palette) { Fill = Ui.Island };
+        _stampMapTree = new FrameBox(MapsPanel()) { Fill = Ui.Island };
+        _findMap = new Button { Content = "Find map...", Classes = { "flat" }, FontSize = 12, MinHeight = 22, Padding = new Thickness(8, 1), HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        ToolTip.SetTip(_findMap, "Search maps by name or browse thumbnails (Ctrl+O)");
+        _findMap.Click += (_, _) => OpenBrowser();
     }
 
     // ---------------------------------------------------------------- the status bar
@@ -484,6 +474,7 @@ public sealed partial class MainWindow
             _paletteScroll.Offset = default;
         }
         if(l!=EditLayer.Events)_stampLastLayer=l;
+        if(l!=EditLayer.Events&&_state.Text==EventsHint)_state.Text="";   // (it speaks of events: wrong over the tiles)
         _activeExtraLayer=l==EditLayer.Upper&&OpenPaints&&ExtraDefinition(extraLayer)!=null?extraLayer:0;
         _layer = l;
         _placing = null;
@@ -530,7 +521,7 @@ public sealed partial class MainWindow
     private void OpenChosen()
     {
         if (_selEvents.Count == 1 && _selItems.Count == 0 && _selEvents[0].Source != null && CanEditEvents) { _ = EditEvent(_selEvents[0]); return; }
-        OpenInspector(SideTab.Edit);
+        OpenInspector(SideTab.Edit, true);
     }
 
     /// <summary>A room's lower layer: its layer 1 (the floor and walls) or its layer 2 (the other background).</summary>
@@ -546,7 +537,6 @@ public sealed partial class MainWindow
         _map.RightPicks = !EventsOn && !InRoomObjects && _tool != PaintTool.Select;
         UpdateQuickPlacementBar();
         _roomShortcuts.IsVisible = InRoomObjects && !EventsOn;
-        _paletteTitle.IsVisible = !_roomShortcuts.IsVisible;
         foreach (var (k, b) in _layerButtons)
         {
             b.IsChecked = k == _layer;
@@ -557,18 +547,18 @@ public sealed partial class MainWindow
         foreach(var (tool,button) in _toolButtons)button.IsVisible=!EventsOn||tool==PaintTool.Select;
         _statusLayer.Text = _layer switch
         {
-            EditLayer.Lower when InRoomObjects => _roomLowerLayer == 0 ? "Lower layer: floor & walls" : "Lower layer: the room's layer 2",
+            EditLayer.Lower when InRoomObjects => _roomLowerLayer == 0 ? "Ground: floor & walls" : "Ground: the room's layer 2",
             EditLayer.Lower => "1 • Ground",
             EditLayer.Upper when InRoomObjects => "Upper layer: the room's layer 3 (on top)",
             EditLayer.Upper when ExtraLayerPainting => $"{_activeExtraLayer} • {ExtraDefinition(_activeExtraLayer).Name}",
-            EditLayer.Upper => "2 • Native upper",
+            EditLayer.Upper => "2 • Above Link",
             _ => $"Events · {_events.Count(e => e.Source != null)}",
         };
         _paletteTitle.Text = _layer switch
         {
             EditLayer.Events => "Events on this map",
-            _ when InRoomObjects => "Room pieces · " + (_layer == EditLayer.Upper ? "Upper layer" : "Lower layer"),
-            _ => "Tiles · " + (_layer == EditLayer.Upper ? "Upper layer" : "Lower layer"),
+            _ when InRoomObjects => "Room pieces · " + (_layer == EditLayer.Upper ? "Upper layer" : "Ground"),
+            _ => "Tiles · " + (_layer == EditLayer.Upper ? "Upper layer" : "Ground"),
         };
     }
 
@@ -579,15 +569,18 @@ public sealed partial class MainWindow
 
     // ---------------------------------------------------------------- the inspector: the settings of what is chosen, the map's details
 
-    public void OpenInspector(SideTab t)
+    /// <param name="slideOut">Asked for by name: it comes out where it is slid away to the edge.</param>
+    public void OpenInspector(SideTab t, bool slideOut = false)
     {
         if (Shapes != null || GeneratorsOpen) return;
-        if((_mapFocus||StampScratchDockVisible) && _inspector==null){ShowTab(t);return;}
+        if((_mapFocus||ScratchHidesInspector) && _inspector==null){ShowTab(t);return;}
         _inspectorDismissed = false;
         ShowTab(t);
         if (_inspector != null) { _inspector.Activate(); return; }
+        bool opens = !_inspectDock.IsVisible;
         _inspectDock.IsVisible = true;
         LayoutInspector();
+        if (opens || slideOut) _docks.Front(Docking.DockPanels.Inspector, slideOut);
         RefreshMenuChecks();
     }
 
@@ -674,7 +667,7 @@ public sealed partial class MainWindow
 
     // (its trees, houses, bridges and cliffs would be left behind, cut in two at the edges)
     private string NoShift => _open.Kind == MapKind.Field && _project.Map(_open.Id) is { } m && HasMarks(m)
-        ? "This map holds trees, houses, bridges or cliffs made with Paint, Build or Generate: it cannot be shifted." : null;
+        ? "This map holds trees, houses, bridges or cliffs made with Terrain, Buildings or Generate: its content cannot be moved as a whole." : null;
 
     /// <summary>The map's tiles (and its upper layer) moved by dx, dy tiles, wrapping round: one step to undo.</summary>
     public void ShiftMap(int dx, int dy)

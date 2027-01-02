@@ -30,7 +30,7 @@ public sealed partial class MainWindow
         var kinds=new List<int>();
         if(patch!=null)
         {
-            var current=OwnOf(map.Id)??throw new InvalidOperationException("Missing region tileset.");
+            var current=MainOf(map.Id)??throw new InvalidOperationException("Missing region tileset.");
             art.AddRange(current.Pictures);
             kinds.AddRange(current.Types.Take(art.Count));
             while(kinds.Count<art.Count)kinds.Add(0);
@@ -141,7 +141,7 @@ public sealed partial class MainWindow
         WorldRequest[] requests=null,Continent night=null,WorldRequest[] darkRequests=null,bool openBorders=true,Action<DecorBook,string> remember=null)
     {
         if(_worldBroken || _bookBroken || _open?.Kind!=MapKind.Field || UpperPainting)
-            throw new InvalidOperationException("Open the lower layer of a project field with a readable world and event book.");
+            throw new InvalidOperationException("Open an outside map of your own with its ground layer chosen first.");
         var world=WorldBook.FromJson(WorldJson());
         var script=EventBook.FromJson(_book.ToJson());
         var decor=DecorBook.FromJson(_decor.ToJson());
@@ -225,21 +225,21 @@ public sealed partial class MainWindow
     private bool _openingContinent;
     internal async Task OpenContinent()
     {
-        if (VanillaOnly) { _state.Text = "Vanilla mode generates one native field at a time. Use Preview native field; switch to Expanded for biome worlds."; StartNativeField(); return; }
+        if (VanillaOnly) { _state.Text = "With Allowed set to Vanilla one map is made at a time. Set it to All tiles for whole worlds."; StartNativeField(); return; }
         if(_openingContinent || WorldDialog!=null || Shapes!=null || !TerrainTools || EventsOn || _painting || _picking || _openPicture==null)return;
         if(_after || _typesView || _mirrorView || _worldBroken || _bookBroken || UpperPainting || _open?.Kind!=MapKind.Field)
-        { _state.Text="Open a project field in the normal lower-layer view first.";return; }
+        { _state.Text="Open an outside map of your own with its ground layer chosen first.";return; }
         var field=_open;
         _openingContinent=true;
         try
         {
             // World Overview can keep the selected picture while its working map
             // is not loaded. The generator's shape tools require the editable tiles.
-            if(_project.Map(field.Id)==null) { _state.Text="Choose an existing project field first.";return; }
+            if(_project.Map(field.Id)==null) { _state.Text="Choose an outside map of your own first.";return; }
             if(!CanPaint || !_drawn.TryGetValue((MapKind.Field,field.Id),out var picture) || picture!=_openPicture)
                 await Open(field);
             if(_open!=field || !CanPaint || !_drawn.TryGetValue((MapKind.Field,field.Id),out picture) || picture!=_openPicture)
-            { _state.Text="The selected field could not be loaded for generation. Open it again first.";return; }
+            { _state.Text="This map could not be read. Open it again first.";return; }
             var dialog=WorldDialog=new ContinentWindow(this);
             FitGenerator(dialog);await dialog.ShowDialog(this);
         }

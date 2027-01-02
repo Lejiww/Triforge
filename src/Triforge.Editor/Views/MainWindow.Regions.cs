@@ -132,11 +132,11 @@ public sealed partial class MainWindow
             {
                 int tile=kind==Local?source:kind-Sample;
                 if(tile<0 || !_w._openPicture.TilePictures.TryGetValue(tile,out var pixels))
-                    throw new InvalidOperationException("Choose a single filled palette tile before opening Paint shapes.");
+                    throw new InvalidOperationException("Choose one tile in the palette first.");
                 if(kind>=Sample && (NativeDecoration(tile) || pixels.Any(c=>c>>24!=255)))
                 {
                     var local=GroundPixels(source)??GroundPixels(52);
-                    if(local==null)throw new InvalidOperationException("Choose a ground tile underneath the sample.");
+                    if(local==null)throw new InvalidOperationException("Choose the ground tile that lies under the picked tiles.");
                     var part=(uint[])pixels.Clone();
                     for(int i=0;i<256;i++)
                         if(part[i]>>24<128 || NativeDecoration(tile) && part[i]==_atlas.Colors[2][6])part[i]=local[i];
@@ -170,12 +170,12 @@ public sealed partial class MainWindow
             // or filler inside scenery. Only extend a brush across known floors
             // and same-matte ground variants. Check all four collision quadrants.
 
-            var sheet=_w._project.Tilesets?.FirstOrDefault(t=>t.Id==_w._project.Map(_w._open.Id).Tileset);
+            var types=_w._project.TypesOf(_w._project.Map(_w._open.Id));
             bool Floor(int id)
             {
                 if(!_w._openPicture.TilePictures.TryGetValue(id,out var tile))return false;
                 if(id>=BookMap.OwnBase)
-                    return (sheet?.Types?.ElementAtOrDefault(id-BookMap.OwnBase)??0)==0 && tile.All(c=>c>>24==255);
+                    return (types?.ElementAtOrDefault(id-BookMap.OwnBase)??0)==0 && tile.All(c=>c>>24==255);
                 if(id<0 || id>=_w._tiles.Count || !_w._tiles.Types(id).All(t=>t is 0 or 0x40 or 0x48 or 0x4a or 0x4b))return false;
                 if(id is 1990 or 52 or 53 or 113 or 198 or 450 or 742 or 748 or 749 or 894 or 1710 or 1767)return true;
                 if(!_ground.Contains(id))return false;

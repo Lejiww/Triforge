@@ -40,7 +40,7 @@ internal static class NumberedMapLayers
     internal static void Clear(){Maps.Clear();Native.Clear();}
     internal static int Count=>Maps.Values.Sum(map=>map.Values.Sum(c=>c.Count));
     internal static void Register(ModWorld world,bool dark,int originX,int originY,int width,int height,int look,
-        List<BookLayerTiles> layers,List<BookLayerDefinition> defs,ModImage own)
+        List<BookLayerTiles> layers,List<BookLayerDefinition> defs,OwnTiles own)
     {
         if(layers==null||layers.Count==0||width<=0||height<=0||width>256||height>256)return;
         var key=(world,dark);
@@ -54,7 +54,7 @@ internal static class NumberedMapLayers
                 int tile=id, source=look,frame=0;ModImage image;
                 if(tile>=BookMap.KeptBase){source=BookMap.KeptLook(tile);tile=BookMap.GameTile(tile);}
                 if(tile>=BookMap.OwnBase)
-                {frame=tile-BookMap.OwnBase;if(own==null||frame<0||frame>=own.FrameCount)continue;image=own;}
+                {if(own==null||!own.Find(tile,out image,out frame,out _))continue;}
                 else
                 {
                     if(tile<0||tile>=Game.World.Overworld.Map16Count)continue;
