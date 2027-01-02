@@ -41,12 +41,17 @@ pre-alpha version, a demo that is not finished at all. Start with [The GD Editor
 
 | Page | What it covers |
 |---|---|
-| [Maps](GD-Editor-Maps) | The three layers, tilesets, dungeon rooms, doors. |
+| [Maps](GD-Editor-Maps) | The layers, the drawing tools, tilesets, new maps. |
 | [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate) | Draw a landscape, put up buildings, have a village, a dungeon or a whole world made. |
-| [Events](GD-Editor-Events) | Pages, conditions, triggers, every command, switches and variables. |
-| [The database](GD-Editor-Database) | Enemies, items, texts, music, the title screen, your own files. |
+| [Rooms and dungeons](GD-Editor-Rooms) | Walls and floors, chests, puzzles, dungeons of your own, doors. |
+| [Events](GD-Editor-Events) | People, chests, doors: pages, conditions, triggers, every command. |
+| [The story](GD-Editor-Story) | Switches and variables, common events, a first quest. |
+| [Enemies and bosses](GD-Editor-Enemies) | Enemies of your own, their pictures, moves and attacks. |
+| [Items of your own](GD-Editor-Items) | Items for Link, put together from ready parts. |
+| [The database](GD-Editor-Database) | The game's characters, texts, music, the title screen, your own files. |
 | [Testing and sharing](GD-Editor-Testing-and-Sharing) | Test play, checking a game, sharing it as a `.tfgame`. |
 | [Keys](GD-Editor-Keys) | The keyboard and the mouse. |
+| [GDE MCP](GD-Editor-MCP) | Let your own AI app use the GD Editor. |
 
 ## Mod
 

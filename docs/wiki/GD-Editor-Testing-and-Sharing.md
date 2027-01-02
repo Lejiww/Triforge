@@ -2,6 +2,17 @@
 
 Playing what you made in the [GD Editor](GD-Editor), checking it, keeping it safe, and giving it to other players.
 
+## Four ways to try something
+
+| You want to try | Use |
+|---|---|
+| The whole game, from its beginning | **Test play** (F9), [below](#test-play) |
+| One place of a map | A right click on the tile, **Play from here**. Link begins there; the start of a new game is not changed. A wall is refused |
+| One event | **Test draft**, in the event's window: see [Try an event at once](GD-Editor-Events#try-an-event-at-once) |
+| An enemy or an item | **Try it in the game** in the [attack planner](GD-Editor-Enemies#attacks-of-your-own), **Try whole item** at an [item](GD-Editor-Items) |
+
+None of them saves anything, and none touches your own saves.
+
 ## Test play
 
 **Test play** (F9, the button at the right of the toolbar, or **Game › Test play**) plays the game with your
@@ -9,10 +20,11 @@ changes, saved or not. It is a fresh game, played the normal way: a loading scre
 
 ### Link's start tile
 
-Link begins on his *start tile*, marked by a gold **S** on the map. To set it, choose the event layer (F7), right
+Link begins on his *start tile*, marked by a **gold star** on the map. To set it, choose the event layer (F7), right
 click a tile of one of your own maps, or of a room you made, and choose **Set Link's start here**.
 
-A project of the real game with no start tile of its own begins where the game begins: Link wakes up in his bed.
+A project of the real game with no start tile of its own begins where the game begins: Link wakes up in his bed. With a start tile of its own he begins there, awake;
+only his own house still puts him to bed while the story has not begun.
 What Link has at the start is set in the database's **Game start** page: see
 [Database](GD-Editor-Database#game-start).
 
@@ -69,7 +81,7 @@ Some sprites do not go everywhere. The editor refuses them and says why in the s
 A room holds 16 sprites at most; the game never brings in the others. **Check my game for problems** reports such rooms.
 
 A piece of a room that would keep the game from loading the room is refused the same way: see
-[Maps](GD-Editor-Maps#pieces).
+[Rooms and dungeons](GD-Editor-Rooms#pieces).
 
 ## Check my game
 
@@ -82,6 +94,7 @@ map, and what the original game already has is not listed.
 | Chests and keys | A chest with nothing in it; a dungeon with fewer small keys (chests, pots, enemies) than locked doors; a big key door or a big chest with no big key; a small key outside a dungeon, where the game counts none |
 | Sprites | More than 16 sprites in one room; sprites whose pictures the room's graphics set lacks, with **Fix** when one set has them all |
 | Events | An Autorun page that nothing stops, which would hold Link for ever |
+| Tilesets | A tileset of yours whose picture is gone: **Re-import...** on the database's **Tilesets** page puts it back |
 | The game's tables | Few pushable blocks or torches left free |
 
 ## Find on the maps
@@ -137,6 +150,16 @@ These files carry one map or its events between two projects or two people. To g
 
 **Undo** (Ctrl+Z) takes back every action, one at a time; **Redo** is Ctrl+Y. The database's window and an event's
 command list each have an undo of their own while they are open.
+
+## Delete a project
+
+A project is deleted in the launcher, not in the editor.
+
+1. Save, and close the project in the editor. Close the game too.
+2. In the launcher, open **Tools**, then **Your projects**, and press **Delete…** at the project.
+3. Press **Move to Deleted files**. The project and its earlier saves go there.
+
+It can be taken back from **Deleted files** on the same page. Adding your ROM again does not bring a project back. A profile that played it needs another game data.
 
 ## Sharing your game
 
@@ -206,3 +229,6 @@ The versions of the game Triforge reads are listed in [Supported game versions](
 A project is a game data like any other: a profile plays it with that profile's mods. Test play is the exception:
 it runs with no mods. To try a project with mods, save it, choose it as
 the game data of a profile that has them, and press **Play** in the launcher. See [Profiles](Profiles).
+
+A mod can put its own enemies, people and bosses on the maps of your project: see
+[Worlds made in the GD Editor](The-World#worlds-made-in-the-gd-editor). Such a game needs both files. Give the players the `.tfgame` of the world and the `.tfmod` of the mod.

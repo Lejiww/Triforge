@@ -1,7 +1,7 @@
 # GD Editor: Maps
 
-How to change a map in the [GD Editor](GD-Editor): its tiles on two layers, your own maps and tilesets, dungeon
-rooms, and the doors between them. The third layer, the events, has its own page: [Events](GD-Editor-Events).
+How to change an outside map in the [GD Editor](GD-Editor): its tiles and its layers, your own maps and your own tilesets.
+What stands on a map has its own page: [Events](GD-Editor-Events). Indoors is another: [Rooms and dungeons](GD-Editor-Rooms).
 
 To draw a landscape without choosing tiles one by one, or to have a village or a whole world made for you, see
 [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate).
@@ -12,19 +12,34 @@ To draw a landscape without choosing tiles one by one, or to have a village or a
 |---|---|
 | Area | A place of the game's overworld (Light World, Dark World, special areas), made of tiles of 16 × 16 pixels. An area is one screen, or a large one of 2 × 2 screens |
 | Map of your own | A map of tiles made in a project, of any size from 16 × 15 to 256 × 256 tiles |
-| Room | An indoor place: a dungeon's room, a house, a cave. A room is not drawn tile by tile: it is built from pieces (walls, floors, stairs) |
+| Room | An indoor place: a dungeon's room, a house, a cave. A room is built from pieces (walls, floors, stairs): see [Rooms and dungeons](GD-Editor-Rooms) |
 
-## The three layers
+## The layers
 
 A map is edited one layer at a time. The layer chosen decides which tiles are shown and what the mouse does.
 
 | Layer | Key | What it holds |
 |---|---|---|
 | **Ground** | F5 or 1 | What Link walks on and runs into, drawn with the tileset's tiles |
-| **Upper layer** | F6 or 2 | Tiles drawn over Link: a tree top, a roof, an arch |
-| **Events** | F7 or 3 | Doors, people, enemies, chests, secrets, events with commands |
+| **Upper layer** (**Above Link**) | F6 or 2 | Tiles drawn over Link: a tree top, a roof, an arch |
+| Layers of your own | 3 to 9 | More tiles over these, [below](#more-layers) |
+| **Events** | F7 | Doors, people, enemies, chests, secrets, events with commands |
 
-The events stay visible, faint, on the two tile layers (**View › Events on the tile layers**, H).
+The events stay visible, faint, on the tile layers (**View › Events on the tile layers**, H).
+
+### More layers
+
+A tree before a house before a wall needs more than two layers. **Layers…**, beside the list of layers in the bar over the map, has as many as you need, up to 32.
+
+1. Press **Layers…**. Three are ready: **3 Structures / scenery**, **4 Details** and **5 Foreground**. **Add numbered layer** makes another.
+2. For each one, set what it is:
+   - **Above actors**: drawn over Link and the others; off, under them;
+   - **Stops Link**: its tiles are walls. On your own maps only;
+   - **Show in editor**: off hides it while you work. The game shows it all the same;
+   - **Lock painting**: nothing can be drawn on it by mistake.
+3. Choose the layer in the list over the map, or with the keys **3** to **9**, and draw.
+
+Of two layers on the same side of Link, the higher number is drawn over the lower one.
 
 ## Drawing
 
@@ -186,7 +201,7 @@ The map marks the tiles that stop Link in red. The status bar says which the bru
 
 A map with no upper layer says so and stays on the ground.
 
-A map of your own can have more layers than these: **Layers…** in the toolbar adds, names, hides and locks them, and says which of them stop Link.
+For more than these two layers, see [More layers](#more-layers).
 
 ### Move everything on the map
 
@@ -217,7 +232,8 @@ project, only these are listed.
 2. Fill in the window:
    - **Name**, and the folder it goes **In**.
    - **Kind**: **Outside** (tiles, any size), **House** (rooms of a house or cave) or **Dungeon** (rooms and
-     floors). House and Dungeon open the window of a new place instead: see [A dungeon of your own](#a-dungeon-of-your-own).
+     floors). House and Dungeon open the window of a new place instead: see [A dungeon of your own](GD-Editor-Rooms#a-dungeon-of-your-own).
+   - **Companion**: **Generate a Dark World map with a two-way portal** makes a second map, the same place in the Dark World, with a way there and back.
    - **Size** in tiles, from 16 × 15 to 256 × 256, with ready sizes: **One screen 16×15**, **30×30**,
      **Like the game 32×32**, **Big 64×64**, **Huge 128×128**.
    - **Place**: beside one of your maps, so that Link walks from one to the other, or **Nowhere yet**. You can change it
@@ -226,7 +242,8 @@ project, only these are listed.
      as cards; **or any area** lists them all.
    - **Own tileset**: one of your tilesets (more are added later, [above the tiles](#several-tilesets-on-one-map)), or **None (the game's tiles only)**.
    - **Music**: **The music of the tiles' area**, or any track of the game.
-   - **Weather**: **None**, **Rain** or **Snow**.
+   - **Weather**: **None**, **Rain**, **Snow** or **Storm**.
+   - **Screen overlay**: something that drifts over the picture ([below](#screen-overlay)).
 3. Press **Create**.
 
 ### The tree's right click
@@ -242,21 +259,45 @@ A map or a folder of your own is dragged into another folder. Deleting a map del
 brings both back. **Copy into my maps** makes a map of your own from a game area, with its tiles, its look and what its bushes and rocks
 hide: the game's area stays as it is.
 
+**Set world music…**, on a map of a world made with [Generate](GD-Editor-Paint-and-Generate#world), gives music to all its regions that have none yet.
+
 ## Map properties
 
 **Map › Map properties...** (Ctrl+P) opens the properties of the map open.
 
 | Map | Its properties |
 |---|---|
-| A map of your own | The same window as a new map: name, folder, size, tiles, own tileset, music, weather. With another size its tiles are kept from the top left: a smaller map loses what is past its new edge, a bigger one gets its ground |
+| A map of your own | The same window as a new map: name, folder, size, tiles, own tileset, music, weather, screen overlay. With another size its tiles are kept from the top left: a smaller map loses what is past its new edge, a bigger one gets its ground |
 | An area of the game | Its size (one screen, or **Large: 2 x 2 screens**), the message its signs show, its music and ambient sound at each step of the story, its tile graphics and colours, its sprites' graphics and colours |
-| A room | Its frame of walls and floor, its second layer, **Dark (Link needs the lamp)**, its sprites' graphics, **What happens** in it (the game's rules for that room) |
+| A room | Its second layer, **Dark (Link needs the lamp)**, its music, its look, **What happens** in it: see [What a room does](GD-Editor-Rooms#what-a-room-does) |
 
 Two limits the properties window states:
 
 - The map's tiles were drawn for its graphics: other graphics show them differently.
 - A sprite shows only where the map's sprite graphics hold its pictures. **Check my game for problems** finds the rooms where
   this goes wrong and can fix them: see [Testing and sharing](GD-Editor-Testing-and-Sharing#check-my-game).
+
+### Screen overlay
+
+An overlay is weather of another kind: **Blowing leaves**, **Cherry blossoms**, **Fire embers**, **Stardust**, **Fungal spores**, **Dust**, **Fog**, **Enchanted magic**, **Wandering wisps** or
+**Upward rain**. Maps and rooms can have one.
+
+1. Open **Map properties...** (Ctrl+P) and choose it under **Screen overlay**. The small picture shows it moving.
+2. Set the amount, the **Wind** (calm, or how hard to the left or the right) and the **Speed**.
+3. Press **OK**, and **F9** to see it in the game.
+
+A little is often enough: the player still has to see the enemies. **None** takes it away.
+
+## The game's world map
+
+**View › World map (X)...** changes the map the player opens in the game: its marks and the names of its places.
+
+1. Choose **Light World** or **Dark World**, then a step of the story. Each step has marks of its own: they tell the player where to go next.
+2. **Put on the map** adds a mark: the **X** that blinks, a pendant, a crystal, a sword or a tower. Drag it to its place. **Take away** removes it.
+3. Type over a place's name to change it, drag it on the map to move it. **Add a name** makes a new one.
+4. Press **OK**. **The game's map back** puts every mark and name as the game has them.
+
+The names are seen in the game when its option **Place names** shows them: see [Game options](Game-Options).
 
 ## Your own tilesets
 
@@ -298,141 +339,3 @@ The editor keeps a copy of the PNG as soon as you import it: you can move it or 
 lost the picture of a tileset, the save and **Check my game for problems** say so; **Re-import...** puts it back.
 
 **Remove** takes a tileset away: the maps that had it keep their ground where its tiles were.
-
-## Dungeon rooms
-
-A room is made of the game's room pieces, drawn by the game one after the other, then its doors, pushable blocks
-and torches. Its grid is 8 pixels.
-
-### The room's layers
-
-| Editor's layer | Room's layer | What it holds |
-|---|---|---|
-| **Ground** (F5) | Layer 1, **Floor & walls** | The main layer: floor and walls |
-| **Ground**, button **Layer 2** | Layer 2 | The room's second background: the floor seen through the main one, or a layer drawn with it, depending on the room |
-| **Upper layer** (F6) | Layer 3 | What is drawn on top |
-| **Events** (F7) | | Its sprites, chests, pots and events with commands |
-
-Above the pieces, two buttons switch the ground between **Floor & walls** and **Layer 2**.
-**View › Hide the room's layer 1 / 2 / 3** hides a layer's pieces; nothing is changed by it.
-
-### Pieces
-
-- **Putting a piece**: choose it in the panel **Room pieces**, then click the room. The pieces of this
-  room's style come first, under their headings.
-- **Choosing**: with **Select**, click a piece or drag a rectangle. A double click opens its settings in the
-  Inspector (a door's type, a chest's content).
-- **Moving**: drag it, or use the arrows.
-- **Handles**: a piece that stretches (a wall, a rail, a floor) shows handles on the sides it grows. Drag a handle,
-  or press Shift + arrows; the Inspector has a slider of its sizes.
-- **Pots**: a pot put hides nothing. A double click on it, on the ground layer or in **Events** (F7), chooses what it hides: see
-  [Secrets](GD-Editor-Events#secrets-bushes-rocks-and-pots).
-- **Deleting**: Delete, or the **Eraser**.
-
-A piece that would keep the game from loading the room (some stairs, ladders and switches) is refused, and the
-status bar says why.
-
-### Seeing a room
-
-| View | Key | What it shows |
-|---|---|---|
-| **Where Link can walk (tile types)** | C | Walls, holes, water, stairs, ledges, doorways, chests and pots, in colour |
-| **A room's upper and lower floors** | L | ▲ on the sprites and entrances of the upper floor, ▼ on the lower |
-| **Floor plan of the dungeon** | Tab | The **Dungeon Overview** (below) |
-
-### The Dungeon Overview
-
-It shows a whole dungeon: its rooms at their places, the doors between them, its stairs and its floors. Press **Tab** in a dungeon's room, or
-the tab **Dungeon Overview** under the menus.
-
-- Choose the dungeon in the list, then a floor, or **All floors**.
-- Click a room to edit it. Click an empty place to make a room there.
-- At the right, **Exterior links** lists the dungeon's entrances: **Enter room** goes in, **View exterior** opens the map outside.
-- **Tab**, **Escape** or **Back to map** comes back to the map.
-
-A house or a cave has no floor plan.
-
-### Its shape
-
-A room is four quarters, each the size of the screen. Its *shape* says which quarters scroll together: the game
-draws the walls of the shape chosen and keeps the camera inside one part.
-
-1. Press **M** (**Map › Map details...**).
-2. Under **Its shape**, choose one of the eight shapes.
-
-| Shape | Shape |
-|---|---|
-| One big room | Two halves, side by side |
-| Two halves, one over the other | Four small rooms |
-| Left quarters, right half | Left half, right quarters |
-| Top quarters, bottom half | Top half, bottom quarters |
-
-### Templates
-
-A *template* is a ready-made part of a room, in this room's style.
-
-1. Press **M**.
-2. Under **Templates**, choose one: **Empty room**, **Corridor (up-down)**, **Corridor (across)**,
-   **Pit in the middle** or **Four columns**.
-3. Click a part of the room. That part's pieces are replaced; its chests and pots are kept. Escape lets go.
-
-One step to undo.
-
-## A dungeon of your own
-
-A dungeon, a house or a cave of your own has as many floors and rooms as you want, beside the game's rooms. A
-dungeon has its own small keys, big key, map and compass, and its floors show on the game's map screen; a house or
-a cave has no keys and no map.
-
-1. Open **Map › Go to a map...** (Ctrl+O), tab **Dungeons**, and press **+ New dungeon** (tab **Houses & Caves**:
-   **+ New house or cave**). **New map…** with the kind **Dungeon** or **House** opens the same window, and puts the
-   place in the folder you chose.
-2. Give its name, its kind and its look (the walls, floors and colours of one of the game's dungeons), and choose
-   what its first room starts as.
-3. The first room opens. Press **Tab** for the [Dungeon Overview](#the-dungeon-overview).
-4. There, click an empty place to make a room there. Choose what it starts as (a template, or a copy of
-   a room beside), with **Doors to the rooms beside (in the middle of the walls they share)** if you want them.
-5. Add floors with the plan's buttons: a floor over the top one or under the lowest one, each with a first room.
-
-In the map's details (M) of a room you made: its name, **The boss's room (the compass shows it)**, **Delete this
-room**, and where its stairs and holes lead.
-
-## Doors and entrances
-
-### Between two rooms
-
-In a room, the **Door** brush puts a door on a wall: click near a wall and the door goes to the nearest of the
-game's door places there (12 on each wall). A door leads to the room beyond that wall on the floor plan, or to the
-other half of its own room. Its settings in the Inspector give its type, in pictures.
-
-### From outside into a room
-
-An *entrance* is a door, a cave mouth or stairs of an area that leads into a room.
-
-1. In the event layer of one of the game's areas (**Events**, F7), open the tab **Objects** at the left, choose **Entrance (a door, a
-   cave, stairs)** under **Doors & ways**, and click the map. **Hole (Link falls into a room)** is put the same way.
-2. The wizard "Where does it lead?" opens over the map:
-   - **① Where to?** Choose the room, shown as in Go to a map, with a search field. On the tab
-     **Houses & Caves**, **New house or cave** makes a room of its own with a door out.
-   - **② Where Link arrives.** Click the place in the room. In front of a door out, Link comes in by that door.
-     A room with no door out gets one in its bottom wall.
-   - **③ The way back.** The wizard makes it: going out of the room, Link comes out in front of this door.
-     A hole has no way back.
-
-The game holds 255 entrances; when all are used, the editor says so.
-
-**On a map of your own**, there is no **Doors & ways**: a door there is an event. In the event layer, press **Door** at the top left, click the
-place on the map, then **Edit destination…** in the event's window to choose the map and the tile where Link arrives. Put another one there to bring him back.
-
-### The links view
-
-**View › Where each door leads** (K) shows every door, hole and way of the map and where it leads:
-
-| Colour | Meaning |
-|---|---|
-| Green | Goes there and comes back |
-| Amber | Comes back out elsewhere |
-| Red | Broken: it leads nowhere |
-
-A click on a label goes there. Ctrl + click on a door, or Ctrl+Enter with it chosen, goes where it leads; Alt +
-Left comes back.

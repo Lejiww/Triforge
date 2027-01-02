@@ -11,8 +11,9 @@ saves from anywhere.
 | Keys | Effect |
 |---|---|
 | F5 or 1 | The ground layer, drawn with the chosen tiles |
-| F6 or 2 | The upper layer: tiles drawn over Link (in a room: its layer 3) |
-| F7 or 3 | The events: people, doors, chests, events with commands |
+| F6 or 2 | The upper layer: tiles drawn over Link (in a room F6 is the layer on top) |
+| F7 | The events: people, doors, chests, events with commands |
+| 3 to 9 | The layers of your own, by their number ([More layers](GD-Editor-Maps#more-layers)). In a room: 1 floor and walls, 2 below, 3 on top |
 
 ## Drawing tools (ground and upper layer)
 
@@ -54,7 +55,7 @@ See [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate).
 | Drag an event | Move it |
 | Drag on empty ground | A rectangle that chooses the events inside |
 | Double click | Open the event; on a pot, what it hides; on an empty tile, a new event |
-| Right click | The menu: Open, New event…, Place here, Quick event, Cut, Copy, Paste, Duplicate, Delete, Select all, Set Link's start here, Test play, Go to…, Map properties… |
+| Right click | The menu: Open, New event…, Place here, Quick event, Cut, Copy, Paste, Duplicate, Delete, Select all, Play from here, Set Link's start here, Test play, Go to…, Map properties… |
 | Enter | Open the event chosen |
 | Ctrl + click, or Ctrl+Enter | Go where it leads (an entrance, a door, a hole, a whirlpool) |
 | Arrows | Move what is chosen by one tile (Shift: four) |
@@ -127,7 +128,7 @@ See [Terrain, Buildings, Generate](GD-Editor-Paint-and-Generate).
 | Ctrl+S | Save |
 | Ctrl+Shift+S | Save as new game data |
 | F8 | The database |
-| F9 | Test play: a fresh game, Link on his start tile |
+| F9 | Test play: a fresh game, Link on his start tile. In an event's window: **Test draft**, this event alone |
 | Ctrl+M | The game's texts |
 | Ctrl+F | Find on the maps |
 | Ctrl+K | Find a tool, a setting or a map by any word |
@@ -140,9 +141,9 @@ These keys act in the command list of an event's window or of a common event.
 
 | Keys | Effect |
 |---|---|
-| Double click | Edit the line; on the last line (◆), insert a command |
+| Double click | Edit the line; on the last line, add a command |
 | Enter or Space | Edit the line chosen |
-| Insert | Insert a command above the line chosen |
+| Insert | Add a command above the line chosen |
 | Delete | Delete the lines chosen (a block: with everything in it) |
 | Ctrl+C / Ctrl+X / Ctrl+V | Copy, cut, paste commands |
 | Ctrl+D | Duplicate the lines chosen under them |
@@ -151,7 +152,7 @@ These keys act in the command list of an event's window or of a common event.
 | Ctrl+Z / Ctrl+Y | Undo, redo the changes made in this list |
 | Right click | The same commands as a menu |
 
-In the window that inserts a command, typing in **Search a command** filters the list; **Down** goes into the list
+In the window that adds a command, typing in **Search a command** filters the list; **Down** goes into the list
 and **Enter** takes the first command found.
 
 ## The guided tour
